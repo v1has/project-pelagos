@@ -178,6 +178,11 @@ async function main() {
   }
 
   // ------------------------------------------------------------------ controls
+  $("layers-toggle").addEventListener("click", () => {
+    const open = $("layers").classList.toggle("open");
+    $("layers-toggle").setAttribute("aria-expanded", open);
+    $("layers-caret").textContent = open ? "▾" : "▸";
+  });
   const bindCheck = (id, key, after) => {
     const el = $(id); el.checked = S[key];
     el.addEventListener("change", () => { S[key] = el.checked; after && after(); legend(); });
