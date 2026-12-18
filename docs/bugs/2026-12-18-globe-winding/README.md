@@ -51,8 +51,32 @@ Regression tests are in `web/tests/globe-tests.js` and run in the browser suite 
 | Near surface occludes markers beyond it and beneath it (no facing fade) | FAIL: the near surface was not drawn | PASS |
 | Coastline marker aligns with inspector | PASS (unaffected) | PASS |
 | Particle trail aligns with inspector, visible above the globe | PASS (unaffected) | PASS |
-| Camera rotation, 36 views (lat 0/45/−60 × 12 longitudes), playback not involved | FAIL | PASS: worst 0.40° |
+| Camera rotation, 36 views (lat 0/45/−60 × 12 longitudes), playback not involved | FAIL | PASS: worst 0.40° (Iris Xe), 0.41° (SwiftShader) |
 | Poles (±85°), antimeridian (±180°, −179.5°), grid seam (0°, 359.7°) | FAIL | PASS |
+
+| GPU field sampling across the 0°/360° grid seam (13 longitudes) | – | PASS |
+| GPU `xyzToLatLon` at signed-zero z | – | PASS (added after the seam finding below) |
+
+### Second finding: one-pixel seam on the 0° and 180° meridians (SwiftShader)
+
+On the first CI run of these tests, one rotation view failed under SwiftShader. A pixel on
+the 0° meridian at 63.5°S decoded to 45° longitude. The cause was isolated with two
+direct GPU tests:
+* **`sampleField` is correct across the grid seam.**
+* **The fault is in SwiftShader's built-in `atan(y, x)`.** It returns a result off by 180°
+  when `y` is −0.0. Fragments on mesh edges along the 0° and 180° meridians produce
+  exactly that value: z interpolates between two vertices with z = ±0.
+
+The Iris Xe hardware driver did not show this.
+
+* **Attempted fix that failed:** writing `0.0 - z` instead of `-z` was folded back by the
+  compiler.
+* **Fix:** `atan2s`, an `atan2` that picks the quadrant by comparisons, which treat −0.0
+  as 0.0, and calls the built-in only in its one-argument form. It is mathematically
+  identical: no offset, no tolerance change.
+
+This affected only users whose browser falls back to software rendering. It was a 1 px
+line, and was unrelated to the winding bug.
 
 The placement test renders the globe with a diagnostic overlay mode (`uMode == 3`:
 unshaded grey = |A| / max). It does this three times, with fields whose speed encodes

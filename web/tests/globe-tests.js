@@ -4,7 +4,8 @@
 // overlay mode, and pixel values are decoded back to (lat, lon). The decoded position
 // must match the coordinate inspector's ray-sphere pick at the same pixel. Coastlines and
 // particles are checked against the same pick. All synthetic fields are test data only.
-import { createContext, floatTexture, rgbaTexture, program } from "../src/gl.js";
+import { createContext, floatTexture, rgbaTexture, program, framebuffer } from "../src/gl.js";
+import { COMMON } from "../src/shaders.js";
 import { Globe, sphereMesh } from "../src/globe.js";
 import { ParticleLayer } from "../src/particles.js";
 import { Camera } from "../src/camera.js";
@@ -78,13 +79,14 @@ function decodeView(S, enc) {
       const lon = Math.atan2(at(s, x, y) - 0.5, at(c, x, y) - 0.5) / D2R;
       return [lat, lon];
     },
+    raw: (x, y) => [at(c, x, y), at(s, x, y), at(l, x, y)].map((q) => Math.round(q * 255)),
   };
 }
 
 // Compare decoded field position with the inspector's pick at many pixels of the disc.
 function checkPlacement(S, enc, label) {
   const v = decodeView(S, enc);
-  let n = 0, worstLat = 0, worstLon = 0;
+  let n = 0, worstLat = 0, worstLon = 0, where = "";
   const step = 12;
   for (let y = step / 2; y < SIZE; y += step) for (let x = step / 2; x < SIZE; x += step) {
     const pick = S.cam.pick(x + 0.5, y + 0.5, v.m.inv, v.m.eye);
@@ -95,13 +97,15 @@ function checkPlacement(S, enc, label) {
     const facing = (p[0] * e[0] + p[1] * e[1] + p[2] * e[2] - 1) / (el - 1);
     if (facing < 0.35) continue;
     const [lat, lon] = v.decode(x, y);
-    worstLat = Math.max(worstLat, Math.abs(lat - pick[0]));
-    if (Math.abs(pick[0]) < 75) worstLon = Math.max(worstLon, angDiff(lon, pick[1]));
+    const eLat = Math.abs(lat - pick[0]), eLon = Math.abs(pick[0]) < 75 ? angDiff(lon, pick[1]) : 0;
+    if (Math.max(eLat, eLon) > Math.max(worstLat, worstLon))
+      where = ` at px ${x},${y}: inspector ${pick[0].toFixed(1)},${pick[1].toFixed(1)} vs field ${lat.toFixed(1)},${lon.toFixed(1)} (raw cos/sin/lat ${v.raw(x, y)})`;
+    worstLat = Math.max(worstLat, eLat); worstLon = Math.max(worstLon, eLon);
     n++;
   }
   if (n < 20) throw new Error(`${label}: only ${n} pixels checked`);
   if (worstLat > 2.5 || worstLon > 3.0)
-    throw new Error(`${label}: field misplaced vs inspector by up to ${worstLat.toFixed(1)}° lat / ${worstLon.toFixed(1)}° lon (${n} px)`);
+    throw new Error(`${label}: field misplaced vs inspector by up to ${worstLat.toFixed(1)}° lat / ${worstLon.toFixed(1)}° lon (${n} px)${where}`);
   return { n, worstLat, worstLon };
 }
 
@@ -128,6 +132,82 @@ export function registerGlobeTests(test, assert) {
     }
     assert(inward === 0, `${inward} inward-facing triangles (${outward} outward, ${degenerate} degenerate)`);
     return `${outward} outward, ${degenerate} degenerate (pole rows), 0 inward`;
+  });
+
+  test("GPU field sampling wraps across the 0°/360° grid seam", () => {
+    const S = scene(), enc = encodingTextures(S.gl);
+    try {
+      const { gl } = S;
+      const lons = [-1e-3, -1e-6, -0.0, 0, 1e-6, 0.5, 359.5, 359.999, 359.999999, 360, 180, -180, -179.999];
+      const N = lons.length;
+      const P = program(gl, `#version 300 es
+        in vec2 aP; void main(){ gl_Position = vec4(aP, 0.0, 1.0); }`,
+        `#version 300 es
+        precision highp float; precision highp int;
+        ${COMMON}
+        uniform sampler2D uT; uniform vec4 uGrid; uniform ivec2 uDims; uniform float uLon[${N}];
+        out vec4 f;
+        void main(){ int i = int(gl_FragCoord.x); f = vec4(sampleField(uT, uGrid, uDims, vec2(-63.5, uLon[i])), 1.0); }`);
+      const out = floatTexture(gl, N, 1), fb = framebuffer(gl, out);
+      const vao = gl.createVertexArray(), b = gl.createBuffer();
+      gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(P.p, "aP"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      gl.useProgram(P.p);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, enc.cos); gl.uniform1i(P.u.uT, 0);
+      gl.uniform4fv(P.u.uGrid, enc.grid); gl.uniform2i(P.u.uDims, enc.dims[0], enc.dims[1]);
+      gl.uniform1fv(gl.getUniformLocation(P.p, "uLon"), new Float32Array(lons));
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, N, 1); gl.disable(gl.DEPTH_TEST);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      const px = new Float32Array(4 * N); gl.readPixels(0, 0, N, 1, gl.RGBA, gl.FLOAT, px);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindVertexArray(null);
+      const bad = [];
+      lons.forEach((lon, i) => {
+        // Bilinear of 0.5 + 0.4 cos(lon) on a 1° grid differs from the analytic value by < 1e-4.
+        const want = 0.5 + 0.4 * Math.cos(lon * D2R), got = px[4 * i], valid = px[4 * i + 2];
+        if (!(Math.abs(got - want) < 2e-3) || valid !== 1) bad.push(`${lon}: ${got.toFixed(4)} (want ${want.toFixed(4)}, valid ${valid})`);
+      });
+      assert(bad.length === 0, bad.join("; "));
+      return `${N} longitudes`;
+    } finally { S.dispose(); }
+  });
+
+  test("GPU xyzToLatLon at signed-zero z (mesh edge on the 0° and 180° meridians)", () => {
+    const S = scene();
+    try {
+      const { gl } = S;
+      const c = Math.cos(-63.5 * D2R), y = Math.sin(-63.5 * D2R);
+      const pts = [[c, y, 0], [c, y, -0], [-c, y, 0], [-c, y, -0], [c, y, 1e-9], [c, y, -1e-9], [0, 1, 0], [0, -1, -0]];
+      const want = [0, 0, 180, 180, 0, 0, null, null];  // ±180 are the same meridian (angDiff)
+      const N = pts.length;
+      const P = program(gl, `#version 300 es
+        in vec2 aP; void main(){ gl_Position = vec4(aP, 0.0, 1.0); }`,
+        `#version 300 es
+        precision highp float; precision highp int;
+        ${COMMON}
+        uniform vec3 uQ[${N}];
+        out vec4 f;
+        void main(){ int i = int(gl_FragCoord.x); vec2 ll = xyzToLatLon(uQ[i]); f = vec4(ll, isnan(ll.y) ? 1.0 : 0.0, 1.0); }`);
+      const out = floatTexture(gl, N, 1), fb = framebuffer(gl, out);
+      const vao = gl.createVertexArray(), b = gl.createBuffer();
+      gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(P.p, "aP"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      gl.useProgram(P.p);
+      gl.uniform3fv(gl.getUniformLocation(P.p, "uQ"), new Float32Array(pts.flat()));
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, N, 1); gl.disable(gl.DEPTH_TEST);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      const px = new Float32Array(4 * N); gl.readPixels(0, 0, N, 1, gl.RGBA, gl.FLOAT, px);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindVertexArray(null);
+      const bad = [];
+      pts.forEach((q, i) => {
+        const lon = px[4 * i + 1];
+        const ok = Number.isFinite(lon) && (want[i] === null ? Math.abs(lon) <= 180 : angDiff(lon, want[i]) < 1e-3);
+        if (!ok) bad.push(`(${q.map((v) => Object.is(v, -0) ? "-0" : v.toFixed(3))}) → lon ${lon}`);
+      });
+      assert(bad.length === 0, bad.join("; "));
+      return `${N} points`;
+    } finally { S.dispose(); }
   });
 
   test("scalar field placement matches the coordinate inspector (asymmetric test field)", () => {

@@ -19,9 +19,21 @@ vec3 latLonToXyz(float lat, float lon) {
   float p = lat * D2R, l = lon * D2R, c = cos(p);
   return vec3(c * cos(l), sin(p), -c * sin(l));
 }
+// atan(y, x) with the quadrant chosen by comparisons, which treat -0.0 as 0.0. Some GLSL
+// implementations (SwiftShader) return the built-in atan(-0.0, x) off by 180°; mesh edges
+// on the 0° and 180° meridians produce exactly -0.0, which drew a one-pixel seam there.
+float atan2s(float y, float x) {
+  const float PI = 3.14159265358979;
+  if (x == 0.0 && y == 0.0) return 0.0;
+  if (abs(x) >= abs(y)) {
+    float a = atan(y / x);
+    return x > 0.0 ? a : (y < 0.0 ? a - PI : a + PI);
+  }
+  return (y > 0.0 ? 0.5 * PI : -0.5 * PI) - atan(x / y);
+}
 vec2 xyzToLatLon(vec3 q) {
   vec3 n = normalize(q);
-  return vec2(asin(clamp(n.y, -1.0, 1.0)) / D2R, atan(-n.z, n.x) / D2R);
+  return vec2(asin(clamp(n.y, -1.0, 1.0)) / D2R, atan2s(-n.z, n.x) / D2R);
 }
 float wrapLon(float lon) { return mod(lon + 180.0, 360.0) - 180.0; }
 
