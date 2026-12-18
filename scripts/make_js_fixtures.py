@@ -108,8 +108,8 @@ def main() -> None:
         "lat0": q_lat.tolist(), "lon0": q_lon.tolist(), "lat_end": pl[-1].tolist(), "lon_end": pnn[-1].tolist(),
     }
     # Manifest validation: the browser validator must agree with Python on every case.
-    sys.path.insert(0, str(ROOT))
-    from tests.test_audit_regressions import BAD, _mutate, _valid_manifest  # noqa: E402
+    sys.path.insert(0, str(ROOT / "tests"))
+    from manifest_cases import BAD, _mutate, _valid_manifest  # noqa: E402
     from pelagos.artifact import ArtifactError, validate_manifest  # noqa: E402
     cases = [{"label": "valid", "manifest": _valid_manifest(), "ok": True}]
     for path, value in BAD:
