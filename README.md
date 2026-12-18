@@ -44,7 +44,11 @@ docs/               architecture, data format, ocean options, research plan, set
 
 ## Quick start
 
-See [docs/setup.md](docs/setup.md).
+* Local: see [docs/setup.md](docs/setup.md).
+* Colab (free GPU, pinned commit, no credentials):
+  [notebooks/graphcast_small_reproduction.ipynb](https://colab.research.google.com/github/v1has/project-pelagos/blob/main/notebooks/graphcast_small_reproduction.ipynb).
+  The notebook downloads the exact Pelagos commit written in its parameters cell, so the
+  `main` link always runs pinned code.
 
 ## Documentation
 
