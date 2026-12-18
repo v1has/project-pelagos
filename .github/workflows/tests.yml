@@ -46,10 +46,4 @@ jobs:
           pip install -q numpy xarray netCDF4 h5netcdf pandas psutil
           pip install -q --no-deps -e .
           python scripts/make_js_fixtures.py
-          python scripts/serve.py --port 8765 &
-          sleep 2
-          google-chrome --headless=new --no-sandbox --use-angle=swiftshader --enable-unsafe-swiftshader \
-            --virtual-time-budget=60000 --dump-dom http://127.0.0.1:8765/tests/ > dom.html
-          grep -o 'id="summary"[^<]*' dom.html
-          grep -o '<span class="fail">FAIL</span>[^<]*' dom.html || true
-          grep -q 'class="pass">[0-9]* passed, 0 failed' dom.html
+          python scripts/run_browser_tests.py --angle swiftshader --show ''

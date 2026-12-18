@@ -147,7 +147,7 @@ export function registerGlobeTests(test, assert) {
         ${COMMON}
         uniform sampler2D uT; uniform vec4 uGrid; uniform ivec2 uDims; uniform float uLon[${N}];
         out vec4 f;
-        void main(){ int i = int(gl_FragCoord.x); f = vec4(sampleField(uT, uGrid, uDims, vec2(-63.5, uLon[i])), 1.0); }`);
+        void main(){ int i = int(gl_FragCoord.x); f = vec4(sampleField(uT, uGrid, uDims, vec2(-63.5, uLon[i]), vec2(1.0, 0.0)), 1.0); }`);
       const out = floatTexture(gl, N, 1), fb = framebuffer(gl, out);
       const vao = gl.createVertexArray(), b = gl.createBuffer();
       gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, b);

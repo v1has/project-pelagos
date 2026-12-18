@@ -1,14 +1,14 @@
 // GPU particle advection with geometric trails (docs/visualization.md).
 import { program, floatTexture, framebuffer, bindTex } from "./gl.js";
-import { QUAD_VS, ADVECT_FS, COPY_FS, TRAIL_VS, TRAIL_FS } from "./shaders.js";
+import { QUAD_VS, ADVECT_FS, COPY_FS, TRAIL_VS, TRAIL_FS, int16Fields } from "./shaders.js";
 
 export class ParticleLayer {
-  // opts: {side, trail, radius, dt, lifetime, drop, speedMax, ramp, floor, gamma, seed}
+  // opts: {side, trail, radius, dt, lifetime, drop, speedMax, ramp, floor, gamma, seed, int16}
   constructor(gl, opts) {
     this.gl = gl;
     Object.assign(this, opts);
     this.n = this.side * this.side;
-    this.advect = program(gl, QUAD_VS, ADVECT_FS);
+    this.advect = program(gl, QUAD_VS, this.int16 ? int16Fields(ADVECT_FS) : ADVECT_FS);
     this.copy = program(gl, QUAD_VS, COPY_FS);
     this.draw_ = program(gl, TRAIL_VS, TRAIL_FS);
     // Initial state: far past lifetime so every particle respawns on the first frame
@@ -47,6 +47,7 @@ export class ParticleLayer {
     gl.uniform1i(u.uF0, bindTex(gl, 1, field.f0));
     gl.uniform1i(u.uF1, bindTex(gl, 2, field.f1));
     gl.uniform1f(u.uW, field.w);
+    if (this.int16) gl.uniform2fv(u.uSO, field.so);
     gl.uniform4fv(u.uGrid, field.grid);
     gl.uniform2i(u.uDims, field.dims[0], field.dims[1]);
     gl.uniform1f(u.uDt, this.dt * dtScale);

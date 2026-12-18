@@ -10,7 +10,23 @@ precision highp sampler2D;
 precision highp sampler2DArray;
 `;
 
+// Compile a field-sampling shader for int16 fields: RG16I textures holding quantized
+// (u, v), decoded in the shader as value = stored * so.x + so.y, missing = -32768.
+// Without it, fields are RGBA32F (u, v, valid, -), used by the numerical tests.
+export const int16Fields = (src) => src.replace("#version 300 es\n", "#version 300 es\n#define FIELD_I16\nprecision highp isampler2D;\n");
+
 export const COMMON = `
+#ifdef FIELD_I16
+#define FIELD isampler2D
+vec4 fieldTexel(isampler2D t, ivec2 ij, vec2 so) {
+  ivec2 q = texelFetch(t, ij, 0).xy;
+  if (q.x == -32768 || q.y == -32768) return vec4(0.0);
+  return vec4(vec2(q) * so.x + so.y, 1.0, 0.0);
+}
+#else
+#define FIELD sampler2D
+vec4 fieldTexel(sampler2D t, ivec2 ij, vec2 so) { return texelFetch(t, ij, 0); }
+#endif
 const float PI = 3.141592653589793;
 const float D2R = PI / 180.0;
 const float EARTH_R = 6371000.0;
@@ -66,7 +82,7 @@ float wrapLon(float lon) { return mod(lon + 180.0, 360.0) - 180.0; }
 
 // grid = (lat0, dlat, lon0, dlon); dims = (nlat, nlon)
 // Assumes a longitude-periodic grid (true for every Pelagos artifact so far).
-vec3 sampleField(sampler2D tex, vec4 grid, ivec2 dims, vec2 latlon) {
+vec3 sampleField(FIELD tex, vec4 grid, ivec2 dims, vec2 latlon, vec2 so) {
   float rawRow = (latlon.x - grid.x) / grid.y;
   float inside = (rawRow >= -1e-4 && rawRow <= float(dims.x - 1) + 1e-4) ? 1.0 : 0.0;
   float row = clamp(rawRow, 0.0, float(dims.x - 1));
@@ -91,18 +107,18 @@ vec3 sampleField(sampler2D tex, vec4 grid, ivec2 dims, vec2 latlon) {
     fc = clamp(col - float(c0), 0.0, 1.0);
     c1 = c0 + 1;
   }
-  vec4 a = texelFetch(tex, ivec2(c0, r0), 0), b = texelFetch(tex, ivec2(c1, r0), 0);
-  vec4 c = texelFetch(tex, ivec2(c0, r0 + 1), 0), d = texelFetch(tex, ivec2(c1, r0 + 1), 0);
+  vec4 a = fieldTexel(tex, ivec2(c0, r0), so), b = fieldTexel(tex, ivec2(c1, r0), so);
+  vec4 c = fieldTexel(tex, ivec2(c0, r0 + 1), so), d = fieldTexel(tex, ivec2(c1, r0 + 1), so);
   vec2 uv = mix(mix(a.xy, b.xy, fc), mix(c.xy, d.xy, fc), fr);
   float valid = a.z * b.z * c.z * d.z * inside;
   return vec3(uv, valid);
 }
 // A zero-weight step neither contributes nor masks (exact step times), as
 // pelagos.interp.lerp_in_time; strictly between steps both ends must be valid.
-vec3 sampleBlend(sampler2D t0, sampler2D t1, float w, vec4 grid, ivec2 dims, vec2 latlon) {
-  vec3 a = sampleField(t0, grid, dims, latlon);
+vec3 sampleBlend(FIELD t0, FIELD t1, float w, vec4 grid, ivec2 dims, vec2 latlon, vec2 so) {
+  vec3 a = sampleField(t0, grid, dims, latlon, so);
   if (w <= 0.0) return a;
-  vec3 b = sampleField(t1, grid, dims, latlon);
+  vec3 b = sampleField(t1, grid, dims, latlon, so);
   if (w >= 1.0) return b;
   return vec3(mix(a.xy, b.xy, w), a.z * b.z);
 }
@@ -126,8 +142,9 @@ in vec3 vPos;
 uniform vec3 uEye;
 uniform sampler2D uLand;
 uniform sampler2D uRamp;
-uniform sampler2D uA0; uniform sampler2D uA1;   // primary field (t0, t1)
-uniform sampler2D uB0; uniform sampler2D uB1;   // reference field for error mode
+uniform FIELD uA0; uniform FIELD uA1;   // primary field (t0, t1)
+uniform FIELD uB0; uniform FIELD uB1;   // reference field for error mode
+uniform vec2 uSOA; uniform vec2 uSOB;   // scale, offset (int16 fields)
 uniform float uW;
 uniform vec4 uGrid; uniform ivec2 uDims;
 uniform int uMode;          // 0 none, 1 speed of A, 2 |A - B| vector error, 3 diagnostic (unshaded |A|)
@@ -142,16 +159,16 @@ void main() {
   vec3 ground = vec3(0.066, 0.071, 0.077);
   vec3 col = mix(ocean, ground, land);
   if (uMode == 3) {
-    vec3 a = sampleBlend(uA0, uA1, uW, uGrid, uDims, ll);
+    vec3 a = sampleBlend(uA0, uA1, uW, uGrid, uDims, ll, uSOA);
     float g = clamp(length(a.xy) / uRangeMax, 0.0, 1.0) * a.z;
     frag = vec4(g, g, g, 1.0);
     return;
   }
   if (uMode > 0) {
-    vec3 a = sampleBlend(uA0, uA1, uW, uGrid, uDims, ll);
+    vec3 a = sampleBlend(uA0, uA1, uW, uGrid, uDims, ll, uSOA);
     float v = 0.0, ok = a.z;
     if (uMode == 1) v = length(a.xy);
-    else { vec3 b = sampleBlend(uB0, uB1, uW, uGrid, uDims, ll); v = length(a.xy - b.xy); ok *= b.z; }
+    else { vec3 b = sampleBlend(uB0, uB1, uW, uGrid, uDims, ll, uSOB); v = length(a.xy - b.xy); ok *= b.z; }
     float x = clamp(v / uRangeMax, 0.0, 1.0);
     vec3 c = texture(uRamp, vec2(x, 0.5)).rgb;
     // One encoding only: colour carries the value (the ramp's low end is near the
@@ -200,7 +217,7 @@ void main() {
 // State texel: (lat, lon, age in frames, speed m/s; speed < 0 marks an invalid cell).
 export const ADVECT_FS = HEADER + COMMON + `
 uniform sampler2D uState;
-uniform sampler2D uF0; uniform sampler2D uF1;
+uniform FIELD uF0; uniform FIELD uF1; uniform vec2 uSO;
 uniform float uW;
 uniform vec4 uGrid; uniform ivec2 uDims;
 uniform float uDt;          // seconds of drift per frame
@@ -220,7 +237,7 @@ vec3 northAt(vec2 ll) {
 // 3D tangent velocity (m/s) at unit vector p; w = validity.
 vec4 vel3(vec3 p) {
   vec2 ll = xyzToLatLon(p);
-  vec3 f = sampleBlend(uF0, uF1, uW, uGrid, uDims, ll);
+  vec3 f = sampleBlend(uF0, uF1, uW, uGrid, uDims, ll, uSO);
   return vec4(f.x * eastAt(ll) + f.y * northAt(ll), f.z);
 }
 vec3 moveGC(vec3 p, vec3 v, float dt) {
@@ -269,7 +286,7 @@ void main() {
   for (int k = 0; k < 4; k++) {
     vec3 rk = r + float(k) * 101.0;
     cand = vec2(asin(2.0 * hash(rk + 17.0) - 1.0) / D2R, 360.0 * hash(rk + 41.0) - 180.0);
-    vec3 f = sampleBlend(uF0, uF1, uW, uGrid, uDims, cand);
+    vec3 f = sampleBlend(uF0, uF1, uW, uGrid, uDims, cand, uSO);
     if (f.z > 0.5) { spd = length(f.xy); break; }
   }
   // First spawn gets a random age so lifetimes are staggered from the start. A particle

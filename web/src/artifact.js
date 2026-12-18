@@ -175,7 +175,7 @@ export async function gunzipLimited(raw, limit, what = "payload") {
     out.set(value, n);
     n += value.byteLength;
   }
-  return out.buffer.slice(0, n);
+  return n === limit ? out.buffer : out.buffer.slice(0, n);
 }
 
 // Decode one field payload (gzip or already-inflated bytes) and verify it.

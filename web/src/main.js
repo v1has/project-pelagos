@@ -1,15 +1,19 @@
 // Pelagos viewer: wires artifacts, globe, particle layers, timeline and inspector.
-import { createContext, floatTexture, rgbaTexture } from "./gl.js";
+import { createContext, rgbaTexture } from "./gl.js";
 import { Globe, loadBasemap } from "./globe.js";
 import { ParticleLayer } from "./particles.js";
 import { Camera } from "./camera.js";
 import { RAMPS, rampTexels, rampCSS } from "./colormap.js";
-import { loadManifest, loadField, stepToRGBA } from "./artifact.js";
-import { timeWeights, sampleUV, sampleUVAt } from "./sample.js";
+import { loadManifest, loadField } from "./artifact.js";
+import { loadWebIndex } from "./webindex.js";
+import { StreamedField, WebProvider, WholeFieldProvider } from "./stream.js";
+import { DecodePool } from "./decode-pool.js";
+import { timeWeights } from "./sample.js";
 import { fmtLat, fmtLon, fmtBearing, windFromDeg, currentTowardDeg } from "./geo.js";
+import { el, setChildren, oceanStepLabel } from "./ui.js";
+
 // "from 270°" / "toward 045°", or "calm" when the vector has no direction.
 const dirText = (word, deg) => (Number.isFinite(deg) ? `${word} ${fmtBearing(deg)}` : "calm");
-import { el, setChildren, oceanStepLabel } from "./ui.js";
 
 const $ = (id) => document.getElementById(id);
 const H = 3.6e6;
@@ -29,56 +33,31 @@ function setStatus(msg, err = false) {
   s.hidden = !msg;
 }
 
-// One vector field of one artifact, with GPU textures cached per time step.
-class FieldSource {
-  constructor(gl, manifest, field, maxCached) {
-    this.gl = gl;
-    this.m = manifest;
-    this.f = field;
-    this.entry = field.entry;
-    const g = manifest.grid;
-    this.gridObj = g;
-    this.grid = new Float32Array([g.lat0, g.dlat, g.lon0, g.dlon]);
-    this.dims = [g.nlat, g.nlon];
-    this.times = manifest.valid_times.map(hoursOf);
-    this.maxCached = maxCached;
-    this.cache = new Map();
-    this.buf = new Float32Array(g.nlat * g.nlon * 4);
-  }
-  tex(i) {
-    if (this.cache.has(i)) {
-      const t = this.cache.get(i);
-      this.cache.delete(i); this.cache.set(i, t);
-      return t;
-    }
-    const t = floatTexture(this.gl, this.dims[1], this.dims[0], stepToRGBA(this.f, i, this.buf));
-    this.cache.set(i, t);
-    while (this.cache.size > this.maxCached) {
-      const [k, old] = this.cache.entries().next().value;
-      this.cache.delete(k);
-      this.gl.deleteTexture(old);
-    }
-    return t;
-  }
-  bind(tH) {
-    const [i0, i1, w] = timeWeights(this.times, tH);
-    // Fetch i1 first so i0 stays most-recent; both survive (maxCached >= 3).
-    const f1 = this.tex(i1), f0 = this.tex(i0);
-    return { f0, f1, w, grid: this.grid, dims: this.dims, i0, i1 };
-  }
-  sample(tH, lat, lon) { return sampleUVAt(this.f, this.gridObj, this.times, tH, lat, lon); }
-  covers(tH) { return tH >= this.times[0] - 1e-6 && tH <= this.times[this.times.length - 1] + 1e-6; }
-}
+const MB = 1024 * 1024;
 
-async function loadArtifact(id) {
-  const base = `artifacts/${encodeURIComponent(id)}`;
-  const m = await loadManifest(base);
-  const fields = {};
-  for (const e of m.fields) {
-    setStatus(`loading ${m.artifact_id} · ${e.file}`);
-    fields[`${e.name}.${e.role}`] = await loadField(base, e);
+// Returns {m, sources: {"name.role": StreamedField}}. Prefers the streamed web derivative;
+// a local research artifact without one is decoded whole, then served through the same
+// interface. `budget` gives the CPU/GPU cache sizes per field.
+async function openArtifact(gl, item, pool, budget, onError) {
+  const base = `artifacts/${encodeURIComponent(item.id)}`;
+  const sources = {};
+  let m;
+  if (item.web) {
+    m = await loadWebIndex(`${base}/web`);
+    const provider = new WebProvider(`${base}/web`, pool);
+    for (const f of m.fields)
+      sources[`${f.name}.${f.role}`] = new StreamedField(gl, { provider, entry: f, grid: m.grid, levels: f.levels,
+        times: m.valid_times.map(hoursOf), ...budget, onError: (e, info) => onError(f, e, info) });
+  } else {
+    m = await loadManifest(base);
+    for (const e of m.fields) {
+      setStatus(`loading ${m.artifact_id} · ${e.file}`);
+      const field = await loadField(base, e);
+      sources[`${e.name}.${e.role}`] = new StreamedField(gl, { provider: new WholeFieldProvider(field), entry: e, grid: m.grid,
+        levels: [{ factor: 1, grid: m.grid }], times: m.valid_times.map(hoursOf), ...budget, onError: (x, info) => onError(e, x, info) });
+    }
   }
-  return { m, fields };
+  return { m, sources };
 }
 
 function pickArtifacts(cat) {
@@ -106,30 +85,41 @@ async function main() {
     loadBasemap("assets/basemap.bin"),
     fetch("artifacts/index.json").then((r) => (r.ok ? r.json() : { artifacts: [] })).catch(() => ({ artifacts: [] })),
   ]);
-  const globe = new Globe(gl, basemap);
+  const mobile = Math.min(innerWidth, innerHeight) < 600;
+  const globe = new Globe(gl, basemap, { int16: true, landSize: mobile ? [2048, 1024] : [4096, 2048] });
   const ramps = Object.fromEntries(Object.entries(RAMPS).map(([k, v]) => [k, rgbaTexture(gl, rampTexels(v))]));
   const pick = pickArtifacts(cat);
   if (!pick.wind && !pick.ocean) {
     setStatus("No forecast artifacts found.\nGenerate one (scripts/run_graphcast.py, scripts/fetch_hycom.py)\n" +
               "or download one, place it in artifacts/<id>/, and reload.", true);
   }
-  const W = pick.wind ? await loadArtifact(pick.wind.id) : null;
-  const O = pick.ocean ? await loadArtifact(pick.ocean.id) : null;
+  const pool = new DecodePool();
+  const loadErrors = new Map();   // field name -> message, shown in the layer note
+  const onError = (f, e, info) => {
+    console.warn(`${f.name}.${f.role} step ${info.step} (1/${info.factor}):`, e.message);
+    if (info.fatal) { loadErrors.set(`${f.name}.${f.role}`, e.message); layerNote(); }
+  };
+  // Wind: the whole 10-day field is ~10 MB, so every step may stay resident. Ocean: 4.3 MB
+  // per native step; phones draw the 0.48° level and fetch native slices only to inspect.
+  const open = (item, budget) => openArtifact(gl, item, pool, budget, onError);
+  const [W, O] = await Promise.all([
+    pick.wind ? open(pick.wind, { cpuBudget: 12 * MB, gpuBudget: 2 * MB }) : null,
+    pick.ocean ? open(pick.ocean, mobile ? { cpuBudget: 14 * MB, gpuBudget: 8 * MB, displayFactor: 2 } : { cpuBudget: 30 * MB, gpuBudget: 18 * MB }) : null,
+  ]);
 
   const src = {};
   if (W) {
-    src.pred = new FieldSource(gl, W.m, W.fields["wind10m.prediction"], 64);
-    if (W.fields["wind10m.reference"]) src.ref = new FieldSource(gl, W.m, W.fields["wind10m.reference"], 64);
+    src.pred = W.sources["wind10m.prediction"];
+    if (W.sources["wind10m.reference"]) src.ref = W.sources["wind10m.reference"];
   }
-  if (O) src.ocean = new FieldSource(gl, O.m, O.fields["current_surface.external"], 4);
+  if (O) src.ocean = O.sources["current_surface.external"];
 
-  const mobile = Math.min(innerWidth, innerHeight) < 600;
   const windLayer = new ParticleLayer(gl, {
-    side: mobile ? 112 : 176, trail: 10, radius: 1.0045, dt: 1500, lifetime: 70, drop: 0.004,
+    side: mobile ? 112 : 176, trail: 10, radius: 1.0045, dt: 1500, lifetime: 70, drop: 0.004, int16: true,
     speedMax: 18, ramp: ramps.wind, floor: 0.25, seed: 1.7,
   });
   const oceanLayer = new ParticleLayer(gl, {
-    side: mobile ? 128 : 240, trail: 16, radius: 1.0015, dt: 26000, lifetime: 110, drop: 0.003,
+    side: mobile ? 128 : 240, trail: 16, radius: 1.0015, dt: 26000, lifetime: 110, drop: 0.003, int16: true,
     speedMax: 1.0, ramp: ramps.current, floor: 0.3, gamma: 0.5, seed: 9.3,
   });
 
@@ -152,16 +142,16 @@ async function main() {
     if (W) {
       const m = W.m;
       lines.push([el("b", null, "wind 10 m"), sep, m.model?.name || "model", sep,
-                  KIND_LABEL[W.fields["wind10m.prediction"].entry.kind], sep,
+                  KIND_LABEL[src.pred.entry.kind], sep,
                   `init ${fmtTime(hoursOf(m.init_time))}`, sep, `${m.valid_times.length} × ${m.model?.step_hours ?? "?"} h`, sep,
                   el("span", { class: "warn" }, m.mode === "live" ? "live" : "historical, not live")]);
-      if (src.ref) lines.push([el("b", null, "reference"), sep, W.fields["wind10m.reference"].entry.source || "reanalysis", sep,
-                               KIND_LABEL[W.fields["wind10m.reference"].entry.kind]]);
+      if (src.ref) lines.push([el("b", null, "reference"), sep, src.ref.entry.source || "reanalysis", sep,
+                               KIND_LABEL[src.ref.entry.kind]]);
       const run = m.run || {};
       lines.push([`run · ${run.device || run.backend || "?"} · pelagos ${String(run.pelagos_commit || "?").slice(0, 10)} · ${m.artifact_id}`]);
     }
     if (O) {
-      const e = O.fields["current_surface.external"].entry;
+      const e = src.ocean.entry;
       lines.push([el("b", null, "current 0 m"), sep, e.source || "external", sep, KIND_LABEL[e.kind], sep,
                   "external, not a Pelagos prediction"]);
     }
@@ -235,7 +225,10 @@ async function main() {
   if (!src.pred) notes.push("no wind artifact loaded");
   if (src.ocean && src.pred && !(src.ocean.covers(t0) && src.ocean.covers(t1)))
     notes.push(`ocean artifact covers ${fmtTime(src.ocean.times[0])} – ${fmtTime(src.ocean.times[src.ocean.times.length - 1])}; outside that the nearest step is held`);
-  $("layer-note").textContent = notes.join(" · ");
+  function layerNote() {
+    $("layer-note").textContent = [...notes, ...[...loadErrors].map(([k, v]) => `${k}: some steps failed to load (${v})`)].join(" · ");
+  }
+  layerNote();
 
   // timeline
   const scrub = $("scrub");
@@ -303,6 +296,10 @@ async function main() {
     const k = w < 0.5 ? i0 : i1;
     return oceanStepLabel(src.ocean.entry.tau_hours, i0, i1, w, src.ocean.covers(tH), fmtTime(src.ocean.times[k]));
   }
+  // What resolution is drawn, when it is not the native grid (preview while streaming, phones).
+  function levelNote(s) {
+    return !s.shown ? " · loading" : s.shown.factor > 1 ? ` · ${s.shown.dlat.toFixed(2)}° mean` : "";
+  }
   function renderInspector() {
     const box = $("inspect");
     if (!S.picked) { box.hidden = true; return; }
@@ -311,9 +308,11 @@ async function main() {
     $("i-pos").textContent = `${fmtLat(lat)} ${fmtLon(lon)}`;
     const v = valuesAt(S.t, lat, lon);
     const rows = [kv("valid", fmtTime(S.t))];
-    if (v.pred) rows.push(windRow("wind pred", v.pred));
-    if (v.ref) rows.push(windRow("wind ref", v.ref));
+    const loading = "loading native grid…";
+    if (src.pred) rows.push(v.pred ? windRow("wind pred", v.pred) : kv("wind pred", loading));
+    if (src.ref) rows.push(v.ref ? windRow("wind ref", v.ref) : kv("wind ref", loading));
     if (v.pred && v.ref) rows.push(kv("|pred − ref|", `${f2(Math.hypot(v.pred[0] - v.ref[0], v.pred[1] - v.ref[1]))} m s⁻¹`));
+    if (src.ocean && !v.ocean) rows.push(kv("current", loading));
     if (v.ocean) {
       const ok = Number.isFinite(v.ocean[0]);
       rows.push(kv("current", ok ? `${f2(Math.hypot(...v.ocean))} m s⁻¹ · ${dirText("toward", currentTowardDeg(...v.ocean))}` : "land / no data"));
@@ -328,19 +327,21 @@ async function main() {
     const g = c.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, w, h);
     if (!src.pred) { $("i-chart-note").textContent = ""; return; }
     const ts = src.pred.times;
-    const sp = (s, i) => { const uv = sampleUV(s.f, s.gridObj, i, lat, lon); return Math.hypot(uv[0], uv[1]); };
+    const sp = (s, i) => { const uv = s.sampleStep(i, lat, lon); return uv ? Math.hypot(uv[0], uv[1]) : NaN; };
     const P = ts.map((_, i) => sp(src.pred, i)), R = src.ref ? ts.map((_, i) => sp(src.ref, i)) : [];
-    const ymax = Math.max(1, ...P, ...R) * 1.1;
+    const ymax = Math.max(1, ...P.filter(Number.isFinite), ...R.filter(Number.isFinite)) * 1.1;
+    const missing = [...P, ...R].filter((v) => !Number.isFinite(v)).length;
     const x = (tH) => (t1 > t0 ? ((tH - t0) / (t1 - t0)) * (w - 4) + 2 : 2), y = (v) => h - 3 - (v / ymax) * (h - 8);
     const line = (vals, col, dash) => {
       g.strokeStyle = col; g.setLineDash(dash); g.lineWidth = 1; g.beginPath();
-      vals.forEach((v, i) => (i ? g.lineTo(x(ts[i]), y(v)) : g.moveTo(x(ts[i]), y(v)))); g.stroke();
+      let pen = false;   // steps still loading leave a gap, not a line to zero
+      vals.forEach((v, i) => { if (!Number.isFinite(v)) { pen = false; return; } if (pen) g.lineTo(x(ts[i]), y(v)); else g.moveTo(x(ts[i]), y(v)); pen = true; }); g.stroke();
     };
     if (R.length) line(R, "rgba(140,177,196,0.9)", [2, 2]);
     line(P, "rgba(233,227,211,0.95)", []);
     g.setLineDash([]); g.strokeStyle = "rgba(217,181,107,0.9)";
     g.beginPath(); g.moveTo(x(S.t), 0); g.lineTo(x(S.t), h); g.stroke();
-    $("i-chart-note").textContent = `wind speed at point, 0–${ymax.toFixed(0)} m s⁻¹ · solid: prediction · dashed: reference`;
+    $("i-chart-note").textContent = `wind speed at point, 0–${ymax.toFixed(0)} m s⁻¹ · solid: prediction · dashed: reference${missing ? ` · loading ${missing} values` : ""}`;
   }
   $("i-close").addEventListener("click", () => { S.picked = null; renderInspector(); });
 
@@ -377,10 +378,17 @@ async function main() {
     resize();
     const dtScale = Math.max(0.5, Math.min(2, dt * 60));
     const windSrc = S.windSrc === "ref" && src.ref ? src.ref : src.pred;
-    // Bind (decode + upload) a field only when something on screen uses it (Sol: hidden
-    // layers used to upload every step change anyway).
+    // Load and bind a field only when something on screen uses it.
+    const err = S.overlay === "werror";
+    const play = { playing: S.playing, speed: S.speed }, inspecting = !!S.picked;
+    const use = (f, shown, all = false) => { if (f && (shown || all || f.needNative)) f.update(S.t, { ...play, all }); };
+    if (!S.picked && !S.hover) for (const f of [src.pred, src.ref, src.ocean]) f?.stopSampling();
+    use(src.pred, err || (windSrc === src.pred && (S.wind || S.overlay === "wspeed")), inspecting);
+    use(src.ref, err || (windSrc === src.ref && (S.wind || S.overlay === "wspeed")), inspecting);
+    use(src.ocean, S.ocean || S.overlay === "cspeed");
     const wb = windSrc && (S.wind || S.overlay === "wspeed") ? windSrc.bind(S.t) : null;
     const ob = src.ocean && (S.ocean || S.overlay === "cspeed") ? src.ocean.bind(S.t) : null;
+    if (src.ocean && !S.ocean && S.overlay !== "cspeed") src.ocean.releaseGPU();
     if (S.wind && wb) windLayer.step(wb, dtScale);
     if (S.ocean && ob) oceanLayer.step(ob, dtScale);
 
@@ -391,11 +399,11 @@ async function main() {
     gl.enable(gl.DEPTH_TEST);
     mats = cam.matrices(canvas.width / canvas.height);
     let overlay = null;
-    if (S.overlay === "wspeed" && wb) overlay = { mode: 1, a0: wb.f0, a1: wb.f1, w: wb.w, grid: wb.grid, dims: wb.dims, ramp: ramps.wind, max: 25, alpha: 0.8 };
-    if (S.overlay === "cspeed" && ob) overlay = { mode: 1, a0: ob.f0, a1: ob.f1, w: ob.w, grid: ob.grid, dims: ob.dims, ramp: ramps.current, max: 1.5, alpha: 0.8 };
+    if (S.overlay === "wspeed" && wb) overlay = { mode: 1, soA: wb.so, a0: wb.f0, a1: wb.f1, w: wb.w, grid: wb.grid, dims: wb.dims, ramp: ramps.wind, max: 25, alpha: 0.8 };
+    if (S.overlay === "cspeed" && ob) overlay = { mode: 1, soA: ob.so, a0: ob.f0, a1: ob.f1, w: ob.w, grid: ob.grid, dims: ob.dims, ramp: ramps.current, max: 1.5, alpha: 0.8 };
     if (S.overlay === "werror" && src.pred && src.ref) {
       const a = src.pred.bind(S.t), b = src.ref.bind(S.t);
-      overlay = { mode: 2, a0: a.f0, a1: a.f1, b0: b.f0, b1: b.f1, w: a.w, grid: a.grid, dims: a.dims, ramp: ramps.error, max: ERROR_MAX, alpha: 0.85 };
+      if (a && b) overlay = { mode: 2, soA: a.so, soB: b.so, a0: a.f0, a1: a.f1, b0: b.f0, b1: b.f1, w: a.w, grid: a.grid, dims: a.dims, ramp: ramps.error, max: ERROR_MAX, alpha: 0.85 };
     }
     globe.draw(mats.mvp, mats.eye, overlay);
     globe.drawLines(mats.mvp, mats.eye, overlay ? { coast: 0.7, graticule: 0.05 } : undefined);
@@ -410,6 +418,7 @@ async function main() {
       if (src.ocean) {
         const ol = oceanLabel(S.t);
         lab.push(" · ", ol.warn ? el("span", { class: "warn" }, ol.text) : ol.text);
+        if (S.ocean || S.overlay === "cspeed") lab.push(levelNote(src.ocean));
       }
       setChildren($("t-label"), lab);
       setChildren($("t-foot"), el("span", null, fmtTime(t0)),
@@ -430,7 +439,7 @@ async function main() {
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
-  window.__pelagos = { S, src, cam, windLayer, oceanLayer, gl };
+  window.__pelagos = { S, src, cam, windLayer, oceanLayer, gl, pool, globe };
 }
 
 main().catch((e) => { console.error(e); setStatus(String(e.message || e), true); });

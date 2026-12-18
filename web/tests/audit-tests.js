@@ -41,7 +41,7 @@ function gpuSample(gl, g, t0, t1, w, pts) {
     uniform sampler2D uA; uniform sampler2D uB; uniform float uW; uniform vec4 uGrid; uniform ivec2 uDims;
     uniform vec2 uPts[${N}];
     out vec4 f;
-    void main(){ f = vec4(sampleBlend(uA, uB, uW, uGrid, uDims, uPts[int(gl_FragCoord.x)]), 1.0); }`);
+    void main(){ f = vec4(sampleBlend(uA, uB, uW, uGrid, uDims, uPts[int(gl_FragCoord.x)], vec2(1.0, 0.0)), 1.0); }`);
   const out = floatTexture(gl, N, 1), fb = framebuffer(gl, out);
   const vao = gl.createVertexArray(), b = gl.createBuffer();
   gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, b);

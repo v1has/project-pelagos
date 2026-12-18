@@ -40,6 +40,7 @@ def catalog(art_dir: Path) -> dict:
             "id": m["artifact_id"], "title": m.get("title", ""), "mode": m["mode"],
             "init_time": m.get("init_time"), "n_times": len(m["valid_times"]),
             "first_time": m["valid_times"][0], "last_time": m["valid_times"][-1],
+            "web": (mf.parent / "web" / "index.json").is_file(),
             "fields": [{"name": f["name"], "role": f["role"], "kind": f["kind"]} for f in m["fields"]],
         })
     return {"format": "pelagos-catalog", "artifacts": items}

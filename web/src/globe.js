@@ -1,6 +1,6 @@
 // Sphere, land tint, graticule and coastlines.
-import { program, rgbaTexture, bindTex } from "./gl.js";
-import { GLOBE_VS, GLOBE_FS, LINE_VS, LINE_FS } from "./shaders.js";
+import { program, rgbaTexture, int16Texture, bindTex } from "./gl.js";
+import { GLOBE_VS, GLOBE_FS, LINE_VS, LINE_FS, int16Fields } from "./shaders.js";
 
 // Unit sphere, rows from the south pole northward, columns eastward from 180°W.
 export function sphereMesh(nLon = 192, nLat = 96) {
@@ -73,9 +73,11 @@ function coastSegments(bm) {
 }
 
 export class Globe {
-  constructor(gl, basemap, { landSize = [4096, 2048] } = {}) {
+  constructor(gl, basemap, { landSize = [4096, 2048], int16 = false } = {}) {
     this.gl = gl;
-    this.prog = program(gl, GLOBE_VS, GLOBE_FS);
+    this.prog = program(gl, GLOBE_VS, int16 ? int16Fields(GLOBE_FS) : GLOBE_FS);
+    // Samplers must point at a texture of their own type even when no overlay is drawn.
+    this.noField = int16 ? int16Texture(gl, 1, 1, new Int16Array([-32768, -32768])) : null;
     this.lineProg = program(gl, LINE_VS, LINE_FS);
     const m = sphereMesh();
     this.vao = gl.createVertexArray();
@@ -120,7 +122,11 @@ export class Globe {
     gl.uniform1i(u.uLand, bindTex(gl, 0, this.landTex));
     const o = overlay;
     gl.uniform1i(u.uMode, o ? o.mode : 0);
+    if (!o && this.noField) {
+      for (const [k, unit] of [["uA0", 2], ["uA1", 3], ["uB0", 4], ["uB1", 5]]) gl.uniform1i(u[k], bindTex(gl, unit, this.noField));
+    }
     if (o) {
+      if (this.noField) { gl.uniform2fv(u.uSOA, o.soA); gl.uniform2fv(u.uSOB, o.soB || o.soA); }
       gl.uniform1i(u.uRamp, bindTex(gl, 1, o.ramp));
       gl.uniform1i(u.uA0, bindTex(gl, 2, o.a0));
       gl.uniform1i(u.uA1, bindTex(gl, 3, o.a1));

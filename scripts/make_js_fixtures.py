@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import gzip
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -68,7 +69,6 @@ def main() -> None:
     vals[0, 0, 1, 2] = np.nan
     q = quantize(vals, 0.01, 0.0)
     raw = q.astype("<i2").tobytes()
-    import hashlib
     out["artifact"] = {
         "gz_b64": base64.b64encode(gzip.compress(raw, mtime=0)).decode(),
         "entry": {"file": "x.prediction.i16.gz", "shape": [2, 2, 3, 4], "scale": 0.01, "offset": 0.0,
@@ -125,11 +125,49 @@ def main() -> None:
             ok = False
         cases.append({"label": ".".join(map(str, path)) + "=" + ("<deleted>" if value is _DELETE else str(value)[:30]), "manifest": json.loads(text), "ok": ok})
     out["manifest_cases"] = cases
+    out["web"] = web_fixture()
 
     dest = ROOT / "web" / "tests" / "fixtures.json"
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")
     print(f"wrote {dest} ({dest.stat().st_size / 1e6:.2f} MB)")
+
+
+def web_fixture() -> dict:
+    """A small web derivative built by pelagos.webpack, and index mutations with Python's
+    verdict on each, for the browser suite to reproduce."""
+    import copy
+    import tempfile
+    sys.path.insert(0, str(ROOT / "tests"))
+    from pelagos import webpack
+    from pelagos.artifact import ArtifactError
+    from web_cases import BAD_INDEX, make_artifact
+    old, webpack.FINE_GRID_CELLS = webpack.FINE_GRID_CELLS, 1000
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            web = webpack.build(make_artifact(Path(d)), log=lambda *_: None).parent
+            ix = json.loads((web / "index.json").read_text())
+            f = ix["fields"][0]
+            chunks = {c["file"]: base64.b64encode((web / c["file"]).read_bytes()).decode()
+                      for lv in f["levels"] for c in lv["chunks"] if lv["factor"] != 1 or c["file"].endswith("0000.bin.gz")}
+            q = webpack.read_chunk(web, ix, f, 1, 0)
+            inter = q.transpose(1, 2, 0).astype("<i2").tobytes()
+    finally:
+        webpack.FINE_GRID_CELLS = old
+    cases = []
+    for path, value in BAD_INDEX:
+        m = copy.deepcopy(ix)
+        o = m
+        for k in path[:-1]:
+            o = o[k]
+        o[path[-1]] = value
+        try:
+            webpack.validate_web_index(m)
+            ok = True
+        except ArtifactError:
+            ok = False
+        cases.append({"path": list(path), "value": value, "ok": ok})
+    return {"index": ix, "chunks": chunks, "native0_sha256": hashlib.sha256(inter).hexdigest(), "cases": cases}
 
 
 if __name__ == "__main__":

@@ -46,6 +46,19 @@ export function floatTexture(gl, w, h, data = null) {
   return t;
 }
 
+// (u, v) int16 pairs, 4 bytes per cell. Integer textures cannot be filtered, which is
+// fine: fields are always sampled with texelFetch and our own masked bilinear.
+export function int16Texture(gl, w, h, data) {
+  const t = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RG16I, w, h);
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RG_INTEGER, gl.SHORT, data);
+  for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
+  for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+  return t;
+}
+
 export function rgbaTexture(gl, source, { linear = true, repeatS = false } = {}) {
   const t = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, t);
