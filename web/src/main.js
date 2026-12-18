@@ -120,12 +120,12 @@ async function main() {
 
   const mobile = Math.min(innerWidth, innerHeight) < 600;
   const windLayer = new ParticleLayer(gl, {
-    side: mobile ? 128 : 224, trail: 10, radius: 1.0045, dt: 1500, lifetime: 70, drop: 0.004,
-    speedMax: 22, ramp: ramps.wind, floor: 0.32, seed: 1.7,
+    side: mobile ? 112 : 176, trail: 10, radius: 1.0045, dt: 1500, lifetime: 70, drop: 0.004,
+    speedMax: 18, ramp: ramps.wind, floor: 0.25, seed: 1.7,
   });
   const oceanLayer = new ParticleLayer(gl, {
-    side: mobile ? 128 : 224, trail: 16, radius: 1.0015, dt: 26000, lifetime: 110, drop: 0.003,
-    speedMax: 1.2, ramp: ramps.current, floor: 0.3, seed: 9.3,
+    side: mobile ? 112 : 176, trail: 16, radius: 1.0015, dt: 26000, lifetime: 110, drop: 0.003,
+    speedMax: 1.0, ramp: ramps.current, floor: 0.3, seed: 9.3,
   });
 
   // ------------------------------------------------------------------ state
@@ -168,9 +168,9 @@ async function main() {
       `<div class="bar" style="background:${rampCSS(ramp)}"></div>` +
       `<div class="ticks"><span>0</span><span>${(max / 2).toFixed(max < 3 ? 1 : 0)}</span><span>${max} ${unit}</span></div>` +
       (note ? `<div class="note" style="padding-top:1px">${note}</div>` : "") + `</div>`;
-    if (S.wind && src.pred) items.push(bar(`wind speed · ${S.windSrc === "pred" ? "prediction" : "reference"}`, RAMPS.wind, 22, "m s⁻¹",
+    if (S.wind && src.pred) items.push(bar(`wind speed · ${S.windSrc === "pred" ? "prediction" : "reference"}`, RAMPS.wind, 18, "m s⁻¹",
       `trails: streamlines, ${windLayer.dt} s drift / frame`));
-    if (S.ocean && src.ocean) items.push(bar("current speed", RAMPS.current, 1.2, "m s⁻¹",
+    if (S.ocean && src.ocean) items.push(bar("current speed", RAMPS.current, 1.0, "m s⁻¹",
       `trails: streamlines, ${oceanLayer.dt} s drift / frame`));
     if (S.overlay === "werror") items.push(bar("field · |pred − ref| vector error", RAMPS.error, 10, "m s⁻¹"));
     else if (S.overlay === "wspeed") items.push(bar("field · wind speed", RAMPS.wind, 25, "m s⁻¹"));
@@ -200,6 +200,11 @@ async function main() {
         (opt.value === "cspeed" && !src.ocean)) opt.disabled = true;
   }
   ov.addEventListener("change", () => { S.overlay = ov.value; legend(); });
+  // Browsers restore form state on reload; start from what the controls show.
+  if (!ov.selectedOptions[0]?.disabled) S.overlay = ov.value; else ov.value = "none";
+  S.windOp = +$("o-wind").value; S.oceanOp = +$("o-ocean").value;
+  if (src.pred) S.wind = $("l-wind").checked;
+  if (src.ocean) S.ocean = $("l-ocean").checked;
   const setSrc = (k) => {
     S.windSrc = k;
     $("src-pred").classList.toggle("on", k === "pred"); $("src-pred").setAttribute("aria-pressed", k === "pred");
@@ -363,16 +368,16 @@ async function main() {
     gl.enable(gl.CULL_FACE);
     mats = cam.matrices(canvas.width / canvas.height);
     let overlay = null;
-    if (S.overlay === "wspeed" && wb) overlay = { mode: 1, a0: wb.f0, a1: wb.f1, w: wb.w, grid: wb.grid, dims: wb.dims, ramp: ramps.wind, max: 25, alpha: 0.75 };
-    if (S.overlay === "cspeed" && ob) overlay = { mode: 1, a0: ob.f0, a1: ob.f1, w: ob.w, grid: ob.grid, dims: ob.dims, ramp: ramps.current, max: 1.5, alpha: 0.85 };
+    if (S.overlay === "wspeed" && wb) overlay = { mode: 1, a0: wb.f0, a1: wb.f1, w: wb.w, grid: wb.grid, dims: wb.dims, ramp: ramps.wind, max: 25, alpha: 0.6 };
+    if (S.overlay === "cspeed" && ob) overlay = { mode: 1, a0: ob.f0, a1: ob.f1, w: ob.w, grid: ob.grid, dims: ob.dims, ramp: ramps.current, max: 1.5, alpha: 0.65 };
     if (S.overlay === "werror" && src.pred && src.ref) {
       const a = src.pred.bind(S.t), b = src.ref.bind(S.t);
-      overlay = { mode: 2, a0: a.f0, a1: a.f1, b0: b.f0, b1: b.f1, w: a.w, grid: a.grid, dims: a.dims, ramp: ramps.error, max: 10, alpha: 0.9 };
+      overlay = { mode: 2, a0: a.f0, a1: a.f1, b0: b.f0, b1: b.f1, w: a.w, grid: a.grid, dims: a.dims, ramp: ramps.error, max: 10, alpha: 0.65 };
     }
     gl.cullFace(gl.BACK);
     globe.draw(mats.mvp, mats.eye, overlay);
     gl.disable(gl.CULL_FACE);
-    globe.drawLines(mats.mvp, mats.eye);
+    globe.drawLines(mats.mvp, mats.eye, overlay ? { coast: 0.7, graticule: 0.05 } : undefined);
     if (S.ocean && ob) oceanLayer.draw(mats.mvp, mats.eye, S.oceanOp);
     if (S.wind && wb) windLayer.draw(mats.mvp, mats.eye, S.windOp * (S.ocean && ob ? 0.8 : 1));
 

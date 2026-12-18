@@ -80,16 +80,19 @@ void main() {
   vec3 n = normalize(vPos);
   vec2 ll = xyzToLatLon(n);
   float land = texture(uLand, vec2((ll.y + 180.0) / 360.0, (90.0 - ll.x) / 180.0)).r;
-  vec3 ocean = vec3(0.016, 0.026, 0.038);
-  vec3 ground = vec3(0.060, 0.066, 0.072);
+  vec3 ocean = vec3(0.012, 0.020, 0.031);
+  vec3 ground = vec3(0.082, 0.088, 0.094);
   vec3 col = mix(ocean, ground, land);
   if (uMode > 0) {
     vec3 a = sampleBlend(uA0, uA1, uW, uGrid, uDims, ll);
     float v = 0.0, ok = a.z;
     if (uMode == 1) v = length(a.xy);
     else { vec3 b = sampleBlend(uB0, uB1, uW, uGrid, uDims, ll); v = length(a.xy - b.xy); ok *= b.z; }
-    vec3 c = texture(uRamp, vec2(clamp(v / uRangeMax, 0.0, 1.0), 0.5)).rgb;
-    col = mix(col, c * 0.85, uOverlayAlpha * ok);
+    float x = clamp(v / uRangeMax, 0.0, 1.0);
+    vec3 c = texture(uRamp, vec2(x, 0.5)).rgb;
+    // Low values fade out so the basemap stays readable; land keeps a lighter wash.
+    float alpha = uOverlayAlpha * ok * smoothstep(0.04, 0.4, x) * mix(1.0, 0.7, land);
+    col = mix(col, c * 0.8, alpha);
   }
   // Gentle limb darkening and a hairline atmosphere at the edge.
   vec3 view = normalize(uEye - vPos);
@@ -229,6 +232,6 @@ void main() {
   if (vAlpha <= 0.0) discard;
   float x = clamp(vSpeed, 0.0, 1.0);
   vec3 c = texture(uRamp, vec2(max(x, uFloor), 0.5)).rgb;
-  frag = vec4(c, vAlpha * uOpacity * (0.35 + 0.65 * sqrt(x)));
+  frag = vec4(c, vAlpha * uOpacity * (0.18 + 0.82 * x));
 }
 `;

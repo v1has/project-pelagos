@@ -133,7 +133,7 @@ export class Globe {
     gl.bindVertexArray(null);
   }
 
-  drawLines(mvp, eye, { graticule = 0.07, coast = 0.32 } = {}) {
+  drawLines(mvp, eye, { graticule = 0.06, coast = 0.5 } = {}) {
     const gl = this.gl, { p, u } = this.lineProg;
     gl.useProgram(p);
     gl.uniformMatrix4fv(u.uMVP, false, mvp);
