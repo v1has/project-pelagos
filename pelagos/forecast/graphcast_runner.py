@@ -46,6 +46,19 @@ def dataset_for_steps(dataset_obj: str, steps: int) -> str:
     return dataset_obj.replace("_steps-40.nc", f"_steps-{n:02d}.nc")
 
 
+def _git_commit(repo_root: Path) -> str | None:
+    """Commit of the Pelagos checkout that produced a run, with '+dirty' if modified."""
+    import subprocess
+    try:
+        sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo_root, capture_output=True,
+                             text=True, timeout=10, check=True).stdout.strip()
+        dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"],
+                               cwd=repo_root, capture_output=True, text=True, timeout=10).stdout
+        return sha + ("+dirty" if dirty.strip() else "")
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
 class _PeakMemory:
     """Peak resident memory of this process (Windows: peak working set)."""
 
@@ -89,7 +102,10 @@ def run(config_path: Path, steps: int | None = None, repo_root: Path | None = No
         ckpt = checkpoint.load(f, graphcast.CheckPoint)
     params, state = ckpt.params, {}
     model_config, task_config = ckpt.model_config, ckpt.task_config
-    example_batch = xarray.load_dataset(data_path).compute()
+    # decode_timedelta=True: the example files store `time` as integer hours. Newer
+    # xarray releases stopped decoding that to timedelta by default, which breaks
+    # graphcast.data_utils; be explicit so every xarray version behaves the same.
+    example_batch = xarray.load_dataset(data_path, decode_timedelta=True).compute()
     diffs_stddev_by_level, mean_by_level, stddev_by_level = (
         xarray.load_dataset(p).compute() for p in stats_paths)
     timings["load_s"] = time.perf_counter() - t0
@@ -156,14 +172,28 @@ def run(config_path: Path, steps: int | None = None, repo_root: Path | None = No
     err_map = metrics.spatial_rmse(np.hypot(pu, pv), np.hypot(ru, rv))
     report["speed_rmse_map_percentiles"] = {
         str(p): float(np.percentile(err_map, p)) for p in (50, 90, 99)}
+    # Persistence baseline: the initial (t = 0) ERA5 wind held fixed for every lead.
+    iu0 = inputs[U10].isel(batch=0, time=-1).values.astype(np.float32)
+    iv0 = inputs[V10].isel(batch=0, time=-1).values.astype(np.float32)
+    pers = metrics.wind_report(np.broadcast_to(iu0, ru.shape), np.broadcast_to(iv0, rv.shape),
+                               ru, rv, lats, lead_h)
+    report["persistence"] = {k: pers[k] for k in ("u_rmse", "v_rmse", "vector_rmse", "speed_mae")}
 
     import graphcast as gc_pkg
+    dev = jax.devices()[0]
+    try:
+        dev_peak = (dev.memory_stats() or {}).get("peak_bytes_in_use")
+    except Exception:  # not all backends implement memory_stats
+        dev_peak = None
     run_info = {
+        "pelagos_commit": _git_commit(repo_root),
         "timings_s": timings,
         "first_step_s_including_jit": step_times[0],
         "median_step_s_after_jit": float(np.median(step_times[1:])) if n_steps > 1 else None,
+        "step_times_s": [round(t, 3) for t in step_times],
         "peak_memory_mb": mem.peak_mb(),
-        "device": str(jax.devices()[0]),
+        "device_peak_memory_mb": dev_peak / 1e6 if dev_peak else None,
+        "device": str(dev),
         "backend": jax.default_backend(),
         "cpu": platform.processor(),
         "platform": platform.platform(),

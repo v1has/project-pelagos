@@ -1,13 +1,14 @@
 # Reproduce the official GraphCast_small demonstration on 1 January 2022.
 # Run with:  python scripts/run_graphcast.py configs/graphcast_small_era5_2022-01-01.toml
 #
-# The example dataset contains 2 ERA5 input states (2021-12-31T18 and
-# 2022-01-01T00) followed by 40 ERA5 target states at 6 h spacing. The targets
+# The example dataset contains 2 ERA5 input states (2022-01-01T00 and
+# 2022-01-01T06, verified from the file's `datetime` variable) followed by ERA5
+# target states at 6 h spacing; the forecast is initialised at 06 UTC. The targets
 # are the reference ("ground truth") for verification. GraphCast_small was
 # trained on ERA5 1979-2015, so 2022 is out of the training period.
 
 artifact_id = "graphcast-small-era5-2022-01-01"
-title = "GraphCast Small · ERA5 initial conditions · 2022-01-01 00 UTC"
+title = "GraphCast Small · ERA5 initial conditions · init 2022-01-01 06 UTC"
 mode = "historical"
 
 [model]

@@ -23,6 +23,9 @@ dependencies = [
 # pinned commit with --no-deps (see docs/setup.md) because its setup.py lists
 # Colab-only packages (colabtools) that do not install on Windows.
 graphcast = [
+  # The pinned graphcast code breaks on newer xarray (Dataset(Dataset) is rejected);
+  # upstream weathernext caps xarray at the same version.
+  "xarray==2026.2.0",
   "jax[cpu]>=0.4.30",
   "dm-haiku>=0.0.12",
   "jraph>=0.0.6.dev0",

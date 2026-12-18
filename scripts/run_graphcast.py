@@ -27,10 +27,12 @@ def main() -> None:
     m = json.loads(path.read_text(encoding="utf-8"))
     w = m["metrics"]["wind10m"]
     print(f"\nartifact: {path.parent}")
-    print(f"{'lead h':>7} {'u RMSE':>8} {'v RMSE':>8} {'spd MAE':>8}")
+    p = w["persistence"]
+    print(f"{'lead h':>7} {'u RMSE':>8} {'v RMSE':>8} {'spd MAE':>8} | persistence {'u':>6} {'v':>6}")
     for i, h in enumerate(w["lead_hours"]):
         if i < 4 or (i + 1) % 4 == 0:
-            print(f"{h:7.0f} {w['u_rmse'][i]:8.3f} {w['v_rmse'][i]:8.3f} {w['speed_mae'][i]:8.3f}")
+            print(f"{h:7.0f} {w['u_rmse'][i]:8.3f} {w['v_rmse'][i]:8.3f} {w['speed_mae'][i]:8.3f} |"
+                  f" {'':>11} {p['u_rmse'][i]:6.3f} {p['v_rmse'][i]:6.3f}")
     print(json.dumps(m["run"], indent=2))
 
 
