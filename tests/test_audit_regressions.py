@@ -187,3 +187,11 @@ def test_field_larger_than_the_byte_ceiling_is_rejected():
         f.pop("tau_hours", None)
     with pytest.raises(ArtifactError, match="too large"):
         validate_manifest(m)
+
+
+def test_iso_formatter_still_formats_after_the_validator_was_added():
+    """Regression: the manifest validator's ISO parser once shadowed artifact._iso, so
+    artifact.iso() (used by the GraphCast runner and the HYCOM fetcher) raised."""
+    from pelagos.artifact import iso
+    assert iso(np.datetime64("2022-01-01T06")) == "2022-01-01T06:00:00Z"
+    assert iso("2022-01-11T06:00:00") == "2022-01-11T06:00:00Z"

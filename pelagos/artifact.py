@@ -191,7 +191,7 @@ def _str(x, what: str, max_len: int) -> str:
     return x
 
 
-def _iso(x, what: str) -> np.datetime64:
+def _parse_iso(x, what: str) -> np.datetime64:
     if not isinstance(x, str) or not _ISO_RE.match(x):
         _fail(f"{what}: expected YYYY-MM-DDTHH:MM:SSZ")
     try:
@@ -286,11 +286,11 @@ def validate_manifest(m) -> None:
     _metadata(m.get("model", {}), "model")
     if not isinstance(m.get("model", {}), dict):
         _fail("model: expected an object")
-    _iso(m.get("init_time"), "init_time")
+    _parse_iso(m.get("init_time"), "init_time")
     times = m.get("valid_times")
     if not isinstance(times, list) or not 1 <= len(times) <= MAX_TIMES:
         _fail(f"valid_times: expected 1..{MAX_TIMES} times")
-    parsed = [_iso(t, f"valid_times[{i}]") for i, t in enumerate(times)]
+    parsed = [_parse_iso(t, f"valid_times[{i}]") for i, t in enumerate(times)]
     if any(b <= a for a, b in zip(parsed, parsed[1:])):
         _fail("valid_times must be strictly increasing")
     if "grid" not in m:
