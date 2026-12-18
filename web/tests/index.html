@@ -22,6 +22,7 @@ import * as SH from "../src/shaders.js";
 import { registerGlobeTests } from "./globe-tests.js";
 import { registerAuditTests } from "./audit-tests.js";
 import { registerStreamTests } from "./stream-tests.js";
+import { registerReleaseTests } from "./release-tests.js";
 
 const log = document.getElementById("log");
 const results = [];
@@ -130,6 +131,7 @@ test("GPU RK2 advection matches pelagos.advect", () => {
 registerGlobeTests(test, assert);
 registerAuditTests(test, assert, fx);
 registerStreamTests(test, assert, fx);
+registerReleaseTests(test, { fx, assert, close });
 
 let pass = 0, fail = 0;
 for (const [name, fn] of results) {

@@ -107,6 +107,27 @@ def main() -> None:
         "formula": "V = 20 m/s * (z x p): rotation about the 0N 90W axis, through both poles",
         "lat0": q_lat.tolist(), "lon0": q_lon.tolist(), "lat_end": pl[-1].tolist(), "lon_end": pnn[-1].tolist(),
     }
+    # Release experiments: RK4 tracks in a time-varying field with a land block.
+    from pelagos.release import distance_km, release, ring
+    gt = geo.RegularGrid(-60.0, 2.0, 61, 0.0, 2.0, 180)
+    la2, lo2 = np.meshgrid(gt.lats, gt.lons, indexing="ij")
+    rt = [0.0, 6.0, 12.0, 18.0, 24.0]
+    ru = np.stack([2.0 * np.cos(np.radians(la2)) + 1.5 * np.sin(np.radians(3 * lo2) + 0.4 * k) for k in range(5)])
+    rv = np.stack([1.2 * np.cos(np.radians(2 * lo2) - 0.5 * k) * np.cos(np.radians(la2)) for k in range(5)])
+    ru[:, 28:33, 100:104] = np.nan
+    rv[:, 28:33, 100:104] = np.nan
+    rla = np.concatenate([rng.uniform(-50, 50, 12), [0.0, 0.0]])
+    rlo = np.concatenate([rng.uniform(-180, 180, 12), [199.0, 203.0]])     # just west of the land, and on it
+    rel = {}
+    for name, frozen in (("evolving", False), ("frozen", True)):
+        _, xla, xlo = release(ru, rv, rt, gt, rla, rlo, 3.0, 23.0, frozen=frozen)
+        rel[name] = [[None if not np.isfinite(a) else [float(a), float(b)] for a, b in zip(xla[:, j], xlo[:, j])] for j in range(len(rla))]
+    rgl, rgo = ring(-35.0, 178.0, 40.0)
+    out["release"] = {"grid": gt.to_dict(), "times": rt, "t0": 3.0, "t1": 23.0, "land": [28, 33, 100, 104],
+                      "formula": "u = 2 cos(lat) + 1.5 sin(3 lon + 0.4 k); v = 1.2 cos(2 lon - 0.5 k) cos(lat)",
+                      "lat": rla.tolist(), "lon": rlo.tolist(), **rel,
+                      "ring": {"lat": -35.0, "lon": 178.0, "km": 40.0, "points": [[float(a), float(b)] for a, b in zip(rgl, rgo)]},
+                      "distance": [{"p": p, "km": float(distance_km(*p))} for p in ([0, 0, 0, 90], [36.14, -69.38, 36.5, -68.0], [10, 179.5, 12, -179.5])]}
     # Manifest validation: the browser validator must agree with Python on every case.
     sys.path.insert(0, str(ROOT / "tests"))
     from manifest_cases import _DELETE, BAD, _mutate, _valid_manifest  # noqa: E402

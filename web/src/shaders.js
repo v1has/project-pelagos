@@ -129,6 +129,34 @@ float hash(vec3 p) {
 }
 `;
 
+// Unit vector -> clip space, for the globe (perspective, uProj 0) or the flat ocean map
+// (uProj 1: oblique Lambert azimuthal equal-area, see projection.js). `fade` is 0 where a
+// point should not be seen: beyond the globe's limb, or at the flat map's torn edge.
+export const PROJECT = `
+uniform mat4 uMVP;
+uniform vec3 uEye;
+uniform int uProj;
+uniform vec4 uView;          // flat map: centre x, centre y, scale, aspect
+uniform mat3 uBasis;         // flat map: rows right, up, centre as columns of the transpose
+vec4 project(vec3 n, float radius, out float fade) {
+  if (uProj == 0) {
+    vec3 p = n * radius;
+    fade = dot(n, normalize(uEye - p));
+    return uMVP * vec4(p, 1.0);
+  }
+  vec3 q = n * uBasis;
+  fade = smoothstep(-0.9990, -0.9975, q.z);
+  vec2 xy = q.xy * sqrt(2.0 / max(1.0 + q.z, 1e-6));
+  return vec4((xy.x - uView.x) * uView.z / uView.w, (xy.y - uView.y) * uView.z, 0.0, 1.0);
+}
+// On the flat map a segment passing the edge would be drawn straight across the disc.
+bool splitAcross(vec3 a, vec3 b) {
+  if (uProj == 0) return false;
+  vec3 p = a * uBasis, q = b * uBasis;
+  return distance(p.xy * sqrt(2.0 / max(1.0 + p.z, 1e-6)), q.xy * sqrt(2.0 / max(1.0 + q.z, 1e-6))) > 1.0;
+}
+`;
+
 // ---------------------------------------------------------------- globe
 export const GLOBE_VS = HEADER + `
 in vec3 aPos;

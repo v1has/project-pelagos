@@ -1,0 +1,377 @@
+// Release lab: let go of a particle and watch what different futures do with it.
+//
+// Three modes, three different quantities, never mixed (pelagos/release.py):
+//   ocean     separation of two model tracks: changing against frozen currents
+//   wind      separation of forecast and reanalysis tracks
+//   drifters  observed error: model tracks against real buoys
+// Neighbour spread is sensitivity to the start position, not an uncertainty estimate.
+import { latLonToXyz, fmtLat, fmtLon } from "./geo.js";
+import { el, setChildren } from "./ui.js";
+import { TrackLayer } from "./tracks.js";
+import { releaseTracks, fieldSource, ring, positionAt, separationAt, meanSpreadAt, distanceKm } from "./release.js";
+import { loadDrifters } from "./drifters.js";
+
+const HOURS = 72, NEIGHBOURS = 8;
+// Checked for colour-vision separation on the dark background; every track is also labelled
+// and the second one is dashed. White is always what the model is compared with.
+const C = { evolving: "#1fa89d", frozen: "#d08a3a", forecast: "#8c86e6", truth: "#ece6d8", dim: "#6b7682" };
+const rgba = (hex, a = 1) => { const n = parseInt(hex.slice(1), 16); return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, a]; };
+const km = (x) => (x === null || !Number.isFinite(x) ? "—" : `${x < 100 ? x.toFixed(1) : x.toFixed(0)} km`);
+
+const MODES = {
+  ocean: {
+    label: "ocean", ringKm: 10,
+    ask: "Two particles, one start. One rides currents that keep changing, the other rides currents frozen at release.",
+    a: { name: "changing currents", color: C.evolving }, b: { name: "frozen currents", color: C.frozen, dashed: true },
+    measure: "separation",
+    note: "Both tracks come from the model, so this is how much the changing ocean matters here, not an error. 0 m currents; no waves or wind slip.",
+  },
+  wind: {
+    label: "wind", ringKm: 50,
+    ask: "Two particles, one start. One rides the GraphCast forecast, the other rides the ERA5 reanalysis.",
+    a: { name: "GraphCast forecast", color: C.forecast }, b: { name: "ERA5 reanalysis", color: C.truth, dashed: true },
+    measure: "separation",
+    note: "Tracers of the 10 m wind, not paths of air parcels. ERA5 is a reanalysis, not a direct observation.",
+  },
+  drifters: {
+    label: "real buoys", ask: "Drifting buoys against the model, released together where each buoy was.",
+    measure: "distance from the buoy",
+  },
+};
+// Start points from the Two Drifts prototype (Sol), chosen there to show a range of separations.
+const EXAMPLES = [["Gulf Stream", 36.14, -69.38], ["northern flank", 38.82, -65.18], ["recirculation", 34.76, -65.4]];
+
+// "?lab=ocean&at=36.14,-69.38&t=2022-01-03T12" -> a release to repeat, or null. Link
+// parameters are untrusted: anything outside these shapes is ignored.
+export function parseLink(search) {
+  const q = new URLSearchParams(search), mode = q.get("lab");
+  if (!Object.hasOwn(MODES, mode ?? "")) return null;
+  const out = { mode, at: null, tH: null };
+  const at = /^(-?\d{1,2}(?:\.\d{1,4})?),(-?\d{1,3}(?:\.\d{1,4})?)$/.exec(q.get("at") ?? "");
+  if (at && Math.abs(+at[1]) <= 90 && Math.abs(+at[2]) <= 180) out.at = [+at[1], +at[2]];
+  const t = /^\d{4}-\d\d-\d\dT\d\d$/.test(q.get("t") ?? "") ? Date.parse(`${q.get("t")}:00:00Z`) / 3.6e6 : NaN;
+  if (Number.isFinite(t)) out.tH = t;
+  return out;
+}
+
+export class Lab {
+  // ctx: {gl, src, S, cam, canvas, onChange}
+  constructor(ctx) {
+    Object.assign(this, ctx);
+    this.active = false;
+    this.mode = this.src.ocean ? "ocean" : "wind";
+    this.layer = new TrackLayer(this.gl);
+    this.box = document.getElementById("lab");
+    this.run = null;           // {a, b, ring, t0, t1, lat, lon, progress, error}
+    this.data = null;          // drifter file
+    this.pick = null;          // selected drifter index
+    this._build();
+  }
+
+  available(mode) {
+    if (mode === "ocean") return !!this.src.ocean && this.src.ocean.times.length > 1;
+    if (mode === "wind") return !!(this.src.pred && this.src.ref) && this.src.pred.times.length > 1;
+    return true;
+  }
+
+  _build() {
+    const $ = (id) => document.getElementById(id);
+    this.openBtn = $("lab-open");
+    this.openBtn.addEventListener("click", () => (this.active ? this.close() : this.open()));
+    $("lab-close").addEventListener("click", () => this.close());
+    this.tabs = Object.entries(MODES).map(([k, m]) => {
+      const b = el("button", { "aria-pressed": "false" }, m.label);
+      b.disabled = !this.available(k);
+      b.addEventListener("click", () => this.setMode(k));
+      return [k, b];
+    });
+    setChildren($("lab-modes"), this.tabs.map(([, b]) => b));
+    this.ask = $("lab-ask"); this.body = $("lab-body"); this.chart = $("lab-chart"); this.note = $("lab-note"); this.eg = $("lab-examples");
+    const scrub = (e) => {
+      if (e.type === "pointermove" && !e.buttons) return;
+      const w = this.window();
+      if (!w) return;
+      const r = this.chart.getBoundingClientRect();
+      this.S.t = w[0] + (w[1] - w[0]) * Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+      this.onChange("time");
+    };
+    this.chart.addEventListener("pointerdown", scrub);
+    this.chart.addEventListener("pointermove", scrub);
+    addEventListener("keydown", (e) => { if (e.key === "Escape" && this.active) this.close(); });
+  }
+
+  open(mode = this.mode) {
+    if (!this.available(mode)) mode = Object.keys(MODES).find((k) => this.available(k));
+    this.active = true;
+    this.box.hidden = false;
+    this.openBtn.setAttribute("aria-expanded", "true");
+    this.openBtn.textContent = "close lab";
+    this.setMode(mode);
+  }
+
+  close() {
+    this.active = false;
+    this._cancel();
+    this.run = null; this.pick = null; this.S.loop = null;
+    this.box.hidden = true;
+    this.openBtn.setAttribute("aria-expanded", "false");
+    this.openBtn.textContent = "release a particle";
+    this._link({});
+    this.onChange("close");
+  }
+
+  // Keep the address bar pointing at what is on screen, so a release can be shared.
+  _link(params) {
+    const u = new URL(location.href);
+    for (const k of ["lab", "at", "t"]) { if (params[k]) u.searchParams.set(k, params[k]); else u.searchParams.delete(k); }
+    history.replaceState(null, "", u.href.replaceAll("%2C", ",").replaceAll("%3A", ":"));
+  }
+
+  openLink() {
+    const l = parseLink(location.search);
+    if (!l || !this.available(l.mode)) return;
+    this.open(l.mode);
+    if (l.tH !== null) this.S.t = l.tH;
+    if (l.at && l.mode !== "drifters") this.releaseAt(l.at[0], l.at[1], true);
+  }
+
+  _cancel() { this.ctrl?.abort(); this.ctrl = null; }
+
+  setMode(mode) {
+    this._cancel();
+    this.mode = mode; this.run = null; this.pick = null; this.S.loop = null;
+    for (const [k, b] of this.tabs) { b.classList.toggle("on", k === mode); b.setAttribute("aria-pressed", k === mode); }
+    this.ask.textContent = MODES[mode].ask;
+    this.note.textContent = MODES[mode].note || "";
+    this._examples();
+    if (mode === "drifters") this._openDrifters();
+    this._geometry();
+    this.onChange("mode");
+    this.render();
+  }
+
+  _examples() {
+    const items = [];
+    if (this.mode === "ocean") {
+      for (const [name, lat, lon] of EXAMPLES) {
+        const b = el("button", null, name);
+        b.addEventListener("click", () => { this.S.t = Date.parse("2022-01-03T12:00:00Z") / 3.6e6; this.releaseAt(lat, lon, true); });
+        items.push(b);
+      }
+    }
+    setChildren(this.eg, items.length ? [el("span", { class: "dim" }, "try "), items] : []);
+  }
+
+  // [t0, t1] the timeline loops over while a release is shown.
+  window() {
+    if (this.mode === "drifters") return this.data && this.pick !== null ? [this.data.t0, this.data.t1] : null;
+    return this.run ? [this.run.t0, this.run.t1] : null;
+  }
+
+  // Globe click while the lab is open.
+  click(lat, lon) {
+    if (this.mode !== "drifters") return this.releaseAt(lat, lon);
+    if (!this.data) return undefined;
+    let best = null, d0 = 400;        // km; a click far from every buoy selects nothing
+    this.data.drifters.forEach((d, i) => {
+      const p = positionAt(d.observed, Math.min(Math.max(this.S.t, this.data.t0), this.data.t1));
+      const x = p ? distanceKm(lat, lon, p[0], p[1]) : Infinity;
+      if (x < d0) { d0 = x; best = i; }
+    });
+    if (best !== null) this.select(best);
+    return undefined;
+  }
+
+  async releaseAt(lat, lon, fly = false) {
+    this._cancel();
+    const m = MODES[this.mode], ocean = this.mode === "ocean";
+    const fa = ocean ? this.src.ocean : this.src.pred, fb = ocean ? this.src.ocean : this.src.ref;
+    const first = Math.max(fa.times[0], fb.times[0]), last = Math.min(fa.times.at(-1), fb.times.at(-1));
+    // Whole hours, and late enough in the data to follow for at least a day.
+    const t0 = Math.max(first, Math.min(Math.round(this.S.t), last - Math.min(24, last - first))), t1 = Math.min(t0 + HOURS, last);
+    const ctrl = (this.ctrl = new AbortController());
+    const run = (this.run = { a: [], b: [], ring: [], t0, t1, lat, lon, done: 0, total: t1 - t0, error: null });
+    this.S.t = t0; this.S.loop = [t0, t1];
+    this._link({ lab: this.mode, at: `${lat.toFixed(2)},${lon.toFixed(2)}`, t: new Date(t0 * 3.6e6).toISOString().slice(0, 13) });
+    if (fly) this.cam.flyTo(lat, lon, Math.min(this.cam.dist, 1.5));
+    this.onChange("release");
+    this.render();
+    const here = () => this.run === run && !ctrl.signal.aborted;
+    try {
+      const A = releaseTracks(fieldSource(fa), [[lat, lon], ...ring(lat, lon, m.ringKm, NEIGHBOURS)], t0, t1, {
+        signal: ctrl.signal,
+        onHour: (tr, k) => { if (!here()) return; run.a = tr[0]; run.ring = tr.slice(1); run.done = k; if (k % 6 === 0 || k === run.total) this._geometry(); },
+      });
+      const B = releaseTracks(fieldSource(fb), [[lat, lon]], t0, t1, {
+        signal: ctrl.signal, frozen: ocean, onHour: (tr, k) => { if (here()) { run.b = tr[0]; if (k % 6 === 0) this._geometry(); } } });
+      const [a, b] = await Promise.all([A, B]);
+      if (!here()) return;
+      run.a = a[0]; run.ring = a.slice(1); run.b = b[0]; run.done = run.total;
+      if (!run.a.length) run.error = ocean ? "No current here: land, or outside the data." : "No wind data here.";
+    } catch (e) {
+      if (!here()) return;
+      ctrl.abort();
+      run.error = `The release stopped: ${e.message}`;
+    }
+    this._geometry();
+    this.render();
+  }
+
+  async _openDrifters() {
+    if (this.data) return;
+    try {
+      this.data = await loadDrifters("data/drifters.json");
+    } catch (e) {
+      this.dataError = e.message;
+    }
+    if (this.active && this.mode === "drifters") { this._geometry(); this.render(); this.onChange("mode"); }
+  }
+
+  select(i) {
+    this.pick = i;
+    const d = this.data.drifters[i];
+    this.S.loop = [this.data.t0, this.data.t1];
+    this.S.t = this.data.t0;
+    this.cam.flyTo(d.observed[0].lat, d.observed[0].lon, Math.min(this.cam.dist, 1.5));
+    this.onChange("release");
+    this._geometry();
+    this.render();
+  }
+
+  _line(points, color, width, dashed = false, alpha = 1) {
+    return { points: points.map((p) => ({ tH: p.tH, xyz: latLonToXyz(p.lat, p.lon) })), color: rgba(color, alpha), width, dashed };
+  }
+
+  _geometry() {
+    const out = [];
+    if (this.active && this.mode === "drifters" && this.data) {
+      this.data.drifters.forEach((d, i) => { if (i !== this.pick) out.push(this._line(d.observed, C.truth, 1, false, 0.5)); });
+      if (this.pick !== null) {
+        const d = this.data.drifters[this.pick];
+        out.push(this._line(d.frozen, C.frozen, 2, true), this._line(d.evolving, C.evolving, 2.4), this._line(d.observed, C.truth, 2.4));
+      }
+    } else if (this.active && this.run) {
+      const m = MODES[this.mode];
+      for (const r of this.run.ring) out.push(this._line(r, m.a.color, 1, false, 0.4));
+      out.push(this._line(this.run.b, m.b.color, 2.2, true), this._line(this.run.a, m.a.color, 2.6));
+    }
+    this.layer.setTracks(out);
+  }
+
+  draw(view, width, height) {
+    if (!this.active) return;
+    const marks = [], t = this.S.t;
+    const add = (track, color, size, isRing = false, alpha = 1) => {
+      const p = positionAt(track, t);
+      if (p) marks.push({ xyz: latLonToXyz(p[0], p[1]), color: rgba(color, alpha), size, ring: isRing });
+    };
+    let t0 = 0;
+    if (this.mode === "drifters" && this.data) {
+      t0 = this.data.t0;
+      this.data.drifters.forEach((d, i) => { if (i !== this.pick) add(d.observed, C.truth, 7, false, 0.75); });
+      if (this.pick !== null) {
+        const d = this.data.drifters[this.pick];
+        add(d.frozen, C.frozen, 11); add(d.evolving, C.evolving, 11); add(d.observed, C.truth, 12);
+      }
+    } else if (this.run) {
+      const m = MODES[this.mode];
+      t0 = this.run.t0;
+      marks.push({ xyz: latLonToXyz(this.run.lat, this.run.lon), color: rgba(C.truth, 0.9), size: 13, ring: true });
+      for (const r of this.run.ring) add(r, m.a.color, 5, false, 0.7);
+      add(this.run.b, m.b.color, 11); add(this.run.a, m.a.color, 11);
+    }
+    this.layer.setMarks(marks);
+    this.layer.draw(view, t, t0, width, height);
+  }
+
+  // ---------------------------------------------------------------- panel
+  _row(name, value, color = null, dashed = false) {
+    const sw = color ? el("i", { class: dashed ? "sw dash" : "sw", style: { "--c": color } }) : null;
+    return [el("span", null, sw, name), el("span", null, value)];
+  }
+
+  render() {
+    if (!this.active) return;
+    const t = this.S.t, w = this.window();
+    this.chart.hidden = !w || !!this.run?.error;
+    if (this.mode === "drifters") return this._renderDrifters(t);
+    const r = this.run, m = MODES[this.mode];
+    if (!r) { setChildren(this.body, el("div", { class: "ask" }, "Click the globe to release.")); return undefined; }
+    if (r.error) { setChildren(this.body, el("div", { class: "warn" }, r.error)); return undefined; }
+    const lead = Math.max(0, Math.min(r.t1 - r.t0, t - r.t0));
+    const ended = (tr) => (tr.length && r.done >= r.total && tr.at(-1).tH < r.t1 - 0.5 ? ` · stopped at +${Math.round(tr.at(-1).tH - r.t0)} h (land or edge of data)` : "");
+    const rows = [
+      this._row("released", `${fmtLat(r.lat)} ${fmtLon(r.lon)}`),
+      this._row(m.a.name, `+${lead.toFixed(0)} h${ended(r.a)}`, m.a.color),
+      this._row(m.b.name, `+${lead.toFixed(0)} h${ended(r.b)}`, m.b.color, true),
+      this._row(m.measure, el("b", null, km(separationAt(r.a, r.b, t)))),
+      this._row("neighbours", `${m.ringKm} km away at release, now ${km(meanSpreadAt(r.a, r.ring, t))} on average`),
+    ];
+    setChildren(this.body, el("div", { class: "kv" }, rows),
+      r.done < r.total ? el("div", { class: "note" }, `computing +${r.done} of ${r.total} h from the full-resolution field`) : null);
+    const hours = Array.from({ length: r.total + 1 }, (_, k) => r.t0 + k);
+    this._plot(w, [
+      { name: "neighbours", color: C.dim, dash: [2, 3], y: hours.map((h) => meanSpreadAt(r.a, r.ring, h)) },
+      { name: m.measure, color: "#c9d1d9", dash: [], y: hours.map((h) => separationAt(r.a, r.b, h)) },
+    ], hours);
+    return undefined;
+  }
+
+  _renderDrifters(t) {
+    const d = this.data;
+    if (!d) { setChildren(this.body, el("div", { class: this.dataError ? "warn" : "ask" }, this.dataError ? `Buoy data unavailable: ${this.dataError}` : "loading buoys…")); return; }
+    const s = d.summary.leads["72"], ci = s.frozen_minus_evolving_km.ci95;
+    const depth = `${d.depth_m} m currents`;
+    this.note.textContent = `${d.drifters.length} buoys · ${s.cases} three-day releases · median distance after 72 h: changing ${km(s.median_km.evolving)}, ` +
+      `frozen ${km(s.median_km.frozen)}, staying put ${km(s.median_km.stay)}. Changing currents are closer by a median ${s.frozen_minus_evolving_km.median.toFixed(1)} km ` +
+      `(95% interval ${ci[0].toFixed(1)} to ${ci[1].toFixed(1)}). ${depth}; NOAA Global Drifter Program, HYCOM.`;
+    if (this.pick === null) { setChildren(this.body, el("div", { class: "ask" }, "Click a buoy.")); return; }
+    const b = d.drifters[this.pick];
+    const stay = (h) => { const p = positionAt(b.observed, h), q = b.observed[0]; return p ? distanceKm(p[0], p[1], q.lat, q.lon) : null; };
+    setChildren(this.body, el("div", { class: "kv" }, [
+      this._row(`buoy ${b.id}`, `+${Math.max(0, t - d.t0).toFixed(0)} h`, C.truth),
+      this._row("changing currents", el("b", null, km(separationAt(b.observed, b.evolving, t))), C.evolving),
+      this._row("frozen currents", el("b", null, km(separationAt(b.observed, b.frozen, t))), C.frozen, true),
+      this._row("staying put", km(stay(t))),
+    ]), el("div", { class: "note" }, "Distances from the real buoy. One buoy proves little; the summary below uses all of them."));
+    const hours = b.observed.map((p) => p.tH);
+    this._plot([d.t0, d.t1], [
+      { name: "staying put", color: C.dim, dash: [1, 3], y: hours.map(stay) },
+      { name: "frozen", color: C.frozen, dash: [4, 3], y: hours.map((h) => separationAt(b.observed, b.frozen, h)) },
+      { name: "changing", color: C.evolving, dash: [], y: hours.map((h) => separationAt(b.observed, b.evolving, h)) },
+    ], hours);
+  }
+
+  _plot([t0, t1], series, hours) {
+    const c = this.chart, dpr = devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
+    if (!W) return;
+    c.width = W * dpr; c.height = H * dpr;
+    const g = c.getContext("2d"), top = 14, bottom = H - 14;
+    g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
+    const max = Math.max(1, ...series.flatMap((s) => s.y.filter((v) => v !== null)));
+    const x = (t) => 1 + ((t - t0) / (t1 - t0)) * (W - 2), y = (v) => bottom - (v / max) * (bottom - top);
+    g.font = "10px " + getComputedStyle(document.body).fontFamily;
+    g.strokeStyle = "rgba(150,170,190,0.18)"; g.lineWidth = 1;
+    for (const yy of [bottom + 0.5, top + 0.5]) { g.beginPath(); g.moveTo(0, yy); g.lineTo(W, yy); g.stroke(); }
+    for (const s of series) {
+      g.strokeStyle = s.color; g.setLineDash(s.dash); g.lineWidth = 1.5; g.beginPath();
+      let pen = false;
+      s.y.forEach((v, i) => { if (v === null) { pen = false; return; } if (pen) g.lineTo(x(hours[i]), y(v)); else g.moveTo(x(hours[i]), y(v)); pen = true; });
+      g.stroke();
+    }
+    g.setLineDash([]);
+    g.fillStyle = "#8a95a1";
+    g.fillText(`${max < 10 ? max.toFixed(1) : max.toFixed(0)} km`, 2, top - 4);
+    g.textAlign = "right"; g.fillText(`+${Math.round(t1 - t0)} h`, W - 2, H - 3); g.textAlign = "left"; g.fillText("release", 2, H - 3);
+    // Names, right-aligned at the line ends, spread so they never overlap.
+    const ends = series.map((s) => { let i = s.y.length - 1; while (i >= 0 && s.y[i] === null) i--; return i < 0 ? null : { s, yy: y(s.y[i]) }; }).filter(Boolean).sort((a, b) => a.yy - b.yy);
+    g.textAlign = "right";
+    g.strokeStyle = "#04060a"; g.lineWidth = 4; g.lineJoin = "round";   // knocks the line out behind a name
+    let prev = top - 4;
+    // Below a high line end and above a low one, clear of the line itself.
+    for (const e of ends) { const yy = Math.max(prev + 11, Math.min(bottom - 3, e.yy + (e.yy < (top + bottom) / 2 ? 13 : -5))); g.strokeText(e.s.name, W - 2, yy); g.fillText(e.s.name, W - 2, yy); prev = yy; }
+    g.textAlign = "left";
+    g.strokeStyle = "rgba(217,181,107,0.9)"; g.lineWidth = 1; g.beginPath(); g.moveTo(x(this.S.t), top); g.lineTo(x(this.S.t), bottom); g.stroke();
+    c.setAttribute("aria-label", `${MODES[this.mode].measure} over ${Math.round(t1 - t0)} hours, up to ${max.toFixed(0)} km; values at the current time are listed above`);
+  }
+}

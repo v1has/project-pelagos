@@ -92,6 +92,11 @@ def main() -> int:
              [ready, f"{note}.includes('current_surface.external: some steps failed')", "__pelagos.src.ocean.sampleStep(0, -70, 10) === null",
               "new Promise((r) => { const a = __pelagos.S.t; setTimeout(() => r(__pelagos.S.t !== a), 500); })"])
 
+        case("missing buoy data is named; a release on the ocean still works", good,
+             [ready, "(__pelagos.lab.setMode ? __pelagos.lab.data = null : 0, __pelagos.lab.open('drifters'), true)",
+              "!!__pelagos.lab.data || document.getElementById('lab-body').textContent.includes('Buoy data unavailable')",
+              "(__pelagos.lab.setMode('ocean'), __pelagos.lab.click(-70, 10), true)", "__pelagos.lab.run.done === __pelagos.lab.run.total && __pelagos.lab.run.a.length > 1"])
+
         d = variant("badindex")
         (d / "wind-test" / "web" / "index.json").write_text("{")
         case("an unreadable wind artifact does not stop the ocean", d,

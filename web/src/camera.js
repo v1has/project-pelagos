@@ -106,7 +106,7 @@ export class Camera {
     const view = lookAt(eye, [0, 0, 0], [0, 1, 0]);
     const proj = perspective(FOV, aspect, 0.01, 50);
     const mvp = multiply(proj, view);
-    return { eye, mvp, inv: invert(mvp) };
+    return { eye, mvp, inv: invert(mvp), flat: null };
   }
 
   // Screen point (CSS px) -> [lat, lon] on the unit sphere, or null.

@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import sys
 import threading
+import time
 from functools import partial
 from pathlib import Path
 
@@ -38,7 +39,15 @@ def main() -> int:
     srv = serve()
     with Chrome(a.angle) as c:
         c.goto(f"http://127.0.0.1:{srv.server_port}/tests/")
-        c.wait("!!window.__testResult", 240, 0.2)
+        end = time.monotonic() + 240
+        # A module that fails to load never sets a result: report it instead of waiting.
+        while not c.eval("!!window.__testResult"):
+            broken = [e["params"]["exceptionDetails"] for e in c.events if e["method"] == "Runtime.exceptionThrown"]
+            if broken or time.monotonic() > end:
+                d = broken[0] if broken else {}
+                print("test page failed:", d.get("exception", {}).get("description") or d.get("text") or "no result in 240 s")
+                return 1
+            time.sleep(0.2)
         r = c.eval("window.__testResult")
         gpu = c.eval("""(() => { const g = document.createElement('canvas').getContext('webgl2');
             const e = g.getExtension('WEBGL_debug_renderer_info'); return g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER); })()""")

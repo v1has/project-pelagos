@@ -34,8 +34,19 @@
       <button id="src-pred" class="on" aria-pressed="true">prediction</button><button id="src-ref" aria-pressed="false">reference</button>
     </span></div>
   <div class="row"><span>rotate</span><input type="checkbox" id="autorot" checked aria-label="auto rotate"></div>
+  <div class="row"><span>lab</span><button id="lab-open" aria-expanded="false" aria-controls="lab">release a particle</button></div>
   <div class="row note" id="layer-note"></div>
 </aside>
+
+<section id="lab" hidden aria-label="Release lab">
+  <div class="row head"><span>release lab</span><button id="lab-close" aria-label="close the release lab">×</button></div>
+  <div class="seg" id="lab-modes" role="group" aria-label="experiment"></div>
+  <p id="lab-ask"></p>
+  <div id="lab-examples"></div>
+  <div id="lab-body" aria-live="off"></div>
+  <canvas id="lab-chart" role="img" hidden></canvas>
+  <div class="note" id="lab-note"></div>
+</section>
 
 <section id="inspect" hidden aria-live="polite">
   <div class="row head"><span id="i-pos"></span><button id="i-close" aria-label="close">×</button></div>
