@@ -1,0 +1,36 @@
+# Reproduce the official GraphCast_small demonstration on 1 January 2022.
+# Run with:  python scripts/run_graphcast.py configs/graphcast_small_era5_2022-01-01.toml
+#
+# The example dataset contains 2 ERA5 input states (2021-12-31T18 and
+# 2022-01-01T00) followed by 40 ERA5 target states at 6 h spacing. The targets
+# are the reference ("ground truth") for verification. GraphCast_small was
+# trained on ERA5 1979-2015, so 2022 is out of the training period.
+
+artifact_id = "graphcast-small-era5-2022-01-01"
+title = "GraphCast Small · ERA5 initial conditions · 2022-01-01 00 UTC"
+mode = "historical"
+
+[model]
+name = "GraphCast_small"
+params = "graphcast/params/GraphCast_small - ERA5 1979-2015 - resolution 1.0 - pressure levels 13 - mesh 2to5 - precipitation input and output.npz"
+code = "google-deepmind/weathernext@08cf73625c9d12bd9aaa038868bcb2fe488f2a22 (tag v0.2, package 'graphcast')"
+
+[data]
+dataset = "graphcast/dataset/source-era5_date-2022-01-01_res-1.0_levels-13_steps-40.nc"
+stats = [
+  "graphcast/stats/diffs_stddev_by_level.nc",
+  "graphcast/stats/mean_by_level.nc",
+  "graphcast/stats/stddev_by_level.nc",
+]
+cache_dir = "data/graphcast"
+
+[rollout]
+# Number of 6-hour autoregressive steps. 40 = 10 days. Use 1 or 4 for a smoke test
+# (the matching smaller example file is picked automatically when steps <= 1/4/12/20).
+steps = 40
+
+[export]
+out_dir = "artifacts"
+# Quantisation step for stored wind components (m/s). 0.01 m/s is far below
+# the model's error and keeps int16 range at +-327 m/s.
+scale = 0.01

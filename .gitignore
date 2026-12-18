@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+
+# Large downloaded inputs and generated outputs (reproducible from configs)
+data/
+artifacts/*
+!artifacts/README.md
+runs/
+
+# Secrets — never commit
+.env
+.env.*
+*.pem
+*.key
+credentials*.json
+service-account*.json
+.copernicusmarine/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

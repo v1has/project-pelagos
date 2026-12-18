@@ -1,0 +1,70 @@
+# Forecast artifact format, version 1
+
+The only interface between compute and visualization. Implemented by
+`pelagos/artifact.py`; any change that breaks old readers bumps `format_version`.
+
+## Layout
+
+```
+artifacts/<artifact_id>/
+  manifest.json
+  run.json                          # copy of manifest.run, for quick inspection
+  <field>.<role>.i16.gz             # one file per vector field
+```
+
+`artifact_id` matches `^[a-z0-9][a-z0-9._-]{2,95}$`. File names are plain names
+(no directories); readers must reject anything else.
+
+## Binary arrays
+
+* gzip-compressed, little-endian `int16`, C order, shape `[T, 2, nlat, nlon]`
+* component 0 = eastward (u), 1 = northward (v), in the field's `units`
+* `physical = stored * scale + offset`; `stored == -32768` means missing (land, no data)
+* `sha256_uncompressed` covers the decompressed bytes
+
+With `scale = 0.01 m/s` the rounding error is at most 0.005 m/s, two orders of
+magnitude below 10 m wind forecast error, and the range is ±327 m/s.
+
+A 1° global wind field with 40 steps is 40 × 2 × 181 × 360 × 2 B = 10.4 MB raw.
+
+## Grid
+
+`grid = {lat0, dlat, nlat, lon0, dlon, nlon}`; row `i` is latitude `lat0 + i*dlat`,
+column `j` is longitude `lon0 + j*dlon`. GraphCast output: `lat0 = -90, dlat = 1,
+nlat = 181, lon0 = 0, dlon = 1, nlon = 360` (south to north, Greenwich eastward).
+
+## Times
+
+`init_time` and `valid_times[k]` are ISO 8601 UTC strings with a `Z` suffix. Step `k`
+of every field is valid at `valid_times[k]`. GraphCast lead times are 6, 12, … 240 h.
+
+## Fields
+
+Each `fields[]` entry: `name` (`wind10m`, `current_surface`, …), `role`
+(`prediction`, `reference`, `external`), `kind` (provenance, see
+`pelagos/provenance.py`), `units`, `source`, `description`, `file`, `shape`,
+`scale`, `offset`, `missing`, `sha256_uncompressed`, `max_speed`.
+
+A forecast and its verification share one artifact (same grid and times), so the
+viewer can compute `prediction − reference` per pixel for error maps.
+
+## Metrics
+
+`metrics.<field>` holds per-lead lists (`lead_hours`, `u_rmse`, `v_rmse`,
+`vector_rmse`, `speed_mae`, `speed_bias`), cos(latitude) area-weighted, NaN excluded.
+
+## Run record
+
+`run` holds wall-clock timings (fetch, load, rollout; first step including JIT
+compilation; median step after), peak process memory, device, platform and library
+versions. These are measurements from the machine that ran the job, not benchmarks.
+
+## Reading in a browser
+
+```js
+const m = await (await fetch(`${base}/manifest.json`)).json();
+const f = m.fields.find(f => f.name === "wind10m" && f.role === "prediction");
+const ds = (await fetch(`${base}/${f.file}`)).body.pipeThrough(new DecompressionStream("gzip"));
+const data = new Int16Array(await new Response(ds).arrayBuffer());
+// data[((t*2 + c)*nlat + i)*nlon + j] * f.scale + f.offset
+```
