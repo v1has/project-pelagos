@@ -9,3 +9,7 @@ saved 2026-12-18. HYCOM data: "Approved for public release. Distribution unlimit
 | `hycom_uv3z_time_tau_probe.dods` | `time[8981:1:8985],tau[8981:1:8985]` (2022-01-01T00–12) |
 
 They are used only to test parsing; they are not presented as scientific results.
+
+`two_drifts_tracks.json` is copied unchanged from Sol's Two Drifts prototype
+(branch `codex/pelagos-research-audit`, commit 5ecde95). Its separate integrator is the
+independent check on `pelagos/release.py`.
