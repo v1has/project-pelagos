@@ -1,0 +1,4 @@
+RMSE +6h +24h +240h [0.91595, 1.30604, 6.26235]
+max difference from manifest 3.8e-05
+HYCOM first samples [('2022-01-01T06:00:00Z', 18.0), ('2022-01-01T12:00:00Z', 0.0), ('2022-01-01T18:00:00Z', 6.0), ('2022-01-02T00:00:00Z', 12.0)]
+Python validator accepted zero latitude spacing and repeated timestamps

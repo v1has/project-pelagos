@@ -2,13 +2,14 @@
 from __future__ import annotations
 
 import argparse
-import base64
 import gzip
 import hashlib
 import json
 from pathlib import Path
 
 import numpy as np
+
+from render_two_drifts import render_html
 
 
 RADIUS = 6_371_000.0
@@ -22,9 +23,6 @@ def get_archive(repository: Path):
     folder = repository / "artifacts/hycom-gofs31-surface-2022-01-01-41steps"
     manifest = json.loads((folder / "manifest.json").read_text(encoding="utf8"))
     entry = next(f for f in manifest["fields"] if f["name"] == "current_surface")
-    decoded = gzip.decompress((folder / entry["file"]).read_bytes())
-    checksum = hashlib.sha256(decoded).hexdigest()
-    assert checksum == entry["sha256_uncompressed"]
     start = manifest["valid_times"].index(START)
     times = manifest["valid_times"][start : start + DURATION_H // 6 + 1]
     since_start = (np.array([t[:-1] for t in times], dtype="datetime64[h]")
@@ -35,7 +33,29 @@ def get_archive(repository: Path):
     i0 = int(np.floor((20.0 - g["lat0"]) / y))
     j0 = int(np.floor((360.0 - 88.0 - g["lon0"]) / x))
     # All preselected releases and their paths remain in this generous Atlantic window.
-    spatial = np.frombuffer(decoded, dtype="<i2").reshape(entry["shape"])[start:start + len(times), :, i0:i0 + 140, j0:j0 + 230]
+    count, components, nlat, nlon = entry["shape"]
+    band = (slice(i0, i0 + 140), slice(j0, j0 + 230))
+    if components != 2 or nlat != g["nlat"] or nlon != g["nlon"] or count != len(manifest["valid_times"]):
+        raise ValueError("HYCOM archive shape differs from its time axis or grid")
+    if i0 < 0 or j0 < 0 or i0 + 140 > nlat or j0 + 230 > nlon:
+        raise ValueError("The Atlantic window falls outside the archive grid")
+    spatial = np.empty((len(times), 2, 140, 230), dtype="<i2")
+    plane_bytes = 2 * nlat * nlon
+    digest = hashlib.sha256()
+    with gzip.open(folder / entry["file"], "rb") as payload:
+        for i in range(count):
+            for c in range(components):
+                raw_plane = payload.read(plane_bytes)
+                if len(raw_plane) != plane_bytes:
+                    raise ValueError("HYCOM payload ended before the manifest shape")
+                digest.update(raw_plane)
+                if start <= i < start + len(times):
+                    spatial[i - start, c] = np.frombuffer(raw_plane, dtype="<i2").reshape(nlat, nlon)[band]
+        if payload.read(1):
+            raise ValueError("HYCOM payload extends past the manifest shape")
+    checksum = digest.hexdigest()
+    if checksum != entry["sha256_uncompressed"]:
+        raise ValueError("HYCOM payload checksum differs from the manifest")
     values = np.where(spatial == entry["missing"], np.nan, spatial * entry["scale"] + entry["offset"])
     return values, (g["lat0"] + i0 * y, g["lon0"] + j0 * x - 360, y, x), checksum
 
@@ -90,7 +110,7 @@ def km(a, b):
     return 2 * RADIUS / 1000 * np.arcsin(np.sqrt(np.clip(h, 0, 1)))
 
 
-def build(repository, template, output):
+def build(repository, template, output, tracks_out=None):
     values, grid, checksum = get_archive(repository)
     candidates, group_sizes = [], []
     for south, north, west, east in BOXES:
@@ -119,10 +139,9 @@ def build(repository, template, output):
                             "distance": km(*series).round(3).tolist()})
     data = {"start": START, "step": 450, "duration": DURATION_H, "checksum": checksum,
             "seeds": experiments, "maxStepError": round(max_step_error, 4)}
-    packed_map = base64.b64encode((repository / "web/assets/basemap.bin").read_bytes()).decode("ascii")
-    html = template.read_text(encoding="utf8").replace("{{PROBE_DATA}}", json.dumps(data, separators=(",", ":"), allow_nan=False))
-    html = html.replace("{{BASEMAP}}", packed_map)
-    output.write_text(html, encoding="utf8")
+    if tracks_out is not None:
+        tracks_out.write_text(json.dumps(data, separators=(",", ":"), allow_nan=False) + "\n", encoding="utf8")
+    render_html(data, repository / "web/assets/basemap.bin", template, output)
     for case in experiments:
         print(case["name"], str(case["seed"]), str(case["distance"][-1]) + " km at +72 h")
     print(f"Largest 900 vs 450 s position difference: {max_step_error:.4f} km")
@@ -133,5 +152,6 @@ if __name__ == "__main__":
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--template", type=Path, default=Path(__file__).with_name("two-drifts-template.html"))
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--tracks-out", type=Path)
     args = parser.parse_args()
-    build(args.source, args.template, args.out)
+    build(args.source, args.template, args.out, args.tracks_out)

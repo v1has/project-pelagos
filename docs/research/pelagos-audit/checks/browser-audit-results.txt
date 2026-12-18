@@ -1,0 +1,134 @@
+Browser suite {
+  pass: 18,
+  fail: 0,
+  text: 'PASS latLonToXyz matches pelagos.geo\n' +
+    'PASS direction conventions\n' +
+    'PASS bilinear matches pelagos.interp (periodic, NaN, out of coverage)\n' +
+    'PASS timeWeights matches pelagos.interp\n' +
+    'PASS artifact payload decodes with checksum\n' +
+    'PASS manifest validation rejects unsafe files and shape mismatch\n' +
+    'PASS every shader program compiles and links\n' +
+    'PASS GPU RK2 advection matches pelagos.advect — max deviation 3.18e-3° over 60 RK2 steps of 1800 s\n' +
+    'PASS globe mesh: every non-degenerate triangle faces outward (CCW from outside) — 36480 outward, 384 degenerate (pole rows), 0 inward\n' +
+    'PASS GPU field sampling wraps across the 0°/360° grid seam — 13 longitudes\n' +
+    'PASS GPU xyzToLatLon at signed-zero z (mesh edge on the 0° and 180° meridians) — 8 points\n' +
+    'PASS scalar field placement matches the coordinate inspector (asymmetric test field) — 244px ≤0.4° · 244px ≤0.4° · 244px ≤0.4°\n' +
+    'PASS near side is visible: centre pixel shows the sub-camera point, not its antipode\n' +
+    'PASS near surface occludes what is behind it (far side and interior; no facing fade)\n' +
+    'PASS coastlines align with the field and inspector — marker centroid picks 10.80, 29.30\n' +
+    'PASS particles align with the field and inspector, and sit above the near surface — trail mid -15.00,61.26 → picked -15.05, 61.51; peak 99 on globe vs 96 bare\n' +
+    'PASS camera rotation through 360°: placement holds at every 30° (playback not involved) — 36 views, worst 0.41°\n' +
+    'PASS poles and antimeridian / grid seam — north pole ok · south pole ok · antimeridian ok · antimeridian − ok · grid seam 0° ok · seam 359.7° ok\n'
+}
+Audit cases {
+  "orientation": [
+    {
+      "lat": 34,
+      "lon": 32,
+      "expected": 193,
+      "corrected": 193
+    },
+    {
+      "lat": -35,
+      "lon": -120,
+      "expected": 65,
+      "corrected": 65
+    },
+    {
+      "lat": 57,
+      "lon": 179.9,
+      "expected": 145,
+      "corrected": 145
+    },
+    {
+      "lat": -60,
+      "lon": -179.9,
+      "expected": 46,
+      "corrected": 46
+    },
+    {
+      "lat": 85,
+      "lon": 90,
+      "expected": 220,
+      "corrected": 220
+    },
+    {
+      "lat": -85,
+      "lon": -90,
+      "expected": 35,
+      "corrected": 35
+    }
+  ],
+  "oldCenter": {
+    "readback": 62,
+    "expected": 62
+  },
+  "newCenter": {
+    "readback": 193,
+    "expected": 193
+  },
+  "temporal": {
+    "weightsAtInteriorKnot": [
+      1,
+      2,
+      0
+    ],
+    "cpuExactWetThenMissing": [
+      "NaN",
+      "NaN"
+    ],
+    "gpuExactWetRed": 0,
+    "expectedWetRed": 204
+  },
+  "memory": {
+    "oceanInt16Bytes": 174414000,
+    "oceanTextureCacheAndStagingBytes": 85080000,
+    "twoFullWindCachesAndStagingBytes": 85489920
+  },
+  "invalidManifestAccepted": true,
+  "regional": {
+    "lat": 0,
+    "lon": 5,
+    "renderedRed": 102,
+    "expected": "outside coverage"
+  },
+  "advection": {
+    "gpu": [
+      80.64751434326172,
+      3.72930908203125,
+      21,
+      14.142135620117188
+    ],
+    "expectedLat": 80.64751155626148,
+    "exactLon": 3.85381725997776,
+    "midpointLon": 3.852385480461293
+  },
+  "coastalStep": [
+    0,
+    1.9029388427734375,
+    21,
+    3
+  ],
+  "glError": 0
+}
+Actual HYCOM interpolated provenance {
+  caption: 'valid 2022-01-01 09:00 UTC · lead +3 h · current analysis',
+  weight: 0.5,
+  steps: [
+    { valid: '2022-01-01T06:00:00Z', tau: 18 },
+    { valid: '2022-01-01T12:00:00Z', tau: 0 }
+  ]
+}
+Pinned real-data render {
+  validTime: '2022-01-05T06:00:00.000Z',
+  oceanInt16Bytes: 174414000,
+  glError: 0,
+  runtimeErrors: []
+}
+Mobile layout {
+  viewport: [ 390, 844 ],
+  legendDisplay: 'none',
+  initialFit: 9.916423056580303,
+  timelineContains: 'valid 2022-01-01 06:09 UTC · current analysis +18 h',
+  glError: 0
+}
