@@ -108,3 +108,13 @@ def test_tiled_fetch_assembles_bands(monkeypatch):
 def test_depth_is_an_exact_level_and_reaches_the_query():
     assert hycom.DEPTHS[7] == 15 and len(hycom.DEPTHS) == 40
     assert "water_u.water_u%5B8985%5D%5B7%5D" in hycom.uv_query(8985, hycom.Subset(), hycom.DEPTHS.index(15))
+
+
+def test_region_covers_the_box_on_the_global_strided_spacing():
+    s = hycom.Subset.region(15, 65, -85, -1)
+    g = s.grid
+    assert g.lats[0] <= 15 and g.lats[-1] >= 65 - 1e-9 and g.lons[0] <= 275 and g.lons[-1] >= 359 - 1e-9
+    assert abs(g.dlat - 0.24) < 1e-12 and abs(g.dlon - 0.24) < 1e-12 and not g.periodic_lon
+    for box in ((10, 5, -80, -10), (0, 10, -10, 10)):
+        with pytest.raises(ValueError):
+            hycom.Subset.region(*box)

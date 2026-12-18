@@ -76,4 +76,4 @@ def test_no_escape_from_served_roots_and_no_listings(server, path):
 
 def test_binds_loopback_only():
     src = (ROOT / "scripts" / "serve.py").read_text(encoding="utf-8")
-    assert 'ThreadingHTTPServer(("127.0.0.1"' in src
+    assert 'Server(("127.0.0.1"' in src

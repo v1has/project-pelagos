@@ -60,6 +60,8 @@ def main() -> None:
     ap.add_argument("--every", type=int, default=6, help="hours between steps (multiple of 3)")
     ap.add_argument("--depth", type=int, default=0, choices=(0, 15),
                     help="metres; 15 is the drogue depth of NOAA drifters")
+    ap.add_argument("--region", type=float, nargs=4, metavar=("S", "N", "W", "E"), help="degrees; default global")
+    ap.add_argument("--rows-per-tile", type=int, default=48, help="latitude band per connection")
     ap.add_argument("--lat-stride", type=int, default=6)
     ap.add_argument("--lon-stride", type=int, default=3)
     ap.add_argument("--max-steps", type=int, default=64, help="safety limit")
@@ -70,7 +72,8 @@ def main() -> None:
     if args.every % 3:
         ap.error("--every must be a multiple of 3 hours")
 
-    subset = hycom.Subset(lat_stride=args.lat_stride, lon_stride=args.lon_stride)
+    strides = dict(lat_stride=args.lat_stride, lon_stride=args.lon_stride)
+    subset = hycom.Subset.region(*args.region, **strides) if args.region else hycom.Subset(**strides)
     times = wanted_times(args)
     if len(times) > args.max_steps:
         raise SystemExit(f"{len(times)} steps exceeds --max-steps {args.max_steps}")
@@ -78,12 +81,14 @@ def main() -> None:
     g = subset.grid
     per_step_mb = g.nlat * g.nlon * 2 * 4 / 1e6
     print(f"{len(times)} steps, grid {g.nlat}x{g.nlon} ({g.dlat:.2f} deg), "
-          f"~{per_step_mb:.1f} MB per step on the wire", flush=True)
+          f"~{per_step_mb:.2f} MB per step on the wire", flush=True)
 
     cache = ROOT / "data" / "hycom"
     cache.mkdir(parents=True, exist_ok=True)
     depth_index = hycom.DEPTHS.index(args.depth)
     tag = f"_z{args.depth}" if args.depth else ""      # surface files keep their old names
+    if args.region:
+        tag += f"_r{subset.lat_start}-{subset.lat_stop}-{subset.lon_start}-{subset.lon_stop}"
     level = f"{args.depth}m" if args.depth else "surface"
     us, vs = [], []
     t_start = time.perf_counter()
@@ -94,7 +99,8 @@ def main() -> None:
                 u, v = z["u"], z["v"]
         else:
             t0 = time.perf_counter()
-            u, v = hycom.fetch_uv(i, subset, verbose=True, depth_index=depth_index)
+            u, v = hycom.fetch_uv(i, subset, verbose=True, depth_index=depth_index,
+                                rows_per_tile=args.rows_per_tile)
             np.savez_compressed(f, u=u, v=v)
             print(f"  {k + 1:2d}/{len(times)} {t} tau={taus[k]:4.0f} h "
                   f"{time.perf_counter() - t0:6.1f} s", flush=True)

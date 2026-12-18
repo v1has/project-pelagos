@@ -93,7 +93,7 @@ export class Globe {
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.idx, gl.STATIC_DRAW);
     this.nIdx = m.idx.length;
     gl.bindVertexArray(null);
-    this.landTex = rgbaTexture(gl, landCanvas(basemap, ...landSize), { repeatS: true });
+    this.landTex = rgbaTexture(gl, landCanvas(basemap, ...landSize), { repeatS: true, red: true });
     this.grat = this._lineVAO(graticule());
     this.coast = this._lineVAO(coastSegments(basemap));
   }

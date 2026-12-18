@@ -66,6 +66,18 @@ class Subset:
         _check_int("lon_start", self.lon_start, 0, NATIVE.nlon - 1)
         _check_int("lon_stop", self.lon_stop, self.lon_start, NATIVE.nlon - 1)
 
+    @classmethod
+    def region(cls, south: float, north: float, west: float, east: float, lat_stride: int = 6, lon_stride: int = 3):
+        """Smallest strided window covering a box; the box may not cross 0 E (the grid's edge)."""
+        w, e = west % 360.0, east % 360.0
+        if not (-80.0 <= south < north <= 90.0 and w < e):
+            raise ValueError("region needs south < north and must not cross 0 E")
+        i0, j0 = int(np.floor((south + 80.0) / NATIVE.dlat + 1e-9)), int(np.floor(w / NATIVE.dlon + 1e-9))
+        ni = int(np.ceil(((north + 80.0) / NATIVE.dlat - i0) / lat_stride - 1e-9))
+        nj = int(np.ceil((e / NATIVE.dlon - j0) / lon_stride - 1e-9))
+        return cls(lat_stride, lon_stride, i0, min(i0 + ni * lat_stride, NATIVE.nlat - 1),
+                   j0, min(j0 + nj * lon_stride, NATIVE.nlon - 1))
+
     @property
     def lat_idx(self) -> np.ndarray:
         return np.arange(self.lat_start, self.lat_stop + 1, self.lat_stride)

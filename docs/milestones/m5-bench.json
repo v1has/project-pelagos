@@ -1,0 +1,678 @@
+{
+ "before": {
+  "desktop, local": {
+   "median": {
+    "first_view_s": 1.9705,
+    "full_detail_s": 1.9705,
+    "bytes_by_first_view": 98534389,
+    "bytes_by_full_detail": 98534389,
+    "frame_ms_6h": {
+     "p50": 16.699999999999818,
+     "p95": 17,
+     "n": 477
+    },
+    "frame_ms_24h": {
+     "p50": 16.69999999999891,
+     "p95": 16.900000000001455,
+     "n": 720
+    },
+    "texture_peak": 182876096,
+    "bytes_total": 98534389,
+    "renderer_private_peak": 569606144,
+    "gpu_process_private_peak": 605802496,
+    "baseline_private": {
+     "gpu-process": 56827904,
+     "renderer": 55644160
+    },
+    "final_level": null,
+    "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "gl_error": 0
+   },
+   "all": [
+    {
+     "first_view_s": 1.8926000000014902,
+     "full_detail_s": 1.8926000000014902,
+     "bytes_by_first_view": 98534389,
+     "bytes_by_full_detail": 98534389,
+     "frame_ms_6h": {
+      "p50": 16.699999999999818,
+      "p95": 16.900000000000546,
+      "n": 478
+     },
+     "frame_ms_24h": {
+      "p50": 16.69999999999891,
+      "p95": 17,
+      "n": 720
+     },
+     "texture_peak": 182876096,
+     "bytes_total": 98534389,
+     "renderer_private_peak": 571084800,
+     "gpu_process_private_peak": 603262976,
+     "baseline_private": {
+      "gpu-process": 59371520,
+      "renderer": 58404864
+     },
+     "final_level": null,
+     "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+     "gl_error": 0
+    },
+    {
+     "first_view_s": 1.9705,
+     "full_detail_s": 1.9705,
+     "bytes_by_first_view": 98534389,
+     "bytes_by_full_detail": 98534389,
+     "frame_ms_6h": {
+      "p50": 16.699999999999818,
+      "p95": 17,
+      "n": 477
+     },
+     "frame_ms_24h": {
+      "p50": 16.69999999999891,
+      "p95": 16.900000000001455,
+      "n": 720
+     },
+     "texture_peak": 182876096,
+     "bytes_total": 98534389,
+     "renderer_private_peak": 569606144,
+     "gpu_process_private_peak": 605802496,
+     "baseline_private": {
+      "gpu-process": 56827904,
+      "renderer": 55644160
+     },
+     "final_level": null,
+     "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+     "gl_error": 0
+    },
+    {
+     "first_view_s": 1.9892000000029801,
+     "full_detail_s": 1.9892000000029801,
+     "bytes_by_first_view": 98534389,
+     "bytes_by_full_detail": 98534389,
+     "frame_ms_6h": {
+      "p50": 16.699999999999818,
+      "p95": 16.900000000000546,
+      "n": 478
+     },
+     "frame_ms_24h": {
+      "p50": 16.69999999999891,
+      "p95": 16.900000000001455,
+      "n": 720
+     },
+     "texture_peak": 182876096,
+     "bytes_total": 98534389,
+     "renderer_private_peak": 563474432,
+     "gpu_process_private_peak": 598765568,
+     "baseline_private": {
+      "gpu-process": 57425920,
+      "renderer": 52580352
+     },
+     "final_level": null,
+     "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+     "gl_error": 0
+    }
+   ]
+  },
+  "desktop, 50 Mbit/s": {
+   "median": {
+    "first_view_s": 20.357300000000745,
+    "full_detail_s": 20.357300000000745,
+    "bytes_by_first_view": 98534389,
+    "bytes_by_full_detail": 98534389,
+    "frame_ms_6h": {
+     "p50": 16.69999999999709,
+     "p95": 16.900000000001455,
+     "n": 478
+    },
+    "frame_ms_24h": {
+     "p50": 16.69999999999709,
+     "p95": 16.900000000001455,
+     "n": 720
+    },
+    "texture_peak": 182876096,
+    "bytes_total": 98534389,
+    "renderer_private_peak": 741806080,
+    "gpu_process_private_peak": 613543936,
+    "baseline_private": {
+     "gpu-process": 59088896,
+     "renderer": 60792832
+    },
+    "final_level": null,
+    "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "gl_error": 0
+   },
+   "all": [
+    {
+     "first_view_s": 20.337699999999256,
+     "full_detail_s": 20.337699999999256,
+     "bytes_by_first_view": 98534389,
+     "bytes_by_full_detail": 98534389,
+     "frame_ms_6h": {
+      "p50": 16.69999999999709,
+      "p95": 16.899999999997817,
+      "n": 477
+     },
+     "frame_ms_24h": {
+      "p50": 16.69999999999709,
+      "p95": 16.900000000001455,
+      "n": 720
+     },
+     "texture_peak": 182876096,
+     "bytes_total": 98534389,
+     "renderer_private_peak": 732278784,
+     "gpu_process_private_peak": 615350272,
+     "baseline_private": {
+      "gpu-process": 55963648,
+      "renderer": 51376128
+     },
+     "final_level": null,
+     "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+     "gl_error": 0
+    },
+    {
+     "first_view_s": 20.357300000000745,
+     "full_detail_s": 20.357300000000745,
+     "bytes_by_first_view": 98534389,
+     "bytes_by_full_detail": 98534389,
+     "frame_ms_6h": {
+      "p50": 16.69999999999709,
+      "p95": 16.900000000001455,
+      "n": 478
+     },
+     "frame_ms_24h": {
+      "p50": 16.69999999999709,
+      "p95": 16.900000000001455,
+      "n": 720
+     },
+     "texture_peak": 182876096,
+     "bytes_total": 98534389,
+     "renderer_private_peak": 741806080,
+     "gpu_process_private_peak": 613543936,
+     "baseline_private": {
+      "gpu-process": 59088896,
+      "renderer": 60792832
+     },
+     "final_level": null,
+     "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+     "gl_error": 0
+    },
+    {
+     "first_view_s": 20.363300000000745,
+     "full_detail_s": 20.363300000000745,
+     "bytes_by_first_view": 98534389,
+     "bytes_by_full_detail": 98534389,
+     "frame_ms_6h": {
+      "p50": 16.69999999999709,
+      "p95": 16.900000000001455,
+      "n": 478
+     },
+     "frame_ms_24h": {
+      "p50": 16.69999999999709,
+      "p95": 16.900000000001455,
+      "n": 720
+     },
+     "texture_peak": 182876096,
+     "bytes_total": 98534389,
+     "renderer_private_peak": 558809088,
+     "gpu_process_private_peak": 616038400,
+     "baseline_private": {
+      "gpu-process": 61759488,
+      "renderer": 55275520
+     },
+     "final_level": null,
+     "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+     "gl_error": 0
+    }
+   ]
+  },
+  "phone emulation, 20 Mbit/s": {
+   "median": {
+    "first_view_s": 47.56280000000074,
+    "full_detail_s": 47.56280000000074,
+    "bytes_by_first_view": 98534389,
+    "bytes_by_full_detail": 98534389,
+    "frame_ms_6h": {
+     "p50": 16.69999999999709,
+     "p95": 16.900000000001455,
+     "n": 468
+    },
+    "frame_ms_24h": {
+     "p50": 16.69999999999709,
+     "p95": 33.30000000000291,
+     "n": 648
+    },
+    "texture_peak": 167466944,
+    "bytes_total": 98534389,
+    "renderer_private_peak": 386539520,
+    "gpu_process_private_peak": 595058688,
+    "baseline_private": {
+     "gpu-process": 57331712,
+     "renderer": 61362176
+    },
+    "final_level": null,
+    "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "gl_error": 0
+   },
+   "all": [
+    {
+     "first_view_s": 47.43019999999925,
+     "full_detail_s": 47.43019999999925,
+     "bytes_by_first_view": 98534389,
+     "bytes_by_full_detail": 98534389,
+     "frame_ms_6h": {
+      "p50": 16.69999999999709,
+      "p95": 16.900000000001455,
+      "n": 470
+     },
+     "frame_ms_24h": {
+      "p50": 16.69999999999709,
+      "p95": 33.30000000000291,
+      "n": 653
+     },
+     "texture_peak": 167466944,
+     "bytes_total": 98534389,
+     "renderer_private_peak": 386715648,
+     "gpu_process_private_peak": 586903552,
+     "baseline_private": {
+      "gpu-process": 62992384,
+      "renderer": 67502080
+     },
+     "final_level": null,
+     "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+     "gl_error": 0
+    },
+    {
+     "first_view_s": 47.56280000000074,
+     "full_detail_s": 47.56280000000074,
+     "bytes_by_first_view": 98534389,
+     "bytes_by_full_detail": 98534389,
+     "frame_ms_6h": {
+      "p50": 16.69999999999709,
+      "p95": 16.900000000001455,
+      "n": 468
+     },
+     "frame_ms_24h": {
+      "p50": 16.69999999999709,
+      "p95": 33.30000000000291,
+      "n": 648
+     },
+     "texture_peak": 167466944,
+     "bytes_total": 98534389,
+     "renderer_private_peak": 386539520,
+     "gpu_process_private_peak": 595058688,
+     "baseline_private": {
+      "gpu-process": 57331712,
+      "renderer": 61362176
+     },
+     "final_level": null,
+     "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+     "gl_error": 0
+    },
+    {
+     "first_view_s": 47.59530000000075,
+     "full_detail_s": 47.59530000000075,
+     "bytes_by_first_view": 98534389,
+     "bytes_by_full_detail": 98534389,
+     "frame_ms_6h": {
+      "p50": 16.69999999999709,
+      "p95": 16.900000000001455,
+      "n": 467
+     },
+     "frame_ms_24h": {
+      "p50": 16.69999999999709,
+      "p95": 33.30000000000291,
+      "n": 648
+     },
+     "texture_peak": 167466944,
+     "bytes_total": 98534389,
+     "renderer_private_peak": 387178496,
+     "gpu_process_private_peak": 585912320,
+     "baseline_private": {
+      "gpu-process": 55918592,
+      "renderer": 71553024
+     },
+     "final_level": null,
+     "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+     "gl_error": 0
+    }
+   ]
+  }
+ },
+ "after": {
+  "desktop, local": {
+   "median": {
+    "first_view_s": 1.1938000000007452,
+    "full_detail_s": 1.227,
+    "bytes_by_first_view": 6207433,
+    "bytes_by_full_detail": 7126048,
+    "frame_ms_6h": {
+     "p50": 16.699999999999818,
+     "p95": 16.899999999999636,
+     "n": 480
+    },
+    "frame_ms_24h": {
+     "p50": 16.69999999999891,
+     "p95": 16.900000000001455,
+     "n": 720
+    },
+    "texture_peak": 54813996,
+    "bytes_total": 79387630,
+    "renderer_private_peak": 331509760,
+    "gpu_process_private_peak": 414052352,
+    "baseline_private": {
+     "gpu-process": 58171392,
+     "renderer": 55967744
+    },
+    "final_level": 1,
+    "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "gl_error": 0
+   },
+   "all": [
+    {
+     "first_view_s": 1.173300000000745,
+     "full_detail_s": 1.2064000000022352,
+     "bytes_by_first_view": 6207433,
+     "bytes_by_full_detail": 6894838,
+     "frame_ms_6h": {
+      "p50": 16.699999999999818,
+      "p95": 16.90000000000009,
+      "n": 480
+     },
+     "frame_ms_24h": {
+      "p50": 16.69999999999891,
+      "p95": 16.900000000001455,
+      "n": 720
+     },
+     "texture_peak": 54813996,
+     "bytes_total": 79387630,
+     "renderer_private_peak": 316981248,
+     "gpu_process_private_peak": 347652096,
+     "baseline_private": {
+      "gpu-process": 59338752,
+      "renderer": 57483264
+     },
+     "final_level": 1,
+     "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+     "gl_error": 0
+    },
+    {
+     "first_view_s": 1.1938000000007452,
+     "full_detail_s": 1.227,
+     "bytes_by_first_view": 6207433,
+     "bytes_by_full_detail": 7126048,
+     "frame_ms_6h": {
+      "p50": 16.699999999999818,
+      "p95": 16.899999999999636,
+      "n": 480
+     },
+     "frame_ms_24h": {
+      "p50": 16.69999999999891,
+      "p95": 16.900000000001455,
+      "n": 720
+     },
+     "texture_peak": 54813996,
+     "bytes_total": 79387630,
+     "renderer_private_peak": 331509760,
+     "gpu_process_private_peak": 414052352,
+     "baseline_private": {
+      "gpu-process": 58171392,
+      "renderer": 55967744
+     },
+     "final_level": 1,
+     "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+     "gl_error": 0
+    },
+    {
+     "first_view_s": 1.200199999999255,
+     "full_detail_s": 1.2335,
+     "bytes_by_first_view": 6436125,
+     "bytes_by_full_detail": 7242091,
+     "frame_ms_6h": {
+      "p50": 16.699999999999818,
+      "p95": 16.900000000000546,
+      "n": 480
+     },
+     "frame_ms_24h": {
+      "p50": 16.69999999999891,
+      "p95": 16.900000000001455,
+      "n": 720
+     },
+     "texture_peak": 54813996,
+     "bytes_total": 79387630,
+     "renderer_private_peak": 319815680,
+     "gpu_process_private_peak": 349573120,
+     "baseline_private": {
+      "gpu-process": 61693952,
+      "renderer": 51150848
+     },
+     "final_level": 1,
+     "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+     "gl_error": 0
+    }
+   ]
+  },
+  "desktop, 50 Mbit/s": {
+   "median": {
+    "first_view_s": 1.370300000000745,
+    "full_detail_s": 2.0871000000014903,
+    "bytes_by_first_view": 1851735,
+    "bytes_by_full_detail": 6322121,
+    "frame_ms_6h": {
+     "p50": 16.699999999999818,
+     "p95": 16.899999999999636,
+     "n": 480
+    },
+    "frame_ms_24h": {
+     "p50": 16.69999999999891,
+     "p95": 16.899999999999636,
+     "n": 720
+    },
+    "texture_peak": 55875996,
+    "bytes_total": 78668812,
+    "renderer_private_peak": 285892608,
+    "gpu_process_private_peak": 370712576,
+    "baseline_private": {
+     "gpu-process": 59588608,
+     "renderer": 55816192
+    },
+    "final_level": 1,
+    "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "gl_error": 0
+   },
+   "all": [
+    {
+     "first_view_s": 1.33910000000149,
+     "full_detail_s": 2.055400000002235,
+     "bytes_by_first_view": 1851735,
+     "bytes_by_full_detail": 6207433,
+     "frame_ms_6h": {
+      "p50": 16.699999999999818,
+      "p95": 16.90000000000009,
+      "n": 480
+     },
+     "frame_ms_24h": {
+      "p50": 16.69999999999891,
+      "p95": 16.899999999999636,
+      "n": 720
+     },
+     "texture_peak": 55875996,
+     "bytes_total": 78717964,
+     "renderer_private_peak": 316592128,
+     "gpu_process_private_peak": 366084096,
+     "baseline_private": {
+      "gpu-process": 63561728,
+      "renderer": 54099968
+     },
+     "final_level": 1,
+     "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+     "gl_error": 0
+    },
+    {
+     "first_view_s": 1.370300000000745,
+     "full_detail_s": 2.0871000000014903,
+     "bytes_by_first_view": 1851735,
+     "bytes_by_full_detail": 6322121,
+     "frame_ms_6h": {
+      "p50": 16.699999999999818,
+      "p95": 16.899999999999636,
+      "n": 480
+     },
+     "frame_ms_24h": {
+      "p50": 16.69999999999891,
+      "p95": 16.899999999999636,
+      "n": 720
+     },
+     "texture_peak": 55875996,
+     "bytes_total": 78668812,
+     "renderer_private_peak": 285892608,
+     "gpu_process_private_peak": 370712576,
+     "baseline_private": {
+      "gpu-process": 59588608,
+      "renderer": 55816192
+     },
+     "final_level": 1,
+     "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+     "gl_error": 0
+    },
+    {
+     "first_view_s": 1.3955,
+     "full_detail_s": 2.128800000000745,
+     "bytes_by_first_view": 1835351,
+     "bytes_by_full_detail": 6354091,
+     "frame_ms_6h": {
+      "p50": 16.699999999999818,
+      "p95": 16.899999999999636,
+      "n": 480
+     },
+     "frame_ms_24h": {
+      "p50": 16.69999999999891,
+      "p95": 16.899999999999636,
+      "n": 720
+     },
+     "texture_peak": 55875996,
+     "bytes_total": 78685196,
+     "renderer_private_peak": 321077248,
+     "gpu_process_private_peak": 366579712,
+     "baseline_private": {
+      "gpu-process": 57843712,
+      "renderer": 55005184
+     },
+     "final_level": 1,
+     "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+     "gl_error": 0
+    }
+   ]
+  },
+  "phone emulation, 20 Mbit/s": {
+   "median": {
+    "first_view_s": 2.644400000002235,
+    "full_detail_s": 2.994300000000745,
+    "bytes_by_first_view": 1704279,
+    "bytes_by_full_detail": 2532969,
+    "frame_ms_6h": {
+     "p50": 16.699999999999818,
+     "p95": 16.899999999999636,
+     "n": 480
+    },
+    "frame_ms_24h": {
+     "p50": 16.69999999999891,
+     "p95": 16.899999999997817,
+     "n": 720
+    },
+    "texture_peak": 20339388,
+    "bytes_total": 29503287,
+    "renderer_private_peak": 310771712,
+    "gpu_process_private_peak": 302858240,
+    "baseline_private": {
+     "gpu-process": 62640128,
+     "renderer": 54890496
+    },
+    "final_level": 2,
+    "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "gl_error": 0
+   },
+   "all": [
+    {
+     "first_view_s": 2.5871000000014903,
+     "full_detail_s": 2.9205,
+     "bytes_by_first_view": 1679443,
+     "bytes_by_full_detail": 2516585,
+     "frame_ms_6h": {
+      "p50": 16.699999999999818,
+      "p95": 16.80000000000109,
+      "n": 481
+     },
+     "frame_ms_24h": {
+      "p50": 16.69999999999891,
+      "p95": 16.80000000000291,
+      "n": 720
+     },
+     "texture_peak": 20339388,
+     "bytes_total": 29503287,
+     "renderer_private_peak": 295374848,
+     "gpu_process_private_peak": 290664448,
+     "baseline_private": {
+      "gpu-process": 67485696,
+      "renderer": 56754176
+     },
+     "final_level": 2,
+     "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+     "gl_error": 0
+    },
+    {
+     "first_view_s": 2.644400000002235,
+     "full_detail_s": 2.994300000000745,
+     "bytes_by_first_view": 1704279,
+     "bytes_by_full_detail": 2532969,
+     "frame_ms_6h": {
+      "p50": 16.699999999999818,
+      "p95": 16.899999999999636,
+      "n": 480
+     },
+     "frame_ms_24h": {
+      "p50": 16.69999999999891,
+      "p95": 16.899999999997817,
+      "n": 720
+     },
+     "texture_peak": 20339388,
+     "bytes_total": 29503287,
+     "renderer_private_peak": 310771712,
+     "gpu_process_private_peak": 302858240,
+     "baseline_private": {
+      "gpu-process": 62640128,
+      "renderer": 54890496
+     },
+     "final_level": 2,
+     "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+     "gl_error": 0
+    },
+    {
+     "first_view_s": 2.6525,
+     "full_detail_s": 2.996,
+     "bytes_by_first_view": 1679443,
+     "bytes_by_full_detail": 2516585,
+     "frame_ms_6h": {
+      "p50": 16.699999999999818,
+      "p95": 16.80000000000109,
+      "n": 480
+     },
+     "frame_ms_24h": {
+      "p50": 16.69999999999891,
+      "p95": 16.80000000000291,
+      "n": 721
+     },
+     "texture_peak": 20339388,
+     "bytes_total": 29503287,
+     "renderer_private_peak": 296349696,
+     "gpu_process_private_peak": 300736512,
+     "baseline_private": {
+      "gpu-process": 62910464,
+      "renderer": 54546432
+     },
+     "final_level": 2,
+     "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+     "gl_error": 0
+    }
+   ]
+  }
+ }
+}

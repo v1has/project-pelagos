@@ -11,12 +11,11 @@ import argparse
 import sys
 import threading
 from functools import partial
-from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from chrome import Chrome  # noqa: E402
-from serve import ROOT, Handler  # noqa: E402
+from serve import ROOT, Handler, Server  # noqa: E402
 
 
 class Quiet(Handler):
@@ -24,8 +23,8 @@ class Quiet(Handler):
         pass
 
 
-def serve(art: Path = ROOT / "artifacts", web: Path = ROOT / "web") -> ThreadingHTTPServer:
-    srv = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, web=web, art=art))
+def serve(art: Path = ROOT / "artifacts", web: Path = ROOT / "web") -> Server:
+    srv = Server(("127.0.0.1", 0), partial(Quiet, web=web, art=art))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv
 

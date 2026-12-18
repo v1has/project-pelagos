@@ -86,13 +86,19 @@ class Handler(SimpleHTTPRequestHandler):
         return None
 
 
+class Server(ThreadingHTTPServer):
+    # The default backlog of 5 refuses connections when a page asks for all its modules at
+    # once and the machine is busy; the viewer then never starts.
+    request_queue_size = 128
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--artifacts", default=str(ROOT / "artifacts"))
     a = ap.parse_args()
     art = Path(a.artifacts).resolve()
-    srv = ThreadingHTTPServer(("127.0.0.1", a.port), partial(Handler, web=ROOT / "web", art=art))
+    srv = Server(("127.0.0.1", a.port), partial(Handler, web=ROOT / "web", art=art))
     print(f"Pelagos viewer: http://127.0.0.1:{a.port}/  (artifacts: {art})", flush=True)
     srv.serve_forever()
 

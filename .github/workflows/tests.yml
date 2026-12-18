@@ -47,3 +47,4 @@ jobs:
           pip install -q --no-deps -e .
           python scripts/make_js_fixtures.py
           python scripts/run_browser_tests.py --angle swiftshader --show ''
+          python scripts/check_failures.py --angle swiftshader

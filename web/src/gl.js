@@ -59,13 +59,14 @@ export function int16Texture(gl, w, h, data) {
   return t;
 }
 
-export function rgbaTexture(gl, source, { linear = true, repeatS = false } = {}) {
+export function rgbaTexture(gl, source, { linear = true, repeatS = false, red = false } = {}) {
   const t = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, t);
   if (source instanceof Uint8Array) {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, source.length / 4, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, source);
   } else {
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, source);
+    if (red) gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, source);   // single-channel masks
+    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, source);
   }
   const f = linear ? gl.LINEAR : gl.NEAREST;
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f);

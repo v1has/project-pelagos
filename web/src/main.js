@@ -80,6 +80,14 @@ function pickArtifacts(cat) {
 async function main() {
   const canvas = $("globe");
   const gl = createContext(canvas);
+  // Browsers drop the GPU context under memory pressure, on driver resets and, on phones,
+  // in the background. Every texture is gone then; say so instead of freezing.
+  let contextLost = false;
+  canvas.addEventListener("webglcontextlost", (e) => {
+    e.preventDefault();
+    contextLost = true;
+    setStatus("The browser reset the graphics context.\nReload the page to continue.", true);
+  });
   setStatus("loading basemap");
   const [basemap, cat] = await Promise.all([
     loadBasemap("assets/basemap.bin"),
@@ -101,7 +109,13 @@ async function main() {
   };
   // Wind: the whole 10-day field is ~10 MB, so every step may stay resident. Ocean: 4.3 MB
   // per native step; phones draw the 0.48° level and fetch native slices only to inspect.
-  const open = (item, budget) => openArtifact(gl, item, pool, budget, onError);
+  // One unreadable artifact must not take the other down with it.
+  const failed = [];
+  const open = (item, budget) => openArtifact(gl, item, pool, budget, onError).catch((e) => {
+    console.warn(`${item.id}:`, e.message);
+    failed.push(`${item.id} could not be opened (${e.message})`);
+    return null;
+  });
   const [W, O] = await Promise.all([
     pick.wind ? open(pick.wind, { cpuBudget: 12 * MB, gpuBudget: 2 * MB }) : null,
     pick.ocean ? open(pick.ocean, mobile ? { cpuBudget: 14 * MB, gpuBudget: 8 * MB, displayFactor: 2 } : { cpuBudget: 30 * MB, gpuBudget: 18 * MB }) : null,
@@ -220,7 +234,7 @@ async function main() {
   if (!src.ref) $("src-ref").disabled = true;
   const cam = new Camera(canvas);
   $("autorot").addEventListener("change", (e) => (cam.autoRotate = e.target.checked));
-  const notes = [];
+  const notes = [...failed];
   if (!src.ocean) notes.push("no ocean-current artifact loaded");
   if (!src.pred) notes.push("no wind artifact loaded");
   if (src.ocean && src.pred && !(src.ocean.covers(t0) && src.ocean.covers(t1)))
@@ -368,9 +382,11 @@ async function main() {
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   }
   legend();
-  setStatus("");
+  if (W || O) setStatus("");
+  else if (failed.length) setStatus(failed.join("\n"), true);   // otherwise "No forecast artifacts" stays
   let last = performance.now(), lastUI = 0;
   function frame(now) {
+    if (contextLost) return;
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     if (S.playing) { S.t += S.speed * dt; if (S.t > t1) { S.t = t0; jumped = true; } }
     if (jumped) { windLayer.clearTrails(); oceanLayer.clearTrails(); jumped = false; }
