@@ -36,3 +36,12 @@ def test_steps_out_of_range_rejected(tmp_path, steps):
 def test_asset_fetch_refuses_unexpected_objects(obj):
     with pytest.raises(ValueError):
         assets._check_object(obj)
+
+
+def test_commit_recorded_from_archive_env(tmp_path, monkeypatch):
+    from pelagos.forecast.graphcast_runner import _git_commit
+    sha = "a" * 64
+    monkeypatch.setenv("PELAGOS_SOURCE_COMMIT", sha)
+    assert _git_commit(tmp_path) == sha + "+archive"
+    monkeypatch.setenv("PELAGOS_SOURCE_COMMIT", "not-a-sha; rm -rf /")
+    assert _git_commit(tmp_path) is None

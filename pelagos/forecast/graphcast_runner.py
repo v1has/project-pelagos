@@ -11,6 +11,7 @@ import dataclasses
 import functools
 import json
 import platform
+import re
 import time
 import tomllib
 from pathlib import Path
@@ -47,8 +48,16 @@ def dataset_for_steps(dataset_obj: str, steps: int) -> str:
 
 
 def _git_commit(repo_root: Path) -> str | None:
-    """Commit of the Pelagos checkout that produced a run, with '+dirty' if modified."""
+    """Commit of the Pelagos checkout that produced a run, with '+dirty' if modified.
+
+    When run from a source archive (no .git, e.g. the Colab notebook), the commit the
+    archive was downloaded for is taken from PELAGOS_SOURCE_COMMIT.
+    """
+    import os
     import subprocess
+    if not (Path(repo_root) / ".git").exists():
+        env = os.environ.get("PELAGOS_SOURCE_COMMIT", "").strip()
+        return f"{env}+archive" if re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", env) else None
     try:
         sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo_root, capture_output=True,
                              text=True, timeout=10, check=True).stdout.strip()
