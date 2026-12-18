@@ -125,8 +125,10 @@ test("GPU RK2 advection matches pelagos.advect", () => {
     const dlat = Math.abs(s[4 * i] - lat), dlon = Math.abs(((s[4 * i + 1] - a.lon_end[i] + 540) % 360) - 180);
     worst = Math.max(worst, dlat, dlon * Math.cos(lat * Math.PI / 180));
   });
-  // float32 on the GPU vs float64 in numpy over 60 steps of up to ~0.2°
-  assert(worst < 2e-3, `max deviation ${worst.toExponential(2)}° after ${a.n} steps`);
+  // float32 GPU trig vs float64 numpy over 60 steps of up to ~0.2°: 1e-4° on desktop GPUs,
+  // 3e-3° on SwiftShader (CI). The same particles integrated with Euler instead of RK2
+  // deviate by 3e-2°, so 5e-3° still distinguishes the scheme.
+  assert(worst < 5e-3, `max deviation ${worst.toExponential(2)}° after ${a.n} steps`);
   return `max deviation ${worst.toExponential(2)}° over ${a.n} RK2 steps of ${a.dt} s`;
 });
 
