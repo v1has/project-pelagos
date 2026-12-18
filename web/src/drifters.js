@@ -14,8 +14,8 @@ export function parseDrifters(d) {
   if (!Array.isArray(d.drifters) || !d.drifters.length || d.drifters.length > 5000) fail("expected a list of drifters");
   const s = d.summary?.leads?.["72"];
   if (!s || !num(s.cases, 1, 1e6) || !["evolving", "frozen", "stay"].every((k) => num(s.median_km?.[k], 0, 2e4)) ||
-      !num(s.frozen_minus_evolving_km?.median, -2e4, 2e4) || s.frozen_minus_evolving_km.ci95?.length !== 2 ||
-      !s.frozen_minus_evolving_km.ci95.every((x) => num(x, -2e4, 2e4))) fail("missing 72 h summary");
+      ![s.frozen_minus_evolving_km, s.stay_minus_evolving_km].every((g) => num(g?.median, -2e4, 2e4) && Array.isArray(g.ci95) &&
+        g.ci95.length === 2 && g.ci95.every((x) => num(x, -2e4, 2e4)))) fail("missing 72 h summary");
   // A track ends at its first missing position; nothing is drawn beyond a gap.
   const track = (a) => {
     if (!Array.isArray(a) || a.length !== d.steps) fail("track length");

@@ -4,8 +4,16 @@ An interactive atmosphere–ocean forecasting observatory: GraphCast wind foreca
 ocean surface-current fields and GPU particle visualization on a 3D globe, built as a
 research instrument with verified data, explicit provenance and reproducible runs.
 
-**Status: Milestones 2–4 (historical forecast verified; globe with synchronised wind and HYCOM currents).** Nothing here is an official forecast
-or warning.
+**Status: v0.1, historical data from January 2022.** Nothing here is an official forecast or
+warning, and the wind and ocean fields come from separate models, not a coupled simulation.
+
+![Ocean vorticity on an equal-area map](docs/milestones/img/v01-ocean-map.jpg)
+
+> **Can the model say where a buoy will drift?** Release a particle on the globe and see. Against
+> 171 real NOAA drifters, changing HYCOM currents beat currents frozen at release by a median
+> 8.6 km after three days (95% interval 6.7 to 10.6). They are not clearly better than assuming
+> the buoy stays put: [results](docs/experiments/drifters-results.md),
+> [plan fixed beforehand](docs/experiments/drifters-plan.md).
 
 > **One 10-day GraphCast_small forecast has been run and verified** (init 2022-01-01
 > 06 UTC, 40 × 6 h, on GitHub Actions CPU). 10 m wind vector RMSE vs ERA5 grows from
@@ -25,6 +33,8 @@ or warning.
 | HYCOM surface-current pipeline: DAP2 reader, exact time matching, `analysis` provenance with per-step tau (`pelagos/ocean/`, `scripts/fetch_hycom.py`) | implemented; **41-step extract for the forecast window done** (GitHub Actions, 0.24°, verified: times, tau labels, land mask, known current directions) |
 | Interactive globe (`web/`): WebGL2 GPU particle advection for wind and currents, scalar overlays (speed, \|pred − ref\| error), timeline with interpolation, global RMSE-by-lead strip, point inspector with pred-vs-ref series, provenance line | **implemented**; JS numerics and the GPU advection shader tested against the Python reference (`web/tests`) |
 | Streamed web delivery: per-step checksummed chunks, worker decoding, int16 textures, fixed memory budgets | **implemented and benchmarked** ([M5](docs/milestones/m5-infrastructure.md)): first view at 50 Mbit/s 20.4 → 1.4 s, texture memory 183 → 56 MB |
+| Release lab: ocean, wind and real-buoy experiments | **implemented**; tracks match the Python reference ([v0.1](docs/milestones/v0.1.md)) |
+| Vorticity overlay, equal-area ocean map, forecast/reference comparison | **implemented and tested** ([definitions](docs/visualization.md)) |
 | Publishing pipeline, public/admin separation, [threat model](docs/threat-model.md) | implemented; static site only, not yet deployed |
 | Wind-conditioning ocean experiment | draft plan only (M6) |
 | Cinematic export | pending (M7; low-res preview first) |
@@ -70,6 +80,9 @@ docs/               architecture, data format, ocean options, research plan, set
 * [Milestone 1 log](docs/milestones/m1-feasibility.md)
 * [Milestone 2: 10-day forecast and verification](docs/milestones/m2-forecast.md)
 * [Milestones 3–4: globe and ocean integration](docs/milestones/m3-m4-globe-and-ocean.md)
+* [Milestone 5: streaming, memory, publishing](docs/milestones/m5-infrastructure.md)
+* [v0.1 report](docs/milestones/v0.1.md)
+* [Drifter experiment](docs/experiments/drifters-results.md)
 * [Attribution](ATTRIBUTION.md)
 
 ## License

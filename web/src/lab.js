@@ -34,7 +34,7 @@ const MODES = {
     note: "Tracers of the 10 m wind, not paths of air parcels. ERA5 is a reanalysis, not a direct observation.",
   },
   drifters: {
-    label: "real buoys", ask: "Drifting buoys against the model, released together where each buoy was.",
+    label: "real buoys", ask: "Real drifting buoys against two model particles, all starting together and followed for ten days.",
     measure: "distance from the buoy",
   },
 };
@@ -56,11 +56,11 @@ export function parseLink(search) {
 
 // One sentence for (error frozen − error changing): a winner is named only when the 95%
 // interval excludes zero, as fixed in docs/experiments/drifters-plan.md.
-export function verdict({ median, ci95: [lo, hi] }) {
-  const span = `(median difference ${Math.abs(median).toFixed(1)} km, 95% interval ${lo.toFixed(1)} to ${hi.toFixed(1)})`;
-  if (lo > 0) return `Changing currents end closer ${span}.`;
-  if (hi < 0) return `Frozen currents end closer ${span}.`;
-  return `No clear difference between changing and frozen ${span}.`;
+export function verdict({ median, ci95: [lo, hi] }, other = "frozen currents") {
+  const span = `(median gain ${median.toFixed(1)} km, 95% interval ${lo.toFixed(1)} to ${hi.toFixed(1)})`;
+  if (lo > 0) return `Changing currents beat ${other} ${span}.`;
+  if (hi < 0) return `Changing currents do worse than ${other} ${span}.`;
+  return `Changing currents are not clearly better or worse than ${other} ${span}.`;
 }
 
 export class Lab {
@@ -69,7 +69,6 @@ export class Lab {
     Object.assign(this, ctx);
     this.active = false;
     this.mode = this.src.ocean ? "ocean" : "wind";
-    this.layer = new TrackLayer(this.gl);
     this.box = document.getElementById("lab");
     this.run = null;           // {a, b, ring, t0, t1, lat, lon, progress, error}
     this.data = null;          // drifter file
@@ -111,6 +110,7 @@ export class Lab {
 
   open(mode = this.mode) {
     if (!this.available(mode)) mode = Object.keys(MODES).find((k) => this.available(k));
+    this.layer ||= new TrackLayer(this.gl);   // its shaders compile only when the lab is first opened
     this.active = true;
     this.box.hidden = false;
     this.openBtn.setAttribute("aria-expanded", "true");
@@ -330,9 +330,9 @@ export class Lab {
     const d = this.data;
     if (!d) { setChildren(this.body, el("div", { class: this.dataError ? "warn" : "ask" }, this.dataError ? `Buoy data unavailable: ${this.dataError}` : "loading buoys…")); return; }
     const s = d.summary.leads["72"];
-    const depth = `${d.depth_m} m currents`;
-    this.note.textContent = `${d.drifters.length} buoys · ${s.cases} three-day releases · median distance after 72 h: changing ${km(s.median_km.evolving)}, ` +
-      `frozen ${km(s.median_km.frozen)}, staying put ${km(s.median_km.stay)}. ${verdict(s.frozen_minus_evolving_km)} ${depth}; NOAA Global Drifter Program, HYCOM.`;
+    const depth = `Tracks use ${d.depth_m} m currents, the depth of the buoys' drogues; the moving background is the 0 m current.`;
+    this.note.textContent = `All ${d.drifters.length} buoys, ${s.cases} three-day releases. Median distance from the buoy after 72 h: changing ${km(s.median_km.evolving)}, ` +
+      `frozen ${km(s.median_km.frozen)}, staying put ${km(s.median_km.stay)}. ${verdict(s.frozen_minus_evolving_km)} ${verdict(s.stay_minus_evolving_km, "assuming the buoy stays put")} ${depth} NOAA Global Drifter Program, HYCOM.`;
     if (this.pick === null) { setChildren(this.body, el("div", { class: "ask" }, "Click a buoy.")); return; }
     const b = d.drifters[this.pick];
     const stay = (h) => { const p = positionAt(b.observed, h), q = b.observed[0]; return p ? distanceKm(p[0], p[1], q.lat, q.lon) : null; };

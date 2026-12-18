@@ -82,7 +82,7 @@ export function registerReleaseTests(test, { fx, assert, close }) {
 
   // ---- untrusted inputs
   const file = () => ({ format: "pelagos-drifters", format_version: 1, start: "2022-01-01T06:00:00Z", step_hours: 6, steps: 3, depth_m: 15,
-    model: "m", observed: "o", summary: { leads: { 72: { cases: 5, median_km: { evolving: 1, frozen: 2, stay: 3 }, frozen_minus_evolving_km: { median: 1, ci95: [0, 2] } } } },
+    model: "m", observed: "o", summary: { leads: { 72: { cases: 5, median_km: { evolving: 1, frozen: 2, stay: 3 }, frozen_minus_evolving_km: { median: 1, ci95: [0, 2] }, stay_minus_evolving_km: { median: 1, ci95: [0, 2] } } } },
     drifters: [{ id: "123", observed: [[0, 0], [1, 1], [2, 2]], evolving: [[0, 0], [1, 1], null], frozen: [[0, 0], null, [2, 2]] }] });
 
   test("release: drifter files are validated; a model track ends at its first gap", () => {
@@ -91,15 +91,15 @@ export function registerReleaseTests(test, { fx, assert, close }) {
     const bad = [(x) => (x.format = "x"), (x) => (x.start = "soon"), (x) => (x.steps = 1e9), (x) => (x.drifters[0].id = "<img>"),
       (x) => (x.drifters[0].observed[1] = null), (x) => (x.drifters[0].observed[1] = [95, 0]), (x) => (x.drifters[0].frozen = []),
       (x) => (x.drifters[0].evolving[0] = ["1", 2]), (x) => (x.summary = {}), (x) => (x.summary.leads[72].median_km.frozen = "<b>"),
-      (x) => (x.summary.leads[72].frozen_minus_evolving_km.ci95 = [1]), (x) => (x.drifters = []), (x) => (x.model = null)];
+      (x) => (x.summary.leads[72].frozen_minus_evolving_km.ci95 = [1]), (x) => (delete x.summary.leads[72].stay_minus_evolving_km), (x) => (x.drifters = []), (x) => (x.model = null)];
     bad.forEach((f, i) => { const x = file(); f(x); let ok = true; try { parseDrifters(x); } catch { ok = false; } assert(!ok, `bad case ${i} accepted`); });
   });
 
   test("release: the buoy summary names a winner only when the interval excludes zero", () => {
     const v = (median, lo, hi) => verdict({ median, ci95: [lo, hi] });
-    assert(v(2, 0.5, 4).startsWith("Changing currents end closer"), "evolving better");
-    assert(v(-2, -4, -0.5).startsWith("Frozen currents end closer"), "frozen better");
-    assert(v(1, -0.2, 3).startsWith("No clear difference") && v(0, 0, 0).startsWith("No clear"), "undecided");
+    assert(v(2, 0.5, 4).startsWith("Changing currents beat frozen"), "evolving better");
+    assert(v(-2, -4, -0.5).startsWith("Changing currents do worse"), "frozen better");
+    assert(v(1, -0.2, 3).includes("not clearly") && v(0, 0, 0).includes("not clearly"), "undecided");
   });
 
   test("release: links repeat a release and ignore anything malformed", () => {

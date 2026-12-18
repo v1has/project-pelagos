@@ -1,7 +1,7 @@
 // Sphere, land tint, graticule and coastlines.
-import { program, rgbaTexture, int16Texture, bindTex } from "./gl.js";
+import { program, rgbaTexture, bindTex } from "./gl.js";
 import { setView } from "./projection-view.js";
-import { GLOBE_VS, GLOBE_FS, LINE_VS, LINE_FS, int16Fields } from "./shaders.js";
+import { GLOBE_VS, globeFS, LINE_VS, LINE_FS, int16Fields } from "./shaders.js";
 
 // Unit sphere, rows from the south pole northward, columns eastward from 180°W.
 export function sphereMesh(nLon = 192, nLat = 96) {
@@ -76,9 +76,10 @@ function coastSegments(bm) {
 export class Globe {
   constructor(gl, basemap, { landSize = [4096, 2048], int16 = false } = {}) {
     this.gl = gl;
-    this.prog = program(gl, GLOBE_VS, int16 ? int16Fields(GLOBE_FS) : GLOBE_FS);
-    // Samplers must point at a texture of their own type even when no overlay is drawn.
-    this.noField = int16 ? int16Texture(gl, 1, 1, new Int16Array([-32768, -32768])) : null;
+    this.progs = {};          // compiled when first drawn, see globeFS
+    this.prog = (kind) => (this.progs[kind] ||= program(gl, GLOBE_VS, int16 ? int16Fields(globeFS(kind)) : globeFS(kind)));
+    this.prog("PLAIN");
+    this.int16 = int16;
     this.lineProg = program(gl, LINE_VS, LINE_FS);
     const m = sphereMesh();
     this.vao = gl.createVertexArray();
@@ -86,7 +87,7 @@ export class Globe {
     const vb = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, vb);
     gl.bufferData(gl.ARRAY_BUFFER, m.pos, gl.STATIC_DRAW);
-    const loc = gl.getAttribLocation(this.prog.p, "aPos");
+    const loc = 0   /* layout(location = 0) in GLOBE_VS */;
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 0, 0);
     const ib = gl.createBuffer();
@@ -124,20 +125,16 @@ export class Globe {
   // mode 3 is a diagnostic: unshaded grey = |A| / max, used by the rendering tests.
   // view: Camera.matrices(); with view.flat set the ocean map's disc is drawn instead.
   draw(view, overlay) {
-    const gl = this.gl, { p, u } = this.prog;
+    // Without an overlay the program has no field samplers at all: WebGL refuses a draw when
+    // a sampler, even an unread one, is left on a unit holding another type of texture.
+    const gl = this.gl, { p, u } = this.prog(!overlay ? "PLAIN" : overlay.mode === 4 ? "VORTICITY" : "FIELD_MODES");
     gl.useProgram(p);
     setView(gl, u, view);
     gl.uniform1i(u.uLand, bindTex(gl, 0, this.landTex));
     const o = overlay;
-    gl.uniform1i(u.uMode, o ? o.mode : 0);
-    if (!o) {
-      // Unread in mode 0, but every sampler must still point at a texture of its own type:
-      // WebGL refuses the whole draw if, say, uRamp's unit holds an integer field.
-      gl.uniform1i(u.uRamp, bindTex(gl, 1, this.landTex));
-      for (const [k, unit] of [["uA0", 2], ["uA1", 3], ["uB0", 4], ["uB1", 5]]) gl.uniform1i(u[k], bindTex(gl, unit, this.noField || this.landTex));
-    }
     if (o) {
-      if (this.noField) { gl.uniform2fv(u.uSOA, o.soA); gl.uniform2fv(u.uSOB, o.soB || o.soA); }
+      gl.uniform1i(u.uMode, o.mode);
+      if (this.int16) { gl.uniform2fv(u.uSOA, o.soA); gl.uniform2fv(u.uSOB, o.soB || o.soA); }
       gl.uniform1i(u.uRamp, bindTex(gl, 1, o.ramp));
       gl.uniform1i(u.uA0, bindTex(gl, 2, o.a0));
       gl.uniform1i(u.uA1, bindTex(gl, 3, o.a1));

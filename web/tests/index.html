@@ -89,7 +89,7 @@ test("artifact payload decodes with checksum", async () => {
 test("every shader program compiles and links", () => {
   const canvas = document.createElement("canvas");
   const gl = createContext(canvas);
-  for (const [vs, fs] of [[SH.GLOBE_VS, SH.GLOBE_FS], [SH.LINE_VS, SH.LINE_FS], [SH.QUAD_VS, SH.ADVECT_FS],
+  for (const [vs, fs] of [...["PLAIN", "FIELD_MODES", "VORTICITY"].map((k) => [SH.GLOBE_VS, SH.globeFS(k)]), [SH.LINE_VS, SH.LINE_FS], [SH.QUAD_VS, SH.ADVECT_FS],
                           [SH.QUAD_VS, SH.COPY_FS], [SH.TRAIL_VS, SH.TRAIL_FS]]) program(gl, vs, fs);
 });
 

@@ -7,6 +7,30 @@
 <title>Pelagos — atmosphere–ocean observatory</title>
 <meta name="description" content="GraphCast 10 m wind forecasts and ocean surface currents on an interactive globe, with provenance and verification.">
 <link rel="stylesheet" href="src/style.css">
+<!-- every module main.js imports, so they load together (tests/test_web_page.py) -->
+<link rel="modulepreload" href="src/main.js">
+<link rel="modulepreload" href="src/gl.js">
+<link rel="modulepreload" href="src/globe.js">
+<link rel="modulepreload" href="src/particles.js">
+<link rel="modulepreload" href="src/camera.js">
+<link rel="modulepreload" href="src/colormap.js">
+<link rel="modulepreload" href="src/artifact.js">
+<link rel="modulepreload" href="src/webindex.js">
+<link rel="modulepreload" href="src/stream.js">
+<link rel="modulepreload" href="src/decode-pool.js">
+<link rel="modulepreload" href="src/sample.js">
+<link rel="modulepreload" href="src/geo.js">
+<link rel="modulepreload" href="src/ui.js">
+<link rel="modulepreload" href="src/lab.js">
+<link rel="modulepreload" href="src/projection.js">
+<link rel="modulepreload" href="src/projection-view.js">
+<link rel="modulepreload" href="src/shaders.js">
+<link rel="modulepreload" href="src/mat4.js">
+<link rel="modulepreload" href="src/sha256.js">
+<link rel="modulepreload" href="src/chunk.js">
+<link rel="modulepreload" href="src/tracks.js">
+<link rel="modulepreload" href="src/release.js">
+<link rel="modulepreload" href="src/drifters.js">
 </head>
 <body>
 <canvas id="globe" aria-label="Interactive globe"></canvas>

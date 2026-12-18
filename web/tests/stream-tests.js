@@ -1,6 +1,6 @@
 // Streaming (web/src/stream.js, webindex.js, chunk.js) and int16 field textures.
 import { createContext, floatTexture, int16Texture, program, framebuffer, rgbaTexture } from "../src/gl.js";
-import { COMMON, HEADER, GLOBE_VS, GLOBE_FS, QUAD_VS, ADVECT_FS, int16Fields } from "../src/shaders.js";
+import { COMMON, HEADER, GLOBE_VS, globeFS, QUAD_VS, ADVECT_FS, int16Fields } from "../src/shaders.js";
 import { ParticleLayer } from "../src/particles.js";
 import { StreamedField } from "../src/stream.js";
 import { validateWebIndex } from "../src/webindex.js";
@@ -78,7 +78,7 @@ const field = (gl, provider, o = {}) => new StreamedField(gl, { provider, entry,
 export function registerStreamTests(test, assert, fx) {
   test("stream: int16 variants of every field shader compile", () => {
     const gl = ctx();
-    program(gl, GLOBE_VS, int16Fields(GLOBE_FS)); program(gl, QUAD_VS, int16Fields(ADVECT_FS));
+    for (const k of ["PLAIN", "FIELD_MODES", "VORTICITY"]) program(gl, GLOBE_VS, int16Fields(globeFS(k))); program(gl, QUAD_VS, int16Fields(ADVECT_FS));
   });
 
   test("stream: RG16I sampling equals RGBA32F sampling (same validity, same values)", () => {

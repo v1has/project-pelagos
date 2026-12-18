@@ -1,0 +1,113 @@
+{
+ "plan": "docs/experiments/drifters-plan.md",
+ "artifact_id": "hycom-gofs31-surface-2022-01-01-41steps",
+ "field": "current_surface",
+ "sha256_uncompressed": "e675c7db8518e0a0fcc6f88b512d794a6bbf38db498b2c1b75dc71a5df0d7762",
+ "window": [
+  "2022-01-01T06:00:00Z",
+  "2022-01-11T06:00:00Z"
+ ],
+ "region": [
+  17.0,
+  63.0,
+  -83.0,
+  -3.0
+ ],
+ "step_hours": 6.0,
+ "drifters": 171,
+ "rejected": {
+  "incomplete": 56,
+  "drogue depth not 15 m": 36,
+  "drogue lost or uncertain": 841,
+  "position error above 0.05 deg": 11
+ },
+ "leads": {
+  "24": {
+   "cases": 511,
+   "dropped": 2,
+   "drifters": 171,
+   "median_km": {
+    "evolving": 14.205056677342604,
+    "frozen": 18.96994789814963,
+    "stay": 11.886312483068966
+   },
+   "frozen_minus_evolving_km": {
+    "median": 3.6113911383418866,
+    "ci95": [
+     2.598525106983333,
+     4.281003577206896
+    ]
+   },
+   "stay_minus_evolving_km": {
+    "median": -0.8238245855433703,
+    "ci95": [
+     -2.0330269781285324,
+     0.41457164788606704
+    ]
+   },
+   "evolving_beats_frozen": 0.6673189823874756,
+   "evolving_beats_stay": 0.46771037181996084
+  },
+  "48": {
+   "cases": 511,
+   "dropped": 2,
+   "drifters": 171,
+   "median_km": {
+    "evolving": 26.103024570721676,
+    "frozen": 37.46875585771393,
+    "stay": 22.655105149941427
+   },
+   "frozen_minus_evolving_km": {
+    "median": 9.167610604809237,
+    "ci95": [
+     6.939125838382573,
+     11.813222795016287
+    ]
+   },
+   "stay_minus_evolving_km": {
+    "median": -1.4772552276424769,
+    "ci95": [
+     -4.009744250907723,
+     0.6871608742280344
+    ]
+   },
+   "evolving_beats_frozen": 0.6908023483365949,
+   "evolving_beats_stay": 0.4735812133072407
+  },
+  "72": {
+   "cases": 510,
+   "dropped": 3,
+   "drifters": 171,
+   "median_km": {
+    "evolving": 36.26065474716964,
+    "frozen": 53.56178792020998,
+    "stay": 31.18215629335211
+   },
+   "frozen_minus_evolving_km": {
+    "median": 15.470839264178762,
+    "ci95": [
+     10.758667550585393,
+     19.584735540619477
+    ]
+   },
+   "stay_minus_evolving_km": {
+    "median": -4.613978256478784,
+    "ci95": [
+     -8.334508623362595,
+     0.3664532853172358
+    ]
+   },
+   "evolving_beats_frozen": 0.7019607843137254,
+   "evolving_beats_stay": 0.45294117647058824
+  }
+ },
+ "spread_72h": {
+  "ring_km": 10.0,
+  "neighbours": 8,
+  "cases": 509,
+  "median_mean_km": 12.0543393184447,
+  "median_max_km": 17.785470112024495,
+  "drifter_within_farthest_neighbour": 0.21414538310412573,
+  "spearman_spread_error": 0.1514519109935019
+ }
+}

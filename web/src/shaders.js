@@ -173,7 +173,7 @@ bool splitAcross(vec3 a, vec3 b) {
 
 // ---------------------------------------------------------------- globe
 export const GLOBE_VS = HEADER + `
-in vec3 aPos;                // globe: unit vector; flat map: position on the disc (z = 0)
+layout(location = 0) in vec3 aPos;   // same slot in every globe program. globe: unit vector; flat map: position on the disc (z = 0)
 uniform mat4 uMVP;
 uniform int uProj;
 uniform vec4 uView;
@@ -185,12 +185,17 @@ void main() {
 }
 `;
 
-export const GLOBE_FS = HEADER + COMMON + `
+// The globe's fragment shader is built per use, because compiling the overlay code takes a
+// few hundred milliseconds that a visitor who never opens an overlay should not wait for.
+// kind: "PLAIN" (no field), "FIELD_MODES" (modes 1-3) or "VORTICITY" (mode 4).
+export const globeFS = (kind) => GLOBE_FS.replace(HEADER, () => HEADER + `#define ${kind}\n`);
+const GLOBE_FS = HEADER + COMMON + `
 in vec3 vPos;
 uniform vec3 uEye;
 uniform int uProj;
 uniform mat3 uBasis;
 uniform sampler2D uLand;
+#ifndef PLAIN
 uniform sampler2D uRamp;
 uniform FIELD uA0; uniform FIELD uA1;   // primary field (t0, t1)
 uniform FIELD uB0; uniform FIELD uB1;   // reference field for error mode
@@ -200,6 +205,7 @@ uniform vec4 uGrid; uniform ivec2 uDims;
 uniform int uMode;          // 0 none, 1 speed of A, 2 |A - B| vector error, 3 diagnostic (unshaded |A|), 4 zeta / f of A
 uniform float uRangeMax;
 uniform float uOverlayAlpha;
+#endif
 out vec4 frag;
 void main() {
   vec3 n;
@@ -214,17 +220,23 @@ void main() {
   vec3 ocean = vec3(0.012, 0.020, 0.031);
   vec3 ground = vec3(0.066, 0.071, 0.077);
   vec3 col = mix(ocean, ground, land);
+#ifdef FIELD_MODES
   if (uMode == 3) {
     vec3 a = sampleBlend(uA0, uA1, uW, uGrid, uDims, ll, uSOA);
     float g = clamp(length(a.xy) / uRangeMax, 0.0, 1.0) * a.z;
     frag = vec4(g, g, g, 1.0);
     return;
   }
-  if (uMode == 4) {
+#endif
+#ifdef VORTICITY
+  {
     vec2 z = rossby(uA0, uA1, uW, uGrid, uDims, ll, uSOA);
     vec3 c = texture(uRamp, vec2(0.5 + 0.5 * clamp(z.x / uRangeMax, -1.0, 1.0), 0.5)).rgb;
     col = mix(col, c, uOverlayAlpha * z.y * (1.0 - land));
-  } else if (uMode > 0) {
+  }
+#endif
+#ifdef FIELD_MODES
+  {
     vec3 a = sampleBlend(uA0, uA1, uW, uGrid, uDims, ll, uSOA);
     float v = 0.0, ok = a.z;
     if (uMode == 1) v = length(a.xy);
@@ -236,6 +248,7 @@ void main() {
     float alpha = uOverlayAlpha * ok * mix(1.0, 0.8, land);
     col = mix(col, c * 0.8, alpha);
   }
+#endif
   if (uProj == 1) {
     frag = vec4(col + vec3(0.10, 0.13, 0.17) * smoothstep(3.97, 4.0, r2), 1.0);
     return;
