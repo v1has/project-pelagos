@@ -124,8 +124,8 @@ async function main() {
     speedMax: 18, ramp: ramps.wind, floor: 0.25, seed: 1.7,
   });
   const oceanLayer = new ParticleLayer(gl, {
-    side: mobile ? 112 : 176, trail: 16, radius: 1.0015, dt: 26000, lifetime: 110, drop: 0.003,
-    speedMax: 1.0, ramp: ramps.current, floor: 0.3, seed: 9.3,
+    side: mobile ? 128 : 240, trail: 16, radius: 1.0015, dt: 26000, lifetime: 110, drop: 0.003,
+    speedMax: 1.0, ramp: ramps.current, floor: 0.3, gamma: 0.5, seed: 9.3,
   });
 
   // ------------------------------------------------------------------ state

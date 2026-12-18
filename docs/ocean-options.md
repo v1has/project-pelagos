@@ -71,6 +71,13 @@ Current (flowing south-west, as expected in the January monsoon); mean equatoria
 flow is westward and the Antarctic Circumpolar Current eastward; land points are NaN.
 This artifact is a pipeline check, kept out of Git and not used in any figure.
 
+### Full extract for the forecast window (2026-12-18)
+
+41 fields at 0.24°, covering 2022-01-01 06 UTC to 2022-01-11 06 UTC, were fetched on
+GitHub Actions in 69 min and verified. See
+[milestones/m3-m4-globe-and-ocean.md](milestones/m3-m4-globe-and-ocean.md), which
+includes the 6-hourly sampling caveat for near-inertial motion.
+
 ## Recommendation
 
 1. **Historical laboratory (M4):** HYCOM GOFS 3.1 surface currents for 2022-01-01 to

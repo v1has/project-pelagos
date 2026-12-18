@@ -226,12 +226,13 @@ in float vAlpha;
 in float vSpeed;
 uniform sampler2D uRamp;
 uniform float uOpacity;
-uniform float uFloor;       // minimum brightness so slow flow stays visible
+uniform float uFloor;       // minimum colour-ramp position so slow flow keeps a hue
+uniform float uGamma;       // brightness curve: <1 lifts slow flow (skewed speed distributions)
 out vec4 frag;
 void main() {
   if (vAlpha <= 0.0) discard;
   float x = clamp(vSpeed, 0.0, 1.0);
   vec3 c = texture(uRamp, vec2(max(x, uFloor), 0.5)).rgb;
-  frag = vec4(c, vAlpha * uOpacity * (0.18 + 0.82 * x));
+  frag = vec4(c, vAlpha * uOpacity * (0.18 + 0.82 * pow(x, uGamma)));
 }
 `;

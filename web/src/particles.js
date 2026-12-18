@@ -3,7 +3,7 @@ import { program, floatTexture, framebuffer, bindTex } from "./gl.js";
 import { QUAD_VS, ADVECT_FS, COPY_FS, TRAIL_VS, TRAIL_FS } from "./shaders.js";
 
 export class ParticleLayer {
-  // opts: {side, trail, radius, dt, lifetime, drop, speedMax, ramp, floor, seed}
+  // opts: {side, trail, radius, dt, lifetime, drop, speedMax, ramp, floor, gamma, seed}
   constructor(gl, opts) {
     this.gl = gl;
     Object.assign(this, opts);
@@ -78,6 +78,7 @@ export class ParticleLayer {
     gl.uniform3fv(u.uEye, eye);
     gl.uniform1f(u.uOpacity, opacity);
     gl.uniform1f(u.uFloor, this.floor);
+    gl.uniform1f(u.uGamma, this.gamma ?? 1);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
     gl.depthMask(false);

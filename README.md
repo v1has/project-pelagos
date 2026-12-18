@@ -4,7 +4,7 @@ An interactive atmosphere–ocean forecasting observatory: GraphCast wind foreca
 ocean surface-current fields and GPU particle visualization on a 3D globe, built as a
 research instrument with verified data, explicit provenance and reproducible runs.
 
-**Status: Milestones 2–3 (historical forecast verified; interactive globe working).** Nothing here is an official forecast
+**Status: Milestones 2–4 (historical forecast verified; globe with synchronised wind and HYCOM currents).** Nothing here is an official forecast
 or warning.
 
 > **One 10-day GraphCast_small forecast has been run and verified** (init 2022-01-01
@@ -22,7 +22,7 @@ or warning.
 | Verified, resumable download of public GraphCast assets (`pelagos/forecast/assets.py`) | implemented; exercised on real files (params and stats downloaded and MD5-verified) |
 | GraphCast_small runner: rollout, 10 m wind export, verification vs ERA5, latency/memory (`scripts/run_graphcast.py`) | implemented; **40-step run completed and verified** (one case, M2); evaluation recomputed independently (`scripts/evaluate_graphcast.py`) |
 | Colab reproduction notebook (`notebooks/`) | implemented; 1-step GPU smoke test run by the owner (matches CPU to 4 decimals); 40-step GPU run not yet done |
-| HYCOM surface-current pipeline: DAP2 reader, exact time matching, `analysis` provenance with per-step tau (`pelagos/ocean/`, `scripts/fetch_hycom.py`) | implemented; parser tested on real saved responses; full 41-step extract not yet run (slow link) |
+| HYCOM surface-current pipeline: DAP2 reader, exact time matching, `analysis` provenance with per-step tau (`pelagos/ocean/`, `scripts/fetch_hycom.py`) | implemented; **41-step extract for the forecast window done** (GitHub Actions, 0.24°, verified: times, tau labels, land mask, known current directions) |
 | Interactive globe (`web/`): WebGL2 GPU particle advection for wind and currents, scalar overlays (speed, \|pred − ref\| error), timeline with interpolation, global RMSE-by-lead strip, point inspector with pred-vs-ref series, provenance line | **implemented**; JS numerics and the GPU advection shader tested against the Python reference (`web/tests`) |
 | Backend API, admin upload, authorization, threat model | pending (M5) |
 | Wind-conditioning ocean experiment | draft plan only (M6) |
@@ -68,6 +68,7 @@ docs/               architecture, data format, ocean options, research plan, set
 * [Research plan](docs/research-plan.md)
 * [Milestone 1 log](docs/milestones/m1-feasibility.md)
 * [Milestone 2: 10-day forecast and verification](docs/milestones/m2-forecast.md)
+* [Milestones 3–4: globe and ocean integration](docs/milestones/m3-m4-globe-and-ocean.md)
 * [Attribution](ATTRIBUTION.md)
 
 ## License
