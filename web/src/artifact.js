@@ -6,6 +6,7 @@ const FORMAT_VERSION = 1;
 const ID_RE = /^[a-z0-9][a-z0-9._-]{2,95}$/;
 const KINDS = new Set(["observed", "reanalysis", "analysis", "external_forecast", "local_prediction"]);
 const MODES = new Set(["historical", "live"]);
+const MAX_FIELD_BYTES = 512 * 1024 * 1024;
 
 export class ArtifactError extends Error {}
 
@@ -14,7 +15,13 @@ export function validateManifest(m) {
     throw new ArtifactError("unsupported artifact format/version");
   if (!ID_RE.test(String(m.artifact_id || ""))) throw new ArtifactError("invalid artifact id");
   if (!MODES.has(m.mode)) throw new ArtifactError("invalid mode");
-  const g = m.grid, nt = m.valid_times.length;
+  const g = m.grid, nt = Array.isArray(m.valid_times) ? m.valid_times.length : 0;
+  if (!g || nt < 1 || !Number.isInteger(g.nlat) || !Number.isInteger(g.nlon) ||
+      g.nlat < 2 || g.nlon < 2 || !Number.isFinite(g.dlat) || !Number.isFinite(g.dlon) ||
+      g.dlat === 0 || g.dlon === 0)
+    throw new ArtifactError("invalid grid or valid_times");
+  if (nt * 2 * g.nlat * g.nlon * 2 > MAX_FIELD_BYTES)
+    throw new ArtifactError("field too large");
   for (const f of m.fields) {
     if (!KINDS.has(f.kind)) throw new ArtifactError("invalid data kind");
     const name = String(f.file || "");
@@ -43,6 +50,10 @@ async function sha256Hex(buf) {
 // Decode one field payload (gzip or already-inflated bytes) and verify it.
 // Returns {entry, data: Int16Array (T,2,nlat,nlon), T, nlat, nlon}.
 export async function decodeField(raw, entry) {
+  const [T, C, ny, nx] = entry.shape;
+  const expected = T * C * ny * nx * 2;
+  if (!Number.isFinite(expected) || expected <= 0 || expected > MAX_FIELD_BYTES)
+    throw new ArtifactError(`${entry.file}: declared shape exceeds size ceiling`);
   let buf;
   // Servers may already have removed the gzip layer (Content-Encoding); detect by magic.
   if (raw[0] === 0x1f && raw[1] === 0x8b) {
@@ -51,11 +62,14 @@ export async function decodeField(raw, entry) {
   } else {
     buf = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength);
   }
-  const [T, C, ny, nx] = entry.shape;
-  if (buf.byteLength !== T * C * ny * nx * 2)
-    throw new ArtifactError(`${entry.file}: expected ${T * C * ny * nx * 2} bytes, got ${buf.byteLength}`);
-  if (globalThis.crypto?.subtle && (await sha256Hex(buf)) !== entry.sha256_uncompressed)
-    throw new ArtifactError(`${entry.file}: checksum mismatch`);
+  if (buf.byteLength !== expected)
+    throw new ArtifactError(`${entry.file}: expected ${expected} bytes, got ${buf.byteLength}`);
+  if (entry.sha256_uncompressed) {
+    if (!globalThis.crypto?.subtle)
+      throw new ArtifactError("SHA-256 verification unavailable in non-secure context");
+    if ((await sha256Hex(buf)) !== entry.sha256_uncompressed)
+      throw new ArtifactError(`${entry.file}: checksum mismatch`);
+  }
   let data = new Int16Array(buf);
   if (!LITTLE_ENDIAN) {
     const dv = new DataView(buf);

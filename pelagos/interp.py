@@ -26,14 +26,21 @@ def bilinear(field: np.ndarray, grid: RegularGrid, lat, lon) -> np.ndarray:
     row = np.clip(row, 0.0, grid.nlat - 1.0)
     r0 = np.clip(np.floor(row).astype(np.int64), 0, grid.nlat - 2)
     fr = row - r0
-    c0 = np.floor(col).astype(np.int64)
-    fc = col - c0
     if grid.periodic_lon:
+        c0 = np.floor(col).astype(np.int64)
+        fc = col - c0
         c0 = c0 % grid.nlon
         c1 = (c0 + 1) % grid.nlon
     else:
-        c0 = np.clip(c0, 0, grid.nlon - 2)
-        fc = np.clip(col - c0, 0.0, 1.0)
+        span = abs(grid.dlon) * (grid.nlon - 1)
+        lon_arr = np.asarray(lon, dtype=np.float64)
+        dl = ((lon_arr - grid.lon0) % 360.0) if grid.dlon >= 0 else ((grid.lon0 - lon_arr) % 360.0)
+        dl = np.where(dl > 0.5 * (360.0 + span), dl - 360.0, dl)
+        col = dl / abs(grid.dlon)
+        outside = outside | (col < -1e-6) | (col > grid.nlon - 1 + 1e-6)
+        col = np.clip(col, 0.0, grid.nlon - 1.0)
+        c0 = np.clip(np.floor(col).astype(np.int64), 0, grid.nlon - 2)
+        fc = col - c0
         c1 = c0 + 1
     r1 = r0 + 1
     f00 = field[r0, c0]

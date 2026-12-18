@@ -28,13 +28,21 @@ export function bilinear(get, grid, lat, lon) {
   row = Math.max(0, Math.min(grid.nlat - 1, row));
   const r0 = Math.max(0, Math.min(grid.nlat - 2, Math.floor(row)));
   const fr = row - r0;
-  let c0 = Math.floor(col), fc = col - c0, c1;
+  let c0, fc, c1;
   if (periodic(grid)) {
+    c0 = Math.floor(col);
+    fc = col - c0;
     c0 = ((c0 % grid.nlon) + grid.nlon) % grid.nlon;
     c1 = (c0 + 1) % grid.nlon;
   } else {
-    c0 = Math.max(0, Math.min(grid.nlon - 2, c0));
-    fc = Math.max(0, Math.min(1, col - c0));
+    const span = Math.abs(grid.dlon) * (grid.nlon - 1);
+    let dl = grid.dlon >= 0 ? (((lon - grid.lon0) % 360) + 360) % 360 : (((grid.lon0 - lon) % 360) + 360) % 360;
+    if (dl > 0.5 * (360 + span)) dl -= 360;
+    col = dl / Math.abs(grid.dlon);
+    if (col < -1e-6 || col > grid.nlon - 1 + 1e-6) return NaN;
+    col = Math.max(0, Math.min(grid.nlon - 1, col));
+    c0 = Math.max(0, Math.min(grid.nlon - 2, Math.floor(col)));
+    fc = col - c0;
     c1 = c0 + 1;
   }
   const f00 = get(r0, c0), f01 = get(r0, c1), f10 = get(r0 + 1, c0), f11 = get(r0 + 1, c1);

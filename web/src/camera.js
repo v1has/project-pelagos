@@ -11,6 +11,8 @@ export class Camera {
     this.vLat = 0; this.vLon = 0;
     this.autoRotate = true; this.autoSpeed = 2.0;   // degrees per second
     this.lastInput = -1e9;
+    this.lastMove = -1e9;
+    this.dragging = false;
     this.fly = null;
     this._bind();
   }
@@ -21,6 +23,8 @@ export class Camera {
     c.addEventListener("pointerdown", (e) => {
       c.setPointerCapture(e.pointerId);
       ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+      this.dragging = ptrs.size > 0;
+      this.vLon = 0; this.vLat = 0;
       this.downAt = [e.clientX, e.clientY]; this.moved = 0;
       if (ptrs.size === 2) {
         const [a, b] = [...ptrs.values()];
@@ -43,9 +47,15 @@ export class Camera {
       const k = (0.18 * (this.dist - 1)) / Math.max(1, c.clientHeight / 700);
       this.vLon = -dx * k; this.vLat = dy * k;
       this.lon -= dx * k; this.lat = Math.max(-85, Math.min(85, this.lat + dy * k));
+      this.lastMove = performance.now();
       this._touch();
     });
-    const up = (e) => { ptrs.delete(e.pointerId); pinch0 = 0; };
+    const up = (e) => {
+      ptrs.delete(e.pointerId);
+      this.dragging = ptrs.size > 0;
+      if (performance.now() - this.lastMove > 80) { this.vLon = 0; this.vLat = 0; }
+      pinch0 = 0;
+    };
     c.addEventListener("pointerup", up);
     c.addEventListener("pointercancel", up);
     c.addEventListener("wheel", (e) => {
@@ -80,6 +90,7 @@ export class Camera {
       if (x >= 1) this.fly = null;
       return;
     }
+    if (this.dragging) return;
     const idle = now - this.lastInput;
     if (idle > 60) {  // inertia after release
       const decay = Math.exp(-dt * 3.5);
@@ -92,7 +103,9 @@ export class Camera {
   matrices(aspect) {
     const eye = latLonToXyz(this.lat, this.lon).map((v) => v * this.dist);
     const view = lookAt(eye, [0, 0, 0], [0, 1, 0]);
-    const proj = perspective(FOV, aspect, 0.01, 50);
+    const near = Math.max(0.05, this.dist - 1.15);
+    const far = this.dist + 1.15;
+    const proj = perspective(FOV, aspect, near, far);
     const mvp = multiply(proj, view);
     return { eye, mvp, inv: invert(mvp) };
   }

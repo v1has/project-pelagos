@@ -38,18 +38,33 @@ vec2 xyzToLatLon(vec3 q) {
 float wrapLon(float lon) { return mod(lon + 180.0, 360.0) - 180.0; }
 
 // grid = (lat0, dlat, lon0, dlon); dims = (nlat, nlon)
-// Assumes a longitude-periodic grid (true for every Pelagos artifact so far).
+// Supports both longitude-periodic global grids and bounded regional grids.
 vec3 sampleField(sampler2D tex, vec4 grid, ivec2 dims, vec2 latlon) {
   float rawRow = (latlon.x - grid.x) / grid.y;
   float inside = (rawRow >= -1e-4 && rawRow <= float(dims.x - 1) + 1e-4) ? 1.0 : 0.0;
   float row = clamp(rawRow, 0.0, float(dims.x - 1));
   int r0 = clamp(int(floor(row)), 0, dims.x - 2);
   float fr = row - float(r0);
-  float col = mod(latlon.y - grid.z, 360.0) / grid.w;
-  int c0 = int(floor(col));
-  float fc = col - float(c0);
-  c0 = ((c0 % dims.y) + dims.y) % dims.y;
-  int c1 = (c0 + 1) % dims.y;
+  bool isPeriodic = abs(abs(grid.w) * float(dims.y) - 360.0) < 1e-2;
+  int c0, c1;
+  float fc;
+  if (isPeriodic) {
+    float col = mod(latlon.y - grid.z, 360.0) / grid.w;
+    c0 = int(floor(col));
+    fc = col - float(c0);
+    c0 = ((c0 % dims.y) + dims.y) % dims.y;
+    c1 = (c0 + 1) % dims.y;
+  } else {
+    float span = abs(grid.w) * float(dims.y - 1);
+    float dl = grid.w >= 0.0 ? mod(latlon.y - grid.z, 360.0) : mod(grid.z - latlon.y, 360.0);
+    if (dl > 0.5 * (360.0 + span)) dl -= 360.0;
+    float rawCol = dl / abs(grid.w);
+    if (rawCol < -1e-4 || rawCol > float(dims.y - 1) + 1e-4) inside = 0.0;
+    float col = clamp(rawCol, 0.0, float(dims.y - 1));
+    c0 = clamp(int(floor(col)), 0, dims.y - 2);
+    fc = col - float(c0);
+    c1 = c0 + 1;
+  }
   vec4 a = texelFetch(tex, ivec2(c0, r0), 0), b = texelFetch(tex, ivec2(c1, r0), 0);
   vec4 c = texelFetch(tex, ivec2(c0, r0 + 1), 0), d = texelFetch(tex, ivec2(c1, r0 + 1), 0);
   vec2 uv = mix(mix(a.xy, b.xy, fc), mix(c.xy, d.xy, fc), fr);
@@ -192,7 +207,8 @@ void main() {
   vec2 mid = displace(ll, f1.xy, 0.5 * uDt);
   vec3 f2 = sampleBlend(uF0, uF1, uW, uGrid, uDims, mid);
   vec2 nll = displace(ll, f2.z > 0.5 ? f2.xy : f1.xy, uDt);
-  frag = vec4(nll, age, length(f1.xy));
+  vec3 fn = sampleBlend(uF0, uF1, uW, uGrid, uDims, nll);
+  frag = vec4(nll, age, fn.z > 0.5 ? length(f1.xy) : -1.0);
 }
 `;
 
@@ -230,11 +246,17 @@ void main() {
   vec4 so = texelFetch(uHist, ivec3(ij, layerOlder), 0);
   // A segment is drawn only if both ends belong to the same particle life.
   bool contiguous = abs(sn.z - so.z - 1.0) < 0.01 && sn.w >= 0.0 && so.w >= 0.0;
+  if (!contiguous) {
+    vAlpha = 0.0;
+    vSpeed = 0.0;
+    gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+    return;
+  }
   vec3 pos = latLonToXyz(s.x, s.y) * uRadius;
   float facing = dot(normalize(pos), normalize(uEye - pos));
   float fade = 1.0 - float(j) / float(segs);
   float ageIn = clamp(sn.z / 6.0, 0.0, 1.0);
-  vAlpha = contiguous ? fade * ageIn * smoothstep(0.0, 0.2, facing) : 0.0;
+  vAlpha = fade * ageIn * smoothstep(0.0, 0.2, facing);
   vSpeed = sn.w / uSpeedMax;
   gl_Position = uMVP * vec4(pos, 1.0);
 }

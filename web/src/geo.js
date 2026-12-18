@@ -22,12 +22,20 @@ export function xyzToLatLon(x, y, z) {
 
 // Meteorological convention: direction the wind blows FROM, degrees clockwise from north.
 export function windFromDeg(u, v) {
+  if (!Number.isFinite(u) || !Number.isFinite(v) || Math.hypot(u, v) < 1e-6) return NaN;
   return (Math.atan2(-u, -v) / D2R + 360) % 360;
 }
 
 // Oceanographic convention: direction the current flows TOWARD.
 export function currentTowardDeg(u, v) {
+  if (!Number.isFinite(u) || !Number.isFinite(v) || Math.hypot(u, v) < 1e-6) return NaN;
   return (Math.atan2(u, v) / D2R + 360) % 360;
+}
+
+export function fmtDeg(deg) {
+  if (!Number.isFinite(deg)) return "—";
+  const d = ((Math.round(deg) % 360) + 360) % 360;
+  return `${String(d).padStart(3, "0")}°`;
 }
 
 export function fmtLat(lat) {

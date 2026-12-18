@@ -19,7 +19,11 @@ export class ParticleLayer {
     this.fbs = this.state.map((t) => framebuffer(gl, t));
     this.hist = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.hist);
-    gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA32F, this.side, this.side, this.trail, 0, gl.RGBA, gl.FLOAT, null);
+    // Explicitly sentinel-fill history (w = -1) so initial age=1 particles never pair with
+    // zero-initialized texels at (0°N, 0°E) and draw Null Island streaks on startup.
+    const histInit = new Float32Array(this.n * this.trail * 4);
+    for (let i = 3; i < histInit.length; i += 4) histInit[i] = -1;
+    gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA32F, this.side, this.side, this.trail, 0, gl.RGBA, gl.FLOAT, histInit);
     for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, gl.NEAREST);
     this.histFbs = Array.from({ length: this.trail }, (_, k) => framebuffer(gl, this.hist, k));
     this.cur = 0;
@@ -87,6 +91,11 @@ export class ParticleLayer {
     gl.bindVertexArray(null);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
+  }
+
+  // Advance nSteps deterministically so trails exist on the first rendered frame.
+  warmUp(field, nSteps = this.trail) {
+    for (let k = 0; k < nSteps; k++) this.step(field, 1);
   }
 
   // Read back particle state (for tests): Float32Array of n*4.

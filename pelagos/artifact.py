@@ -172,6 +172,8 @@ def validate_manifest(m: dict) -> None:
         raise ArtifactError("invalid mode")
     grid = RegularGrid.from_dict(m["grid"])
     nt = len(m["valid_times"])
+    if nt < 1 or grid.nlat < 2 or grid.nlon < 2 or grid.dlat == 0 or grid.dlon == 0:
+        raise ArtifactError("invalid grid or valid_times")
     for f in m["fields"]:
         if f.get("kind") not in {x.value for x in DataKind}:
             raise ArtifactError("invalid data kind")

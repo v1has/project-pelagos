@@ -12,7 +12,7 @@
 <div id="summary">running…</div>
 <pre id="log"></pre>
 <script type="module">
-import { latLonToXyz, xyzToLatLon, windFromDeg, currentTowardDeg } from "../src/geo.js";
+import { latLonToXyz, xyzToLatLon, windFromDeg, currentTowardDeg, fmtDeg } from "../src/geo.js";
 import { bilinear, timeWeights } from "../src/sample.js";
 import { decodeField, validateManifest, ArtifactError } from "../src/artifact.js";
 import { createContext, floatTexture } from "../src/gl.js";
@@ -50,6 +50,19 @@ test("direction conventions", () => {
   close(windFromDeg(-10, 0), 90, 1e-9, "easterly wind blows from 90°");
   close(currentTowardDeg(0, 1), 0, 1e-9, "northward current toward 0°");
   close(currentTowardDeg(1, 0), 90, 1e-9, "eastward current toward 90°");
+  assert(Number.isNaN(windFromDeg(0, 0)), "calm wind bearing should be NaN");
+  assert(Number.isNaN(currentTowardDeg(0, 0)), "calm current bearing should be NaN");
+  assert(fmtDeg(359.9) === "000°", `fmtDeg(359.9) = ${fmtDeg(359.9)}`);
+  assert(fmtDeg(NaN) === "—", `fmtDeg(NaN) = ${fmtDeg(NaN)}`);
+});
+
+test("non-periodic regional grid returns NaN outside longitude range", () => {
+  const g = { lat0: 20, dlat: 1, nlat: 11, lon0: -80, dlon: 1, nlon: 21 };
+  const get = () => 5.0;
+  close(bilinear(get, g, 25, -70), 5.0, 1e-9, "inside regional grid");
+  assert(Number.isNaN(bilinear(get, g, 25, -81)), "west of regional grid should be NaN");
+  assert(Number.isNaN(bilinear(get, g, 25, -59)), "east of regional grid should be NaN");
+  assert(Number.isNaN(bilinear(get, g, 25, 120)), "antipodal longitude should be NaN");
 });
 
 test("bilinear matches pelagos.interp (periodic, NaN, out of coverage)", () => {
@@ -84,13 +97,14 @@ test("artifact payload decodes with checksum", async () => {
 
 test("manifest validation rejects unsafe files and shape mismatch", () => {
   const base = { format: "pelagos-artifact", format_version: 1, artifact_id: "abc-test", mode: "historical",
-    valid_times: ["2022-01-01T12:00:00Z"], grid: { nlat: 3, nlon: 4 },
+    valid_times: ["2022-01-01T12:00:00Z"], grid: { lat0: -90, dlat: 1, nlat: 3, lon0: 0, dlon: 1, nlon: 4 },
     fields: [{ kind: "local_prediction", file: "w.prediction.i16.gz", shape: [1, 2, 3, 4] }] };
   validateManifest(structuredClone(base));
   for (const mut of [
     (m) => (m.fields[0].file = "../x.i16.gz"), (m) => (m.fields[0].file = "a/b.i16.gz"),
     (m) => (m.fields[0].shape = [1, 2, 3, 5]), (m) => (m.fields[0].kind = "made_up"),
     (m) => (m.mode = "realtime"), (m) => (m.artifact_id = "../etc"),
+    (m) => (m.valid_times = []), (m) => (m.grid.nlat = 1),
   ]) {
     const m = structuredClone(base); mut(m);
     let threw = false; try { validateManifest(m); } catch { threw = true; }

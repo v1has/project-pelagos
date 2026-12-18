@@ -361,4 +361,35 @@ export function registerGlobeTests(test, assert) {
       return out.join(" · ");
     } finally { S.dispose(); }
   });
+
+  test("Null Island frame-0 streak fix: unpopulated history layers do not connect to (0N,0E)", () => {
+    const S = scene();
+    try {
+      const { gl, cam } = S;
+      const g = { lat0: -90, dlat: 1, nlat: 181, lon0: 0, dlon: 1, nlon: 360 };
+      const a = new Float32Array(g.nlat * g.nlon * 4);
+      // Only Pacific (>150E) has valid flow; (0N,0E) has zero/invalid flow.
+      for (let r = 0; r < g.nlat; r++) for (let c = 0; c < g.nlon; c++) {
+        const i = 4 * (r * g.nlon + c);
+        if (c >= 150 && c <= 210) { a[i] = 10; a[i + 2] = 1; }
+      }
+      const tex = floatTexture(gl, g.nlon, g.nlat, a);
+      const layer = new ParticleLayer(gl, { side: 32, trail: 10, radius: 1.0045, dt: 1500, lifetime: 70, drop: 0,
+        speedMax: 10, ramp: rgbaTexture(gl, rampTexels(RAMPS.wind)), floor: 0.5, gamma: 1, seed: 1.7 });
+      const field = { f0: tex, f1: tex, w: 0, grid: new Float32Array([g.lat0, g.dlat, g.lon0, g.dlon]), dims: [g.nlat, g.nlon] };
+      layer.step(field, 1);
+      cam.lat = 0; cam.lon = 0; cam.dist = 3.2;
+      const m = cam.matrices(1);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, SIZE, SIZE); gl.clearColor(0, 0, 0, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      layer.draw(m.mvp, m.eye, 1);
+      const px = new Uint8Array(SIZE * SIZE * 4);
+      gl.readPixels(0, 0, SIZE, SIZE, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      let mx = 0;
+      for (let i = 0; i < px.length; i += 4) mx = Math.max(mx, px[i], px[i + 1], px[i + 2]);
+      assert(mx === 0, `unexpected Null Island streak on frame 0 (peak pixel ${mx})`);
+      return "frame 0 over (0N, 0E) peak pixel 0";
+    } finally { S.dispose(); }
+  });
 }
