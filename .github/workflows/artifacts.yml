@@ -15,6 +15,7 @@ on:
           - graphcast-40steps
           - hycom-1step
           - hycom-41steps
+          - hycom-15m-3hourly
 
 permissions:
   contents: read
@@ -53,6 +54,7 @@ jobs:
             graphcast-40steps) python scripts/run_graphcast.py configs/graphcast_small_era5_2022-01-01.toml --steps 40 ;;
             hycom-1step)       python scripts/fetch_hycom.py --start 2022-01-01T06 --end 2022-01-01T06 --every 6 --artifact-id hycom-smoke ;;
             hycom-41steps)     python scripts/fetch_hycom.py --start 2022-01-01T06 --end 2022-01-11T06 --every 6 ;;
+            hycom-15m-3hourly) python scripts/fetch_hycom.py --start 2022-01-01T06 --end 2022-01-11T06 --every 3 --depth 15 --max-steps 81 ;;
             *) echo "unknown job"; exit 1 ;;
           esac
           ls -la artifacts/*/

@@ -95,7 +95,7 @@ def test_row_tiles_cover_every_row_once_in_order():
 def test_tiled_fetch_assembles_bands(monkeypatch):
     s = hycom.Subset(lat_stride=25, lon_stride=12)
 
-    def fake(time_index, tile, verbose):  # rows encode their native latitude index
+    def fake(time_index, tile, verbose, depth_index=0):  # rows encode their native latitude index
         r = tile.lat_idx[:, None] * np.ones(len(tile.lon_idx), np.int16)
         return r.astype(np.int16), (-r).astype(np.int16)
 
@@ -103,3 +103,8 @@ def test_tiled_fetch_assembles_bands(monkeypatch):
     u, v = hycom.fetch_uv(100, s, rows_per_tile=7, workers=3)
     np.testing.assert_allclose(u[:, 0], s.lat_idx * hycom.SCALE, rtol=1e-6)
     np.testing.assert_allclose(v, -u)
+
+
+def test_depth_is_an_exact_level_and_reaches_the_query():
+    assert hycom.DEPTHS[7] == 15 and len(hycom.DEPTHS) == 40
+    assert "water_u.water_u%5B8985%5D%5B7%5D" in hycom.uv_query(8985, hycom.Subset(), hycom.DEPTHS.index(15))

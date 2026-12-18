@@ -27,14 +27,13 @@ Status: proposal at Milestone 1 (2026-12-18). Sections marked *planned* do not e
                   └─────────────────────────────────────────────────────────────────────────────┘
                                                    │ manifest.json + *.i16.gz
                                                    ▼
-                  ┌──────────── storage ────────────┐     upload (admin, authenticated, validated)
-                  │ artifacts/<id>/ (local)          │◄──── planned: backend API
-                  │ planned: object store + index    │
-                  └──────────────────────────────────┘
-                                                   │ static HTTPS fetch, no auth for public artifacts
+                  ┌──── publishing (pelagos/publish.py, owner only; publishing.md) ─────────────┐
+                  │ validate → web derivative → tar + SHA-256 → pin in published.json (commit)   │
+                  └──────────────────────────────────────────────────────────────────────────────┘
+                                                   │ static files, no server code
                                                    ▼
-                  ┌──────────── visualization (web/, planned M3) ───────────────────────────────┐
-                  │ WebGL2 globe · GPU particle advection · timeline · inspection · comparisons │
+                  ┌──────────── visualization (web/) ───────────────────────────────────────────┐
+                  │ WebGL2 globe · streamed fields · GPU particle advection · inspection          │
                   │ cinematic exporter (deterministic camera path → frames → MP4/GIF)            │
                   └──────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -49,9 +48,11 @@ Status: proposal at Milestone 1 (2026-12-18). Sections marked *planned* do not e
 | `pelagos/artifact.py` | artifact writer/reader/validator | done, tested |
 | `pelagos/forecast/` | GraphCast asset fetch + rollout + export | done, M1 smoke run |
 | `pelagos/ocean/` | DAP2 reader + HYCOM GOFS 3.1 surface currents | implemented, tested on real responses |
-| `web/` | visualization ([visualization.md](visualization.md)) | designed, M3 |
-| `server/` | artifact index + admin upload API | planned M5 |
-| `notebooks/` | Colab inference notebook (admin mode) | planned M5 |
+| `pelagos/webpack.py` | web derivative: per-step, multi-resolution, checksummed chunks | done, tested |
+| `pelagos/publish.py` | validated bundles and static site assembly ([publishing.md](publishing.md)) | done, tested |
+| `pelagos/providers/` | registry of data sources, guarded downloads | registry done; sources marked planned have no code |
+| `web/` | visualization ([visualization.md](visualization.md)) | done, tested |
+| `notebooks/` | Colab inference notebooks (admin mode) | done; produce files only |
 
 ## Compute modes
 
@@ -64,8 +65,8 @@ operational analyses such as HYCOM, whose fields include short model steps).
 | Mode | Who runs it | Credentials | Result path |
 |---|---|---|---|
 | **Cached** | nobody: the visitor reads finished artifacts | none | static files |
-| **Private admin** | owner, in an interactive Colab notebook | owner's own Colab session; a short-lived, scoped **upload token** issued by the Pelagos backend | notebook → validated upload → publish step |
-| **Bring your own compute** | user, on their provider | stay in the user's provider account; Pelagos only describes the job (container image + config) | user downloads artifact, or uploads via their own token |
+| **Private admin** | owner, in an interactive Colab notebook | owner's own Colab session; the notebook holds no repository or site credential | zip downloaded by the owner → `publish.py stage` → pinned by a commit |
+| **Bring your own compute** | user, on their provider | stay in the user's provider account; Pelagos only describes the job (container image + config) | user downloads the artifact |
 | **Local** | user, `scripts/run_graphcast.py` | none (public inputs) | `artifacts/` → load in the viewer from disk |
 | **Public CI runner** (implemented) | GitHub Actions `artifacts` workflow, manual dispatch, fixed job choices | none; read-only token, no secrets | workflow artifact, downloaded with `gh run download` |
 
@@ -73,7 +74,10 @@ Explicitly **not** done: exposing a Colab runtime as a web server, accepting arb
 cloud credentials in the web app, running arbitrary user code, or a universal "GPU API".
 BYOC adapters are added one provider at a time, each with a concrete, reviewed integration.
 
-The common execution interface (planned M5) is a validated job spec:
+There is no public server and no upload endpoint: see the [threat model](threat-model.md).
+
+A common execution interface is not implemented. If one is added it will be a validated job
+spec such as:
 
 ```toml
 engine = "graphcast_small"       # enum, not a module path
@@ -82,10 +86,32 @@ steps = 40                       # 1..40
 input_source = "era5_example"    # enum
 ```
 
-The runner refuses anything outside these enums and ranges: there is no field that
+It would refuse anything outside these enums and ranges: there is no field that
 can carry code, URLs or shell fragments.
 
-## Frontend decision (for M3)
+## Streaming
+
+The viewer reads the web derivative, not the research file. One time step is one chunk.
+
+1. Near the playhead it fetches a coarse level first (HYCOM: 0.96°, about 115 KB a step),
+   then the native 0.24° step (1.66 MB). Phones stop at 0.48°. The legend states the
+   resolution being drawn whenever it is not native.
+2. A worker checks the chunk's SHA-256, inflates it with a byte limit, and undoes the byte
+   shuffle. The resulting `Int16Array` is transferred, not copied, to the page.
+3. `texSubImage2D` uploads it to an RG16I texture, and the shaders apply scale and offset.
+4. CPU and GPU caches have fixed budgets; steps far from the playhead are dropped.
+
+This is not zero-copy. Each step is copied by the network stack, by inflation, by the
+unshuffle and by the texture upload. What it avoids is decoding whole files and building
+a Float32 copy of every step.
+
+RG16I was chosen over two R16I textures because a vector sample then costs one fetch per
+corner instead of two. Integer textures cannot be filtered by hardware, so the shaders
+interpolate manually, as they already did for land handling.
+
+Pointer readouts, tracks and other numbers use the native level only.
+
+## Frontend decision
 
 Plain ES modules + WebGL2, no framework and no build step, served as static files.
 Reasons: the core is a few shaders and a render loop; the artifact format needs no

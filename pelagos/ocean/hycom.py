@@ -32,6 +32,10 @@ URL = "https://tds.hycom.org/thredds/dodsC/GLBy0.08/expt_93.0/uv3z"
 TIME_ORIGIN = np.datetime64("2000-01-01T00:00:00", "s")
 SCALE = 0.001
 FILL = -30000
+# Depth levels (m) as served, read from the dataset's own axis on 2026-12-18. 15 m is the
+# drogue depth of Global Drifter Program drifters.
+DEPTHS = (0, 2, 4, 6, 8, 10, 12, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100, 125, 150, 200, 250, 300, 350,
+          400, 500, 600, 700, 800, 900, 1000, 1250, 1500, 2000, 2500, 3000, 4000, 5000)
 NATIVE = RegularGrid(lat0=-80.0, dlat=0.04, nlat=4251, lon0=0.0, dlon=0.08, nlon=4500)
 NTIME = 16809
 SOURCE = "HYCOM GOFS 3.1 (GLBy0.08/expt_93.0), FNMOC/NRL, via tds.hycom.org OPeNDAP"
@@ -83,7 +87,7 @@ class Subset:
 
 
 def uv_query(time_index: int, subset: Subset, depth_index: int = 0) -> str:
-    """Constraint expression for surface u and v at one time; built only from integers."""
+    """Constraint expression for u and v at one time and depth; built only from integers."""
     t = _check_int("time_index", time_index, 0, NTIME - 1)
     d = _check_int("depth_index", depth_index, 0, 39)
     slab = f"[{t}][{d}]" + subset.hyperslab()
@@ -130,15 +134,15 @@ def row_tiles(subset: Subset, rows_per_tile: int) -> list[Subset]:
     return out
 
 
-def _fetch_tile(time_index: int, tile: Subset, verbose: bool):
-    arrays = dap2.parse_dods(dap2.fetch(uv_query(time_index, tile), timeout=180,
+def _fetch_tile(time_index: int, tile: Subset, verbose: bool, depth_index: int = 0):
+    arrays = dap2.parse_dods(dap2.fetch(uv_query(time_index, tile, depth_index), timeout=180,
                                         attempts=8, verbose=verbose))
     return arrays["water_u"][0, 0], arrays["water_v"][0, 0]
 
 
 def fetch_uv(time_index: int, subset: Subset, verbose: bool = False,
-             rows_per_tile: int = 48, workers: int = 8):
-    """Surface (u, v) in m/s on subset.grid, each (nlat, nlon), NaN on land.
+             rows_per_tile: int = 48, workers: int = 8, depth_index: int = 0):
+    """(u, v) at DEPTHS[depth_index] in m/s on subset.grid, each (nlat, nlon), NaN on land.
 
     tds.hycom.org answers quickly but sends slowly per connection (measured 3-30 KB/s
     on 2026-12-18; a whole 8.5 MB global field timed out even from Colab), while
@@ -150,7 +154,7 @@ def fetch_uv(time_index: int, subset: Subset, verbose: bool = False,
     _check_int("workers", workers, 1, 16)
     tiles = row_tiles(subset, rows_per_tile)
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        parts = list(pool.map(lambda t: _fetch_tile(time_index, t, verbose), tiles))
+        parts = list(pool.map(lambda t: _fetch_tile(time_index, t, verbose, depth_index), tiles))
     u = decode_velocity(np.concatenate([p[0] for p in parts], axis=0))
     v = decode_velocity(np.concatenate([p[1] for p in parts], axis=0))
     expect = (subset.grid.nlat, subset.grid.nlon)

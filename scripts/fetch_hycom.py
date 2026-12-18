@@ -1,4 +1,4 @@
-"""Export HYCOM GOFS 3.1 surface currents as a Pelagos artifact.
+"""Export HYCOM GOFS 3.1 currents at the surface or 15 m as a Pelagos artifact.
 
     # same valid times as a GraphCast artifact (init + every forecast step)
     python scripts/fetch_hycom.py --like artifacts/graphcast-small-era5-2022-01-01/manifest.json
@@ -58,6 +58,8 @@ def main() -> None:
     src.add_argument("--start", help="first valid time, UTC, e.g. 2022-01-01T06")
     ap.add_argument("--end")
     ap.add_argument("--every", type=int, default=6, help="hours between steps (multiple of 3)")
+    ap.add_argument("--depth", type=int, default=0, choices=(0, 15),
+                    help="metres; 15 is the drogue depth of NOAA drifters")
     ap.add_argument("--lat-stride", type=int, default=6)
     ap.add_argument("--lon-stride", type=int, default=3)
     ap.add_argument("--max-steps", type=int, default=64, help="safety limit")
@@ -80,16 +82,19 @@ def main() -> None:
 
     cache = ROOT / "data" / "hycom"
     cache.mkdir(parents=True, exist_ok=True)
+    depth_index = hycom.DEPTHS.index(args.depth)
+    tag = f"_z{args.depth}" if args.depth else ""      # surface files keep their old names
+    level = f"{args.depth}m" if args.depth else "surface"
     us, vs = [], []
     t_start = time.perf_counter()
     for k, (t, i) in enumerate(zip(times, idx)):
-        f = cache / f"uv_t{i}_s{args.lat_stride}x{args.lon_stride}.npz"
+        f = cache / f"uv_t{i}_s{args.lat_stride}x{args.lon_stride}{tag}.npz"
         if f.exists():
             with np.load(f) as z:
                 u, v = z["u"], z["v"]
         else:
             t0 = time.perf_counter()
-            u, v = hycom.fetch_uv(i, subset, verbose=True)
+            u, v = hycom.fetch_uv(i, subset, verbose=True, depth_index=depth_index)
             np.savez_compressed(f, u=u, v=v)
             print(f"  {k + 1:2d}/{len(times)} {t} tau={taus[k]:4.0f} h "
                   f"{time.perf_counter() - t0:6.1f} s", flush=True)
@@ -104,20 +109,20 @@ def main() -> None:
           f"{np.nanmax(speed):.3f} m/s", flush=True)
 
     first = str(times[0])[:10]
-    artifact_id = args.artifact_id or f"hycom-gofs31-surface-{first}-{len(times)}steps"
+    artifact_id = args.artifact_id or f"hycom-gofs31-{level}-{first}-{len(times)}steps"
     w = ArtifactWriter(ROOT / "artifacts", artifact_id)
     w.add_vector_field(FieldSpec(
-        "current_surface", "external", DataKind.ANALYSIS, "m s-1", 0.001,
+        f"current_{level}", "external", DataKind.ANALYSIS, "m s-1", 0.001,
         source=hycom.SOURCE,
-        description=("Surface (0 m) sea-water velocity; instantaneous fields; daily 12 UTC "
+        description=(f"Sea-water velocity at {args.depth} m; instantaneous fields; daily 12 UTC "
                      "analysis plus 3-21 h model steps between analyses (see tau_hours); "
                      f"point-sampled every {args.lat_stride}x{args.lon_stride} native cells"),
-        extra={"tau_hours": taus, "hycom_time_index": idx,
+        extra={"depth_m": args.depth, "tau_hours": taus, "hycom_time_index": idx,
                "spatial_reduction": f"stride {args.lat_stride} (lat) x {args.lon_stride} (lon), "
                                     "point sampling"}), u, v)
     path = w.finish(Manifest(
         artifact_id=artifact_id,
-        title=f"HYCOM GOFS 3.1 surface currents · {first}",
+        title=f"HYCOM GOFS 3.1 {level.replace('m', ' m')} currents · {first}",
         mode=RunMode.HISTORICAL,
         model={"name": "HYCOM GOFS 3.1 (GLBy0.08/expt_93.0)", "native_resolution_deg": [0.04, 0.08],
                "operator": "US Navy FNMOC / NRL", "url": hycom.URL},

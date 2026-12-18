@@ -45,5 +45,5 @@ anonymous HTTPS, are resumed if interrupted, and are checked against the bucket'
   3.1 GB peak memory on an i5-1334U laptop (`docs/milestones/m1-feasibility.md`).
   A 40-step CPU run is expected to fit in 16 GB but has not been measured.
 * GraphCast at 0.25° (and the operational model) needs a GPU/TPU with large memory;
-  use the Colab notebook (planned M5) for those.
+  use the Colab notebook for those.
 * No NVIDIA GPU here, so JAX uses its CPU backend.

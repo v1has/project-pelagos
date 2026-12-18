@@ -24,7 +24,7 @@ or warning.
 | Colab reproduction notebook (`notebooks/`) | implemented; 1-step GPU smoke test run by the owner (matches CPU to 4 decimals); 40-step GPU run not yet done |
 | HYCOM surface-current pipeline: DAP2 reader, exact time matching, `analysis` provenance with per-step tau (`pelagos/ocean/`, `scripts/fetch_hycom.py`) | implemented; **41-step extract for the forecast window done** (GitHub Actions, 0.24°, verified: times, tau labels, land mask, known current directions) |
 | Interactive globe (`web/`): WebGL2 GPU particle advection for wind and currents, scalar overlays (speed, \|pred − ref\| error), timeline with interpolation, global RMSE-by-lead strip, point inspector with pred-vs-ref series, provenance line | **implemented**; JS numerics and the GPU advection shader tested against the Python reference (`web/tests`) |
-| Backend API, admin upload, authorization, threat model | pending (M5) |
+| Publishing pipeline, public/admin separation, [threat model](docs/threat-model.md) | implemented; static site only, not yet deployed |
 | Wind-conditioning ocean experiment | draft plan only (M6) |
 | Cinematic export | pending (M7; low-res preview first) |
 
