@@ -17,12 +17,19 @@ from .geo import RegularGrid
 
 
 def bilinear(field: np.ndarray, grid: RegularGrid, lat, lon) -> np.ndarray:
-    """Sample field (nlat, nlon) at points; longitude wraps if the grid is periodic."""
+    """Sample field (nlat, nlon) at points; longitude wraps if the grid is periodic.
+
+    Outside the grid's coverage there is no data: NaN, never an extended edge value.
+    That applies to latitude (e.g. HYCOM south of 80 S) and, for regional grids, to
+    longitude; only a periodic (global) grid wraps.
+    """
     field = np.asarray(field)
     row, col = grid.fractional_index(lat, lon)
-    # Outside the grid's latitude coverage there is no data (e.g. HYCOM south of 80 S):
-    # return NaN rather than extending the edge row.
     outside = (row < -1e-6) | (row > grid.nlat - 1 + 1e-6)
+    if not grid.periodic_lon:
+        span = 360.0 / abs(grid.dlon)
+        col = np.where(col > span - 1e-6, col - span, col)  # just west of lon0, by rounding
+        outside = outside | (col < -1e-6) | (col > grid.nlon - 1 + 1e-6)
     row = np.clip(row, 0.0, grid.nlat - 1.0)
     r0 = np.clip(np.floor(row).astype(np.int64), 0, grid.nlat - 2)
     fr = row - r0
@@ -33,7 +40,7 @@ def bilinear(field: np.ndarray, grid: RegularGrid, lat, lon) -> np.ndarray:
         c1 = (c0 + 1) % grid.nlon
     else:
         c0 = np.clip(c0, 0, grid.nlon - 2)
-        fc = np.clip(col - c0, 0.0, 1.0)
+        fc = np.clip(col - c0, 0.0, 1.0)  # in range: outside points are NaN below
         c1 = c0 + 1
     r1 = r0 + 1
     f00 = field[r0, c0]
@@ -68,9 +75,13 @@ def lerp_in_time(steps: np.ndarray, times_h: np.ndarray, t_h: float) -> np.ndarr
     Components are blended independently (u and v), which is what the shader
     does. Note this can shorten vectors whose direction rotates between steps;
     with 6-hourly data at 1 degree this is a small, documented visual effect.
+
+    Missing values: a step with zero weight does not contribute, so at an exact
+    step time the sample is that step's value even where the next step is missing.
+    Strictly between steps, a value missing at either end is missing.
     """
     i0, i1, w = time_weights(times_h, t_h)
     a = np.asarray(steps[i0])
-    if i0 == i1:
+    if i0 == i1 or w == 0.0:
         return a.copy()
     return a * (1.0 - w) + np.asarray(steps[i1]) * w

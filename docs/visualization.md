@@ -90,11 +90,17 @@ web/
 
 ## Particles
 
-* State texture `RGBA32F` per particle: latitude, longitude, age, random seed. One
-  fragment-shader pass per frame advances it with the RK2 midpoint scheme of
-  `pelagos/advect.py` (same metric terms, same pole clamp).
-* Respawn when age exceeds a lifetime, when a particle enters an invalid cell (an ocean
-  particle reaching land) or by a small random drop rate that keeps density uniform. The
+* State texture `RGBA32F` per particle: latitude, longitude, age, speed. One
+  fragment-shader pass per frame advances it with the great-circle RK2 scheme of
+  `pelagos/advect.py`: each step moves along the great circle by |V| dt, and the midpoint
+  velocity is parallel-transported back to the start point. There is no latitude clamp
+  and no 1/cos(lat) metric, so particles cross the poles. The shader uses its own
+  `sinCosP`/`atanUnit` because built-in trig is not accurate enough on every GPU (see
+  `docs/bugs/2026-12-18-audit/README.md`).
+* Respawn when age exceeds a lifetime, when the start, midpoint or end of a step samples
+  as missing (land, or outside a regional grid), or by a small random drop rate that keeps
+  density uniform. A respawn tries up to four random positions and keeps the first with
+  data. The
   random numbers come from a hash of (particle id, frame index), so exports are
   deterministic.
 * Trails are geometry, not screen-space fading: a ring buffer holds the last K positions

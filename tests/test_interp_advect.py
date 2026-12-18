@@ -49,28 +49,47 @@ def test_advection_uniform_eastward_on_equator():
     lats, lons = advect.advect([0.0], [0.0], u, v, GRID, dt, n)
     expected_deg = np.degrees(10.0 * dt * n / EARTH_RADIUS_M)
     assert lats[-1, 0] == pytest.approx(0.0, abs=1e-12)
-    assert lons[-1, 0] == pytest.approx(expected_deg, rel=1e-9)
+    assert lons[-1, 0] == pytest.approx(expected_deg, rel=1e-9)  # exact: a great circle
 
 
-def test_advection_northward_and_pole_clamp():
-    u = np.zeros((GRID.nlat, GRID.nlon))
-    v = np.full_like(u, 20.0)
-    lats, _ = advect.advect([80.0], [5.0], u, v, GRID, 3600.0, 200)
-    assert np.all(np.diff(lats[:, 0]) >= 0)
-    assert lats[-1, 0] == pytest.approx(advect.MAX_ABS_LAT)
+def test_advection_through_the_pole_matches_solid_body_rotation():
+    # Rotation about the z axis (0N, 90W): a smooth flow along the 0/180 meridian plane,
+    # straight over the north pole. No latitude clamp (2026-12-18 audit).
+    from pelagos.advect import local_basis
+    from pelagos.geo import latlon_to_xyz, xyz_to_latlon
+    omega = 20.0 / EARTH_RADIUS_M                      # 20 m/s on the great circle
+    lat2, lon2 = np.meshgrid(GRID.lats, GRID.lons, indexing="ij")
+    vel = omega * EARTH_RADIUS_M * np.cross([0.0, 0.0, 1.0], latlon_to_xyz(lat2, lon2))
+    e, n = local_basis(lat2, lon2)
+    u, v = np.sum(vel * e, axis=-1), np.sum(vel * n, axis=-1)
+    dt, n_steps = 600.0, 200                           # 2400 km: 80N, over the pole, to 78.4N
+    lats, lons = advect.advect([80.0], [0.0], u, v, GRID, dt, n_steps)
+    ang = omega * dt * n_steps
+    p0 = latlon_to_xyz(80.0, 0.0)
+    rot = np.array([[np.cos(ang), -np.sin(ang), 0], [np.sin(ang), np.cos(ang), 0], [0, 0, 1]])
+    elat, elon = xyz_to_latlon(rot @ p0)
+    assert float(elat) == pytest.approx(78.4, abs=0.05)
+    assert lats[-1, 0] == pytest.approx(float(elat), abs=0.01)
+    assert abs((lons[-1, 0] - float(elon) + 180) % 360 - 180) < 0.05
+    assert np.nanmax(lats[:, 0]) > 89.9                # it really went over the top
 
 
 def test_rk2_beats_euler_in_solid_body_rotation():
-    # Rotation about the polar axis at constant angular speed: u = w R cos(lat).
+    # Rotation about the polar axis at constant angular speed: u = w R cos(lat). The true
+    # path is a latitude circle; great-circle steps drift off it at first order (Euler)
+    # and only at second order with the parallel-transported RK2 midpoint.
     w = 2e-6  # rad/s
     u = w * EARTH_RADIUS_M * np.cos(np.radians(GRID.lats))[:, None] * np.ones(GRID.nlon)
     v = np.zeros_like(u)
     dt, n = 3600.0, 48
     exact = np.degrees(w * dt * n)
+    err = {}
     for scheme in ("euler", "rk2"):
         lats, lons = advect.advect([45.0], [10.0], u, v, GRID, dt, n, scheme=scheme)
-        assert lats[-1, 0] == pytest.approx(45.0, abs=1e-9)
+        err[scheme] = abs(lats[-1, 0] - 45.0)
         assert lons[-1, 0] - 10.0 == pytest.approx(exact, rel=1e-3)
+    assert err["rk2"] < 1e-5
+    assert err["euler"] > 1000 * err["rk2"]
 
 
 def test_bilinear_nan_outside_latitude_coverage():

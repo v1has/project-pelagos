@@ -76,6 +76,56 @@ def main() -> None:
         "expected": nan_to_none(np.where(q == -32768, np.nan, q * 0.01)),
     }
 
+    # ---- 2026-12-18 audit regressions -------------------------------------------------
+    # Regional grid (80W..60W): no data outside its longitude span.
+    gr = geo.RegularGrid(20.0, 1.0, 11, 280.0, 1.0, 21)
+    fr = rng.normal(size=(gr.nlat, gr.nlon))
+    r_lat = np.concatenate([rng.uniform(20, 30, 20), [25.0] * 8])
+    r_lon = np.concatenate([rng.uniform(-80, -60, 20), [-81.0, -100.0, 0.0, 120.0, -59.0, -60.0, -80.0, 280.5]])
+    out["bilinear_regional"] = {
+        "grid": gr.to_dict(), "field": nan_to_none(fr), "lat": r_lat.tolist(), "lon": r_lon.tolist(),
+        "expected": nan_to_none(interp.bilinear(fr, gr, r_lat, r_lon)),
+    }
+    # Exact timestamps: a zero-weight neighbour neither contributes nor masks.
+    lt = np.array([0.0, 6.0, 12.0, 18.0])
+    ls = np.array([[1.0, 2.0], [3.0, 4.0], [5.0, np.nan], [7.0, 8.0]])
+    out["lerp_exact"] = {"times": lt.tolist(), "steps": [nan_to_none(x) for x in ls],
+                         "cases": [{"t": t, "expected": nan_to_none(interp.lerp_in_time(ls, lt, t))}
+                                   for t in (0.0, 3.0, 6.0, 9.0, 12.0, 15.0, 18.0)]}
+    # Flow over the pole: rotation about the z axis (0N 90W) at 20 m/s on the great circle.
+    from pelagos.advect import local_basis
+    lat2, lon2 = np.meshgrid(ga.lats, ga.lons, indexing="ij")
+    vel = 20.0 * np.cross([0.0, 0.0, 1.0], geo.latlon_to_xyz(lat2, lon2))
+    e, nb = local_basis(lat2, lon2)
+    pu, pv = np.sum(vel * e, axis=-1), np.sum(vel * nb, axis=-1)
+    q_lat = np.concatenate([rng.uniform(70, 89.9, 24), rng.uniform(-89.9, -70, 24), rng.uniform(-60, 60, 16)])
+    q_lon = rng.uniform(-180, 180, 64)
+    pdt, pn = 1800.0, 60
+    pl, pnn = advect.advect(q_lat, q_lon, pu, pv, ga, pdt, pn, scheme="rk2")
+    out["advect_polar"] = {
+        "grid": ga.to_dict(), "dt": pdt, "n": pn,
+        "formula": "V = 20 m/s * (z x p): rotation about the 0N 90W axis, through both poles",
+        "lat0": q_lat.tolist(), "lon0": q_lon.tolist(), "lat_end": pl[-1].tolist(), "lon_end": pnn[-1].tolist(),
+    }
+    # Manifest validation: the browser validator must agree with Python on every case.
+    sys.path.insert(0, str(ROOT))
+    from tests.test_audit_regressions import BAD, _mutate, _valid_manifest  # noqa: E402
+    from pelagos.artifact import ArtifactError, validate_manifest  # noqa: E402
+    cases = [{"label": "valid", "manifest": _valid_manifest(), "ok": True}]
+    for path, value in BAD:
+        m = _mutate(list(path), value)
+        try:
+            text = json.dumps(m, allow_nan=False)
+        except ValueError:
+            continue  # NaN/Infinity cannot occur in JSON the browser parses
+        try:
+            validate_manifest(m)
+            ok = True
+        except ArtifactError:
+            ok = False
+        cases.append({"label": ".".join(map(str, path)) + "=" + str(value)[:30], "manifest": json.loads(text), "ok": ok})
+    out["manifest_cases"] = cases
+
     dest = ROOT / "web" / "tests" / "fixtures.json"
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")

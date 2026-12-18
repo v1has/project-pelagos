@@ -19,7 +19,11 @@ export class ParticleLayer {
     this.fbs = this.state.map((t) => framebuffer(gl, t));
     this.hist = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.hist);
-    gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA32F, this.side, this.side, this.trail, 0, gl.RGBA, gl.FLOAT, null);
+    // History starts as "no particle" (speed -1), never as zeros: a zero texel reads as a
+    // particle at (0 N, 0 E) and drew segments from there on the first frames.
+    const empty = new Float32Array(this.n * 4 * this.trail);
+    for (let i = 0; i < this.n * this.trail; i++) { empty[4 * i + 2] = 1e9; empty[4 * i + 3] = -1; }
+    gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA32F, this.side, this.side, this.trail, 0, gl.RGBA, gl.FLOAT, empty);
     for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, gl.NEAREST);
     this.histFbs = Array.from({ length: this.trail }, (_, k) => framebuffer(gl, this.hist, k));
     this.cur = 0;

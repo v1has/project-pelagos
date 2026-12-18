@@ -20,6 +20,7 @@ import { ParticleLayer } from "../src/particles.js";
 import { rgbaTexture, program } from "../src/gl.js";
 import * as SH from "../src/shaders.js";
 import { registerGlobeTests } from "./globe-tests.js";
+import { registerAuditTests } from "./audit-tests.js";
 
 const log = document.getElementById("log");
 const results = [];
@@ -82,22 +83,6 @@ test("artifact payload decodes with checksum", async () => {
   assert(threw, "checksum mismatch was accepted");
 });
 
-test("manifest validation rejects unsafe files and shape mismatch", () => {
-  const base = { format: "pelagos-artifact", format_version: 1, artifact_id: "abc-test", mode: "historical",
-    valid_times: ["2022-01-01T12:00:00Z"], grid: { nlat: 3, nlon: 4 },
-    fields: [{ kind: "local_prediction", file: "w.prediction.i16.gz", shape: [1, 2, 3, 4] }] };
-  validateManifest(structuredClone(base));
-  for (const mut of [
-    (m) => (m.fields[0].file = "../x.i16.gz"), (m) => (m.fields[0].file = "a/b.i16.gz"),
-    (m) => (m.fields[0].shape = [1, 2, 3, 5]), (m) => (m.fields[0].kind = "made_up"),
-    (m) => (m.mode = "realtime"), (m) => (m.artifact_id = "../etc"),
-  ]) {
-    const m = structuredClone(base); mut(m);
-    let threw = false; try { validateManifest(m); } catch { threw = true; }
-    assert(threw, `accepted ${JSON.stringify(m.fields[0])} / ${m.mode} / ${m.artifact_id}`);
-  }
-});
-
 test("every shader program compiles and links", () => {
   const canvas = document.createElement("canvas");
   const gl = createContext(canvas);
@@ -134,14 +119,15 @@ test("GPU RK2 advection matches pelagos.advect", () => {
     const dlat = Math.abs(s[4 * i] - lat), dlon = Math.abs(((s[4 * i + 1] - a.lon_end[i] + 540) % 360) - 180);
     worst = Math.max(worst, dlat, dlon * Math.cos(lat * Math.PI / 180));
   });
-  // float32 GPU trig vs float64 numpy over 60 steps of up to ~0.2°: 1e-4° on desktop GPUs,
-  // 3e-3° on SwiftShader (CI). The same particles integrated with Euler instead of RK2
-  // deviate by 3e-2°, so 5e-3° still distinguishes the scheme.
-  assert(worst < 5e-3, `max deviation ${worst.toExponential(2)}° after ${a.n} steps`);
+  // float32 GPU (precise sinCosP/atanUnit, shaders.js) vs float64 numpy over 60 steps of
+  // up to ~0.4°: 3.7e-4° on SwiftShader, less on desktop GPUs. Euler instead of RK2
+  // deviates by up to 4.4e-2°, so 2e-3° distinguishes the scheme.
+  assert(worst < 2e-3, `max deviation ${worst.toExponential(2)}° after ${a.n} steps`);
   return `max deviation ${worst.toExponential(2)}° over ${a.n} RK2 steps of ${a.dt} s`;
 });
 
 registerGlobeTests(test, assert);
+registerAuditTests(test, assert, fx);
 
 let pass = 0, fail = 0;
 for (const [name, fn] of results) {

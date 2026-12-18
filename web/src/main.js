@@ -7,6 +7,7 @@ import { RAMPS, rampTexels, rampCSS } from "./colormap.js";
 import { loadManifest, loadField, stepToRGBA } from "./artifact.js";
 import { timeWeights, sampleUV, sampleUVAt } from "./sample.js";
 import { fmtLat, fmtLon, windFromDeg, currentTowardDeg } from "./geo.js";
+import { el, setChildren, oceanStepLabel } from "./ui.js";
 
 const $ = (id) => document.getElementById(id);
 const H = 3.6e6;
@@ -142,23 +143,28 @@ async function main() {
   if (q.get("export") === "1") document.body.classList.add("export");
 
   // ------------------------------------------------------------------ provenance
+  // All manifest strings are untrusted: rendered as text nodes only (ui.js).
   function provenance() {
     const lines = [];
+    const sep = " · ";
     if (W) {
       const m = W.m;
-      lines.push(`<b>wind 10 m</b> · ${m.model?.name || "model"} · ${KIND_LABEL[W.fields["wind10m.prediction"].entry.kind]} · ` +
-                 `init ${fmtTime(hoursOf(m.init_time))} · ${m.valid_times.length} × ${m.model?.step_hours ?? "?"} h · ` +
-                 `<span class="warn">${m.mode === "live" ? "live" : "historical, not live"}</span>`);
-      if (src.ref) lines.push(`<b>reference</b> · ${W.fields["wind10m.reference"].entry.source || "reanalysis"} · ${KIND_LABEL[W.fields["wind10m.reference"].entry.kind]}`);
+      lines.push([el("b", null, "wind 10 m"), sep, m.model?.name || "model", sep,
+                  KIND_LABEL[W.fields["wind10m.prediction"].entry.kind], sep,
+                  `init ${fmtTime(hoursOf(m.init_time))}`, sep, `${m.valid_times.length} × ${m.model?.step_hours ?? "?"} h`, sep,
+                  el("span", { class: "warn" }, m.mode === "live" ? "live" : "historical, not live")]);
+      if (src.ref) lines.push([el("b", null, "reference"), sep, W.fields["wind10m.reference"].entry.source || "reanalysis", sep,
+                               KIND_LABEL[W.fields["wind10m.reference"].entry.kind]]);
       const run = m.run || {};
-      lines.push(`run · ${run.device || run.backend || "?"} · pelagos ${String(run.pelagos_commit || "?").slice(0, 10)} · ${m.artifact_id}`);
+      lines.push([`run · ${run.device || run.backend || "?"} · pelagos ${String(run.pelagos_commit || "?").slice(0, 10)} · ${m.artifact_id}`]);
     }
     if (O) {
       const e = O.fields["current_surface.external"].entry;
-      lines.push(`<b>current 0 m</b> · ${e.source || "external"} · ${KIND_LABEL[e.kind]} · external, not a Pelagos prediction`);
+      lines.push([el("b", null, "current 0 m"), sep, e.source || "external", sep, KIND_LABEL[e.kind], sep,
+                  "external, not a Pelagos prediction"]);
     }
-    if (W && O) lines.push(`independent fields shown together · not a coupled atmosphere–ocean simulation`);
-    $("prov-lines").innerHTML = lines.map((l) => `<div>${l}</div>`).join("");
+    if (W && O) lines.push(["independent fields shown together · not a coupled atmosphere–ocean simulation"]);
+    setChildren($("prov-lines"), lines.map((l) => el("div", null, l)));
   }
   provenance();
 
@@ -166,10 +172,12 @@ async function main() {
   function legend() {
     const items = [];
     const bar = (title, ramp, max, unit, note) =>
-      `<div class="lg"><div class="row" style="min-height:0"><span style="width:auto">${title}</span></div>` +
-      `<div class="bar" style="background:${rampCSS(ramp)}"></div>` +
-      `<div class="ticks"><span>0</span><span>${(max / 2).toFixed(max < 3 ? 1 : 0)}</span><span>${max} ${unit}</span></div>` +
-      (note ? `<div class="note" style="padding-top:1px">${note}</div>` : "") + `</div>`;
+      el("div", { class: "lg" },
+        el("div", { class: "row", style: { "min-height": "0" } }, el("span", { style: { width: "auto" } }, title)),
+        el("div", { class: "bar", style: { background: rampCSS(ramp) } }),
+        el("div", { class: "ticks" }, el("span", null, "0"), el("span", null, (max / 2).toFixed(max < 3 ? 1 : 0)),
+           el("span", null, `${max} ${unit}`)),
+        note ? el("div", { class: "note", style: { "padding-top": "1px" } }, note) : null);
     if (S.wind && src.pred) items.push(bar(`wind speed · ${S.windSrc === "pred" ? "prediction" : "reference"}`, RAMPS.wind, 18, "m s⁻¹",
       `trails: streamlines, ${windLayer.dt} s drift / frame`));
     if (S.ocean && src.ocean) items.push(bar("current speed", RAMPS.current, 1.0, "m s⁻¹",
@@ -177,7 +185,7 @@ async function main() {
     if (S.overlay === "werror") items.push(bar("field · |pred − ref| vector error", RAMPS.error, ERROR_MAX, "m s⁻¹"));
     else if (S.overlay === "wspeed") items.push(bar("field · wind speed", RAMPS.wind, 25, "m s⁻¹"));
     else if (S.overlay === "cspeed") items.push(bar("field · current speed", RAMPS.current, 1.5, "m s⁻¹"));
-    $("legend").innerHTML = items.join("");
+    setChildren($("legend"), items);
   }
 
   // ------------------------------------------------------------------ controls
@@ -281,9 +289,15 @@ async function main() {
   }
   const f2 = (x) => (Number.isFinite(x) ? x.toFixed(2) : "—");
   const f0 = (x) => (Number.isFinite(x) ? x.toFixed(0) : "—");
+  const kv = (k, v) => [el("span", null, k), el("span", null, v)];
   function windRow(label, uv) {
     const sp = Math.hypot(uv[0], uv[1]);
-    return `<span>${label}</span><span>${f2(sp)} m s⁻¹ · from ${f0(windFromDeg(uv[0], uv[1]))}° · u ${f2(uv[0])} v ${f2(uv[1])}</span>`;
+    return kv(label, `${f2(sp)} m s⁻¹ · from ${f0(windFromDeg(uv[0], uv[1]))}° · u ${f2(uv[0])} v ${f2(uv[1])}`);
+  }
+  function oceanLabel(tH) {
+    const [i0, i1, w] = timeWeights(src.ocean.times, tH);
+    const k = w < 0.5 ? i0 : i1;
+    return oceanStepLabel(src.ocean.entry.tau_hours, i0, i1, w, src.ocean.covers(tH), fmtTime(src.ocean.times[k]));
   }
   function renderInspector() {
     const box = $("inspect");
@@ -292,15 +306,16 @@ async function main() {
     const [lat, lon] = S.picked;
     $("i-pos").textContent = `${fmtLat(lat)} ${fmtLon(lon)}`;
     const v = valuesAt(S.t, lat, lon);
-    let rows = `<span>valid</span><span>${fmtTime(S.t)}</span>`;
-    if (v.pred) rows += windRow("wind pred", v.pred);
-    if (v.ref) rows += windRow("wind ref", v.ref);
-    if (v.pred && v.ref) rows += `<span>|pred − ref|</span><span>${f2(Math.hypot(v.pred[0] - v.ref[0], v.pred[1] - v.ref[1]))} m s⁻¹</span>`;
+    const rows = [kv("valid", fmtTime(S.t))];
+    if (v.pred) rows.push(windRow("wind pred", v.pred));
+    if (v.ref) rows.push(windRow("wind ref", v.ref));
+    if (v.pred && v.ref) rows.push(kv("|pred − ref|", `${f2(Math.hypot(v.pred[0] - v.ref[0], v.pred[1] - v.ref[1]))} m s⁻¹`));
     if (v.ocean) {
       const ok = Number.isFinite(v.ocean[0]);
-      rows += `<span>current</span><span>${ok ? `${f2(Math.hypot(...v.ocean))} m s⁻¹ · toward ${f0(currentTowardDeg(...v.ocean))}°` : "land / no data"}</span>`;
+      rows.push(kv("current", ok ? `${f2(Math.hypot(...v.ocean))} m s⁻¹ · toward ${f0(currentTowardDeg(...v.ocean))}°` : "land / no data"));
+      rows.push(kv("current is", oceanLabel(S.t).text.replace(/^current /, "")));
     }
-    $("i-body").innerHTML = `<div class="kv">${rows}</div>`;
+    setChildren($("i-body"), el("div", { class: "kv" }, rows));
     drawPointChart(lat, lon);
   }
   function drawPointChart(lat, lon) {
@@ -383,16 +398,16 @@ async function main() {
     if (now - lastUI > 120) {  // throttle DOM updates
       lastUI = now;
       if (t1 > t0) scrub.value = String(Math.round(((S.t - t0) / (t1 - t0)) * 10000));
-      let lab = `valid <b>${fmtTime(S.t)}</b>`;
-      if (W) lab += ` · lead +${(S.t - hoursOf(W.m.init_time)).toFixed(0)} h`;
+      const lab = ["valid ", el("b", null, fmtTime(S.t))];
+      if (W) lab.push(` · lead +${(S.t - hoursOf(W.m.init_time)).toFixed(0)} h`);
       if (src.ocean) {
-        const tau = src.ocean.entry.tau_hours, [i0, i1, w] = timeWeights(src.ocean.times, S.t);
-        const k = w < 0.5 ? i0 : i1;
-        if (!src.ocean.covers(S.t)) lab += ` · <span class="warn">current held at ${fmtTime(src.ocean.times[k])}</span>`;
-        else if (tau) lab += ` · current ${tau[k] === 0 ? "analysis" : `analysis +${tau[k]} h`}`;
+        const ol = oceanLabel(S.t);
+        lab.push(" · ", ol.warn ? el("span", { class: "warn" }, ol.text) : ol.text);
       }
-      $("t-label").innerHTML = lab;
-      $("t-foot").innerHTML = `<span>${fmtTime(t0)}</span><span>${primary ? primary.times.length : 0} steps · interpolated linearly between steps</span><span>${fmtTime(t1)}</span>`;
+      setChildren($("t-label"), lab);
+      setChildren($("t-foot"), el("span", null, fmtTime(t0)),
+                  el("span", null, `${primary ? primary.times.length : 0} steps · interpolated linearly between steps`),
+                  el("span", null, fmtTime(t1)));
       drawSpark();
       const hv = S.hover;
       if (hv) {

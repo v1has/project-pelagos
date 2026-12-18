@@ -1,6 +1,7 @@
 // GLSL sources. The field sampling and advection here are the GPU versions of
-// pelagos/interp.py and pelagos/advect.py (same grid convention, same RK2 scheme,
-// same "missing if any corner is missing" rule, same pole clamp).
+// pelagos/interp.py and pelagos/advect.py (same grid convention, same great-circle RK2
+// scheme with a parallel-transported midpoint velocity, same "missing if any corner
+// is missing" rule, same no-data outside a regional grid's coverage).
 
 export const HEADER = `#version 300 es
 precision highp float;
@@ -13,27 +14,53 @@ export const COMMON = `
 const float PI = 3.141592653589793;
 const float D2R = PI / 180.0;
 const float EARTH_R = 6371000.0;
-const float MAX_ABS_LAT = 89.5;
 
+// sin and cos to ~1e-7 for |x| <= a few pi (Cody-Waite reduction by pi/2, Cephes sinf/cosf
+// polynomials). Built-in sin/cos are not accurate enough on every GPU for advection, which
+// converts lat/lon <-> xyz every step: SwiftShader's err by ~1e-5 at runtime (~6e-4 degree
+// per step). Constant-folded tests do not show this; runtime inputs do.
+vec2 sinCosP(float x) {
+  float j = floor(x * 0.63661977236758 + 0.5);          // nearest multiple of pi/2
+  float r = (x - j * 1.5707963705062866) + j * 4.37113900018624e-8;
+  float z = r * r;
+  float sr = r + r * z * (-1.6666654611e-1 + z * (8.3321608736e-3 + z * (-1.9515295891e-4)));
+  float cr = 1.0 - 0.5 * z + z * z * (4.166664568298827e-2 + z * (-1.388731625493765e-3 + z * 2.443315711809948e-5));
+  int q = int(j - 4.0 * floor(j * 0.25));                // j mod 4, also for negative j
+  if (q == 0) return vec2(sr, cr);
+  if (q == 1) return vec2(cr, -sr);
+  if (q == 2) return vec2(-sr, -cr);
+  return vec2(-cr, sr);
+}
 vec3 latLonToXyz(float lat, float lon) {
-  float p = lat * D2R, l = lon * D2R, c = cos(p);
-  return vec3(c * cos(l), sin(p), -c * sin(l));
+  vec2 sp = sinCosP(lat * D2R), sl = sinCosP(lon * D2R);
+  return vec3(sp.y * sl.y, sp.x, -sp.y * sl.x);
+}
+// atan on [-1, 1] to ~1e-7 rad (Cephes atanf: one range reduction + odd polynomial).
+// The built-in inverse trig functions are not accurate enough for particle advection on
+// every GPU: measured on Intel/ANGLE, asin errs by ~5e-5 rad and atan by ~5e-6 rad, which
+// became a 0.003 degree error per step once positions round-trip through xyz.
+float atanUnit(float x) {
+  float ax = abs(x), base = 0.0;
+  if (ax > 0.41421356) { base = 0.78539816; ax = (ax - 1.0) / (ax + 1.0); }
+  float z = ax * ax;
+  float r = base + ((((8.05374449538e-2 * z - 1.38776856032e-1) * z + 1.99777106478e-1) * z
+                     - 3.33329491539e-1) * z * ax + ax);
+  return x < 0.0 ? -r : r;
 }
 // atan(y, x) with the quadrant chosen by comparisons, which treat -0.0 as 0.0. Some GLSL
 // implementations (SwiftShader) return the built-in atan(-0.0, x) off by 180°; mesh edges
 // on the 0° and 180° meridians produce exactly -0.0, which drew a one-pixel seam there.
 float atan2s(float y, float x) {
-  const float PI = 3.14159265358979;
   if (x == 0.0 && y == 0.0) return 0.0;
   if (abs(x) >= abs(y)) {
-    float a = atan(y / x);
+    float a = atanUnit(y / x);
     return x > 0.0 ? a : (y < 0.0 ? a - PI : a + PI);
   }
-  return (y > 0.0 ? 0.5 * PI : -0.5 * PI) - atan(x / y);
+  return (y > 0.0 ? 0.5 * PI : -0.5 * PI) - atanUnit(x / y);
 }
+// Latitude as atan2(y, |xz|): well conditioned everywhere, unlike asin near the poles.
 vec2 xyzToLatLon(vec3 q) {
-  vec3 n = normalize(q);
-  return vec2(asin(clamp(n.y, -1.0, 1.0)) / D2R, atan2s(-n.z, n.x) / D2R);
+  return vec2(atan2s(q.y, length(q.xz)) / D2R, atan2s(-q.z, q.x) / D2R);
 }
 float wrapLon(float lon) { return mod(lon + 180.0, 360.0) - 180.0; }
 
@@ -46,18 +73,37 @@ vec3 sampleField(sampler2D tex, vec4 grid, ivec2 dims, vec2 latlon) {
   int r0 = clamp(int(floor(row)), 0, dims.x - 2);
   float fr = row - float(r0);
   float col = mod(latlon.y - grid.z, 360.0) / grid.w;
+  bool periodic = abs(grid.w * float(dims.y) - 360.0) < 1e-3;
+  if (!periodic) {  // regional grid: no data outside its longitude span
+    float span = 360.0 / grid.w;
+    if (col > span - 1e-4) col -= span;
+    if (col < -1e-4 || col > float(dims.y - 1) + 1e-4) inside = 0.0;
+    col = clamp(col, 0.0, float(dims.y - 1));
+  }
   int c0 = int(floor(col));
   float fc = col - float(c0);
-  c0 = ((c0 % dims.y) + dims.y) % dims.y;
-  int c1 = (c0 + 1) % dims.y;
+  int c1;
+  if (periodic) {
+    c0 = ((c0 % dims.y) + dims.y) % dims.y;
+    c1 = (c0 + 1) % dims.y;
+  } else {
+    c0 = clamp(c0, 0, dims.y - 2);
+    fc = clamp(col - float(c0), 0.0, 1.0);
+    c1 = c0 + 1;
+  }
   vec4 a = texelFetch(tex, ivec2(c0, r0), 0), b = texelFetch(tex, ivec2(c1, r0), 0);
   vec4 c = texelFetch(tex, ivec2(c0, r0 + 1), 0), d = texelFetch(tex, ivec2(c1, r0 + 1), 0);
   vec2 uv = mix(mix(a.xy, b.xy, fc), mix(c.xy, d.xy, fc), fr);
   float valid = a.z * b.z * c.z * d.z * inside;
   return vec3(uv, valid);
 }
+// A zero-weight step neither contributes nor masks (exact step times), as
+// pelagos.interp.lerp_in_time; strictly between steps both ends must be valid.
 vec3 sampleBlend(sampler2D t0, sampler2D t1, float w, vec4 grid, ivec2 dims, vec2 latlon) {
-  vec3 a = sampleField(t0, grid, dims, latlon), b = sampleField(t1, grid, dims, latlon);
+  vec3 a = sampleField(t0, grid, dims, latlon);
+  if (w <= 0.0) return a;
+  vec3 b = sampleField(t1, grid, dims, latlon);
+  if (w >= 1.0) return b;
   return vec3(mix(a.xy, b.xy, w), a.z * b.z);
 }
 float hash(vec3 p) {
@@ -164,35 +210,72 @@ uniform float uFrame;
 uniform float uSeed;
 out vec4 frag;
 
-vec2 displace(vec2 ll, vec2 uv, float dt) {
-  float dlat = uv.y * dt / EARTH_R / D2R;
-  float coslat = max(cos(ll.x * D2R), cos(MAX_ABS_LAT * D2R));
-  float dlon = uv.x * dt / (EARTH_R * coslat) / D2R;
-  return vec2(clamp(ll.x + dlat, -MAX_ABS_LAT, MAX_ABS_LAT), wrapLon(ll.y + dlon));
+// Great-circle stepping on the unit sphere, as pelagos/advect.py: no latitude clamp,
+// no 1/cos(lat) metric, valid across the poles.
+vec3 eastAt(vec2 ll) { vec2 sl = sinCosP(ll.y * D2R); return vec3(-sl.x, 0.0, -sl.y); }
+vec3 northAt(vec2 ll) {
+  vec2 sp = sinCosP(ll.x * D2R), sl = sinCosP(ll.y * D2R);
+  return vec3(-sp.x * sl.y, sp.y, sp.x * sl.x);
+}
+// 3D tangent velocity (m/s) at unit vector p; w = validity.
+vec4 vel3(vec3 p) {
+  vec2 ll = xyzToLatLon(p);
+  vec3 f = sampleBlend(uF0, uF1, uW, uGrid, uDims, ll);
+  return vec4(f.x * eastAt(ll) + f.y * northAt(ll), f.z);
+}
+vec3 moveGC(vec3 p, vec3 v, float dt) {
+  float s = length(v);
+  if (s < 1e-9) return p;
+  float a = s * dt / EARTH_R;
+  // Steps are tiny arcs (< 0.05 rad); a Taylor series is exact to float32 there, while
+  // some GPUs' sin/cos are not (SwiftShader: 1 - cos(0.0037) off by 2.4x).
+  float a2 = a * a;
+  vec2 sc = sinCosP(a);
+  float sa = a < 0.05 ? a * (1.0 - a2 / 6.0 * (1.0 - a2 / 20.0)) : sc.x;
+  float ca = a < 0.05 ? 1.0 - a2 / 2.0 * (1.0 - a2 / 12.0) : sc.y;
+  return normalize(ca * p + sa * (v / s));
+}
+// Parallel transport of tangent vector v from a to b along the great circle (Rodrigues).
+vec3 transport(vec3 v, vec3 a, vec3 b) {
+  vec3 k = cross(a, b);
+  float c = dot(a, b);
+  return c * v + cross(k, v) + dot(k, v) * k / (1.0 + c);
 }
 
 void main() {
   ivec2 ij = ivec2(gl_FragCoord.xy);
   vec4 s = texelFetch(uState, ij, 0);
-  vec2 ll = s.xy;
   float age = s.z + 1.0;
   vec3 r = vec3(vec2(ij), uFrame + uSeed);
-  vec3 f1 = sampleBlend(uF0, uF1, uW, uGrid, uDims, ll);
-  bool respawn = age > uLifetime || f1.z < 0.5 || hash(r) < uDrop;
-  if (respawn) {
-    float lat = asin(2.0 * hash(r + 17.0) - 1.0) / D2R;   // uniform on the sphere
-    float lon = 360.0 * hash(r + 41.0) - 180.0;
-    vec3 f = sampleBlend(uF0, uF1, uW, uGrid, uDims, vec2(lat, lon));
-    // First spawn gets a random age so lifetimes are staggered from the start.
-    float startAge = s.z > 1e8 ? floor(hash(r + 7.0) * uLifetime) : 0.0;
-    frag = vec4(lat, lon, startAge, f.z > 0.5 ? length(f.xy) : -1.0);
-    return;
+  vec3 p = latLonToXyz(s.x, s.y);
+  vec4 v1 = vel3(p);
+  bool respawn = age > uLifetime || v1.w < 0.5 || hash(r) < uDrop;
+  if (!respawn) {
+    // RK2 midpoint, as pelagos/advect.py step_rk2. A particle whose midpoint or end
+    // samples as missing (land, outside coverage) is respawned rather than drawn into it.
+    vec3 pm = moveGC(p, v1.xyz, 0.5 * uDt);
+    vec4 v2 = vel3(pm);
+    if (v2.w > 0.5) {
+      vec3 q = moveGC(p, transport(v2.xyz, pm, p), uDt);
+      if (vel3(q).w > 0.5) {
+        frag = vec4(xyzToLatLon(q), age, length(v1.xyz));
+        return;
+      }
+    }
   }
-  // RK2 midpoint, as pelagos/advect.py step_rk2
-  vec2 mid = displace(ll, f1.xy, 0.5 * uDt);
-  vec3 f2 = sampleBlend(uF0, uF1, uW, uGrid, uDims, mid);
-  vec2 nll = displace(ll, f2.z > 0.5 ? f2.xy : f1.xy, uDt);
-  frag = vec4(nll, age, length(f1.xy));
+  // Respawn: uniform on the sphere; up to 4 candidates, keeping the first with data.
+  vec2 cand = vec2(0.0);
+  float spd = -1.0;
+  for (int k = 0; k < 4; k++) {
+    vec3 rk = r + float(k) * 101.0;
+    cand = vec2(asin(2.0 * hash(rk + 17.0) - 1.0) / D2R, 360.0 * hash(rk + 41.0) - 180.0);
+    vec3 f = sampleBlend(uF0, uF1, uW, uGrid, uDims, cand);
+    if (f.z > 0.5) { spd = length(f.xy); break; }
+  }
+  // First spawn gets a random age so lifetimes are staggered from the start. A particle
+  // with no valid candidate stays hidden (speed -1) and retries next frame.
+  float startAge = s.z > 1e8 ? floor(hash(r + 7.0) * uLifetime) : 0.0;
+  frag = vec4(cand, spd < 0.0 ? uLifetime : startAge, spd);
 }
 `;
 

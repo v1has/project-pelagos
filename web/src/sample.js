@@ -25,11 +25,17 @@ export function periodic(grid) {
 export function bilinear(get, grid, lat, lon) {
   let [row, col] = fractionalIndex(grid, lat, lon);
   if (row < -1e-6 || row > grid.nlat - 1 + 1e-6) return NaN;  // outside latitude coverage
+  const per = periodic(grid);
+  if (!per) {  // regional grid: no data outside its longitude span (never extend the edge)
+    const span = 360 / Math.abs(grid.dlon);
+    if (col > span - 1e-6) col -= span;
+    if (col < -1e-6 || col > grid.nlon - 1 + 1e-6) return NaN;
+  }
   row = Math.max(0, Math.min(grid.nlat - 1, row));
   const r0 = Math.max(0, Math.min(grid.nlat - 2, Math.floor(row)));
   const fr = row - r0;
   let c0 = Math.floor(col), fc = col - c0, c1;
-  if (periodic(grid)) {
+  if (per) {
     c0 = ((c0 % grid.nlon) + grid.nlon) % grid.nlon;
     c1 = (c0 + 1) % grid.nlon;
   } else {
@@ -54,10 +60,12 @@ export function sampleUV(field, grid, t, lat, lon) {
 }
 
 // Same, blended in time between bracketing steps (components blended independently).
+// A zero-weight step does not contribute (or mask): at an exact step time the sample
+// is that step's value, as pelagos.interp.lerp_in_time.
 export function sampleUVAt(field, grid, timesH, tH, lat, lon) {
   const [i0, i1, w] = timeWeights(timesH, tH);
   const a = sampleUV(field, grid, i0, lat, lon);
-  if (i0 === i1) return a;
+  if (i0 === i1 || w === 0) return a;
   const b = sampleUV(field, grid, i1, lat, lon);
   return [a[0] * (1 - w) + b[0] * w, a[1] * (1 - w) + b[1] * w];
 }

@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from pelagos.artifact import ArtifactError, validate_manifest  # noqa: E402
+from pelagos.artifact import ArtifactError, parse_manifest_bytes  # noqa: E402
 
 # Windows can map .js to text/plain through the registry, which breaks ES modules.
 TYPES = {".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json",
@@ -32,9 +32,8 @@ def catalog(art_dir: Path) -> dict:
     items = []
     for mf in sorted(art_dir.glob("*/manifest.json")):
         try:
-            m = json.loads(mf.read_text(encoding="utf-8"))
-            validate_manifest(m)
-        except (ArtifactError, ValueError, KeyError) as e:
+            m = parse_manifest_bytes(mf.read_bytes())
+        except (ArtifactError, OSError) as e:
             print(f"skipping {mf.parent.name}: {e}", file=sys.stderr)
             continue
         items.append({
