@@ -27,6 +27,8 @@ from pelagos import metrics  # noqa: E402
 from pelagos.artifact import read_manifest, read_vector_field  # noqa: E402
 from pelagos.geo import RegularGrid  # noqa: E402
 
+VMAX = 12.0  # m/s, common colour scale for all error maps
+
 REGIONS = {
     "global": (-90, 90),
     "tropics_20S_20N": (-20, 20),
@@ -107,10 +109,10 @@ def evaluate(art: Path) -> dict:
             continue
         err = np.sqrt(e2[sel].mean(axis=0))
         png = art / f"error_map_{name}.png"
-        error_map_png(png, err, grid, vmax=8.0)
+        error_map_png(png, err, grid, vmax=VMAX)
         w = metrics.lat_weights(lats)[:, None] * np.ones(grid.nlon)
         maps[name] = {
-            "png": png.name, "vmax_m_s": 8.0, "n_steps": int(sel.sum()),
+            "png": png.name, "vmax_m_s": VMAX, "n_steps": int(sel.sum()),
             "area_mean_m_s": float(np.sum(err * w) / np.sum(w)),
             "p50": float(np.percentile(err, 50)), "p90": float(np.percentile(err, 90)), "p99": float(np.percentile(err, 99)),
             "worst_point": dict(zip(("lat", "lon"), map(float, (lats[np.unravel_index(np.argmax(err), err.shape)[0]],

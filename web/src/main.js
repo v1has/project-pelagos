@@ -81,9 +81,10 @@ function pickArtifacts(cat) {
   const has = (a, name) => a.fields.some((f) => f.name === name);
   const winds = cat.artifacts.filter((a) => has(a, "wind10m")).sort((a, b) => b.n_times - a.n_times);
   const oceans = cat.artifacts.filter((a) => has(a, "current_surface")).sort((a, b) => b.n_times - a.n_times);
-  const wind = q.get("wind") ? cat.artifacts.find((a) => a.id === q.get("wind")) : winds[0];
-  let ocean = q.get("ocean") ? cat.artifacts.find((a) => a.id === q.get("ocean")) : null;
-  if (!ocean && oceans.length) {
+  const byId = (k) => cat.artifacts.find((a) => a.id === q.get(k)) || null;
+  const wind = q.get("wind") === "none" ? null : q.get("wind") ? byId("wind") : winds[0];
+  let ocean = q.get("ocean") ? byId("ocean") : null;
+  if (!q.get("ocean") && oceans.length) {
     // Prefer the ocean artifact overlapping the wind window most.
     const w0 = wind ? hoursOf(wind.first_time) : -Infinity, w1 = wind ? hoursOf(wind.last_time) : Infinity;
     const ov = (a) => Math.min(w1, hoursOf(a.last_time)) - Math.max(w0, hoursOf(a.first_time));
@@ -213,7 +214,8 @@ async function main() {
   const notes = [];
   if (!src.ocean) notes.push("no ocean-current artifact loaded");
   if (!src.pred) notes.push("no wind artifact loaded");
-  if (src.ocean && src.pred && !src.ocean.covers(t0)) notes.push("ocean field does not cover the full wind window; nearest step is held");
+  if (src.ocean && src.pred && !(src.ocean.covers(t0) && src.ocean.covers(t1)))
+    notes.push(`ocean artifact covers ${fmtTime(src.ocean.times[0])} – ${fmtTime(src.ocean.times[src.ocean.times.length - 1])}; outside that the nearest step is held`);
   $("layer-note").textContent = notes.join(" · ");
 
   // timeline
@@ -382,7 +384,8 @@ async function main() {
       if (src.ocean) {
         const tau = src.ocean.entry.tau_hours, [i0, i1, w] = timeWeights(src.ocean.times, S.t);
         const k = w < 0.5 ? i0 : i1;
-        if (tau) lab += ` · current ${tau[k] === 0 ? "analysis" : `analysis +${tau[k]} h`}`;
+        if (!src.ocean.covers(S.t)) lab += ` · <span class="warn">current held at ${fmtTime(src.ocean.times[k])}</span>`;
+        else if (tau) lab += ` · current ${tau[k] === 0 ? "analysis" : `analysis +${tau[k]} h`}`;
       }
       $("t-label").innerHTML = lab;
       $("t-foot").innerHTML = `<span>${fmtTime(t0)}</span><span>${primary ? primary.times.length : 0} steps · interpolated linearly between steps</span><span>${fmtTime(t1)}</span>`;

@@ -4,15 +4,14 @@ An interactive atmosphere–ocean forecasting observatory: GraphCast wind foreca
 ocean surface-current fields and GPU particle visualization on a 3D globe, built as a
 research instrument with verified data, explicit provenance and reproducible runs.
 
-**Status: Milestone 1 (technical feasibility).** Nothing here is an official forecast
+**Status: Milestones 2–3 (historical forecast verified; interactive globe working).** Nothing here is an official forecast
 or warning.
 
-> **The 10-day GraphCast forecast has not been run yet.** Only a **single 6-hour step**
-> has completed (locally, on CPU, 2026-12-18): it beat persistence and matched the ERA5
-> reference pattern (numbers in `docs/milestones/m1-feasibility.md`). The full 40-step
-> reproduction is planned in Colab (`notebooks/`) because the local network is too slow
-> for the 920 MB input. No 10-day skill numbers exist yet, and none will be reported
-> until they are measured.
+> **One 10-day GraphCast_small forecast has been run and verified** (init 2022-01-01
+> 06 UTC, 40 × 6 h, on GitHub Actions CPU). 10 m wind vector RMSE vs ERA5 grows from
+> 0.92 m s⁻¹ at 6 h to 6.26 m s⁻¹ at 10 days, ahead of persistence at every lead
+> (skill 0.78 at day 1, 0.27 at day 10). This is a single case, not a benchmark:
+> [docs/milestones/m2-forecast.md](docs/milestones/m2-forecast.md).
 
 ## Status
 
@@ -21,8 +20,8 @@ or warning.
 | Coordinate conversion, periodic bilinear + time interpolation, RK2 particle advection, timestamp alignment, area-weighted metrics (`pelagos/`) | **implemented and unit-tested** |
 | Artifact format: writer, reader, validator, checksums, unsafe-name rejection (`pelagos/artifact.py`, `docs/data-format.md`) | **implemented and unit-tested** |
 | Verified, resumable download of public GraphCast assets (`pelagos/forecast/assets.py`) | implemented; exercised on real files (params and stats downloaded and MD5-verified) |
-| GraphCast_small runner: rollout, 10 m wind export, verification vs ERA5, latency/memory (`scripts/run_graphcast.py`) | implemented; **1-step run completed on CPU**; 40-step run pending (Colab) |
-| Colab reproduction notebook (`notebooks/`) | implemented; not yet run |
+| GraphCast_small runner: rollout, 10 m wind export, verification vs ERA5, latency/memory (`scripts/run_graphcast.py`) | implemented; **40-step run completed and verified** (one case, M2); evaluation recomputed independently (`scripts/evaluate_graphcast.py`) |
+| Colab reproduction notebook (`notebooks/`) | implemented; 1-step GPU smoke test run by the owner (matches CPU to 4 decimals); 40-step GPU run not yet done |
 | HYCOM surface-current pipeline: DAP2 reader, exact time matching, `analysis` provenance with per-step tau (`pelagos/ocean/`, `scripts/fetch_hycom.py`) | implemented; parser tested on real saved responses; full 41-step extract not yet run (slow link) |
 | Interactive globe (`web/`): WebGL2 GPU particle advection for wind and currents, scalar overlays (speed, \|pred − ref\| error), timeline with interpolation, global RMSE-by-lead strip, point inspector with pred-vs-ref series, provenance line | **implemented**; JS numerics and the GPU advection shader tested against the Python reference (`web/tests`) |
 | Backend API, admin upload, authorization, threat model | pending (M5) |
@@ -68,6 +67,7 @@ docs/               architecture, data format, ocean options, research plan, set
 * [Visualization design](docs/visualization.md)
 * [Research plan](docs/research-plan.md)
 * [Milestone 1 log](docs/milestones/m1-feasibility.md)
+* [Milestone 2: 10-day forecast and verification](docs/milestones/m2-forecast.md)
 * [Attribution](ATTRIBUTION.md)
 
 ## License
