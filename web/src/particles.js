@@ -67,7 +67,7 @@ export class ParticleLayer {
     this.frame++;
   }
 
-  draw(mvp, eye, opacity) {
+  draw(mvp, eye, opacity, proj = 0, oceanView = [0, 0, 1, 1]) {
     if (opacity <= 0) return;
     const gl = this.gl, { p, u } = this.draw_;
     gl.useProgram(p);
@@ -80,6 +80,8 @@ export class ParticleLayer {
     gl.uniform1f(u.uRadius, this.radius);
     gl.uniform1f(u.uSpeedMax, this.speedMax);
     gl.uniform3fv(u.uEye, eye);
+    gl.uniform1i(u.uProj, proj);
+    gl.uniform4fv(u.uOceanView, oceanView);
     gl.uniform1f(u.uOpacity, opacity);
     gl.uniform1f(u.uFloor, this.floor);
     gl.uniform1f(u.uGamma, this.gamma ?? 1);

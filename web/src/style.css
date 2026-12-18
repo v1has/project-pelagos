@@ -45,7 +45,12 @@ button.row.head { border: none; padding: 0; width: 100%; cursor: default; backgr
 #inspect .head button { border: none; color: var(--dim); padding: 0 2px; }
 #i-body .kv { display: grid; grid-template-columns: 92px 1fr; gap: 1px 8px; }
 #i-body .kv span:nth-child(odd) { color: var(--dim); }
-#i-chart { width: 260px; height: 70px; margin-top: 6px; }
+.i-viz { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+#i-chart { width: 204px; height: 70px; flex: 1; }
+#i-compass { width: 56px; height: 56px; flex: 0 0 56px; }
+#i-drifter { margin-top: 6px; padding-top: 5px; border-top: 1px solid var(--hair); font-size: 10.5px; line-height: 1.45; }
+#i-drifter .d-head { display: flex; justify-content: space-between; align-items: center; color: var(--accent); margin-bottom: 2px; }
+#i-drifter button { padding: 0 5px; font-size: 10px; color: var(--dim); }
 
 #timeline { position: fixed; left: 18px; right: 290px; bottom: 14px; max-width: 760px; }
 .tl-top { display: flex; align-items: center; gap: 10px; }

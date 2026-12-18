@@ -19,6 +19,8 @@ import { createContext, floatTexture } from "../src/gl.js";
 import { ParticleLayer } from "../src/particles.js";
 import { rgbaTexture, program } from "../src/gl.js";
 import * as SH from "../src/shaders.js";
+import { spilhausForward, spilhausInverse } from "../src/projection.js";
+import { advectTrack, greatCircleKm } from "../src/drifter.js";
 import { registerGlobeTests } from "./globe-tests.js";
 
 const log = document.getElementById("log");
@@ -156,6 +158,26 @@ test("GPU RK2 advection matches pelagos.advect", () => {
 });
 
 registerGlobeTests(test, assert);
+
+test("Spilhaus forward/inverse projection roundtrips cleanly", () => {
+  for (const [lat, lon] of [[-49.5637, 66.9497], [0, -140], [35, -45], [-38, 22], [70, 5], [0, 180]]) {
+    const xy = spilhausForward(lat, lon);
+    assert(xy && Math.hypot(...xy) < 2.0, `forward(${lat},${lon}) inside disc`);
+    const [la, lo] = spilhausInverse(xy[0], xy[1]);
+    close(la, lat, 1e-6, `spilhaus lat (${lat},${lon})`);
+    close(((lo - lon + 540) % 360) - 180, 0, 1e-6, `spilhaus lon (${lat},${lon})`);
+  }
+  assert(spilhausInverse(2.01, 0) === null, "outside disc returns null");
+});
+
+test("Lagrangian RK2 drifter matches pelagos.advect", () => {
+  const mockSrc = { sample: () => [10, 0] };  // uniform 10 m/s eastward on equator
+  const pts = advectTrack(mockSrc, 0, 0, 0, 24, 1);
+  assert(pts.length === 25, `expected 25 points, got ${pts.length}`);
+  const distKm = greatCircleKm(0, 0, pts[24].lat, pts[24].lon);
+  const expectedKm = (10 * 24 * 3600) / 1000;
+  close(distKm, expectedKm, 0.01, "24h equatorial drift distance");
+});
 
 let pass = 0, fail = 0;
 for (const [name, fn] of results) {

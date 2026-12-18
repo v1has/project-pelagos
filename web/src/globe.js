@@ -1,6 +1,8 @@
 // Sphere, land tint, graticule and coastlines.
 import { program, rgbaTexture, bindTex } from "./gl.js";
 import { GLOBE_VS, GLOBE_FS, LINE_VS, LINE_FS } from "./shaders.js";
+import { SPILHAUS_BASIS, spilhausForwardXyz } from "./projection.js";
+import { latLonToXyz } from "./geo.js";
 
 // Unit sphere, rows from the south pole northward, columns eastward from 180°W.
 export function sphereMesh(nLon = 192, nLat = 96) {
@@ -72,6 +74,21 @@ function coastSegments(bm) {
   return new Float32Array(out);
 }
 
+// Filter line segments so none cross the Spilhaus antipode singularity.
+function filterSpilhausSegments(segs) {
+  const out = [];
+  const p = SPILHAUS_BASIS.ePole;
+  for (let i = 0; i < segs.length; i += 4) {
+    const a = latLonToXyz(segs[i], segs[i + 1]), b = latLonToXyz(segs[i + 2], segs[i + 3]);
+    if (a[0] * p[0] + a[1] * p[1] + a[2] * p[2] < -0.92) continue;
+    if (b[0] * p[0] + b[1] * p[1] + b[2] * p[2] < -0.92) continue;
+    const pa = spilhausForwardXyz(a), pb = spilhausForwardXyz(b);
+    if (!pa || !pb || Math.hypot(pa[0] - pb[0], pa[1] - pb[1]) > 0.4) continue;
+    out.push(segs[i], segs[i + 1], segs[i + 2], segs[i + 3]);
+  }
+  return new Float32Array(out);
+}
+
 export class Globe {
   constructor(gl, basemap, { landSize = [4096, 2048] } = {}) {
     this.gl = gl;
@@ -92,8 +109,21 @@ export class Globe {
     this.nIdx = m.idx.length;
     gl.bindVertexArray(null);
     this.landTex = rgbaTexture(gl, landCanvas(basemap, ...landSize), { repeatS: true });
-    this.grat = this._lineVAO(graticule());
-    this.coast = this._lineVAO(coastSegments(basemap));
+    const gSegs = graticule(), cSegs = coastSegments(basemap);
+    this.grat = this._lineVAO(gSegs);
+    this.coast = this._lineVAO(cSegs);
+    this.oceanGrat = this._lineVAO(filterSpilhausSegments(gSegs));
+    this.oceanCoast = this._lineVAO(filterSpilhausSegments(cSegs));
+
+    // Full-screen quad for flat projection (uProj === 1).
+    this.quadVao = gl.createVertexArray();
+    gl.bindVertexArray(this.quadVao);
+    const qb = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, qb);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 0, 0);
+    gl.bindVertexArray(null);
   }
 
   _lineVAO(data) {
@@ -110,13 +140,15 @@ export class Globe {
     return { vao, n: data.length / 2 };
   }
 
-  // overlay: {mode, a0, a1, b0, b1, w, grid, dims, ramp, max, alpha}
+  // overlay: {mode, a0, a1, b0, b1, w, wB, grid, dims, gridB, dimsB, ramp, max, alpha}
   // mode 3 is a diagnostic: unshaded grey = |A| / max, used by the rendering tests.
-  draw(mvp, eye, overlay) {
+  draw(mvp, eye, overlay, proj = 0, oceanView = [0, 0, 1, 1]) {
     const gl = this.gl, { p, u } = this.prog;
     gl.useProgram(p);
     gl.uniformMatrix4fv(u.uMVP, false, mvp);
     gl.uniform3fv(u.uEye, eye);
+    gl.uniform1i(u.uProj, proj);
+    gl.uniform4fv(u.uOceanView, oceanView);
     gl.uniform1i(u.uLand, bindTex(gl, 0, this.landTex));
     const o = overlay;
     gl.uniform1i(u.uMode, o ? o.mode : 0);
@@ -127,10 +159,21 @@ export class Globe {
       gl.uniform1i(u.uB0, bindTex(gl, 4, o.b0 || o.a0));
       gl.uniform1i(u.uB1, bindTex(gl, 5, o.b1 || o.a1));
       gl.uniform1f(u.uW, o.w);
+      gl.uniform1f(u.uWB, o.wB ?? o.w);
       gl.uniform4fv(u.uGrid, o.grid);
       gl.uniform2i(u.uDims, o.dims[0], o.dims[1]);
+      gl.uniform4fv(u.uGridB, o.gridB || o.grid);
+      gl.uniform2i(u.uDimsB, (o.dimsB || o.dims)[0], (o.dimsB || o.dims)[1]);
       gl.uniform1f(u.uRangeMax, o.max);
       gl.uniform1f(u.uOverlayAlpha, o.alpha);
+    }
+    if (proj === 1) {
+      gl.disable(gl.DEPTH_TEST);
+      gl.disable(gl.CULL_FACE);
+      gl.bindVertexArray(this.quadVao);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.bindVertexArray(null);
+      return;
     }
     // The globe owns its culling state: only front (outward-facing) triangles are drawn,
     // so the near surface is what the depth buffer keeps.
@@ -144,16 +187,20 @@ export class Globe {
     gl.disable(gl.CULL_FACE);
   }
 
-  drawLines(mvp, eye, { graticule = 0.06, coast = 0.5 } = {}) {
+  drawLines(mvp, eye, { graticule = 0.06, coast = 0.5 } = {}, proj = 0, oceanView = [0, 0, 1, 1]) {
     const gl = this.gl, { p, u } = this.lineProg;
     gl.useProgram(p);
     gl.uniformMatrix4fv(u.uMVP, false, mvp);
     gl.uniform3fv(u.uEye, eye);
+    gl.uniform1i(u.uProj, proj);
+    gl.uniform4fv(u.uOceanView, oceanView);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
-    for (const [geom, alpha, r, color] of [[this.grat, graticule, 1.0006, [0.55, 0.65, 0.75]],
-                                            [this.coast, coast, 1.0009, [0.78, 0.82, 0.86]]]) {
+    const sets = proj === 1
+      ? [[this.oceanGrat, graticule, 1.0006, [0.55, 0.65, 0.75]], [this.oceanCoast, coast, 1.0009, [0.78, 0.82, 0.86]]]
+      : [[this.grat, graticule, 1.0006, [0.55, 0.65, 0.75]], [this.coast, coast, 1.0009, [0.78, 0.82, 0.86]]];
+    for (const [geom, alpha, r, color] of sets) {
       gl.uniform1f(u.uRadius, r);
       gl.uniform4f(u.uColor, color[0], color[1], color[2], alpha);
       gl.bindVertexArray(geom.vao);

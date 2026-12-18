@@ -1,6 +1,7 @@
 // GLSL sources. The field sampling and advection here are the GPU versions of
 // pelagos/interp.py and pelagos/advect.py (same grid convention, same RK2 scheme,
 // same "missing if any corner is missing" rule, same pole clamp).
+import { SPILHAUS_GLSL } from "./projection.js";
 
 export const HEADER = `#version 300 es
 precision highp float;
@@ -86,25 +87,48 @@ float hash(vec3 p) {
 export const GLOBE_VS = HEADER + `
 in vec3 aPos;
 uniform mat4 uMVP;
+uniform int uProj;
 out vec3 vPos;
-void main() { vPos = aPos; gl_Position = uMVP * vec4(aPos, 1.0); }
+out vec2 vNdc;
+void main() {
+  vPos = aPos;
+  vNdc = aPos.xy;
+  gl_Position = uProj == 1 ? vec4(aPos.xy, 0.0, 1.0) : (uMVP * vec4(aPos, 1.0));
+}
 `;
 
-export const GLOBE_FS = HEADER + COMMON + `
+export const GLOBE_FS = HEADER + COMMON + SPILHAUS_GLSL + `
 in vec3 vPos;
+in vec2 vNdc;
 uniform vec3 uEye;
+uniform int uProj;
+uniform vec4 uOceanView;    // (panX, panY, zoom, aspect)
 uniform sampler2D uLand;
 uniform sampler2D uRamp;
 uniform sampler2D uA0; uniform sampler2D uA1;   // primary field (t0, t1)
-uniform sampler2D uB0; uniform sampler2D uB1;   // reference field for error mode
+uniform sampler2D uB0; uniform sampler2D uB1;   // secondary field (ref or ocean)
 uniform float uW;
+uniform float uWB;
 uniform vec4 uGrid; uniform ivec2 uDims;
-uniform int uMode;          // 0 none, 1 speed of A, 2 |A - B| vector error, 3 diagnostic (unshaded |A|)
+uniform vec4 uGridB; uniform ivec2 uDimsB;
+uniform int uMode;          // 0 none, 1 speed, 2 |A-B|, 3 diag, 4 vorticity/f, 5 wind work, 6 Ekman angle
 uniform float uRangeMax;
 uniform float uOverlayAlpha;
 out vec4 frag;
 void main() {
-  vec3 n = normalize(vPos);
+  vec3 n;
+  float r2 = 0.0;
+  if (uProj == 1) {
+    vec2 xy = vec2(vNdc.x * uOceanView.w, vNdc.y) / uOceanView.z + uOceanView.xy;
+    r2 = dot(xy, xy);
+    if (r2 > 4.0) {
+      frag = vec4(0.016, 0.024, 0.039, 1.0);
+      return;
+    }
+    n = spilhausInverse(xy);
+  } else {
+    n = normalize(vPos);
+  }
   vec2 ll = xyzToLatLon(n);
   float land = texture(uLand, vec2((ll.y + 180.0) / 360.0, (90.0 - ll.x) / 180.0)).r;
   vec3 ocean = vec3(0.012, 0.020, 0.031);
@@ -116,36 +140,84 @@ void main() {
     frag = vec4(g, g, g, 1.0);
     return;
   }
-  if (uMode > 0) {
+  if (uMode == 1 || uMode == 2) {
     vec3 a = sampleBlend(uA0, uA1, uW, uGrid, uDims, ll);
     float v = 0.0, ok = a.z;
     if (uMode == 1) v = length(a.xy);
     else { vec3 b = sampleBlend(uB0, uB1, uW, uGrid, uDims, ll); v = length(a.xy - b.xy); ok *= b.z; }
     float x = clamp(v / uRangeMax, 0.0, 1.0);
     vec3 c = texture(uRamp, vec2(x, 0.5)).rgb;
-    // One encoding only: colour carries the value (the ramp's low end is near the
-    // background), opacity is constant, slightly lower over land so land stays legible.
     float alpha = uOverlayAlpha * ok * mix(1.0, 0.8, land);
     col = mix(col, c * 0.8, alpha);
+  } else if (uMode == 4) {
+    vec2 llE = vec2(ll.x, wrapLon(ll.y + uGrid.w)), llW = vec2(ll.x, wrapLon(ll.y - uGrid.w));
+    vec2 llN = vec2(min(89.5, ll.x + uGrid.y), ll.y), llS = vec2(max(-89.5, ll.x - uGrid.y), ll.y);
+    vec3 c0 = sampleBlend(uA0, uA1, uW, uGrid, uDims, ll);
+    vec3 cE = sampleBlend(uA0, uA1, uW, uGrid, uDims, llE), cW = sampleBlend(uA0, uA1, uW, uGrid, uDims, llW);
+    vec3 cN = sampleBlend(uA0, uA1, uW, uGrid, uDims, llN), cS = sampleBlend(uA0, uA1, uW, uGrid, uDims, llS);
+    float ok = c0.z * cE.z * cW.z * cN.z * cS.z * (1.0 - land);
+    float cosLat = max(cos(ll.x * D2R), 0.05);
+    float dx = EARTH_R * cosLat * 2.0 * abs(uGrid.w) * D2R;
+    float dy = EARTH_R * 2.0 * abs(uGrid.y) * D2R;
+    float zeta = (cE.y - cW.y) / dx - (cN.x - cS.x) / dy + c0.x * tan(clamp(ll.x, -85.0, 85.0) * D2R) / EARTH_R;
+    float fCor = max(abs(2.0 * 7.2921e-5 * sin(ll.x * D2R)), 1e-5);
+    float ro = zeta / fCor;
+    float eqMask = smoothstep(3.0, 9.0, abs(ll.x));
+    float sgn = clamp(ro / uRangeMax, -1.0, 1.0);
+    vec3 c = texture(uRamp, vec2(0.5 + 0.5 * sgn, 0.5)).rgb;
+    float alpha = uOverlayAlpha * ok * eqMask * smoothstep(0.03, 0.25, abs(sgn));
+    col = mix(col, c * 0.95, alpha);
+  } else if (uMode == 5) {
+    vec3 w = sampleBlend(uA0, uA1, uW, uGrid, uDims, ll);
+    vec3 o = sampleBlend(uB0, uB1, uWB, uGridB, uDimsB, ll);
+    float ok = w.z * o.z * (1.0 - land);
+    vec2 tau = 1.225 * 1.3e-3 * length(w.xy) * w.xy;
+    float pw = dot(tau, o.xy);
+    float mag = sqrt(min(1.0, abs(pw) / uRangeMax));
+    float sgn = pw >= 0.0 ? mag : -mag;
+    vec3 c = texture(uRamp, vec2(0.5 + 0.5 * sgn, 0.5)).rgb;
+    float alpha = uOverlayAlpha * ok * smoothstep(0.04, 0.32, mag);
+    col = mix(col, c * 0.95, alpha);
+  } else if (uMode == 6) {
+    vec3 w = sampleBlend(uA0, uA1, uW, uGrid, uDims, ll);
+    vec3 o = sampleBlend(uB0, uB1, uWB, uGridB, uDimsB, ll);
+    float ok = w.z * o.z * (1.0 - land) * smoothstep(3.0, 9.0, length(w.xy)) * smoothstep(0.05, 0.18, length(o.xy));
+    float deg = atan2s(w.x * o.y - w.y * o.x, dot(w.xy, o.xy)) / D2R;
+    float sgn = clamp(deg / uRangeMax, -1.0, 1.0);
+    vec3 c = texture(uRamp, vec2(0.5 + 0.5 * sgn, 0.5)).rgb;
+    float alpha = uOverlayAlpha * ok * smoothstep(0.03, 0.22, abs(sgn));
+    col = mix(col, c * 0.92, alpha);
   }
-  // Gentle limb darkening and a hairline atmosphere at the edge.
-  vec3 view = normalize(uEye - vPos);
-  float mu = max(dot(n, view), 0.0);
-  col *= 0.55 + 0.45 * pow(mu, 0.35);
-  col += vec3(0.05, 0.08, 0.11) * pow(1.0 - mu, 6.0);
+  if (uProj == 0) {
+    // Gentle limb darkening and a hairline atmosphere at the edge.
+    vec3 view = normalize(uEye - vPos);
+    float mu = max(dot(n, view), 0.0);
+    col *= 0.55 + 0.45 * pow(mu, 0.35);
+    col += vec3(0.05, 0.08, 0.11) * pow(1.0 - mu, 6.0);
+  } else {
+    col += vec3(0.07, 0.10, 0.14) * smoothstep(3.96, 4.0, r2);
+  }
   frag = vec4(col, 1.0);
 }
 `;
 
 // ---------------------------------------------------------------- lines (graticule, coast)
-export const LINE_VS = HEADER + COMMON + `
+export const LINE_VS = HEADER + COMMON + SPILHAUS_GLSL + `
 in vec2 aLatLon;
 uniform mat4 uMVP;
 uniform float uRadius;
 uniform vec3 uEye;
+uniform int uProj;
+uniform vec4 uOceanView;
 out float vFacing;
 void main() {
-  vec3 p = latLonToXyz(aLatLon.x, aLatLon.y) * uRadius;
+  vec3 unit = latLonToXyz(aLatLon.x, aLatLon.y);
+  if (uProj == 1) {
+    vFacing = 1.0;
+    gl_Position = spilhausClip(unit, uOceanView);
+    return;
+  }
+  vec3 p = unit * uRadius;
   vFacing = dot(normalize(p), normalize(uEye - p));
   gl_Position = uMVP * vec4(p, 1.0);
 }
@@ -219,7 +291,7 @@ void main() { frag = texelFetch(uSrc, ivec2(gl_FragCoord.xy), 0); }
 `;
 
 // Trails: one line segment per (particle, history step); history is a ring of K layers.
-export const TRAIL_VS = HEADER + COMMON + `
+export const TRAIL_VS = HEADER + COMMON + SPILHAUS_GLSL + `
 uniform sampler2DArray uHist;
 uniform int uSide;          // particles per texture side
 uniform int uK;             // history length
@@ -228,6 +300,8 @@ uniform mat4 uMVP;
 uniform float uRadius;
 uniform float uSpeedMax;
 uniform vec3 uEye;
+uniform int uProj;
+uniform vec4 uOceanView;
 out float vAlpha;
 out float vSpeed;
 void main() {
@@ -252,10 +326,22 @@ void main() {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     return;
   }
-  vec3 pos = latLonToXyz(s.x, s.y) * uRadius;
-  float facing = dot(normalize(pos), normalize(uEye - pos));
   float fade = 1.0 - float(j) / float(segs);
   float ageIn = clamp(sn.z / 6.0, 0.0, 1.0);
+  if (uProj == 1) {
+    vec3 pN = latLonToXyz(sn.x, sn.y), pO = latLonToXyz(so.x, so.y);
+    if (dot(pN, SP_POLE) < -0.92 || dot(pO, SP_POLE) < -0.92 ||
+        length(spilhausForward(pN) - spilhausForward(pO)) > 0.35) {
+      vAlpha = 0.0; vSpeed = 0.0; gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return;
+    }
+    vec3 unit = latLonToXyz(s.x, s.y);
+    vAlpha = fade * ageIn;
+    vSpeed = sn.w / uSpeedMax;
+    gl_Position = spilhausClip(unit, uOceanView);
+    return;
+  }
+  vec3 pos = latLonToXyz(s.x, s.y) * uRadius;
+  float facing = dot(normalize(pos), normalize(uEye - pos));
   vAlpha = fade * ageIn * smoothstep(0.0, 0.2, facing);
   vSpeed = sn.w / uSpeedMax;
   gl_Position = uMVP * vec4(pos, 1.0);

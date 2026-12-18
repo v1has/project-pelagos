@@ -7,6 +7,8 @@ import { RAMPS, rampTexels, rampCSS } from "./colormap.js";
 import { loadManifest, loadField, stepToRGBA } from "./artifact.js";
 import { timeWeights, sampleUV, sampleUVAt } from "./sample.js";
 import { fmtLat, fmtLon, fmtDeg, windFromDeg, currentTowardDeg } from "./geo.js";
+import { spilhausInverse } from "./projection.js";
+import { DrifterLayer, computeExperiment } from "./drifter.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -134,6 +136,7 @@ async function main() {
     side: mobile ? 128 : 240, trail: 16, radius: 1.0015, dt: 26000, lifetime: 110, drop: 0.003,
     speedMax: 1.0, ramp: ramps.current, floor: 0.3, gamma: 0.5, seed: 9.3,
   });
+  const drifterLayer = new DrifterLayer(gl);
 
   // ------------------------------------------------------------------ state
   const primary = src.pred || src.ocean;
@@ -141,7 +144,9 @@ async function main() {
   const S = {
     t: t0, playing: t1 > t0, speed: 6,
     wind: !!src.pred, ocean: !!src.ocean, windOp: 0.9, oceanOp: 0.9,
-    overlay: "none", windSrc: "pred", picked: null, hover: null,
+    overlay: "none", windSrc: "pred", proj: 0,
+    oceanPanX: 0, oceanPanY: 0, oceanZoom: 0.46,
+    picked: null, hover: null, drifter: null,
   };
   const q = new URLSearchParams(location.search);
   if (q.get("export") === "1") document.body.classList.add("export");
@@ -170,11 +175,15 @@ async function main() {
   // ------------------------------------------------------------------ legend
   function legend() {
     const items = [];
-    const bar = (title, ramp, max, unit, note) =>
-      `<div class="lg"><div class="row" style="min-height:0"><span style="width:auto">${title}</span></div>` +
-      `<div class="bar" style="background:${rampCSS(ramp)}"></div>` +
-      `<div class="ticks"><span>0</span><span>${(max / 2).toFixed(max < 3 ? 1 : 0)}</span><span>${max} ${unit}</span></div>` +
-      (note ? `<div class="note" style="padding-top:1px">${note}</div>` : "") + `</div>`;
+    const bar = (title, ramp, max, unit, note, signed = false) => {
+      const ticks = signed
+        ? `<span>−${max}</span><span>0</span><span>+${max} ${unit}</span>`
+        : `<span>0</span><span>${(max / 2).toFixed(max < 3 ? 1 : 0)}</span><span>${max} ${unit}</span>`;
+      return `<div class="lg"><div class="row" style="min-height:0"><span style="width:auto">${title}</span></div>` +
+        `<div class="bar" style="background:${rampCSS(ramp)}"></div>` +
+        `<div class="ticks">${ticks}</div>` +
+        (note ? `<div class="note" style="padding-top:1px">${note}</div>` : "") + `</div>`;
+    };
     if (S.wind && src.pred) items.push(bar(`wind speed · ${S.windSrc === "pred" ? "prediction" : "reference"}`, RAMPS.wind, 18, "m s⁻¹",
       `trails: streamlines, ${windLayer.dt} s drift / frame`));
     if (S.ocean && src.ocean) items.push(bar("current speed", RAMPS.current, 1.0, "m s⁻¹",
@@ -182,6 +191,9 @@ async function main() {
     if (S.overlay === "werror") items.push(bar("field · |pred − ref| vector error", RAMPS.error, ERROR_MAX, "m s⁻¹"));
     else if (S.overlay === "wspeed") items.push(bar("field · wind speed", RAMPS.wind, 25, "m s⁻¹"));
     else if (S.overlay === "cspeed") items.push(bar("field · current speed", RAMPS.current, 1.5, "m s⁻¹"));
+    else if (S.overlay === "vort") items.push(bar("field · ocean vorticity ζ / |f|", RAMPS.vorticity, 0.6, "Ro", "blue anticyclonic · amber cyclonic", true));
+    else if (S.overlay === "work") items.push(bar(`field · wind work τ·u (${S.windSrc})`, RAMPS.work, 0.35, "W m⁻²", "indigo damping · gold spin-up", true));
+    else if (S.overlay === "ekman") items.push(bar(`field · Ekman deflection (${S.windSrc})`, RAMPS.ekman, 90, "°", "cyan right (NH) · rose left (SH)", true));
     $("legend").innerHTML = items.join("");
   }
 
@@ -204,7 +216,8 @@ async function main() {
   const ov = $("overlay");
   for (const opt of ov.options) {
     if ((opt.value === "werror" && !(src.pred && src.ref)) || (opt.value === "wspeed" && !src.pred) ||
-        (opt.value === "cspeed" && !src.ocean)) opt.disabled = true;
+        ((opt.value === "cspeed" || opt.value === "vort") && !src.ocean) ||
+        ((opt.value === "work" || opt.value === "ekman") && !(src.pred && src.ocean))) opt.disabled = true;
   }
   ov.addEventListener("change", () => { S.overlay = ov.value; legend(); });
   // Browsers restore form state on reload; start from what the controls show.
@@ -222,6 +235,14 @@ async function main() {
   $("src-ref").addEventListener("click", () => src.ref && setSrc("ref"));
   if (!src.ref) $("src-ref").disabled = true;
   const cam = new Camera(canvas);
+  const setProj = (p) => {
+    S.proj = p;
+    cam.enabled = p === 0;
+    $("proj-globe").classList.toggle("on", p === 0); $("proj-globe").setAttribute("aria-pressed", p === 0);
+    $("proj-ocean").classList.toggle("on", p === 1); $("proj-ocean").setAttribute("aria-pressed", p === 1);
+  };
+  $("proj-globe").addEventListener("click", () => setProj(0));
+  $("proj-ocean").addEventListener("click", () => setProj(1));
   $("autorot").addEventListener("change", (e) => (cam.autoRotate = e.target.checked));
   cam.autoRotate = $("autorot").checked;
   S.speed = +$("speed").value || 6;
@@ -230,6 +251,7 @@ async function main() {
   if (!src.pred) notes.push("no wind artifact loaded");
   if (src.ocean && src.pred && !(src.ocean.covers(t0) && src.ocean.covers(t1)))
     notes.push(`ocean artifact covers ${fmtTime(src.ocean.times[0])} – ${fmtTime(src.ocean.times[src.ocean.times.length - 1])}; outside that the nearest step is held`);
+  notes.push("click inspect · shift+click drifter · p projection");
   $("layer-note").textContent = notes.join(" · ");
 
   // timeline
@@ -256,6 +278,8 @@ async function main() {
       setPlaying(false);
     }
     if (e.key === "h") document.body.classList.toggle("export");
+    if (e.key === "p" || e.key === "P") setProj(S.proj === 0 ? 1 : 0);
+    if (e.key === "Escape" && S.drifter) { S.drifter = null; renderInspector(); }
   });
 
   // sparkline: global vector RMSE by lead, prediction vs persistence
@@ -302,6 +326,34 @@ async function main() {
     const sp = Math.hypot(uv[0], uv[1]);
     return `<span>${label}</span><span>${f2(sp)} m s⁻¹ · from ${fmtDeg(windFromDeg(uv[0], uv[1]))} · u ${f2(uv[0])} v ${f2(uv[1])}</span>`;
   }
+  function drawCompass(v) {
+    const c = $("i-compass"), dpr = devicePixelRatio || 1, size = 56;
+    const bw = Math.round(size * dpr), bh = Math.round(size * dpr);
+    if (c.width !== bw || c.height !== bh) { c.width = bw; c.height = bh; }
+    const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, size, size);
+    const cx = size / 2, cy = size / 2, r = size / 2 - 5;
+    g.strokeStyle = "rgba(150,170,190,0.22)"; g.lineWidth = 1;
+    g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.moveTo(cx, cy - r); g.lineTo(cx, cy + r); g.moveTo(cx - r, cy); g.lineTo(cx + r, cy); g.stroke();
+    const arrow = (uv, col, scaleMax) => {
+      if (!uv || !Number.isFinite(uv[0])) return;
+      const sp = Math.hypot(uv[0], uv[1]);
+      if (sp < 1e-6) return;
+      const len = Math.min(1, Math.max(0.22, sp / scaleMax)) * (r - 2);
+      const tx = cx + (uv[0] / sp) * len, ty = cy - (uv[1] / sp) * len;
+      g.strokeStyle = col; g.lineWidth = 1.6;
+      g.beginPath(); g.moveTo(cx, cy); g.lineTo(tx, ty); g.stroke();
+      g.fillStyle = col; g.beginPath(); g.arc(tx, ty, 2, 0, Math.PI * 2); g.fill();
+    };
+    const wv = S.windSrc === "ref" && v.ref ? v.ref : v.pred;
+    arrow(wv, "#e9c46a", 20);
+    arrow(v.ocean, "#6fe8dc", 1.0);
+  }
+  function launchDrifter(lat, lon) {
+    S.drifter = computeExperiment(src, lat, lon, S.t, t1);
+    S.picked = [lat, lon];
+    renderInspector();
+  }
   function renderInspector() {
     const box = $("inspect");
     if (!S.picked) { box.hidden = true; return; }
@@ -316,9 +368,32 @@ async function main() {
     if (v.ocean) {
       const ok = Number.isFinite(v.ocean[0]);
       rows += `<span>current</span><span>${ok ? `${f2(Math.hypot(...v.ocean))} m s⁻¹ · toward ${fmtDeg(currentTowardDeg(...v.ocean))}` : "land / no data"}</span>`;
+      const wv = S.windSrc === "ref" && v.ref ? v.ref : v.pred;
+      if (ok && wv && Number.isFinite(wv[0])) {
+        const wsp = Math.hypot(wv[0], wv[1]), csp = Math.hypot(v.ocean[0], v.ocean[1]);
+        const tauX = 1.225 * 1.3e-3 * wsp * wv[0], tauY = 1.225 * 1.3e-3 * wsp * wv[1];
+        const pw = tauX * v.ocean[0] + tauY * v.ocean[1];
+        rows += `<span>wind work</span><span>${pw >= 0 ? "+" : ""}${pw.toFixed(3)} W m⁻²</span>`;
+        if (wsp > 1 && csp > 0.02) {
+          const deg = Math.atan2(wv[0] * v.ocean[1] - wv[1] * v.ocean[0], wv[0] * v.ocean[0] + wv[1] * v.ocean[1]) * 180 / Math.PI;
+          rows += `<span>Ekman Δθ</span><span>${Math.abs(deg).toFixed(0)}° ${deg < 0 ? "right" : "left"} of wind</span>`;
+        }
+      }
     }
     $("i-body").innerHTML = `<div class="kv">${rows}</div>`;
     drawPointChart(lat, lon);
+    drawCompass(v);
+    const drBox = $("i-drifter");
+    if (S.drifter) {
+      drBox.hidden = false;
+      const sep = S.drifter.separationAt(S.t);
+      const spr = S.drifter.oceanSpreadAt(S.t);
+      drBox.innerHTML = `<div class="d-head"><span>drifter · released ${fmtLat(S.drifter.lat0)} ${fmtLon(S.drifter.lon0)}</span>` +
+        `<button id="d-clear">clear</button></div>` +
+        `<div>air parcel Δ(pred vs ref): <b>${sep !== null ? `${sep.toFixed(0)} km` : "—"}</b>` +
+        (spr !== null ? ` · ocean patch spread: <b>${spr.toFixed(0)} km</b>` : "") + `</div>`;
+      $("d-clear").addEventListener("click", () => { S.drifter = null; renderInspector(); });
+    } else drBox.hidden = true;
   }
   function drawPointChart(lat, lon) {
     const c = $("i-chart"), dpr = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
@@ -343,30 +418,93 @@ async function main() {
   }
   $("i-close").addEventListener("click", () => { S.picked = null; renderInspector(); });
 
-  let mats = null, downAt = null, maxPtrs = 0;
+  function pickScreen(clientX, clientY) {
+    if (S.proj === 1) {
+      const r = canvas.getBoundingClientRect();
+      const nx = (2 * (clientX - r.left)) / r.width - 1;
+      const ny = 1 - (2 * (clientY - r.top)) / r.height;
+      const aspect = r.width / Math.max(1, r.height);
+      const x = (nx * aspect) / S.oceanZoom + S.oceanPanX;
+      const y = ny / S.oceanZoom + S.oceanPanY;
+      return spilhausInverse(x, y);
+    }
+    return mats ? cam.pick(clientX, clientY, mats.inv, mats.eye) : null;
+  }
+
+  let mats = null, downAt = null, lastPan = null, maxPtrs = 0;
   const activePtrs = new Set();
   canvas.addEventListener("pointerdown", (e) => {
     activePtrs.add(e.pointerId);
     maxPtrs = Math.max(maxPtrs, activePtrs.size);
     downAt = activePtrs.size === 1 ? [e.clientX, e.clientY] : null;
+    lastPan = activePtrs.size === 1 ? [e.clientX, e.clientY] : null;
   });
   const endPtr = (e) => {
     activePtrs.delete(e.pointerId);
-    if (e.type === "pointerup" && maxPtrs === 1 && downAt && mats) {
+    if (e.type === "pointerup" && maxPtrs === 1 && downAt) {
       if (Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 4) {
-        const ll = cam.pick(e.clientX, e.clientY, mats.inv, mats.eye);
-        S.picked = ll; renderInspector();
+        const ll = pickScreen(e.clientX, e.clientY);
+        if (ll && e.shiftKey) launchDrifter(ll[0], ll[1]);
+        else { S.picked = ll; renderInspector(); }
       }
     }
-    if (activePtrs.size === 0) { downAt = null; maxPtrs = 0; }
+    if (activePtrs.size === 0) { downAt = null; lastPan = null; maxPtrs = 0; }
   };
   canvas.addEventListener("pointerup", endPtr);
   canvas.addEventListener("pointercancel", endPtr);
   canvas.addEventListener("pointermove", (e) => {
-    if (!mats) return;
-    S.hover = cam.pick(e.clientX, e.clientY, mats.inv, mats.eye);
+    if (S.proj === 1 && lastPan && activePtrs.size === 1) {
+      const r = canvas.getBoundingClientRect();
+      const dx = (2 * (e.clientX - lastPan[0])) / Math.max(1, r.height);
+      const dy = (2 * (e.clientY - lastPan[1])) / Math.max(1, r.height);
+      S.oceanPanX = Math.max(-2.5, Math.min(2.5, S.oceanPanX - dx / S.oceanZoom));
+      S.oceanPanY = Math.max(-2.5, Math.min(2.5, S.oceanPanY + dy / S.oceanZoom));
+      lastPan = [e.clientX, e.clientY];
+      return;
+    }
+    S.hover = pickScreen(e.clientX, e.clientY);
   });
+  canvas.addEventListener("wheel", (e) => {
+    if (S.proj !== 1) return;
+    e.preventDefault();
+    S.oceanZoom = Math.max(0.32, Math.min(5.0, S.oceanZoom * Math.exp(-e.deltaY * 0.0012)));
+  }, { passive: false });
   canvas.addEventListener("pointerleave", () => (S.hover = null));
+
+  // Deterministic URL parameter configuration (reproducible observatory views & captures).
+  if (q.has("lat")) cam.lat = +q.get("lat");
+  if (q.has("lon")) cam.lon = +q.get("lon");
+  if (q.has("dist")) cam.dist = +q.get("dist");
+  if (q.get("autorot") === "0") { cam.autoRotate = false; $("autorot").checked = false; }
+  if (q.get("wind") === "0") { S.wind = false; $("l-wind").checked = false; }
+  if (q.get("ocean") === "0") { S.ocean = false; $("l-ocean").checked = false; }
+  if (q.get("windSrc") === "ref" && src.ref) setSrc("ref");
+  if (q.has("overlay")) { ov.value = q.get("overlay"); if (!ov.selectedOptions[0]?.disabled) S.overlay = ov.value; }
+  if (q.get("proj") === "ocean") setProj(1);
+  if (q.has("step") && primary) {
+    const idx = Math.max(0, Math.min(primary.times.length - 1, +q.get("step") | 0));
+    S.t = primary.times[idx];
+  }
+  if (q.get("paused") === "1") { setPlaying(false); cam.autoRotate = false; $("autorot").checked = false; }
+  if (q.has("drifter")) {
+    const [la, lo] = q.get("drifter").split(",").map(Number);
+    if (Number.isFinite(la) && Number.isFinite(lo)) {
+      const relT = q.has("releaseStep") && primary ? primary.times[Math.max(0, Math.min(primary.times.length - 1, +q.get("releaseStep") | 0))] : t0;
+      S.drifter = computeExperiment(src, la, lo, relT, t1);
+      S.picked = [la, lo];
+    }
+  }
+  if (q.has("inspect")) {
+    const [la, lo] = q.get("inspect").split(",").map(Number);
+    if (Number.isFinite(la) && Number.isFinite(lo)) S.picked = [la, lo];
+  }
+  const warmupN = Math.max(0, Math.min(120, +(q.get("warmup") || 0) | 0));
+  if (warmupN > 0) {
+    const windSrc0 = S.windSrc === "ref" && src.ref ? src.ref : src.pred;
+    if (S.wind && windSrc0) windLayer.warmUp(windSrc0.bind(S.t), warmupN);
+    if (S.ocean && src.ocean) oceanLayer.warmUp(src.ocean.bind(S.t), warmupN);
+  }
+  if (S.picked) renderInspector();
 
   // ------------------------------------------------------------------ frame loop
   function resize() {
@@ -378,45 +516,7 @@ async function main() {
   setStatus("");
   $("t-foot").innerHTML = `<span>${fmtTime(t0)}</span><span>${primary ? primary.times.length : 0} steps · interpolated linearly between steps</span><span>${fmtTime(t1)}</span>`;
   let last = performance.now(), lastUI = 0, stepAcc = 0;
-  function frame(now) {
-    const dt = Math.min(0.1, (now - last) / 1000); last = now;
-    if (S.playing) { S.t += S.speed * dt; if (S.t > t1) S.t = t0; }
-    cam.update(dt, now);
-    resize();
-    const windSrc = S.windSrc === "ref" && src.ref ? src.ref : src.pred;
-    const wb = windSrc ? windSrc.bind(S.t) : null;
-    const ob = src.ocean ? src.ocean.bind(S.t) : null;
-    stepAcc += dt;
-    let sub = 0;
-    const FIXED_DT = 1 / 60;
-    while (stepAcc >= FIXED_DT && sub < 3) {
-      if (S.wind && wb) windLayer.step(wb, 1);
-      if (S.ocean && ob) oceanLayer.step(ob, 1);
-      stepAcc -= FIXED_DT;
-      sub++;
-    }
-    if (sub === 3) stepAcc = 0;
-
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.clearColor(0.016, 0.024, 0.039, 1);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.enable(gl.DEPTH_TEST);
-    mats = cam.matrices(canvas.width / canvas.height);
-    let overlay = null;
-    if (S.overlay === "wspeed" && wb) overlay = { mode: 1, a0: wb.f0, a1: wb.f1, w: wb.w, grid: wb.grid, dims: wb.dims, ramp: ramps.wind, max: 25, alpha: 0.8 };
-    if (S.overlay === "cspeed" && ob) overlay = { mode: 1, a0: ob.f0, a1: ob.f1, w: ob.w, grid: ob.grid, dims: ob.dims, ramp: ramps.current, max: 1.5, alpha: 0.8 };
-    if (S.overlay === "werror" && src.pred && src.ref) {
-      const a = src.pred.bind(S.t), b = src.ref.bind(S.t);
-      overlay = { mode: 2, a0: a.f0, a1: a.f1, b0: b.f0, b1: b.f1, w: a.w, grid: a.grid, dims: a.dims, ramp: ramps.error, max: ERROR_MAX, alpha: 0.85 };
-    }
-    globe.draw(mats.mvp, mats.eye, overlay);
-    globe.drawLines(mats.mvp, mats.eye, overlay ? { coast: 0.7, graticule: 0.05 } : undefined);
-    if (S.ocean && ob) oceanLayer.draw(mats.mvp, mats.eye, S.oceanOp);
-    if (S.wind && wb) windLayer.draw(mats.mvp, mats.eye, S.windOp * (S.ocean && ob ? 0.8 : 1));
-
-    if (now - lastUI > 120) {  // throttle DOM updates
-      lastUI = now;
+  function updateHUD() {
       if (t1 > t0) scrub.value = String(Math.round(((S.t - t0) / (t1 - t0)) * 10000));
       let lab = `valid <b>${fmtTime(S.t)}</b>`;
       if (W) lab += ` · lead +${(S.t - hoursOf(W.m.init_time)).toFixed(0)} h`;
@@ -443,11 +543,67 @@ async function main() {
         $("cursor").textContent = s;
       } else $("cursor").textContent = "";
       if (S.picked) renderInspector();
+  }
+  updateHUD();
+  function frame(now) {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    if (S.playing) { S.t += S.speed * dt; if (S.t > t1) S.t = t0; }
+    cam.update(dt, now);
+    resize();
+    const windSrc = S.windSrc === "ref" && src.ref ? src.ref : src.pred;
+    const wb = windSrc ? windSrc.bind(S.t) : null;
+    const ob = src.ocean ? src.ocean.bind(S.t) : null;
+    stepAcc += dt;
+    let sub = 0;
+    const FIXED_DT = 1 / 60;
+    while (stepAcc >= FIXED_DT && sub < 3) {
+      if (S.wind && wb) windLayer.step(wb, 1);
+      if (S.ocean && ob) oceanLayer.step(ob, 1);
+      stepAcc -= FIXED_DT;
+      sub++;
+    }
+    if (sub === 3) stepAcc = 0;
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(0.016, 0.024, 0.039, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    const aspect = canvas.width / Math.max(1, canvas.height);
+    mats = cam.matrices(aspect);
+    const oceanView = [S.oceanPanX, S.oceanPanY, S.oceanZoom, aspect];
+    let overlay = null;
+    if (S.overlay === "wspeed" && wb) overlay = { mode: 1, a0: wb.f0, a1: wb.f1, w: wb.w, grid: wb.grid, dims: wb.dims, ramp: ramps.wind, max: 25, alpha: 0.8 };
+    if (S.overlay === "cspeed" && ob) overlay = { mode: 1, a0: ob.f0, a1: ob.f1, w: ob.w, grid: ob.grid, dims: ob.dims, ramp: ramps.current, max: 1.5, alpha: 0.8 };
+    if (S.overlay === "werror" && src.pred && src.ref) {
+      const a = src.pred.bind(S.t), b = src.ref.bind(S.t);
+      overlay = { mode: 2, a0: a.f0, a1: a.f1, b0: b.f0, b1: b.f1, w: a.w, grid: a.grid, dims: a.dims, ramp: ramps.error, max: ERROR_MAX, alpha: 0.85 };
+    }
+    if (S.overlay === "vort" && ob) {
+      overlay = { mode: 4, a0: ob.f0, a1: ob.f1, w: ob.w, grid: ob.grid, dims: ob.dims, ramp: ramps.vorticity, max: 0.6, alpha: 0.9 };
+    }
+    if (S.overlay === "work" && wb && ob) {
+      overlay = { mode: 5, a0: wb.f0, a1: wb.f1, b0: ob.f0, b1: ob.f1, w: wb.w, wB: ob.w,
+        grid: wb.grid, dims: wb.dims, gridB: ob.grid, dimsB: ob.dims, ramp: ramps.work, max: 0.35, alpha: 0.92 };
+    }
+    if (S.overlay === "ekman" && wb && ob) {
+      overlay = { mode: 6, a0: wb.f0, a1: wb.f1, b0: ob.f0, b1: ob.f1, w: wb.w, wB: ob.w,
+        grid: wb.grid, dims: wb.dims, gridB: ob.grid, dimsB: ob.dims, ramp: ramps.ekman, max: 90, alpha: 0.88 };
+    }
+    globe.draw(mats.mvp, mats.eye, overlay, S.proj, oceanView);
+    globe.drawLines(mats.mvp, mats.eye, overlay ? { coast: 0.7, graticule: 0.05 } : undefined, S.proj, oceanView);
+    if (S.ocean && ob) oceanLayer.draw(mats.mvp, mats.eye, S.oceanOp, S.proj, oceanView);
+    if (S.wind && wb) windLayer.draw(mats.mvp, mats.eye, S.windOp * (S.ocean && ob ? 0.8 : 1), S.proj, oceanView);
+    if (S.drifter) drifterLayer.draw(S.drifter, S.t, mats.mvp, mats.eye, S.proj, oceanView);
+
+    if (now - lastUI > 120) {  // throttle DOM updates
+      lastUI = now;
+      updateHUD();
     }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
-  window.__pelagos = { S, src, cam, windLayer, oceanLayer, gl };
+  window.__pelagos = { S, src, cam, windLayer, oceanLayer, drifterLayer, gl };
 }
 
 main().catch((e) => { console.error(e); setStatus(String(e.message || e), true); });

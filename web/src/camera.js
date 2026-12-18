@@ -13,6 +13,7 @@ export class Camera {
     this.lastInput = -1e9;
     this.lastMove = -1e9;
     this.dragging = false;
+    this.enabled = true;
     this.fly = null;
     this._bind();
   }
@@ -21,6 +22,7 @@ export class Camera {
     const c = this.canvas, ptrs = new Map();
     let pinch0 = 0, dist0 = 0;
     c.addEventListener("pointerdown", (e) => {
+      if (!this.enabled) return;
       c.setPointerCapture(e.pointerId);
       ptrs.set(e.pointerId, [e.clientX, e.clientY]);
       this.dragging = ptrs.size > 0;
@@ -59,6 +61,7 @@ export class Camera {
     c.addEventListener("pointerup", up);
     c.addEventListener("pointercancel", up);
     c.addEventListener("wheel", (e) => {
+      if (!this.enabled) return;
       e.preventDefault();
       this.dist = Math.min(12, Math.max(1.35, 1 + (this.dist - 1) * Math.exp(e.deltaY * 0.0012)));
       this._touch();

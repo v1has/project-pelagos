@@ -11,6 +11,12 @@ export const RAMPS = {
   // Vector error magnitude: sequential, dark violet -> rose -> pale gold.
   error: [[0, "#100b1c"], [0.2, "#35184f"], [0.42, "#6f2366"], [0.62, "#b53c5a"],
           [0.8, "#ec7a45"], [1, "#fbd98b"]],
+  // Ocean relative vorticity / Rossby number (diverging: anticyclonic - <-> cyclonic +).
+  vorticity: [[0, "#3ca3e8"], [0.25, "#174870"], [0.5, "#0b1118"], [0.75, "#782b1d"], [1, "#f27844"]],
+  // Air-sea wind power input tau · u_ocean (diverging: eddy damping - <-> storm spin-up +).
+  work: [[0, "#5078f0"], [0.25, "#1f2e66"], [0.5, "#0b1118"], [0.75, "#785319"], [1, "#f5cb5c"]],
+  // Ekman deflection angle relative to wind (diverging: right of wind NH <-> left of wind SH).
+  ekman: [[0, "#29d0dc"], [0.25, "#0e4954"], [0.5, "#0b1118"], [0.75, "#612136"], [1, "#e86382"]],
 };
 
 function hexToLin(h) {

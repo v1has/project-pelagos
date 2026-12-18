@@ -27,7 +27,14 @@
       <option value="wspeed">wind speed</option>
       <option value="werror">wind error |pred − ref|</option>
       <option value="cspeed">current speed</option>
+      <option value="vort">ocean vorticity ζ/|f|</option>
+      <option value="work">wind work τ·u</option>
+      <option value="ekman">Ekman angle Δθ</option>
     </select></div>
+  <div class="row"><span>view</span>
+    <span class="seg" role="radiogroup" aria-label="projection">
+      <button id="proj-globe" class="on" aria-pressed="true">globe</button><button id="proj-ocean" aria-pressed="false">ocean</button>
+    </span></div>
   <div class="row"><span>wind</span>
     <span class="seg" role="radiogroup" aria-label="wind source">
       <button id="src-pred" class="on" aria-pressed="true">prediction</button><button id="src-ref" aria-pressed="false">reference</button>
@@ -39,8 +46,12 @@
 <section id="inspect" hidden aria-live="polite">
   <div class="row head"><span id="i-pos"></span><button id="i-close" aria-label="close">×</button></div>
   <div id="i-body"></div>
-  <canvas id="i-chart" width="260" height="70"></canvas>
+  <div class="i-viz">
+    <canvas id="i-chart" width="204" height="70"></canvas>
+    <canvas id="i-compass" width="56" height="56" aria-hidden="true"></canvas>
+  </div>
   <div class="row note" id="i-chart-note"></div>
+  <div id="i-drifter" hidden></div>
 </section>
 
 <footer id="timeline">
