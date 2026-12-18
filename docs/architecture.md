@@ -67,6 +67,7 @@ operational analyses such as HYCOM, whose fields include short model steps).
 | **Private admin** | owner, in an interactive Colab notebook | owner's own Colab session; a short-lived, scoped **upload token** issued by the Pelagos backend | notebook → validated upload → publish step |
 | **Bring your own compute** | user, on their provider | stay in the user's provider account; Pelagos only describes the job (container image + config) | user downloads artifact, or uploads via their own token |
 | **Local** | user, `scripts/run_graphcast.py` | none (public inputs) | `artifacts/` → load in the viewer from disk |
+| **Public CI runner** (implemented) | GitHub Actions `artifacts` workflow, manual dispatch, fixed job choices | none; read-only token, no secrets | workflow artifact, downloaded with `gh run download` |
 
 Explicitly **not** done: exposing a Colab runtime as a web server, accepting arbitrary
 cloud credentials in the web app, running arbitrary user code, or a universal "GPU API".

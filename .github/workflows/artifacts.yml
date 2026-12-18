@@ -1,0 +1,66 @@
+# Produce Pelagos forecast/ocean artifacts on a GitHub-hosted runner (free for public
+# repositories). Manual trigger only; inputs are fixed choices mapped to fixed commands;
+# no secrets; read-only token. Results are uploaded as workflow artifacts.
+name: artifacts
+
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "What to produce"
+        required: true
+        type: choice
+        options:
+          - graphcast-1step
+          - graphcast-40steps
+          - hycom-1step
+          - hycom-41steps
+
+permissions:
+  contents: read
+
+concurrency:
+  group: artifacts-${{ inputs.job }}
+  cancel-in-progress: false
+
+jobs:
+  produce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      JOB: ${{ inputs.job }}
+      PELAGOS_SOURCE_COMMIT: ${{ github.sha }}
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - name: Fetch source at the triggering commit
+        run: |
+          curl -sSfL "https://github.com/${GITHUB_REPOSITORY}/archive/${GITHUB_SHA}.zip" -o src.zip
+          unzip -q src.zip && mv "${GITHUB_REPOSITORY#*/}-${GITHUB_SHA}" pelagos
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install pinned environment
+        working-directory: pelagos
+        run: |
+          pip install -q -r requirements-graphcast.lock.txt
+          pip install -q --no-deps "graphcast @ https://github.com/google-deepmind/weathernext/archive/08cf73625c9d12bd9aaa038868bcb2fe488f2a22.zip"
+          pip install -q --no-deps -e .
+      - name: Run
+        working-directory: pelagos
+        run: |
+          case "$JOB" in
+            graphcast-1step)   python scripts/run_graphcast.py configs/graphcast_small_era5_2022-01-01.toml --steps 1 ;;
+            graphcast-40steps) python scripts/run_graphcast.py configs/graphcast_small_era5_2022-01-01.toml --steps 40 ;;
+            hycom-1step)       python scripts/fetch_hycom.py --start 2022-01-01T06 --end 2022-01-01T06 --every 6 --artifact-id hycom-smoke ;;
+            hycom-41steps)     python scripts/fetch_hycom.py --start 2022-01-01T06 --end 2022-01-11T06 --every 6 ;;
+            *) echo "unknown job"; exit 1 ;;
+          esac
+          ls -la artifacts/*/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: ${{ inputs.job }}
+          path: |
+            pelagos/artifacts/*/
+            !pelagos/artifacts/README.md
+          if-no-files-found: error
+          retention-days: 30

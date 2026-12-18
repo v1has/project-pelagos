@@ -114,11 +114,45 @@ def fetch_time_axis(start: int = 0, stop: int = NTIME - 1) -> tuple[np.ndarray, 
     return decode_times(arrays["time"]), arrays["tau"].astype(np.float64)
 
 
-def fetch_uv(time_index: int, subset: Subset, verbose: bool = False):
-    """Surface (u, v) in m/s on subset.grid, each (nlat, nlon), NaN on land."""
-    arrays = dap2.parse_dods(dap2.fetch(uv_query(time_index, subset), verbose=verbose))
-    u = decode_velocity(arrays["water_u"][0, 0])
-    v = decode_velocity(arrays["water_v"][0, 0])
+def row_tiles(subset: Subset, rows_per_tile: int) -> list[Subset]:
+    """Split a subset into latitude bands of at most rows_per_tile output rows.
+
+    The bands keep the same strides, cover every output row exactly once, and are
+    returned south to north so they can be concatenated directly.
+    """
+    _check_int("rows_per_tile", rows_per_tile, 1, NATIVE.nlat)
+    idx = subset.lat_idx
+    out = []
+    for k in range(0, len(idx), rows_per_tile):
+        band = idx[k:k + rows_per_tile]
+        out.append(Subset(subset.lat_stride, subset.lon_stride, int(band[0]), int(band[-1]),
+                          subset.lon_start, subset.lon_stop))
+    return out
+
+
+def _fetch_tile(time_index: int, tile: Subset, verbose: bool):
+    arrays = dap2.parse_dods(dap2.fetch(uv_query(time_index, tile), timeout=180,
+                                        attempts=8, verbose=verbose))
+    return arrays["water_u"][0, 0], arrays["water_v"][0, 0]
+
+
+def fetch_uv(time_index: int, subset: Subset, verbose: bool = False,
+             rows_per_tile: int = 48, workers: int = 8):
+    """Surface (u, v) in m/s on subset.grid, each (nlat, nlon), NaN on land.
+
+    tds.hycom.org answers quickly but sends slowly per connection (measured 3-30 KB/s
+    on 2026-12-18; a whole 8.5 MB global field timed out even from Colab), while
+    parallel connections add up. So the field is fetched as latitude bands over a
+    few concurrent connections, each band retried on its own.
+    """
+    from concurrent.futures import ThreadPoolExecutor
+
+    _check_int("workers", workers, 1, 16)
+    tiles = row_tiles(subset, rows_per_tile)
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        parts = list(pool.map(lambda t: _fetch_tile(time_index, t, verbose), tiles))
+    u = decode_velocity(np.concatenate([p[0] for p in parts], axis=0))
+    v = decode_velocity(np.concatenate([p[1] for p in parts], axis=0))
     expect = (subset.grid.nlat, subset.grid.nlon)
     if u.shape != expect or v.shape != expect:
         raise dap2.DapError(f"unexpected shape {u.shape}/{v.shape}, wanted {expect}")

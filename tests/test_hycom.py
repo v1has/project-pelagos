@@ -81,3 +81,25 @@ def test_index_window_contains_verified_indices():
     assert lo <= 8981 and 9063 <= hi and hi - lo < 120
     with pytest.raises(ValueError):
         hycom.index_window("2018-01-01T00", "2018-01-02T00")
+
+
+def test_row_tiles_cover_every_row_once_in_order():
+    s = hycom.Subset()
+    tiles = hycom.row_tiles(s, 48)
+    rows = np.concatenate([t.lat_idx for t in tiles])
+    np.testing.assert_array_equal(rows, s.lat_idx)
+    assert all(t.lat_stride == 6 and t.lon_stride == 3 for t in tiles)
+    assert max(len(t.lat_idx) for t in tiles) <= 48
+
+
+def test_tiled_fetch_assembles_bands(monkeypatch):
+    s = hycom.Subset(lat_stride=25, lon_stride=12)
+
+    def fake(time_index, tile, verbose):  # rows encode their native latitude index
+        r = tile.lat_idx[:, None] * np.ones(len(tile.lon_idx), np.int16)
+        return r.astype(np.int16), (-r).astype(np.int16)
+
+    monkeypatch.setattr(hycom, "_fetch_tile", fake)
+    u, v = hycom.fetch_uv(100, s, rows_per_tile=7, workers=3)
+    np.testing.assert_allclose(u[:, 0], s.lat_idx * hycom.SCALE, rtol=1e-6)
+    np.testing.assert_allclose(v, -u)

@@ -49,6 +49,9 @@ docs/               architecture, data format, ocean options, research plan, set
   [notebooks/graphcast_small_reproduction.ipynb](https://colab.research.google.com/github/v1has/project-pelagos/blob/main/notebooks/graphcast_small_reproduction.ipynb).
   The notebook downloads the exact Pelagos commit written in its parameters cell, so the
   `main` link always runs pinned code.
+* GitHub Actions (free on this public repo, no secrets): *Actions → artifacts → Run
+  workflow* and pick `graphcast-40steps` or `hycom-41steps`; download the result with
+  `gh run download`.
 * HYCOM surface currents for the same window (free CPU runtime, public data):
   [notebooks/hycom_surface_currents.ipynb](https://colab.research.google.com/github/v1has/project-pelagos/blob/main/notebooks/hycom_surface_currents.ipynb).
 

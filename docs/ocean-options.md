@@ -51,6 +51,11 @@ against the server, and parsing is tested on saved real responses.
   workstation's current link (~3 KB/s at times) that is impractical; it runs in Colab or on
   a normal connection. A strided subset is point-sampled (aliases small eddies), which is
   acceptable for display; research use must block-average full-resolution data.
+* **The server is slow per connection, not to respond.** Time to first byte is ~1 s, but
+  each connection delivers only ~3–30 KB/s; a single 8.5 MB global field timed out (300 s)
+  even from Colab. Parallel connections add up (6 connections ≈ 3–5× one). The fetcher
+  therefore requests each field as latitude bands over 8 connections with per-band
+  retries; on real data this returned byte-identical fields 2.8× faster locally.
 * **Windows caveat:** the netCDF-C library in the netCDF4 wheels fails HTTPS OPeNDAP with a
   CA-certificate error, so Pelagos uses its own small DAP2 reader (`pelagos/ocean/dap2.py`)
   on Python's HTTPS stack.

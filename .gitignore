@@ -25,3 +25,6 @@ service-account*.json
 Thumbs.db
 .vscode/
 .idea/
+
+# Downloaded artifact bundles (e.g. from Colab or Actions)
+*.zip

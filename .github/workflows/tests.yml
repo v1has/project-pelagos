@@ -1,0 +1,28 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Fetch source
+        run: |
+          curl -sSfL "https://github.com/${GITHUB_REPOSITORY}/archive/${GITHUB_SHA}.zip" -o src.zip
+          unzip -q src.zip && mv "${GITHUB_REPOSITORY#*/}-${GITHUB_SHA}" pelagos
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install and test
+        working-directory: pelagos
+        run: |
+          pip install -q numpy xarray netCDF4 h5netcdf pandas psutil pytest
+          pip install -q --no-deps -e .
+          python -m pytest -q
