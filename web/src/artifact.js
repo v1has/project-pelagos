@@ -1,6 +1,8 @@
 // Reader for Pelagos forecast artifacts (docs/data-format.md). Mirrors the validation
 // rules of pelagos/artifact.py so a malformed or tampered artifact is rejected here too.
 
+import { sha256HexJS } from "./sha256.js";
+
 const FORMAT = "pelagos-artifact";
 const FORMAT_VERSION = 1;
 const ID_RE = /^[a-z0-9][a-z0-9._-]{2,95}$/;
@@ -148,9 +150,13 @@ export async function loadManifest(base) {
 
 const LITTLE_ENDIAN = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
 
-async function sha256Hex(buf) {
-  const h = await crypto.subtle.digest("SHA-256", buf);
-  return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("");
+// WebCrypto where available (secure contexts); otherwise the plain-JS digest. Never skip.
+export async function sha256Hex(buf, { forceJS = false } = {}) {
+  if (!forceJS && globalThis.crypto?.subtle) {
+    const h = await crypto.subtle.digest("SHA-256", buf);
+    return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  return sha256HexJS(new Uint8Array(buf));
 }
 
 // Inflate gzip bytes, refusing to produce more than `limit` bytes (decompression bombs
@@ -183,7 +189,7 @@ export async function decodeField(raw, entry) {
   else buf = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength);
   if (buf.byteLength !== expected)
     throw new ArtifactError(`${entry.file}: expected ${expected} bytes, got ${buf.byteLength}`);
-  if (globalThis.crypto?.subtle && (await sha256Hex(buf)) !== entry.sha256_uncompressed)
+  if ((await sha256Hex(buf)) !== entry.sha256_uncompressed)
     throw new ArtifactError(`${entry.file}: checksum mismatch`);
   let data = new Int16Array(buf);
   if (!LITTLE_ENDIAN) {

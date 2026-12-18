@@ -74,7 +74,11 @@ body.export #layers, body.export #timeline, body.export #inspect, body.export #c
   #prov { max-width: 92vw; }
   #prov-lines div:nth-child(n+3) { display: none; }
   #layers { top: auto; bottom: 128px; right: 10px; width: 210px; background: rgba(4, 6, 10, 0.82); padding: 2px 8px 4px 10px; }
-  #legend { display: none; }
+  /* The scale stays visible on phones (a speed or error colour means nothing without it):
+     compact, bottom-left above the timeline, clear of the collapsed layer panel. */
+  #legend { left: 10px; right: auto; bottom: 128px; width: min(150px, calc(100vw - 240px)); padding-left: 8px; }
+  #legend .lg { margin-top: 3px; }
+  #legend .ticks { font-size: 9px; }
   #layers:not(.open) > :not(.head) { display: none; }
   #layers-caret { display: inline; }
   button.row.head { cursor: pointer; }

@@ -6,6 +6,9 @@ import { bilinear, sampleUVAt } from "../src/sample.js";
 import { validateManifest, gunzipLimited, ArtifactError } from "../src/artifact.js";
 import { ParticleLayer } from "../src/particles.js";
 import { el, setChildren, oceanStepLabel } from "../src/ui.js";
+import { sha256Hex } from "../src/artifact.js";
+import { windFromDeg, currentTowardDeg, fmtBearing } from "../src/geo.js";
+import { Camera } from "../src/camera.js";
 
 const D2R = Math.PI / 180;
 const angDiff = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
@@ -258,5 +261,86 @@ export function registerAuditTests(test, assert, fx) {
     assert(threw, "an over-inflating payload was accepted");
     const ok = await gunzipLimited(gz, 1 << 20, "exact");
     assert(ok.byteLength === 1 << 20, "exact-size payload rejected");
+  });
+
+  // ---------------------------------------------------------------- external audits
+  // Sol (codex/pelagos-research-audit) and Gemini (exp/observatory-prototypes).
+
+  test("audit: regional grid across the antimeridian samples inside, NaN outside (CPU)", () => {
+    const g = { lat0: 0, dlat: 1, nlat: 5, lon0: 170, dlon: 1, nlon: 21 };
+    const get = (r, c) => c;
+    const a = bilinear(get, g, 2, -175), b = bilinear(get, g, 2, 180);
+    assert(Math.abs(a - 15) < 1e-9 && Math.abs(b - 10) < 1e-9, `inside: ${a}, ${b}`);
+    assert(Number.isNaN(bilinear(get, g, 2, 160)) && Number.isNaN(bilinear(get, g, 2, -160)), "outside must be NaN");
+  });
+
+  test("audit: checksums are verified without WebCrypto (plain-JS SHA-256 = WebCrypto)", async () => {
+    const sizes = [0, 1, 55, 56, 63, 64, 65, 119, 120, 1000, 1 << 20];
+    for (const n of sizes) {
+      const b = new Uint8Array(n);
+      for (let i = 0; i < n; i++) b[i] = (i * 2654435761) >>> 24;
+      const [w, j] = [await sha256Hex(b.buffer), await sha256Hex(b.buffer, { forceJS: true })];
+      assert(w === j, `size ${n}: ${w} vs ${j}`);
+    }
+    const abc = await sha256Hex(new TextEncoder().encode("abc").buffer, { forceJS: true });
+    assert(abc === "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", `abc: ${abc}`);
+    return `${sizes.length} sizes, FIPS "abc" vector`;
+  });
+
+  test("audit: calm vectors have no bearing; bearings round to 000–359", () => {
+    assert(Number.isNaN(windFromDeg(0, 0)) && Number.isNaN(currentTowardDeg(0, 0)), "calm must be NaN");
+    assert(fmtBearing(NaN) === "calm", fmtBearing(NaN));
+    assert(fmtBearing(359.6) === "000°" && fmtBearing(4.4) === "004°" && fmtBearing(270) === "270°",
+      `${fmtBearing(359.6)} ${fmtBearing(4.4)} ${fmtBearing(270)}`);
+    assert(Math.abs(windFromDeg(-10, 0) - 90) < 1e-9, "easterly");
+  });
+
+  test("audit: a held pointer stops the globe; a paused release does not fling", () => {
+    const c = document.createElement("canvas");
+    c.style.cssText = "position:fixed;left:0;top:0;width:300px;height:300px;opacity:0";
+    document.body.appendChild(c);
+    try {
+      const cam = new Camera(c); cam.autoRotate = true;
+      const ev = (type, x) => c.dispatchEvent(new PointerEvent(type, { pointerId: 7, clientX: x, clientY: 150, bubbles: true }));
+      ev("pointerdown", 100); ev("pointermove", 140); ev("pointermove", 180);
+      const lon0 = cam.lon, t = performance.now();
+      for (let k = 1; k <= 300; k++) cam.update(1 / 60, t + 5000 + k * 16);   // held still for 5 s
+      assert(cam.lon === lon0, `globe moved ${cam.lon - lon0}° while held`);
+      cam.lastMove = performance.now() - 500;                                 // paused, then released
+      ev("pointerup", 180);
+      assert(cam.vLon === 0 && cam.vLat === 0, "velocity kept after a paused release");
+      // A release while still moving keeps the fling.
+      ev("pointerdown", 100); ev("pointermove", 160); ev("pointerup", 160);
+      const lon1 = cam.lon;
+      cam.update(1 / 60, performance.now() + 200);
+      assert(cam.lon !== lon1, "a moving release should fling");
+    } finally { c.remove(); }
+  });
+
+  test("audit: trails restart after a jump (clearTrails empties the history ring)", () => {
+    const gl = createContext(document.createElement("canvas"));
+    const g = { lat0: -90, dlat: 1, nlat: 181, lon0: 0, dlon: 1, nlon: 360 };
+    const side = 4;
+    const { layer, run } = runParticles(gl, g, () => [10, 0], [0, 10, 20, 30], [0, 10, 20, 30], 3600, 1, side);
+    run(3);
+    const readLayer = (k) => {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, layer.histFbs[k]);
+      const px = new Float32Array(side * side * 4);
+      gl.readPixels(0, 0, side, side, gl.RGBA, gl.FLOAT, px);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      return px;
+    };
+    let live = 0;
+    for (let k = 0; k < layer.trail; k++) { const px = readLayer(k); for (let i = 3; i < px.length; i += 4) live += px[i] >= 0; }
+    assert(live >= 8, `expected live history before the jump, got ${live}`);
+    layer.clearTrails();
+    for (let k = 0; k < layer.trail; k++) {
+      const px = readLayer(k);
+      for (let i = 0; i < px.length; i += 4)
+        assert(px[i + 3] === -1 && px[i + 2] === 1e9, `layer ${k} texel ${i / 4} survived: ${px.slice(i, i + 4)}`);
+    }
+    const st = layer.readState();
+    assert(Math.abs(st[1] - 0) > 0.1, "particle positions should be kept");
+    return `${live} live history texels cleared`;
   });
 }

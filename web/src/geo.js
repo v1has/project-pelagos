@@ -21,13 +21,23 @@ export function xyzToLatLon(x, y, z) {
 }
 
 // Meteorological convention: direction the wind blows FROM, degrees clockwise from north.
+// Calm (|V| below CALM m/s) has no direction: NaN, shown as "calm".
+export const CALM = 1e-3;
 export function windFromDeg(u, v) {
+  if (!(Math.hypot(u, v) >= CALM)) return NaN;
   return (Math.atan2(-u, -v) / D2R + 360) % 360;
 }
 
 // Oceanographic convention: direction the current flows TOWARD.
 export function currentTowardDeg(u, v) {
+  if (!(Math.hypot(u, v) >= CALM)) return NaN;
   return (Math.atan2(u, v) / D2R + 360) % 360;
+}
+
+// Whole-degree bearing, 000-359 (359.6 rounds to 000, not 360); NaN -> "calm".
+export function fmtBearing(deg) {
+  if (!Number.isFinite(deg)) return "calm";
+  return `${String(((Math.round(deg) % 360) + 360) % 360).padStart(3, "0")}°`;
 }
 
 export function fmtLat(lat) {

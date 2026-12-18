@@ -67,6 +67,18 @@ export class ParticleLayer {
     this.frame++;
   }
 
+  // Forget every trail (keep particle positions). Call on discontinuities in the field
+  // clock or source: a scrub, a loop back to the start, a source switch. Otherwise the
+  // ring joins positions advected through unrelated fields into one "trail".
+  clearTrails() {
+    const gl = this.gl;
+    for (const fb of this.histFbs) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+      gl.clearBufferfv(gl.COLOR, 0, [0, 0, 1e9, -1]);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+
   draw(mvp, eye, opacity) {
     if (opacity <= 0) return;
     const gl = this.gl, { p, u } = this.draw_;

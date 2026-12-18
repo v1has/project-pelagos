@@ -11,6 +11,8 @@ export class Camera {
     this.vLat = 0; this.vLon = 0;
     this.autoRotate = true; this.autoSpeed = 2.0;   // degrees per second
     this.lastInput = -1e9;
+    this.lastMove = -1e9;
+    this.held = false;   // a pointer is down: the globe follows it, nothing else moves it
     this.fly = null;
     this._bind();
   }
@@ -19,8 +21,9 @@ export class Camera {
     const c = this.canvas, ptrs = new Map();
     let pinch0 = 0, dist0 = 0;
     c.addEventListener("pointerdown", (e) => {
-      c.setPointerCapture(e.pointerId);
+      try { c.setPointerCapture(e.pointerId); } catch { /* synthetic or already released */ }
       ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+      this.held = true; this.vLon = 0; this.vLat = 0;
       this.downAt = [e.clientX, e.clientY]; this.moved = 0;
       if (ptrs.size === 2) {
         const [a, b] = [...ptrs.values()];
@@ -43,9 +46,17 @@ export class Camera {
       const k = (0.18 * (this.dist - 1)) / Math.max(1, c.clientHeight / 700);
       this.vLon = -dx * k; this.vLat = dy * k;
       this.lon -= dx * k; this.lat = Math.max(-85, Math.min(85, this.lat + dy * k));
+      this.lastMove = performance.now();
       this._touch();
     });
-    const up = (e) => { ptrs.delete(e.pointerId); pinch0 = 0; };
+    const up = (e) => {
+      if (!ptrs.delete(e.pointerId)) return;
+      pinch0 = 0;
+      this.held = ptrs.size > 0;
+      // Fling only if the pointer was still moving at release; a pause means "stop here".
+      if (performance.now() - this.lastMove > 80) { this.vLon = 0; this.vLat = 0; }
+      this._touch();
+    };
     c.addEventListener("pointerup", up);
     c.addEventListener("pointercancel", up);
     c.addEventListener("wheel", (e) => {
@@ -80,6 +91,7 @@ export class Camera {
       if (x >= 1) this.fly = null;
       return;
     }
+    if (this.held) return;
     const idle = now - this.lastInput;
     if (idle > 60) {  // inertia after release
       const decay = Math.exp(-dt * 3.5);

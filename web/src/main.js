@@ -6,7 +6,9 @@ import { Camera } from "./camera.js";
 import { RAMPS, rampTexels, rampCSS } from "./colormap.js";
 import { loadManifest, loadField, stepToRGBA } from "./artifact.js";
 import { timeWeights, sampleUV, sampleUVAt } from "./sample.js";
-import { fmtLat, fmtLon, windFromDeg, currentTowardDeg } from "./geo.js";
+import { fmtLat, fmtLon, fmtBearing, windFromDeg, currentTowardDeg } from "./geo.js";
+// "from 270°" / "toward 045°", or "calm" when the vector has no direction.
+const dirText = (word, deg) => (Number.isFinite(deg) ? `${word} ${fmtBearing(deg)}` : "calm");
 import { el, setChildren, oceanStepLabel } from "./ui.js";
 
 const $ = (id) => document.getElementById(id);
@@ -198,8 +200,8 @@ async function main() {
     const el = $(id); el.checked = S[key];
     el.addEventListener("change", () => { S[key] = el.checked; after && after(); legend(); });
   };
-  bindCheck("l-wind", "wind");
-  bindCheck("l-ocean", "ocean");
+  bindCheck("l-wind", "wind", () => (jumped = true));
+  bindCheck("l-ocean", "ocean", () => (jumped = true));
   $("o-wind").addEventListener("input", (e) => (S.windOp = +e.target.value));
   $("o-ocean").addEventListener("input", (e) => (S.oceanOp = +e.target.value));
   if (!src.pred) { $("l-wind").disabled = true; $("o-wind").disabled = true; }
@@ -215,11 +217,13 @@ async function main() {
   S.windOp = +$("o-wind").value; S.oceanOp = +$("o-ocean").value;
   if (src.pred) S.wind = $("l-wind").checked;
   if (src.ocean) S.ocean = $("l-ocean").checked;
+  let jumped = false;   // the field clock or source jumped: trails restart (particles.clearTrails)
   const setSrc = (k) => {
     S.windSrc = k;
     $("src-pred").classList.toggle("on", k === "pred"); $("src-pred").setAttribute("aria-pressed", k === "pred");
     $("src-ref").classList.toggle("on", k === "ref"); $("src-ref").setAttribute("aria-pressed", k === "ref");
     legend(); renderInspector();
+    jumped = true;
   };
   $("src-pred").addEventListener("click", () => setSrc("pred"));
   $("src-ref").addEventListener("click", () => src.ref && setSrc("ref"));
@@ -240,13 +244,13 @@ async function main() {
   setPlaying(S.playing);
   play.addEventListener("click", () => setPlaying(!S.playing));
   $("speed").addEventListener("change", (e) => (S.speed = +e.target.value));
-  scrub.addEventListener("input", () => { S.t = t0 + (t1 - t0) * (+scrub.value / 10000); setPlaying(false); });
+  scrub.addEventListener("input", () => { S.t = t0 + (t1 - t0) * (+scrub.value / 10000); setPlaying(false); jumped = true; });
   addEventListener("keydown", (e) => {
     if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
     if (e.code === "Space") { e.preventDefault(); setPlaying(!S.playing); }
     const step = (primary && primary.times.length > 1) ? primary.times[1] - primary.times[0] : 1;
-    if (e.code === "ArrowRight") { S.t = Math.min(t1, S.t + step); setPlaying(false); }
-    if (e.code === "ArrowLeft") { S.t = Math.max(t0, S.t - step); setPlaying(false); }
+    if (e.code === "ArrowRight") { S.t = Math.min(t1, S.t + step); setPlaying(false); jumped = true; }
+    if (e.code === "ArrowLeft") { S.t = Math.max(t0, S.t - step); setPlaying(false); jumped = true; }
     if (e.key === "h") document.body.classList.toggle("export");
   });
 
@@ -292,7 +296,7 @@ async function main() {
   const kv = (k, v) => [el("span", null, k), el("span", null, v)];
   function windRow(label, uv) {
     const sp = Math.hypot(uv[0], uv[1]);
-    return kv(label, `${f2(sp)} m s⁻¹ · from ${f0(windFromDeg(uv[0], uv[1]))}° · u ${f2(uv[0])} v ${f2(uv[1])}`);
+    return kv(label, `${f2(sp)} m s⁻¹ · ${dirText("from", windFromDeg(uv[0], uv[1]))} · u ${f2(uv[0])} v ${f2(uv[1])}`);
   }
   function oceanLabel(tH) {
     const [i0, i1, w] = timeWeights(src.ocean.times, tH);
@@ -312,7 +316,7 @@ async function main() {
     if (v.pred && v.ref) rows.push(kv("|pred − ref|", `${f2(Math.hypot(v.pred[0] - v.ref[0], v.pred[1] - v.ref[1]))} m s⁻¹`));
     if (v.ocean) {
       const ok = Number.isFinite(v.ocean[0]);
-      rows.push(kv("current", ok ? `${f2(Math.hypot(...v.ocean))} m s⁻¹ · toward ${f0(currentTowardDeg(...v.ocean))}°` : "land / no data"));
+      rows.push(kv("current", ok ? `${f2(Math.hypot(...v.ocean))} m s⁻¹ · ${dirText("toward", currentTowardDeg(...v.ocean))}` : "land / no data"));
       rows.push(kv("current is", oceanLabel(S.t).text.replace(/^current /, "")));
     }
     setChildren($("i-body"), el("div", { class: "kv" }, rows));
@@ -367,13 +371,16 @@ async function main() {
   let last = performance.now(), lastUI = 0;
   function frame(now) {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
-    if (S.playing) { S.t += S.speed * dt; if (S.t > t1) S.t = t0; }
+    if (S.playing) { S.t += S.speed * dt; if (S.t > t1) { S.t = t0; jumped = true; } }
+    if (jumped) { windLayer.clearTrails(); oceanLayer.clearTrails(); jumped = false; }
     cam.update(dt, now);
     resize();
     const dtScale = Math.max(0.5, Math.min(2, dt * 60));
     const windSrc = S.windSrc === "ref" && src.ref ? src.ref : src.pred;
-    const wb = windSrc ? windSrc.bind(S.t) : null;
-    const ob = src.ocean ? src.ocean.bind(S.t) : null;
+    // Bind (decode + upload) a field only when something on screen uses it (Sol: hidden
+    // layers used to upload every step change anyway).
+    const wb = windSrc && (S.wind || S.overlay === "wspeed") ? windSrc.bind(S.t) : null;
+    const ob = src.ocean && (S.ocean || S.overlay === "cspeed") ? src.ocean.bind(S.t) : null;
     if (S.wind && wb) windLayer.step(wb, dtScale);
     if (S.ocean && ob) oceanLayer.step(ob, dtScale);
 
@@ -414,8 +421,8 @@ async function main() {
         const v = valuesAt(S.t, hv[0], hv[1]);
         let s = `${fmtLat(hv[0])} ${fmtLon(hv[1])}`;
         const wv = S.windSrc === "ref" ? v.ref : v.pred;
-        if (wv) s += ` · wind ${f2(Math.hypot(...wv))} m s⁻¹ from ${f0(windFromDeg(...wv))}°`;
-        if (v.ocean && Number.isFinite(v.ocean[0])) s += ` · current ${f2(Math.hypot(...v.ocean))} m s⁻¹ toward ${f0(currentTowardDeg(...v.ocean))}°`;
+        if (wv) s += ` · wind ${f2(Math.hypot(...wv))} m s⁻¹ ${dirText("from", windFromDeg(...wv))}`;
+        if (v.ocean && Number.isFinite(v.ocean[0])) s += ` · current ${f2(Math.hypot(...v.ocean))} m s⁻¹ ${dirText("toward", currentTowardDeg(...v.ocean))}`;
         $("cursor").textContent = s;
       } else $("cursor").textContent = "";
       if (S.picked) renderInspector();

@@ -139,3 +139,51 @@ def test_manifest_with_nan_literal_rejected():
         parse_manifest_bytes(raw)
     with pytest.raises(ArtifactError):
         parse_manifest_bytes(b"{" * 10 + b"x" * (300 * 1024))  # oversized
+
+
+# --------------------------------------------------------------------------------------
+# Findings from the external audits (Sol: codex/pelagos-research-audit; Gemini:
+# exp/observatory-prototypes), reproduced here.
+# --------------------------------------------------------------------------------------
+
+def test_regional_grid_across_the_antimeridian():
+    # 170E .. 170W (lon0 170, 21 columns): -175 is inside, 160E and 160W are outside.
+    g = geo.RegularGrid(lat0=0.0, dlat=1.0, nlat=5, lon0=170.0, dlon=1.0, nlon=21)
+    f = np.tile(np.arange(21.0), (5, 1))
+    assert interp.bilinear(f, g, 2.0, -175.0) == pytest.approx(15.0)
+    assert interp.bilinear(f, g, 2.0, 180.0) == pytest.approx(10.0)
+    assert np.isnan(interp.bilinear(f, g, 2.0, 160.0))
+    assert np.isnan(interp.bilinear(f, g, 2.0, -160.0))
+
+
+def test_constant_bearing_step_at_80n_converges_to_the_rhumb_line():
+    """Sol's case: u = v = 10 m/s everywhere, 7200 s from 80 N 0 E. The exact path is a
+    rhumb line ending at 80.64751 N, 3.85382 E. The old lat/lon RK2 ended 2.25 km away
+    (3.72931 E). The great-circle RK2 must be within 50 m in one step and converge at
+    second order."""
+    g = geo.RegularGrid(-90.0, 1.0, 181, 0.0, 1.0, 360)
+    u = np.full((181, 360), 10.0)
+    phi1 = np.radians(80.0)
+    phi2 = phi1 + np.hypot(10, 10) * 7200 * np.cos(np.pi / 4) / geo.EARTH_RADIUS_M
+    psi = lambda p: np.log(np.tan(np.pi / 4 + p / 2))  # noqa: E731
+    exact = (np.degrees(phi2), np.degrees(psi(phi2) - psi(phi1)))
+    errs = []
+    for n in (1, 2, 4, 8):
+        la, lo = advect.advect(np.array([80.0]), np.array([0.0]), u, u, g, 7200.0 / n, n, "rk2")
+        la, lo = float(np.ravel(la)[-1]), float(np.ravel(lo)[-1])
+        dy = np.radians(la - exact[0]); dx = np.radians(lo - exact[1]) * np.cos(phi2)
+        errs.append(geo.EARTH_RADIUS_M * np.hypot(dx, dy))
+    assert errs[0] < 50.0, errs
+    for a, b in zip(errs, errs[1:]):
+        assert 3.0 < a / b < 5.0, errs   # halving the step quarters the error
+
+
+def test_field_larger_than_the_byte_ceiling_is_rejected():
+    m = _valid_manifest()
+    m["grid"] = {"lat0": -90.0, "dlat": 0.045, "nlat": 4000, "lon0": 0.0, "dlon": 0.09, "nlon": 4000}
+    m["valid_times"] = [f"2022-01-01T{h:02d}:00:00Z" for h in range(9)]
+    for f in m["fields"]:
+        f["shape"] = [9, 2, 4000, 4000]
+        f.pop("tau_hours", None)
+    with pytest.raises(ArtifactError, match="too large"):
+        validate_manifest(m)

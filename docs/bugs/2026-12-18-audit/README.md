@@ -111,3 +111,48 @@ Island was drawn during the first frames. The ring now starts as "no particle".
   refuses `on*`, `href` and `src` attributes. `index.html` now has a Content-Security-
   Policy: `script-src 'self'`, `style-src 'self'`, no objects, `base-uri 'none'`. A test
   scans the viewer source for HTML sinks.
+
+## External audit branches: patch-by-patch triage
+
+Two further audits arrived as branches off `ca7de66`:
+* **Sol:** `codex/pelagos-research-audit` (`5ecde95`, `57aa3b9`).
+* **Gemini:** `exp/observatory-prototypes` (`a7e6fdb`, `b6e0ace`, `8716133`).
+
+Neither branch was merged. Each finding was reproduced against `main` and fixed there,
+with a regression test that names its source. Overlapping fixes keep the version already
+on `main`, which is cross-checked between Python, CPU JS and GLSL.
+
+| Finding | Source | Status on `main` | Test |
+|---|---|---|---|
+| Interpolated HYCOM field labelled as one step | Sol P1 | Fixed in `4c5e752` (§1) | `audit: an interpolated HYCOM field is labelled…` |
+| Zero-weight step masks a valid sample | Sol P1 | Fixed in `4c5e752` (§2) | `test_exact_timestamp_…`, GPU/CPU exact-step tests |
+| Regional longitude wraps (GPU) / clamps (CPU) | Sol P1, Gemini | Fixed in `4c5e752` (§3) | regional tests (Python, CPU, GPU) |
+| Regional window crossing 180° | Gemini | Already correct (`wrap_lon360`); now pinned | `test_regional_grid_across_the_antimeridian`, CPU test |
+| RK2 used the start latitude's metric (2.25 km at 80°N) | Sol P1 | Fixed by the great-circle scheme in `4c5e752`: 39 m in one 7200 s step, second-order convergence | `test_constant_bearing_step_at_80n_…` |
+| Particle advances into its own mask | Sol P1, Gemini | Fixed in `4c5e752` (§4) | `audit: particles never end a step in a masked cell` |
+| Null Island trail segments | Gemini | Fixed in `4c5e752` | `audit: trail history starts empty` |
+| Repeated timestamps, `dlat = 0`, zero scale accepted | Sol P0, Gemini | Fixed in `4c5e752` (§5) | 30 cross-checked cases |
+| Provenance via `innerHTML` | Sol P0, Gemini | Fixed in `4c5e752`; CSP added | `audit: the viewer source has no HTML-string DOM sinks` |
+| Uncompressed size ceiling | Gemini | Already present (512 MiB); now pinned | `test_field_larger_than_the_byte_ceiling_is_rejected` |
+| Checksum skipped where WebCrypto is missing (plain-http pages) | Gemini | **Fixed here.** A plain-JS SHA-256 fallback (`web/src/sha256.js`) means verification never skips | `audit: checksums are verified without WebCrypto` (FIPS vector; 11 sizes against WebCrypto) |
+| Calm vector given a bearing (0,0 read "from 180°"); 359.6° printed "360°" | Gemini, Sol | **Fixed here.** "calm", bearings 000–359 | `audit: calm vectors have no bearing…` |
+| Globe kept spinning (inertia, then auto-rotate) while a pointer held it still | Gemini (`camera.js`) | **Fixed here.** No motion while held; a release after a pause does not fling | `audit: a held pointer stops the globe…` (synthetic pointer events) |
+| Trail history survives scrubs, loops, source switches and layer toggles | Sol P2 | **Fixed here.** `ParticleLayer.clearTrails()` on every discontinuity | `audit: trails restart after a jump` |
+| Mobile CSS hides the legend | Sol P1 mobile | **Fixed here.** Compact legend above the timeline at ≤760 px (checked at 390 × 844) | visual check (see M5 report) |
+| Hidden layers still decode and upload fields | Sol | **Fixed here.** Bind only what is drawn; streaming (M5) takes this further | covered by the M5 benchmarks |
+| Payload and resident memory | Sol P1 mobile | M5 streaming (separate commit) | M5 benchmarks |
+| `?wind=0` / `?ocean=0` URL params | Gemini `8716133` | Specific to that branch's own parameter set; not a `main` bug | — |
+
+**Gemini patches reviewed and not adopted:**
+* **Tighter near/far planes** (`camera.js`). Not a bug on `main`. The particle shell sits
+  0.0045 radii above the surface, against a 24-bit depth resolution of about 3e-5 at the
+  viewing distance, so there is no precision problem to fix.
+* **Off-screen discard of broken segments** (instead of alpha 0). A micro-optimisation
+  with no visible effect.
+* **`warmUp()`.** A feature, deferred with the other interface changes.
+
+**Sol's research suggestions** (cadence laboratory, blink comparator, transects, geoid)
+are recorded in Sol's README on that branch, and the M5/M6 plans cite them. The
+inertial-oscillation point (a 6-hourly linear blend can reduce a rotating vector's
+midpoint speed to about 20%) is the same cadence limitation the M3–M4 report already
+records.

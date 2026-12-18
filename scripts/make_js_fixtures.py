@@ -109,7 +109,7 @@ def main() -> None:
     }
     # Manifest validation: the browser validator must agree with Python on every case.
     sys.path.insert(0, str(ROOT / "tests"))
-    from manifest_cases import BAD, _mutate, _valid_manifest  # noqa: E402
+    from manifest_cases import _DELETE, BAD, _mutate, _valid_manifest  # noqa: E402
     from pelagos.artifact import ArtifactError, validate_manifest  # noqa: E402
     cases = [{"label": "valid", "manifest": _valid_manifest(), "ok": True}]
     for path, value in BAD:
@@ -123,7 +123,7 @@ def main() -> None:
             ok = True
         except ArtifactError:
             ok = False
-        cases.append({"label": ".".join(map(str, path)) + "=" + str(value)[:30], "manifest": json.loads(text), "ok": ok})
+        cases.append({"label": ".".join(map(str, path)) + "=" + ("<deleted>" if value is _DELETE else str(value)[:30]), "manifest": json.loads(text), "ok": ok})
     out["manifest_cases"] = cases
 
     dest = ROOT / "web" / "tests" / "fixtures.json"
