@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two drifts · Pelagos</title>
+<style>
+  :root { color-scheme: dark; --ink:#e4eef2; --muted:#9aadb9; --paper:#080e16; --line:#273845; --live:#7ee4de; --held:#f4bd81; font: 14px system-ui, sans-serif }
+  * { box-sizing:border-box }
+  body { margin:0; color:var(--ink); background:var(--paper) }
+  main { max-width:1380px; margin:auto; padding:30px 44px 22px }
+  h1 { margin:6px 0 3px; font:500 clamp(2.4rem, 5vw, 4.35rem)/1.05 Georgia,serif; letter-spacing:-.045em }
+  .instrument { color:#b4c3ce; font:600 11px ui-monospace,monospace; letter-spacing:.24em; text-transform:uppercase }
+  header p, footer p { margin:8px 0; color:var(--muted); line-height:1.45 }
+  header p { font-size:15px }
+  .map { width:100%; display:block; height:clamp(310px, 57vh, 630px); outline:0 }
+  fieldset { min-width:0; border:0; padding:0; margin:0; display:flex; gap:10px 20px; flex-wrap:wrap }
+  legend { padding:0; color:var(--muted); margin:0 0 5px }
+  label { cursor:pointer; display:inline-flex; align-items:center; min-height:32px; gap:5px }
+  label input { margin-left:0; accent-color:var(--live) }
+  .controls { display:flex; gap:12px 36px; justify-content:space-between; align-items:center; border-block:1px solid var(--line); padding:11px 0; flex-wrap:wrap }
+  .elapsed { display:grid; min-width:min(100%, 250px); flex: 1; gap:5px; max-width:470px }
+  .elapsed label { justify-content:space-between; min-height:18px; font-variant-numeric:tabular-nums }
+  .elapsed input { width:100%; accent-color:var(--live); margin:0; height:24px }
+  output { font-variant-numeric:tabular-nums }
+  #distance { min-width:170px; text-align:right; font: 500 23px Georgia,serif }
+  #distance small { display:block; font:12px system-ui,sans-serif; color:var(--muted) }
+  footer { display:flex; justify-content:space-between; gap:10px 20px; flex-wrap:wrap; font-size:12px }
+  footer p:first-child { max-width:860px }
+  details { max-width:850px; color:var(--muted); line-height:1.45; font-size:12px }
+  summary { cursor:pointer; color:var(--ink); min-height:24px }
+  a { color:var(--live) }
+  @media (max-width:700px) {
+    main { padding:22px 17px }
+    .map { height:clamp(324px, 50vh, 505px) }
+    #distance { min-width:auto; text-align:left; padding-bottom:4px }
+    .elapsed { order:3; flex-basis:100%; max-width:none }
+    .controls { gap:8px 14px }
+    fieldset { gap:3px 11px; font-size:12px }
+    footer p { margin:4px 0 }
+  }
+</style>
+<main>
+  <header>
+    <div class="instrument">Pelagos / North Atlantic</div>
+    <h1>Two drifts</h1>
+    <p>Release twice from the same point. Let one current evolve and hold the other at release time.</p>
+  </header>
+  <canvas class="map" aria-label="North Atlantic globe and magnified view comparing two modeled drift tracks"></canvas>
+  <div class="controls">
+    <fieldset><legend>Release point</legend></fieldset>
+    <div class="elapsed">
+      <label for="elapsed">Elapsed time <output id="hour" for="elapsed"></output></label>
+      <input type="range" id="elapsed" min="0" max="72" step="1" value="72">
+    </div>
+    <output id="distance" for="elapsed"><span></span><small>between endpoints</small></output>
+  </div>
+  <footer>
+    <p>HYCOM GOFS 3.1 · 0 m modeled currents · released 3 Jan 2022, 12:00 UTC · historical archive</p>
+  </footer>
+  <details>
+    <summary>How the tracks were calculated</summary>
+    <p>Both particles start at the same coordinates. The evolving path uses consecutive six-hour HYCOM samples with linear time interpolation. The frozen path samples only the release field throughout. Both use bilinear spatial interpolation on the 0.24° Pelagos grid and RK4 on a sphere. These are passive modeled paths with horizontal motion only. The three release points were selected to show a range of endpoint separations. A 450 s integration step and its 900 s comparison differ by at most <span id="step-error"></span>.</p>
+    <p>Source credits · <a href="https://github.com/v1has/project-pelagos/blob/main/docs/milestones/m3-m4-globe-and-ocean.md">Pelagos HYCOM M4 archive</a> · <a href="https://www.naturalearthdata.com/">Natural Earth</a></p>
+  </details>
+</main>
+<script id="drifts-data" type="application/json">{{PROBE_DATA}}</script>
+<script id="basemap-data" type="text/plain">{{BASEMAP}}</script>
+<script>
+const dataset = JSON.parse(document.querySelector("#drifts-data").textContent);
+const canvas = document.querySelector(".map"), g = canvas.getContext("2d");
+const range = document.querySelector("#elapsed"), hour = document.querySelector("#hour");
+const distanceLabel = document.querySelector("#distance span");
+const rad = Math.PI / 180;
+const teal = "#7ee4de", gold = "#f4bd81";
+const mapWidth = 2048, mapHeight = 1024;
+let selected = 0;
+document.querySelector("#step-error").textContent = (dataset.maxStepError * 1000).toFixed(1) + " m";
+
+const pbm = Uint8Array.from(atob(document.querySelector("#basemap-data").textContent), c => c.charCodeAt(0)).buffer;
+const [lines, linePoints, rings, ringPoints] = new Uint32Array(pbm, 4, 4);
+const ringStart = 20 + 4 * (lines + 1) + 4 * linePoints;
+const ringOffset = new Uint32Array(pbm, ringStart, rings + 1);
+const ringXY = new Int16Array(pbm, ringStart + 4 * (rings + 1), 2 * ringPoints);
+const map = document.createElement("canvas");
+map.width = mapWidth; map.height = mapHeight;
+const mg = map.getContext("2d");
+mg.beginPath();
+for (let j = 0; j < rings; j++) {
+  for (let i = ringOffset[j]; i < ringOffset[j+1]; i++) {
+    const x = (ringXY[2*i] / 100 + 180) / 360 * mapWidth;
+    const y = (90 - ringXY[2*i+1] / 100) / 180 * mapHeight;
+    if (i === ringOffset[j]) mg.moveTo(x, y);
+    else mg.lineTo(x, y);
+  }
+  mg.closePath();
+}
+mg.fill("evenodd");
+const land = mg.getImageData(0, 0, mapWidth, mapHeight).data;
+const background = document.createElement("canvas");
+const bg = background.getContext("2d");
+
+function projection(lat, lon, x, y, r) {
+  const p = lat * rad, l = lon * rad, sinP = Math.sin(p), cosP = Math.cos(p);
+  return {
+    x, y, r,
+    project(pt) {
+      const a = pt[0] * rad, d = pt[1] * rad - l;
+      return [x + r * Math.cos(a) * Math.sin(d), y - r * (cosP * Math.sin(a) - sinP * Math.cos(a) * Math.cos(d))];
+    },
+    inverse(e, n, m) {
+      return [Math.asin(n * cosP + m * sinP) / rad, (l + Math.atan2(e, m * cosP - n * sinP)) / rad];
+    },
+  };
+}
+
+function sphere(context, p, clip, detail) {
+  const size = Math.ceil(2 * clip + 2);
+  const raster = context.createImageData(size, size);
+  for (let py = 0; py < size; py++) for (let px = 0; px < size; px++) {
+    const e = (px + 0.5 - size / 2) / p.r, n = (size / 2 - py - 0.5) / p.r;
+    if (Math.hypot(px + 0.5 - size / 2, py + 0.5 - size / 2) > clip || e*e + n*n >= 1) continue;
+    const m = Math.sqrt(1 - e*e - n*n);
+    const [lat, lon] = p.inverse(e, n, m);
+    const iy = Math.max(0, Math.min(mapHeight-1, Math.floor((90-lat)/180*mapHeight)));
+    const ix = Math.floor(((lon+540)%360)/360*mapWidth);
+    const mask = land[4 * (iy * mapWidth + ix)+3] / 255;
+    const k = 4 * (py * size + px);
+    const grid = detail ? 2 : 15;
+    const graticule = Math.min(Math.abs(lat/grid-Math.round(lat/grid)), Math.abs(lon/grid-Math.round(lon/grid))) < 0.012;
+    const tick = graticule ? 8 : 0;
+    raster.data[k] = (10 + 40*mask + tick) * (0.55 + 0.45*m);
+    raster.data[k+1] = (24 + 41*mask + tick) * (0.55 + 0.45*m);
+    raster.data[k+2] = (38 + 41*mask + tick) * (0.55 + 0.45*m);
+    raster.data[k+3] = 255;
+  }
+  const patch = document.createElement("canvas"); patch.width = patch.height = size;
+  patch.getContext("2d").putImageData(raster, 0, 0);
+  context.drawImage(patch, p.x-size/2, p.y-size/2);
+  context.beginPath();
+  context.arc(p.x, p.y, clip, 0, 2*Math.PI);
+  context.strokeStyle = detail ? "#506d7c" : "#31485a";
+  context.lineWidth = 1;
+  context.stroke();
+}
+
+let scene;
+function resize() {
+  const w = Math.round(canvas.clientWidth), h = Math.round(canvas.clientHeight);
+  const dpr = Math.min(2, devicePixelRatio);
+  canvas.width = Math.round(w*dpr); canvas.height = Math.round(h*dpr);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  background.width = w; background.height = h;
+  const narrow = w < 690;
+  const earthRadius = narrow ? Math.min(w*.41,h*.39) : Math.min(w*.25,h*.44);
+  const earth = projection(27, -55, narrow ? w*.42 : w*.34, narrow ? h*.42 : h*.50, earthRadius);
+  const lensRadius = narrow ? Math.min(w*.34,h*.33) : Math.min(w*.22,h*.40);
+  sphere(bg, earth, earthRadius, false);
+  scene = { earth, lensX: narrow ? w*.59 : w*.72, lensY: narrow ? h*.62 : h*.49, lensRadius, w, h, narrow };
+  update();
+}
+
+function dot(ctx, xy, size, fill, stroke) {
+  ctx.beginPath(); ctx.arc(xy[0], xy[1], size, 0, 2*Math.PI);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.5; ctx.stroke(); }
+}
+
+function trace(points, t, projection, color, dash) {
+  g.beginPath();
+  g.setLineDash(dash);
+  g.lineWidth = dash.length ? 2.4 : 2.8;
+  for (let i = 0; i <= t; i++) {
+    const xy = projection.project(points[i]);
+    if (i === 0) g.moveTo(...xy);
+    else g.lineTo(...xy);
+  }
+  g.strokeStyle = color;
+  g.stroke();
+  g.setLineDash([]);
+  for (let i = 12; i < t; i += 12) dot(g, projection.project(points[i]), 2.3, color);
+  const end = projection.project(points[t]);
+  dot(g, end, 4.3, color, "#101d2a");
+  return end;
+}
+
+function update() {
+  if (!scene) return;
+  const { earth, lensX, lensY, lensRadius, w, h, narrow } = scene;
+  const t = Number(range.value), sample = dataset.seeds[selected];
+  const positions = sample.evolving.concat(sample.frozen);
+  const midpoint = (axis) => {
+    const coords = positions.map(p => p[axis]);
+    return (Math.min(...coords) + Math.max(...coords)) / 2;
+  };
+  const lat = midpoint(0), lon = midpoint(1);
+  const lens = projection(lat, lon, lensX, lensY, lensRadius / 0.024);
+  hour.textContent = "+" + t + " h";
+  distanceLabel.textContent = sample.distance[t].toFixed(1) + " km";
+  g.clearRect(0, 0, w, h); g.drawImage(background, 0, 0);
+  const [x, y] = earth.project(sample.seed);
+  g.beginPath(); g.moveTo(x, y); g.lineTo(lens.x - lensRadius + 5, lens.y);
+  g.strokeStyle = "#7697a5"; g.setLineDash([2, 4]); g.lineWidth = 1; g.stroke(); g.setLineDash([]);
+  dot(g, [x,y], 4, "#dce8e9");
+  if (scene.lastSeed !== selected) {
+    scene.lastSeed = selected;
+    scene.lensPatch = document.createElement("canvas");
+    const size = Math.ceil(lensRadius * 2 + 6);
+    scene.lensPatch.width = scene.lensPatch.height = size;
+    const cp = projection(lat, lon, size/2, size/2, lens.r);
+    sphere(scene.lensPatch.getContext("2d"), cp, lensRadius, true);
+  }
+  g.drawImage(scene.lensPatch, lens.x - scene.lensPatch.width/2, lens.y - scene.lensPatch.height/2);
+  g.save();
+  g.beginPath(); g.arc(lens.x, lens.y, lensRadius - 1, 0, 2*Math.PI); g.clip();
+  const f = trace(sample.frozen, t, lens, gold, [5, 4]);
+  const v = trace(sample.evolving, t, lens, teal, []);
+  if (t > 0 && Math.hypot(f[0] - v[0], f[1] - v[1]) > 11) {
+    g.beginPath(); g.moveTo(...f); g.lineTo(...v);
+    g.setLineDash([1, 4]); g.lineWidth = 1.2; g.strokeStyle = "#c1d1db"; g.stroke(); g.setLineDash([]);
+  }
+  dot(g, lens.project(sample.seed), 4, "#cddce3", "#101d2a");
+  const bar = 50 / 6371 * lens.r;
+  const bx = lens.x - bar / 2, by = lens.y + lensRadius * 0.77;
+  g.strokeStyle = "#869fad"; g.fillStyle = "#bdced7"; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(bx, by - 3); g.lineTo(bx, by);
+  g.lineTo(bx + bar, by); g.lineTo(bx + bar, by - 3); g.stroke();
+  g.font = "10px ui-monospace, monospace"; g.textAlign = "center";
+  g.fillText("50 km", lens.x, by - 6);
+  g.textAlign = "start";
+  g.restore();
+  const lx = narrow ? 3 : lens.x - lensRadius + 14;
+  const ly = narrow ? 18 : h - 18;
+  g.font = "12px system-ui";
+  for (const [i, color, label, dash] of [[0, teal, "Evolving current", []], [1, gold, "Frozen current", [5, 3]]]) {
+    const tx = narrow ? lx + i * 143 : lx + i * 141;
+    g.strokeStyle = color; g.fillStyle = color; g.setLineDash(dash); g.lineWidth = 2;
+    g.beginPath(); g.moveTo(tx, ly-4); g.lineTo(tx+20, ly-4); g.stroke();
+    g.fillText(label, tx+25, ly);
+  }
+  g.setLineDash([]);
+  canvas.setAttribute("aria-label", sample.name + " · " + t + " hours after release · paths " + sample.distance[t].toFixed(1) + " km apart");
+}
+
+const picker = document.querySelector("fieldset");
+for (const [i, seed] of dataset.seeds.entries()) {
+  const label = document.createElement("label"), input = document.createElement("input");
+  input.type = "radio"; input.name = "seed"; input.checked = i === 0;
+  input.addEventListener("change", () => { selected = i; update(); });
+  label.append(input, seed.name); picker.append(label);
+}
+range.addEventListener("input", update);
+new ResizeObserver(resize).observe(canvas);
+</script>
+</html>
