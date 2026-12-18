@@ -12,7 +12,7 @@ import { Camera } from "../src/camera.js";
 import { latLonToXyz } from "../src/geo.js";
 import { RAMPS, rampTexels } from "../src/colormap.js";
 
-const SIZE = 192;
+export const SIZE = 192;
 const D2R = Math.PI / 180;
 const angDiff = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
 
@@ -23,7 +23,7 @@ function emptyBasemap(lines = []) {
   return { lineOff: Uint32Array.from(off), lineXY: Int16Array.from(xy), ringOff: Uint32Array.from([0]), ringXY: new Int16Array(0) };
 }
 
-function scene(lines = []) {
+export function scene(lines = []) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = SIZE;
   canvas.style.cssText = `position:fixed;left:0;top:0;width:${SIZE}px;height:${SIZE}px;opacity:0;pointer-events:none`;
@@ -36,7 +36,7 @@ function scene(lines = []) {
 }
 
 // Synthetic 1° global fields whose speed encodes position: cos(lon), sin(lon), latitude.
-function encodingTextures(gl) {
+export function encodingTextures(gl) {
   const g = { lat0: -90, dlat: 1, nlat: 181, lon0: 0, dlon: 1, nlon: 360 };
   const make = (fn) => {
     const a = new Float32Array(g.nlat * g.nlon * 4);
@@ -54,7 +54,7 @@ function encodingTextures(gl) {
   };
 }
 
-function renderDiagnostic(S, enc, tex) {
+export function renderDiagnostic(S, enc, tex) {
   const { gl, globe, cam } = S;
   const m = cam.matrices(1);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -62,7 +62,7 @@ function renderDiagnostic(S, enc, tex) {
   gl.clearColor(0, 0, 0, 1);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST);
-  globe.draw(m.mvp, m.eye, { mode: 3, a0: tex, a1: tex, w: 0, grid: enc.grid, dims: enc.dims, ramp: tex, max: 1, alpha: 1 });
+  globe.draw(m, { mode: 3, a0: tex, a1: tex, w: 0, grid: enc.grid, dims: enc.dims, ramp: tex, max: 1, alpha: 1 });
   const px = new Uint8Array(SIZE * SIZE * 4);
   gl.readPixels(0, 0, SIZE, SIZE, gl.RGBA, gl.UNSIGNED_BYTE, px);
   return { px, m };
@@ -84,7 +84,7 @@ function decodeView(S, enc) {
 }
 
 // Compare decoded field position with the inspector's pick at many pixels of the disc.
-function checkPlacement(S, enc, label) {
+export function checkPlacement(S, enc, label) {
   const v = decodeView(S, enc);
   let n = 0, worstLat = 0, worstLon = 0, where = "";
   const step = 12;
@@ -273,8 +273,8 @@ export function registerGlobeTests(test, assert) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, SIZE, SIZE); gl.clearColor(0, 0, 0, 1);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      globe.draw(m.mvp, m.eye, null);
-      globe.drawLines(m.mvp, m.eye, { graticule: 0, coast: 1 });
+      globe.draw(m, null);
+      globe.drawLines(m, { graticule: 0, coast: 1 });
       const px = new Uint8Array(SIZE * SIZE * 4);
       gl.readPixels(0, 0, SIZE, SIZE, gl.RGBA, gl.UNSIGNED_BYTE, px);
       const c = brightCentroid(px, 90);
@@ -308,9 +308,9 @@ export function registerGlobeTests(test, assert) {
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         gl.viewport(0, 0, SIZE, SIZE); gl.clearColor(0, 0, 0, 1);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-        if (withGlobe) globe.draw(m.mvp, m.eye, null);
+        if (withGlobe) globe.draw(m, null);
         gl.enable(gl.DEPTH_TEST);
-        layer.draw(m.mvp, m.eye, 1);
+        layer.draw(m, 1);
         const px = new Uint8Array(SIZE * SIZE * 4);
         gl.readPixels(0, 0, SIZE, SIZE, gl.RGBA, gl.UNSIGNED_BYTE, px);
         return px;

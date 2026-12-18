@@ -3,6 +3,7 @@
 // 3 hours, so dash length shows speed.
 import { program } from "./gl.js";
 import { HEADER, COMMON, PROJECT } from "./shaders.js";
+import { setView } from "./projection-view.js";
 
 const TRACK_VS = HEADER + COMMON + PROJECT + `
 in vec3 aA; in vec3 aB;      // unit vectors of the segment's ends
@@ -139,12 +140,4 @@ export class TrackLayer {
     gl.depthMask(true);
     gl.disable(gl.BLEND);
   }
-}
-
-// Uniforms of the PROJECT snippet. view.flat is null for the globe.
-export function setView(gl, u, view) {
-  gl.uniformMatrix4fv(u.uMVP, false, view.mvp);
-  gl.uniform3fv(u.uEye, view.eye);
-  gl.uniform1i(u.uProj, view.flat ? 1 : 0);
-  if (view.flat) gl.uniform4fv(u.uView, view.flat);
 }

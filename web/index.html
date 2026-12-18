@@ -11,6 +11,11 @@
 <body>
 <canvas id="globe" aria-label="Interactive globe"></canvas>
 
+<div id="split" hidden>
+  <div id="split-left">forecast</div><div id="split-right">reference</div>
+  <div id="split-bar" role="slider" tabindex="0" aria-label="divider between forecast and reference" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></div>
+</div>
+
 <header id="prov">
   <div class="mark">PELAGOS <span class="dim">atmosphere–ocean observatory</span></div>
   <div id="prov-lines"></div>
@@ -28,12 +33,17 @@
       <option value="wspeed">wind speed</option>
       <option value="werror">wind error |pred − ref|</option>
       <option value="cspeed">current speed</option>
+      <option value="rossby">current vorticity ζ/f</option>
     </select></div>
-  <div class="row"><span>wind</span>
+  <div class="row" id="row-src"><span>wind</span>
     <span class="seg" role="radiogroup" aria-label="wind source">
-      <button id="src-pred" class="on" aria-pressed="true">prediction</button><button id="src-ref" aria-pressed="false">reference</button>
+      <button id="src-pred" class="on" aria-pressed="true">forecast</button><button id="src-ref" aria-pressed="false">reference</button><button id="src-both" aria-pressed="false">compare</button>
     </span></div>
-  <div class="row"><span>rotate</span><input type="checkbox" id="autorot" checked aria-label="auto rotate"></div>
+  <div class="row"><span>view</span>
+    <span class="seg" role="group" aria-label="projection">
+      <button id="view-globe" class="on" aria-pressed="true">globe</button><button id="view-map" aria-pressed="false">ocean map</button>
+    </span></div>
+  <div class="row" id="row-rotate"><span>rotate</span><input type="checkbox" id="autorot" checked aria-label="auto rotate"></div>
   <div class="row"><span>lab</span><button id="lab-open" aria-expanded="false" aria-controls="lab">release a particle</button></div>
   <div class="row note" id="layer-note"></div>
 </aside>

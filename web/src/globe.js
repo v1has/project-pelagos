@@ -1,5 +1,6 @@
 // Sphere, land tint, graticule and coastlines.
 import { program, rgbaTexture, int16Texture, bindTex } from "./gl.js";
+import { setView } from "./projection-view.js";
 import { GLOBE_VS, GLOBE_FS, LINE_VS, LINE_FS, int16Fields } from "./shaders.js";
 
 // Unit sphere, rows from the south pole northward, columns eastward from 180°W.
@@ -93,6 +94,13 @@ export class Globe {
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.idx, gl.STATIC_DRAW);
     this.nIdx = m.idx.length;
     gl.bindVertexArray(null);
+    this.discVAO = gl.createVertexArray();     // square holding the radius-2 disc, counter-clockwise
+    gl.bindVertexArray(this.discVAO);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-2.01, -2.01, 0, 2.01, -2.01, 0, -2.01, 2.01, 0, 2.01, 2.01, 0]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 0, 0);
+    gl.bindVertexArray(null);
     this.landTex = rgbaTexture(gl, landCanvas(basemap, ...landSize), { repeatS: true, red: true });
     this.grat = this._lineVAO(graticule());
     this.coast = this._lineVAO(coastSegments(basemap));
@@ -114,16 +122,19 @@ export class Globe {
 
   // overlay: {mode, a0, a1, b0, b1, w, grid, dims, ramp, max, alpha}
   // mode 3 is a diagnostic: unshaded grey = |A| / max, used by the rendering tests.
-  draw(mvp, eye, overlay) {
+  // view: Camera.matrices(); with view.flat set the ocean map's disc is drawn instead.
+  draw(view, overlay) {
     const gl = this.gl, { p, u } = this.prog;
     gl.useProgram(p);
-    gl.uniformMatrix4fv(u.uMVP, false, mvp);
-    gl.uniform3fv(u.uEye, eye);
+    setView(gl, u, view);
     gl.uniform1i(u.uLand, bindTex(gl, 0, this.landTex));
     const o = overlay;
     gl.uniform1i(u.uMode, o ? o.mode : 0);
-    if (!o && this.noField) {
-      for (const [k, unit] of [["uA0", 2], ["uA1", 3], ["uB0", 4], ["uB1", 5]]) gl.uniform1i(u[k], bindTex(gl, unit, this.noField));
+    if (!o) {
+      // Unread in mode 0, but every sampler must still point at a texture of its own type:
+      // WebGL refuses the whole draw if, say, uRamp's unit holds an integer field.
+      gl.uniform1i(u.uRamp, bindTex(gl, 1, this.landTex));
+      for (const [k, unit] of [["uA0", 2], ["uA1", 3], ["uB0", 4], ["uB1", 5]]) gl.uniform1i(u[k], bindTex(gl, unit, this.noField || this.landTex));
     }
     if (o) {
       if (this.noField) { gl.uniform2fv(u.uSOA, o.soA); gl.uniform2fv(u.uSOB, o.soB || o.soA); }
@@ -144,17 +155,16 @@ export class Globe {
     gl.enable(gl.CULL_FACE);
     gl.cullFace(gl.BACK);
     gl.frontFace(gl.CCW);
-    gl.bindVertexArray(this.vao);
-    gl.drawElements(gl.TRIANGLES, this.nIdx, gl.UNSIGNED_INT, 0);
+    if (view.flat) { gl.bindVertexArray(this.discVAO); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+    else { gl.bindVertexArray(this.vao); gl.drawElements(gl.TRIANGLES, this.nIdx, gl.UNSIGNED_INT, 0); }
     gl.bindVertexArray(null);
     gl.disable(gl.CULL_FACE);
   }
 
-  drawLines(mvp, eye, { graticule = 0.06, coast = 0.5 } = {}) {
+  drawLines(view, { graticule = 0.06, coast = 0.5 } = {}) {
     const gl = this.gl, { p, u } = this.lineProg;
     gl.useProgram(p);
-    gl.uniformMatrix4fv(u.uMVP, false, mvp);
-    gl.uniform3fv(u.uEye, eye);
+    setView(gl, u, view);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);

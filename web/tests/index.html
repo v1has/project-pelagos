@@ -23,6 +23,7 @@ import { registerGlobeTests } from "./globe-tests.js";
 import { registerAuditTests } from "./audit-tests.js";
 import { registerStreamTests } from "./stream-tests.js";
 import { registerReleaseTests } from "./release-tests.js";
+import { registerViewTests } from "./view-tests.js";
 
 const log = document.getElementById("log");
 const results = [];
@@ -132,6 +133,7 @@ registerGlobeTests(test, assert);
 registerAuditTests(test, assert, fx);
 registerStreamTests(test, assert, fx);
 registerReleaseTests(test, { fx, assert, close });
+registerViewTests(test, { fx, assert, close });
 
 let pass = 0, fail = 0;
 for (const [name, fn] of results) {

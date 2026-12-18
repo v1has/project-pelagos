@@ -1,5 +1,6 @@
 // GPU particle advection with geometric trails (docs/visualization.md).
 import { program, floatTexture, framebuffer, bindTex } from "./gl.js";
+import { setView } from "./projection-view.js";
 import { QUAD_VS, ADVECT_FS, COPY_FS, TRAIL_VS, TRAIL_FS, int16Fields } from "./shaders.js";
 
 export class ParticleLayer {
@@ -15,6 +16,7 @@ export class ParticleLayer {
     // at a random position, with staggered ages afterwards via the drop rate.
     const init = new Float32Array(this.n * 4);
     for (let i = 0; i < this.n; i++) init[4 * i + 2] = 1e9;
+    this.init = init;
     this.state = [floatTexture(gl, this.side, this.side, init), floatTexture(gl, this.side, this.side)];
     this.fbs = this.state.map((t) => framebuffer(gl, t));
     this.hist = gl.createTexture();
@@ -80,7 +82,19 @@ export class ParticleLayer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
 
-  draw(mvp, eye, opacity) {
+  // Start over. Two layers with the same options that are reset together spawn the same
+  // particles, so any difference between them comes from their fields.
+  reset() {
+    const gl = this.gl;
+    for (const t of this.state) {
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, this.side, this.side, gl.RGBA, gl.FLOAT, this.init);
+    }
+    this.cur = 0; this.head = 0; this.frame = 0;
+    this.clearTrails();
+  }
+
+  draw(view, opacity) {
     if (opacity <= 0) return;
     const gl = this.gl, { p, u } = this.draw_;
     gl.useProgram(p);
@@ -89,10 +103,9 @@ export class ParticleLayer {
     gl.uniform1i(u.uSide, this.side);
     gl.uniform1i(u.uK, this.trail);
     gl.uniform1i(u.uHead, this.head);
-    gl.uniformMatrix4fv(u.uMVP, false, mvp);
+    setView(gl, u, view);
     gl.uniform1f(u.uRadius, this.radius);
     gl.uniform1f(u.uSpeedMax, this.speedMax);
-    gl.uniform3fv(u.uEye, eye);
     gl.uniform1f(u.uOpacity, opacity);
     gl.uniform1f(u.uFloor, this.floor);
     gl.uniform1f(u.uGamma, this.gamma ?? 1);

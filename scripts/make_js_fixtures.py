@@ -128,6 +128,18 @@ def main() -> None:
                       "lat": rla.tolist(), "lon": rlo.tolist(), **rel,
                       "ring": {"lat": -35.0, "lon": 178.0, "km": 40.0, "points": [[float(a), float(b)] for a, b in zip(rgl, rgo)]},
                       "distance": [{"p": p, "km": float(distance_km(*p))} for p in ([0, 0, 0, 90], [36.14, -69.38, 36.5, -68.0], [10, 179.5, 12, -179.5])]}
+    # Vorticity over f at cell centres, with a missing cell and the equatorial band.
+    from pelagos.diagnostics import relative_vorticity, rossby_number
+    gz = geo.RegularGrid(-80.0, 2.0, 81, 0.0, 2.0, 180)
+    la3, lo3 = np.meshgrid(gz.lats, gz.lons, indexing="ij")
+    zu = 1.5 * np.sin(np.radians(6 * lo3)) * np.cos(np.radians(la3)) + 0.8 * np.sin(np.radians(5 * la3))
+    zv = 1.1 * np.cos(np.radians(8 * lo3)) * np.cos(np.radians(2 * la3))
+    zu[60, 30] = zv[60, 30] = np.nan
+    ro = rossby_number(relative_vorticity(zu, zv, gz), gz.lats)
+    rows = np.concatenate([rng.integers(1, 80, 56), [60, 60, 61, 60, 40, 41, 0, 80]])
+    cols = np.concatenate([rng.integers(0, 180, 56), [30, 31, 30, 33, 10, 10, 5, 5]])
+    out["rossby"] = {"grid": gz.to_dict(), "u": nan_to_none(np.round(zu, 6)), "v": nan_to_none(np.round(zv, 6)),
+                     "lat": gz.lats[rows].tolist(), "lon": gz.lons[cols].tolist(), "expected": nan_to_none(ro[rows, cols])}
     # Manifest validation: the browser validator must agree with Python on every case.
     sys.path.insert(0, str(ROOT / "tests"))
     from manifest_cases import _DELETE, BAD, _mutate, _valid_manifest  # noqa: E402

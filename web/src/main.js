@@ -12,6 +12,7 @@ import { timeWeights } from "./sample.js";
 import { fmtLat, fmtLon, fmtBearing, windFromDeg, currentTowardDeg } from "./geo.js";
 import { el, setChildren, oceanStepLabel } from "./ui.js";
 import { Lab } from "./lab.js";
+import { stretch, CENTRE } from "./projection.js";
 
 // "from 270°" / "toward 045°", or "calm" when the vector has no direction.
 const dirText = (word, deg) => (Number.isFinite(deg) ? `${word} ${fmtBearing(deg)}` : "calm");
@@ -22,6 +23,8 @@ const hoursOf = (iso) => Date.parse(iso) / H;
 const fmtTime = (h) => new Date(h * H).toISOString().slice(0, 16).replace("T", " ") + " UTC";
 // Same scale as the M2 error maps (scripts/evaluate_graphcast.py VMAX).
 const ERROR_MAX = 12;
+// |zeta / f| of the 0.24° surface currents: 95th percentile 0.20, 99th 0.38.
+const ROSSBY_MAX = 0.4;
 const KIND_LABEL = {
   local_prediction: "local prediction", reanalysis: "reanalysis", analysis: "analysis / model forecast",
   external_forecast: "external forecast", observed: "observed",
@@ -129,10 +132,12 @@ async function main() {
   }
   if (O) src.ocean = O.sources["current_surface.external"];
 
-  const windLayer = new ParticleLayer(gl, {
+  const windOpts = {
     side: mobile ? 112 : 176, trail: 10, radius: 1.0045, dt: 1500, lifetime: 70, drop: 0.004, int16: true,
     speedMax: 18, ramp: ramps.wind, floor: 0.25, seed: 1.7,
-  });
+  };
+  const windLayer = new ParticleLayer(gl, windOpts);
+  let refLayer = null;   // second wind layer, made when forecast and reference are first compared
   const oceanLayer = new ParticleLayer(gl, {
     side: mobile ? 128 : 240, trail: 16, radius: 1.0015, dt: 26000, lifetime: 110, drop: 0.003, int16: true,
     speedMax: 1.0, ramp: ramps.current, floor: 0.3, gamma: 0.5, seed: 9.3,
@@ -189,13 +194,21 @@ async function main() {
         el("div", { class: "ticks" }, el("span", null, "0"), el("span", null, (max / 2).toFixed(max < 3 ? 1 : 0)),
            el("span", null, `${max} ${unit}`)),
         note ? el("div", { class: "note", style: { "padding-top": "1px" } }, note) : null);
-    if (shows("wind") && src.pred) items.push(bar(`wind speed · ${S.windSrc === "pred" ? "prediction" : "reference"}`, RAMPS.wind, 18, "m s⁻¹",
+    if (shows("wind") && src.pred) items.push(bar(`wind speed · ${{ pred: "forecast", ref: "reference", both: "forecast | reference" }[S.windSrc]}`, RAMPS.wind, 18, "m s⁻¹",
       `trails: streamlines, ${windLayer.dt} s drift / frame`));
     if (shows("ocean") && src.ocean) items.push(bar("current speed", RAMPS.current, 1.0, "m s⁻¹",
       `trails: streamlines, ${oceanLayer.dt} s drift / frame`));
     if (S.overlay === "werror") items.push(bar("field · |pred − ref| vector error", RAMPS.error, ERROR_MAX, "m s⁻¹"));
     else if (S.overlay === "wspeed") items.push(bar("field · wind speed", RAMPS.wind, 25, "m s⁻¹"));
     else if (S.overlay === "cspeed") items.push(bar("field · current speed", RAMPS.current, 1.5, "m s⁻¹"));
+    else if (S.overlay === "rossby") items.push(el("div", { class: "lg" },
+      el("div", null, "field · current vorticity ζ/f"),
+      el("div", { class: "bar", style: { background: rampCSS(RAMPS.rossby) } }),
+      el("div", { class: "ticks" }, el("span", null, `−${ROSSBY_MAX}`), el("span", null, "0"), el("span", null, `+${ROSSBY_MAX}`)),
+      el("div", { class: "note", style: { "padding-top": "1px" } }, "blue: anticyclonic · orange: cyclonic, in both hemispheres. Differences over two grid cells, so sharp fronts are weaker than in the sea. Not defined within 5° of the equator.")));
+    if (cam.map) items.push(el("div", { class: "lg note" },
+      `ocean map: Lambert azimuthal equal-area, centred ${fmtLat(CENTRE[0])} ${fmtLon(CENTRE[1])}. Areas are true; shapes stretch toward the rim, ` +
+      `${stretch(35, 142).toFixed(0)}× off Japan and ${stretch(36, -70).toFixed(0)}× at the Gulf Stream.`));
     setChildren($("legend"), items);
   }
 
@@ -218,7 +231,7 @@ async function main() {
   const ov = $("overlay");
   for (const opt of ov.options) {
     if ((opt.value === "werror" && !(src.pred && src.ref)) || (opt.value === "wspeed" && !src.pred) ||
-        (opt.value === "cspeed" && !src.ocean)) opt.disabled = true;
+        ((opt.value === "cspeed" || opt.value === "rossby") && !src.ocean)) opt.disabled = true;
   }
   ov.addEventListener("change", () => { S.overlay = ov.value; legend(); });
   // Browsers restore form state on reload; start from what the controls show.
@@ -229,15 +242,37 @@ async function main() {
   let jumped = false;   // the field clock or source jumped: trails restart (particles.clearTrails)
   const setSrc = (k) => {
     S.windSrc = k;
-    $("src-pred").classList.toggle("on", k === "pred"); $("src-pred").setAttribute("aria-pressed", k === "pred");
-    $("src-ref").classList.toggle("on", k === "ref"); $("src-ref").setAttribute("aria-pressed", k === "ref");
+    for (const b of ["pred", "ref", "both"]) { $(`src-${b}`).classList.toggle("on", k === b); $(`src-${b}`).setAttribute("aria-pressed", k === b); }
+    if (k === "both") { refLayer ||= new ParticleLayer(gl, windOpts); windLayer.reset(); refLayer.reset(); }
     legend(); renderInspector();
     jumped = true;
   };
   $("src-pred").addEventListener("click", () => setSrc("pred"));
   $("src-ref").addEventListener("click", () => src.ref && setSrc("ref"));
-  if (!src.ref) $("src-ref").disabled = true;
+  $("src-both").addEventListener("click", () => src.ref && setSrc("both"));
+  if (!src.ref) $("src-ref").disabled = $("src-both").disabled = true;
+  // Divider between forecast (left) and reference (right): one camera, one clock.
+  let split = 0.5;
+  const setSplit = (x) => {
+    split = Math.min(0.98, Math.max(0.02, x));
+    $("split").style.setProperty("--x", `${split * 100}%`);
+    $("split-bar").setAttribute("aria-valuenow", Math.round(split * 100));
+  };
+  $("split-bar").addEventListener("pointerdown", (e) => { e.target.setPointerCapture(e.pointerId); e.preventDefault(); e.target.focus(); });
+  $("split-bar").addEventListener("pointermove", (e) => { if (e.target.hasPointerCapture(e.pointerId)) setSplit(e.clientX / innerWidth); });
+  $("split-bar").addEventListener("keydown", (e) => {
+    const d = { ArrowLeft: -0.02, ArrowRight: 0.02 }[e.code];
+    if (d) { setSplit(split + d); e.preventDefault(); e.stopPropagation(); }
+  });
   const cam = new Camera(canvas);
+  const setMap = (on) => {
+    cam.setFlat(on);
+    $("view-map").classList.toggle("on", on); $("view-map").setAttribute("aria-pressed", on);
+    $("view-globe").classList.toggle("on", !on); $("view-globe").setAttribute("aria-pressed", !on);
+    legend(); jumped = true;
+  };
+  $("view-map").addEventListener("click", () => setMap(true));
+  $("view-globe").addEventListener("click", () => setMap(false));
   $("autorot").addEventListener("change", (e) => (cam.autoRotate = e.target.checked && !lab.active));
   lab = new Lab({ gl, src, S, cam, onChange: (what) => {
     jumped = true;
@@ -377,7 +412,7 @@ async function main() {
   }
   $("i-close").addEventListener("click", () => { S.picked = null; renderInspector(); });
 
-  let mats = null, downAt = null;
+  let mats = null, downAt = null, hoverX = 0;
   canvas.addEventListener("pointerdown", (e) => (downAt = [e.clientX, e.clientY]));
   canvas.addEventListener("pointerup", (e) => {
     if (!downAt || !mats) return;
@@ -389,7 +424,7 @@ async function main() {
   });
   canvas.addEventListener("pointermove", (e) => {
     if (!mats) return;
-    S.hover = cam.pick(e.clientX, e.clientY, mats.inv, mats.eye);
+    S.hover = cam.pick(e.clientX, e.clientY, mats.inv, mats.eye); hoverX = e.clientX;
   });
   canvas.addEventListener("pointerleave", () => (S.hover = null));
 
@@ -409,23 +444,30 @@ async function main() {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     const [loop0, loop1] = S.loop || [t0, t1];
     if (S.playing) { S.t += S.speed * dt; if (S.t > loop1 || S.t < loop0) { S.t = loop0; jumped = true; } }
-    if (jumped) { windLayer.clearTrails(); oceanLayer.clearTrails(); jumped = false; }
+    if (jumped) { windLayer.clearTrails(); refLayer?.clearTrails(); oceanLayer.clearTrails(); jumped = false; }
     cam.update(dt, now);
     resize();
     const dtScale = Math.max(0.5, Math.min(2, dt * 60));
-    const windSrc = S.windSrc === "ref" && src.ref ? src.ref : src.pred;
-    // Load and bind a field only when something on screen uses it.
     const err = S.overlay === "werror", windOn = shows("wind"), oceanOn = shows("ocean"), dim = lab.active ? 0.45 : 1;
+    const windSrc = S.windSrc === "ref" && src.ref ? src.ref : src.pred;
+    const needWind = windOn || S.overlay === "wspeed", compare = S.windSrc === "both" && !!src.ref && needWind;
+    const needOcean = oceanOn || S.overlay === "cspeed" || S.overlay === "rossby";
+    if ($("split").hidden === compare) $("split").hidden = !compare;
+    if ($("row-src").hidden === needWind) $("row-src").hidden = !needWind;       // controls only where they act
+    if ($("row-rotate").hidden !== !!cam.map) $("row-rotate").hidden = !!cam.map;
+    // Load and bind a field only when something on screen uses it.
     const play = { playing: S.playing, speed: S.speed }, inspecting = !!S.picked;
     const use = (f, shown, all = false) => { if (f && (shown || all || f.needNative)) f.update(S.t, { ...play, all }); };
     if (!S.picked && !S.hover) for (const f of [src.pred, src.ref, src.ocean]) f?.stopSampling();
-    use(src.pred, err || (windSrc === src.pred && (windOn || S.overlay === "wspeed")), inspecting);
-    use(src.ref, err || (windSrc === src.ref && (windOn || S.overlay === "wspeed")), inspecting);
-    use(src.ocean, oceanOn || S.overlay === "cspeed");
-    const wb = windSrc && (windOn || S.overlay === "wspeed") ? windSrc.bind(S.t) : null;
-    const ob = src.ocean && (oceanOn || S.overlay === "cspeed") ? src.ocean.bind(S.t) : null;
-    if (src.ocean && !oceanOn && S.overlay !== "cspeed") src.ocean.releaseGPU();
-    if (windOn && wb) windLayer.step(wb, dtScale);
+    use(src.pred, err || (windSrc === src.pred && needWind), inspecting);
+    use(src.ref, err || compare || (windSrc === src.ref && needWind), inspecting);
+    use(src.ocean, needOcean);
+    const wb = windSrc && needWind ? windSrc.bind(S.t) : null, rb = compare ? src.ref.bind(S.t) : null;
+    const ob = src.ocean && needOcean ? src.ocean.bind(S.t) : null;
+    if (src.ocean && !needOcean) src.ocean.releaseGPU();
+    // Compared layers step together or not at all, so their particles stay paired.
+    if (windOn && wb && (!compare || rb)) windLayer.step(wb, dtScale);
+    if (windOn && wb && rb) refLayer.step(rb, dtScale);
     if (oceanOn && ob) oceanLayer.step(ob, dtScale);
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -435,16 +477,30 @@ async function main() {
     gl.enable(gl.DEPTH_TEST);
     mats = cam.matrices(canvas.width / canvas.height);
     let overlay = null;
-    if (S.overlay === "wspeed" && wb) overlay = { mode: 1, soA: wb.so, a0: wb.f0, a1: wb.f1, w: wb.w, grid: wb.grid, dims: wb.dims, ramp: ramps.wind, max: 25, alpha: 0.8 };
+    const field = (b, o) => ({ soA: b.so, a0: b.f0, a1: b.f1, w: b.w, grid: b.grid, dims: b.dims, ...o });
+    const windSpeed = (b) => field(b, { mode: 1, ramp: ramps.wind, max: 25, alpha: 0.8 });
+    if (S.overlay === "wspeed" && wb) overlay = windSpeed(wb);
+    if (S.overlay === "rossby" && ob) overlay = field(ob, { mode: 4, ramp: ramps.rossby, max: ROSSBY_MAX, alpha: 0.9 });
     if (S.overlay === "cspeed" && ob) overlay = { mode: 1, soA: ob.so, a0: ob.f0, a1: ob.f1, w: ob.w, grid: ob.grid, dims: ob.dims, ramp: ramps.current, max: 1.5, alpha: 0.8 };
     if (S.overlay === "werror" && src.pred && src.ref) {
       const a = src.pred.bind(S.t), b = src.ref.bind(S.t);
       if (a && b) overlay = { mode: 2, soA: a.so, soB: b.so, a0: a.f0, a1: a.f1, b0: b.f0, b1: b.f1, w: a.w, grid: a.grid, dims: a.dims, ramp: ramps.error, max: ERROR_MAX, alpha: 0.85 };
     }
-    globe.draw(mats.mvp, mats.eye, overlay);
-    globe.drawLines(mats.mvp, mats.eye, overlay ? { coast: 0.7, graticule: 0.05 } : undefined);
-    if (oceanOn && ob) oceanLayer.draw(mats.mvp, mats.eye, S.oceanOp * dim);
-    if (windOn && wb) windLayer.draw(mats.mvp, mats.eye, S.windOp * dim * (oceanOn && ob ? 0.8 : 1));
+    const scene = (over, wl, wf) => {
+      globe.draw(mats, over);
+      globe.drawLines(mats, over ? { coast: 0.7, graticule: 0.05 } : undefined);
+      if (oceanOn && ob) oceanLayer.draw(mats, S.oceanOp * dim);
+      if (windOn && wf) wl.draw(mats, S.windOp * dim * (oceanOn && ob ? 0.8 : 1));
+    };
+    if (compare) {        // the same view twice, each half scissored to its own wind
+      const x = Math.round(split * canvas.width);
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(0, 0, x, canvas.height);
+      scene(overlay, windLayer, wb);
+      gl.scissor(x, 0, canvas.width - x, canvas.height);
+      scene(S.overlay === "wspeed" ? (rb ? windSpeed(rb) : null) : overlay, refLayer, rb);
+      gl.disable(gl.SCISSOR_TEST);
+    } else scene(overlay, windLayer, wb);
     lab.draw(mats, canvas.width, canvas.height);
 
     if (now - lastUI > 120) {  // throttle DOM updates
@@ -456,7 +512,7 @@ async function main() {
       if (src.ocean) {
         const ol = oceanLabel(S.t);
         tl.push(" · ", ol.warn ? el("span", { class: "warn" }, ol.text) : ol.text);
-        if (oceanOn || S.overlay === "cspeed") tl.push(levelNote(src.ocean));
+        if (needOcean) tl.push(levelNote(src.ocean));
       }
       setChildren($("t-label"), tl);
       setChildren($("t-foot"), el("span", null, fmtTime(t0)),
@@ -467,7 +523,9 @@ async function main() {
       if (hv) {
         const v = valuesAt(S.t, hv[0], hv[1]);
         let s = `${fmtLat(hv[0])} ${fmtLon(hv[1])}`;
-        const wv = S.windSrc === "ref" ? v.ref : v.pred;
+        const right = S.windSrc === "both" && hoverX > split * innerWidth;
+        const wv = S.windSrc === "ref" || right ? v.ref : v.pred;
+        if (cam.map) s += ` · shapes stretched ${stretch(hv[0], hv[1]).toFixed(1)}×`;
         if (wv) s += ` · wind ${f2(Math.hypot(...wv))} m s⁻¹ ${dirText("from", windFromDeg(...wv))}`;
         if (v.ocean && Number.isFinite(v.ocean[0])) s += ` · current ${f2(Math.hypot(...v.ocean))} m s⁻¹ ${dirText("toward", currentTowardDeg(...v.ocean))}`;
         $("cursor").textContent = s;
@@ -477,7 +535,7 @@ async function main() {
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
-  window.__pelagos = { S, src, cam, windLayer, oceanLayer, gl, pool, globe, lab };
+  window.__pelagos = { S, src, cam, windLayer, oceanLayer, gl, pool, globe, lab, setMap, setSrc, setSplit, get refLayer() { return refLayer; } };
   lab.openLink();
 }
 

@@ -122,6 +122,20 @@ vec3 sampleBlend(FIELD t0, FIELD t1, float w, vec4 grid, ivec2 dims, vec2 latlon
   if (w >= 1.0) return b;
   return vec3(mix(a.xy, b.xy, w), a.z * b.z);
 }
+// Relative vorticity over the planetary vorticity, zeta / f (the local Rossby number), by
+// centred differences over two grid cells, as pelagos/diagnostics.py. f keeps its sign, so
+// positive is cyclonic in both hemispheres. y = 1 where it is defined: not within 5 degrees
+// of the equator, and not where any of the five samples is missing.
+vec2 rossby(FIELD t0, FIELD t1, float w, vec4 grid, ivec2 dims, vec2 ll, vec2 so) {
+  if (abs(ll.x) < 5.0 || abs(ll.x) + abs(grid.y) > 89.5) return vec2(0.0);
+  vec3 c = sampleBlend(t0, t1, w, grid, dims, ll, so);
+  vec3 e = sampleBlend(t0, t1, w, grid, dims, ll + vec2(0.0, grid.w), so), o = sampleBlend(t0, t1, w, grid, dims, ll - vec2(0.0, grid.w), so);
+  vec3 n = sampleBlend(t0, t1, w, grid, dims, ll + vec2(grid.y, 0.0), so), s = sampleBlend(t0, t1, w, grid, dims, ll - vec2(grid.y, 0.0), so);
+  vec2 sc = sinCosP(ll.x * D2R);
+  float dx = 2.0 * EARTH_R * sc.y * grid.w * D2R, dy = 2.0 * EARTH_R * grid.y * D2R;
+  float zeta = (e.y - o.y) / dx - (n.x - s.x) / dy + c.x * sc.x / sc.y / EARTH_R;
+  return vec2(zeta / (2.0 * 7.2921159e-5 * sc.x), c.z * e.z * o.z * n.z * s.z);
+}
 float hash(vec3 p) {
   p = fract(p * vec3(0.1031, 0.1030, 0.0973));
   p += dot(p, p.yxz + 33.33);
@@ -137,7 +151,7 @@ uniform mat4 uMVP;
 uniform vec3 uEye;
 uniform int uProj;
 uniform vec4 uView;          // flat map: centre x, centre y, scale, aspect
-uniform mat3 uBasis;         // flat map: rows right, up, centre as columns of the transpose
+uniform mat3 uBasis;         // flat map: columns right, up, centre
 vec4 project(vec3 n, float radius, out float fade) {
   if (uProj == 0) {
     vec3 p = n * radius;
@@ -145,7 +159,7 @@ vec4 project(vec3 n, float radius, out float fade) {
     return uMVP * vec4(p, 1.0);
   }
   vec3 q = n * uBasis;
-  fade = smoothstep(-0.9990, -0.9975, q.z);
+  fade = 1.2 * smoothstep(-0.9990, -0.9975, q.z) - 0.2;
   vec2 xy = q.xy * sqrt(2.0 / max(1.0 + q.z, 1e-6));
   return vec4((xy.x - uView.x) * uView.z / uView.w, (xy.y - uView.y) * uView.z, 0.0, 1.0);
 }
@@ -159,15 +173,23 @@ bool splitAcross(vec3 a, vec3 b) {
 
 // ---------------------------------------------------------------- globe
 export const GLOBE_VS = HEADER + `
-in vec3 aPos;
+in vec3 aPos;                // globe: unit vector; flat map: position on the disc (z = 0)
 uniform mat4 uMVP;
+uniform int uProj;
+uniform vec4 uView;
 out vec3 vPos;
-void main() { vPos = aPos; gl_Position = uMVP * vec4(aPos, 1.0); }
+void main() {
+  vPos = aPos;
+  gl_Position = uProj == 0 ? uMVP * vec4(aPos, 1.0)
+    : vec4((aPos.x - uView.x) * uView.z / uView.w, (aPos.y - uView.y) * uView.z, 0.9, 1.0);
+}
 `;
 
 export const GLOBE_FS = HEADER + COMMON + `
 in vec3 vPos;
 uniform vec3 uEye;
+uniform int uProj;
+uniform mat3 uBasis;
 uniform sampler2D uLand;
 uniform sampler2D uRamp;
 uniform FIELD uA0; uniform FIELD uA1;   // primary field (t0, t1)
@@ -175,12 +197,18 @@ uniform FIELD uB0; uniform FIELD uB1;   // reference field for error mode
 uniform vec2 uSOA; uniform vec2 uSOB;   // scale, offset (int16 fields)
 uniform float uW;
 uniform vec4 uGrid; uniform ivec2 uDims;
-uniform int uMode;          // 0 none, 1 speed of A, 2 |A - B| vector error, 3 diagnostic (unshaded |A|)
+uniform int uMode;          // 0 none, 1 speed of A, 2 |A - B| vector error, 3 diagnostic (unshaded |A|), 4 zeta / f of A
 uniform float uRangeMax;
 uniform float uOverlayAlpha;
 out vec4 frag;
 void main() {
-  vec3 n = normalize(vPos);
+  vec3 n;
+  float r2 = dot(vPos.xy, vPos.xy);
+  if (uProj == 0) n = normalize(vPos);
+  else {                     // inverse of the equal-area map, see projection.js
+    if (r2 > 4.0) discard;
+    n = uBasis * vec3(sqrt(max(0.0, 1.0 - 0.25 * r2)) * vPos.xy, 1.0 - 0.5 * r2);
+  }
   vec2 ll = xyzToLatLon(n);
   float land = texture(uLand, vec2((ll.y + 180.0) / 360.0, (90.0 - ll.x) / 180.0)).r;
   vec3 ocean = vec3(0.012, 0.020, 0.031);
@@ -192,7 +220,11 @@ void main() {
     frag = vec4(g, g, g, 1.0);
     return;
   }
-  if (uMode > 0) {
+  if (uMode == 4) {
+    vec2 z = rossby(uA0, uA1, uW, uGrid, uDims, ll, uSOA);
+    vec3 c = texture(uRamp, vec2(0.5 + 0.5 * clamp(z.x / uRangeMax, -1.0, 1.0), 0.5)).rgb;
+    col = mix(col, c, uOverlayAlpha * z.y * (1.0 - land));
+  } else if (uMode > 0) {
     vec3 a = sampleBlend(uA0, uA1, uW, uGrid, uDims, ll, uSOA);
     float v = 0.0, ok = a.z;
     if (uMode == 1) v = length(a.xy);
@@ -204,6 +236,10 @@ void main() {
     float alpha = uOverlayAlpha * ok * mix(1.0, 0.8, land);
     col = mix(col, c * 0.8, alpha);
   }
+  if (uProj == 1) {
+    frag = vec4(col + vec3(0.10, 0.13, 0.17) * smoothstep(3.97, 4.0, r2), 1.0);
+    return;
+  }
   // Gentle limb darkening and a hairline atmosphere at the edge.
   vec3 view = normalize(uEye - vPos);
   float mu = max(dot(n, view), 0.0);
@@ -214,17 +250,11 @@ void main() {
 `;
 
 // ---------------------------------------------------------------- lines (graticule, coast)
-export const LINE_VS = HEADER + COMMON + `
+export const LINE_VS = HEADER + COMMON + PROJECT + `
 in vec2 aLatLon;
-uniform mat4 uMVP;
 uniform float uRadius;
-uniform vec3 uEye;
 out float vFacing;
-void main() {
-  vec3 p = latLonToXyz(aLatLon.x, aLatLon.y) * uRadius;
-  vFacing = dot(normalize(p), normalize(uEye - p));
-  gl_Position = uMVP * vec4(p, 1.0);
-}
+void main() { gl_Position = project(latLonToXyz(aLatLon.x, aLatLon.y), uRadius, vFacing); }
 `;
 
 export const LINE_FS = HEADER + `
@@ -331,15 +361,13 @@ void main() { frag = texelFetch(uSrc, ivec2(gl_FragCoord.xy), 0); }
 `;
 
 // Trails: one line segment per (particle, history step); history is a ring of K layers.
-export const TRAIL_VS = HEADER + COMMON + `
+export const TRAIL_VS = HEADER + COMMON + PROJECT + `
 uniform sampler2DArray uHist;
 uniform int uSide;          // particles per texture side
 uniform int uK;             // history length
 uniform int uHead;          // layer holding the newest state
-uniform mat4 uMVP;
 uniform float uRadius;
 uniform float uSpeedMax;
-uniform vec3 uEye;
 out float vAlpha;
 out float vSpeed;
 void main() {
@@ -358,13 +386,13 @@ void main() {
   vec4 so = texelFetch(uHist, ivec3(ij, layerOlder), 0);
   // A segment is drawn only if both ends belong to the same particle life.
   bool contiguous = abs(sn.z - so.z - 1.0) < 0.01 && sn.w >= 0.0 && so.w >= 0.0;
-  vec3 pos = latLonToXyz(s.x, s.y) * uRadius;
-  float facing = dot(normalize(pos), normalize(uEye - pos));
+  float facing;
+  gl_Position = project(latLonToXyz(s.x, s.y), uRadius, facing);
+  if (contiguous) contiguous = !splitAcross(latLonToXyz(sn.x, sn.y), latLonToXyz(so.x, so.y));
   float fade = 1.0 - float(j) / float(segs);
   float ageIn = clamp(sn.z / 6.0, 0.0, 1.0);
   vAlpha = contiguous ? fade * ageIn * smoothstep(0.0, 0.2, facing) : 0.0;
   vSpeed = sn.w / uSpeedMax;
-  gl_Position = uMVP * vec4(pos, 1.0);
 }
 `;
 

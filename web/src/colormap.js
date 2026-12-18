@@ -8,6 +8,9 @@ export const RAMPS = {
   // Surface current speed: deep teal -> cyan -> pale aqua.
   current: [[0, "#06232a"], [0.2, "#0d4a55"], [0.45, "#11817f"], [0.7, "#2fc0b5"],
             [0.88, "#8de8dc"], [1, "#e4fffb"]],
+  // Vorticity over f: diverging around a neutral dark grey. Blue anticyclonic, orange cyclonic.
+  rossby: [[0, "#8ecbff"], [0.18, "#3f8fdc"], [0.36, "#1d4a78"], [0.5, "#101418"], [0.64, "#7a3a1c"],
+           [0.82, "#e07b35"], [1, "#ffd09a"]],
   // Vector error magnitude: sequential, dark violet -> rose -> pale gold.
   error: [[0, "#100b1c"], [0.2, "#35184f"], [0.42, "#6f2366"], [0.62, "#b53c5a"],
           [0.8, "#ec7a45"], [1, "#fbd98b"]],
