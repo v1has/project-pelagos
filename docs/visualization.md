@@ -1,9 +1,34 @@
-# Visualization architecture (design for Milestone 3)
+# Visualization architecture (Milestone 3)
 
-Status: design, 2026-12-18. No renderer code exists yet. Implementation starts once a
-validated 40-step GraphCast artifact exists, so the first pixels drawn are real
-forecast data. Synthetic fields are used only inside tests and are never shipped or
-shown as forecasts.
+Status, 2026-12-18: **first implementation in `web/`**, running on real artifacts
+(GraphCast wind, ERA5 reference, HYCOM currents). Synthetic fields are used only inside
+`web/tests` and are never shipped or shown as forecasts.
+
+## As built (differences from the design below)
+
+* Flat module layout: `web/src/{main,artifact,sample,geo,gl,shaders,globe,particles,
+  camera,colormap,mat4}.js`. No `ui/` or `export/` modules yet.
+* Field textures are `RGBA32F` (u, v, valid, 0) rather than `RG32F` + `R8` mask: one
+  texture per step, the same manual four-fetch bilinear, and simpler bookkeeping.
+  Wind keeps all steps on the GPU (~1 MB each at 1°); ocean keeps an LRU of 4 steps.
+* Basemap: `web/assets/basemap.bin` (0.5 MB), Natural Earth 1:50m coastline + land
+  polygons packed as int16 centidegrees by `scripts/build_basemap.py`; land is rasterised
+  once into a 4096×2048 mask texture.
+* No web font is bundled yet; the CSS uses the system monospace stack.
+* Particle trails are line segments read from a ring of K state layers
+  (`TEXTURE_2D_ARRAY`), drawn additively; a segment is skipped when its two ends belong
+  to different particle lives (age check), so respawns never draw streaks.
+* Particle drift per frame is a visualisation time scale (wind 1,500 s, current
+  26,000 s per frame), stated in the legend: trails are streamlines of the
+  instantaneous, time-interpolated field, not trajectories in forecast time.
+* `scripts/serve.py` serves `web/` and local `artifacts/` on 127.0.0.1 and builds
+  `/artifacts/index.json` from the validated manifests.
+* Tests: `web/tests/index.html` checks geo, bilinear, time weights, artifact decoding and
+  checksum/manifest rejection, and runs the **GPU advection shader against
+  `pelagos.advect` RK2** (max deviation 1e-4° over 60 steps). Fixtures come from
+  `scripts/make_js_fixtures.py`; CI runs the page in headless Chrome (SwiftShader).
+* Not yet built: scripted camera paths, cinematic export, difference (pred − ref)
+  particle layer, region/event bookmarks.
 
 ## Goals, in priority order
 

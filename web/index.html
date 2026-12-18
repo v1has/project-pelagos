@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pelagos — atmosphere–ocean observatory</title>
+<meta name="description" content="GraphCast 10 m wind forecasts and ocean surface currents on an interactive globe, with provenance and verification.">
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<canvas id="globe" aria-label="Interactive globe"></canvas>
+
+<header id="prov">
+  <div class="mark">PELAGOS <span class="dim">atmosphere–ocean observatory</span></div>
+  <div id="prov-lines"></div>
+</header>
+
+<aside id="layers" aria-label="Layers">
+  <div class="row head">layers</div>
+  <label class="row"><input type="checkbox" id="l-wind" checked> wind 10 m
+    <input type="range" id="o-wind" min="0" max="1" step="0.01" value="0.9" aria-label="wind opacity"></label>
+  <label class="row"><input type="checkbox" id="l-ocean" checked> current 0 m
+    <input type="range" id="o-ocean" min="0" max="1" step="0.01" value="0.9" aria-label="current opacity"></label>
+  <div class="row"><span>field</span>
+    <select id="overlay" aria-label="scalar overlay">
+      <option value="none">none</option>
+      <option value="wspeed">wind speed</option>
+      <option value="werror">wind error |pred − ref|</option>
+      <option value="cspeed">current speed</option>
+    </select></div>
+  <div class="row"><span>wind</span>
+    <span class="seg" role="radiogroup" aria-label="wind source">
+      <button id="src-pred" class="on" aria-pressed="true">prediction</button><button id="src-ref" aria-pressed="false">reference</button>
+    </span></div>
+  <div class="row"><span>rotate</span><input type="checkbox" id="autorot" checked aria-label="auto rotate"></div>
+  <div class="row note" id="layer-note"></div>
+</aside>
+
+<section id="inspect" hidden aria-live="polite">
+  <div class="row head"><span id="i-pos"></span><button id="i-close" aria-label="close">×</button></div>
+  <div id="i-body"></div>
+  <canvas id="i-chart" width="260" height="70"></canvas>
+  <div class="row note" id="i-chart-note"></div>
+</section>
+
+<footer id="timeline">
+  <div class="tl-top">
+    <button id="play" aria-label="play/pause">▶</button>
+    <span id="t-label"></span>
+    <span class="spacer"></span>
+    <select id="speed" aria-label="playback speed">
+      <option value="1">1 h/s</option><option value="3">3 h/s</option>
+      <option value="6" selected>6 h/s</option><option value="12">12 h/s</option><option value="24">24 h/s</option>
+    </select>
+  </div>
+  <div class="tl-track">
+    <canvas id="spark" height="34" aria-hidden="true"></canvas>
+    <input type="range" id="scrub" min="0" max="10000" value="0" aria-label="forecast time">
+  </div>
+  <div class="tl-foot" id="t-foot"></div>
+</footer>
+
+<div id="legend"></div>
+<div id="cursor"></div>
+<div id="status">loading…</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

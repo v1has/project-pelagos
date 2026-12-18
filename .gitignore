@@ -28,3 +28,6 @@ Thumbs.db
 
 # Downloaded artifact bundles (e.g. from Colab or Actions)
 *.zip
+
+# Local editor/app settings
+.claude/

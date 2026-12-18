@@ -1,0 +1,77 @@
+:root {
+  --bg: #04060a;
+  --ink: #c9d1d9;
+  --dim: #6b7682;
+  --faint: #39424c;
+  --hair: rgba(150, 170, 190, 0.18);
+  --accent: #d9b56b;
+  --font: "IBM Plex Mono", "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 11.5px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: var(--font);
+  font-variant-numeric: tabular-nums; overflow: hidden; -webkit-font-smoothing: antialiased; }
+canvas#globe { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; cursor: grab; touch-action: none; }
+canvas#globe:active { cursor: grabbing; }
+.dim { color: var(--dim); }
+button, select, input { font: inherit; color: inherit; }
+button { background: none; border: 1px solid var(--hair); padding: 2px 7px; cursor: pointer; }
+button:hover { border-color: var(--dim); }
+select { background: var(--bg); border: 1px solid var(--hair); padding: 1px 3px; }
+input[type=range] { accent-color: var(--ink); height: 12px; }
+input[type=checkbox] { accent-color: var(--ink); margin: 0 6px 0 0; }
+
+#prov { position: fixed; top: 16px; left: 18px; max-width: min(640px, calc(100vw - 300px)); pointer-events: none; line-height: 1.55; }
+#prov .mark { letter-spacing: 0.32em; font-size: 11px; margin-bottom: 6px; }
+#prov .mark .dim { letter-spacing: 0.06em; margin-left: 8px; }
+#prov-lines div { color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#prov-lines b { color: var(--ink); font-weight: 400; }
+#prov-lines .warn { color: var(--accent); }
+
+#layers { position: fixed; top: 16px; right: 18px; width: 236px; border-left: 1px solid var(--hair); padding: 0 0 0 12px; }
+.row { display: flex; align-items: center; gap: 8px; min-height: 22px; }
+.row > span:first-child { color: var(--dim); width: 52px; }
+.row.head { color: var(--dim); text-transform: lowercase; letter-spacing: 0.12em; justify-content: space-between; }
+#layers label.row input[type=range] { margin-left: auto; width: 84px; }
+.seg button { border-radius: 0; color: var(--dim); }
+.seg button + button { border-left: none; }
+.seg button.on { color: var(--ink); border-color: var(--dim); }
+.note { color: var(--dim); font-size: 10.5px; line-height: 1.45; display: block; padding-top: 4px; }
+
+#inspect { position: fixed; right: 18px; top: 220px; width: 276px; border-left: 1px solid var(--hair); padding: 0 0 0 12px; }
+#inspect .head button { border: none; color: var(--dim); padding: 0 2px; }
+#i-body .kv { display: grid; grid-template-columns: 92px 1fr; gap: 1px 8px; }
+#i-body .kv span:nth-child(odd) { color: var(--dim); }
+#i-chart { width: 260px; height: 70px; margin-top: 6px; }
+
+#timeline { position: fixed; left: 18px; right: 290px; bottom: 14px; max-width: 760px; }
+.tl-top { display: flex; align-items: center; gap: 10px; }
+.tl-top .spacer { flex: 1; }
+#play { width: 30px; }
+#t-label b { font-weight: 400; color: var(--ink); }
+.tl-track { position: relative; margin-top: 6px; }
+#spark { width: 100%; height: 34px; display: block; }
+#scrub { width: 100%; margin: 0; }
+.tl-foot { color: var(--dim); font-size: 10.5px; margin-top: 2px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+#legend { position: fixed; right: 18px; bottom: 14px; width: 236px; padding-left: 12px; border-left: 1px solid var(--hair); }
+#legend .lg { margin-top: 6px; }
+#legend .bar { height: 5px; margin: 3px 0 1px; }
+#legend .ticks { display: flex; justify-content: space-between; color: var(--dim); font-size: 10px; }
+
+#cursor { position: fixed; left: 18px; bottom: 104px; color: var(--dim); pointer-events: none; }
+#status { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); color: var(--dim); pointer-events: none; }
+#status.err { color: var(--accent); max-width: 70vw; white-space: pre-wrap; }
+
+body.export #layers, body.export #timeline, body.export #inspect, body.export #cursor { display: none; }
+
+@media (max-width: 760px) {
+  :root { font-size: 11px; }
+  #prov { max-width: 92vw; }
+  #prov-lines div:nth-child(n+3) { display: none; }
+  #layers { top: auto; bottom: 150px; right: 10px; width: 200px; background: rgba(4, 6, 10, 0.72); }
+  #legend { display: none; }
+  #timeline { left: 10px; right: 10px; max-width: none; }
+  #inspect { top: auto; bottom: 150px; left: 10px; right: auto; width: 230px; background: rgba(4, 6, 10, 0.8); }
+  #cursor { display: none; }
+}

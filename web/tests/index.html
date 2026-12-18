@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pelagos browser tests</title>
+<style>
+  body { background: #04060a; color: #c9d1d9; font: 12px ui-monospace, Consolas, monospace; margin: 18px; }
+  .pass { color: #7fbf9a; } .fail { color: #e0785a; } #summary { margin-bottom: 10px; }
+</style>
+</head>
+<body>
+<div id="summary">running…</div>
+<pre id="log"></pre>
+<script type="module">
+import { latLonToXyz, xyzToLatLon, windFromDeg, currentTowardDeg } from "../src/geo.js";
+import { bilinear, timeWeights } from "../src/sample.js";
+import { decodeField, validateManifest, ArtifactError } from "../src/artifact.js";
+import { createContext, floatTexture } from "../src/gl.js";
+import { ParticleLayer } from "../src/particles.js";
+import { rgbaTexture } from "../src/gl.js";
+
+const log = document.getElementById("log");
+const results = [];
+function test(name, fn) { results.push([name, fn]); }
+function assert(c, msg) { if (!c) throw new Error(msg); }
+function close(a, b, tol, msg) {
+  if (a === null || b === null || Number.isNaN(a) || Number.isNaN(b)) {
+    assert((a === null || Number.isNaN(a)) && (b === null || Number.isNaN(b)), `${msg}: ${a} vs ${b}`);
+    return;
+  }
+  assert(Math.abs(a - b) <= tol, `${msg}: ${a} vs ${b} (tol ${tol})`);
+}
+
+const fx = await (await fetch("fixtures.json")).json();
+
+test("latLonToXyz matches pelagos.geo", () => {
+  for (const c of fx.latlon_to_xyz) {
+    const p = latLonToXyz(c.lat, c.lon);
+    p.forEach((v, i) => close(v, c.xyz[i], 1e-12, `(${c.lat},${c.lon})[${i}]`));
+    const [la, lo] = xyzToLatLon(...p);
+    close(la, c.lat, 1e-9, "round trip lat");
+    if (Math.abs(c.lat) < 89.99) close(((lo - c.lon + 540) % 360) - 180, 0, 1e-9, "round trip lon");
+  }
+});
+
+test("direction conventions", () => {
+  close(windFromDeg(0, -10), 0, 1e-9, "northerly wind blows from 0°");
+  close(windFromDeg(-10, 0), 90, 1e-9, "easterly wind blows from 90°");
+  close(currentTowardDeg(0, 1), 0, 1e-9, "northward current toward 0°");
+  close(currentTowardDeg(1, 0), 90, 1e-9, "eastward current toward 90°");
+});
+
+test("bilinear matches pelagos.interp (periodic, NaN, out of coverage)", () => {
+  const b = fx.bilinear, g = b.grid;
+  const get = (r, c) => { const x = b.field[r * g.nlon + c]; return x === null ? NaN : x; };
+  b.lat.forEach((lat, i) => close(bilinear(get, g, lat, b.lon[i]), b.expected[i], 1e-9, `point ${i}`));
+});
+
+test("timeWeights matches pelagos.interp", () => {
+  for (const c of fx.time_weights) {
+    const r = timeWeights(c.times, c.t);
+    r.forEach((v, i) => close(v, c.expected[i], 1e-12, `t=${c.t}[${i}]`));
+  }
+});
+
+test("artifact payload decodes with checksum", async () => {
+  const a = fx.artifact;
+  const raw = Uint8Array.from(atob(a.gz_b64), (ch) => ch.charCodeAt(0));
+  const f = await decodeField(raw, a.entry);
+  const got = Array.from(f.data, (x) => (x === a.entry.missing ? null : x * a.entry.scale));
+  got.forEach((v, i) => close(v, a.expected[i], 1e-9, `value ${i}`));
+  raw[raw.length - 12] ^= 0xff;  // corrupt the deflate stream / CRC
+  let threw = false;
+  try { await decodeField(raw, a.entry); } catch { threw = true; }
+  assert(threw, "corrupted payload was accepted");
+  const bad = { ...a.entry, sha256_uncompressed: "0".repeat(64) };
+  threw = false;
+  try { await decodeField(Uint8Array.from(atob(a.gz_b64), (ch) => ch.charCodeAt(0)), bad); }
+  catch (e) { threw = e instanceof ArtifactError; }
+  assert(threw, "checksum mismatch was accepted");
+});
+
+test("manifest validation rejects unsafe files and shape mismatch", () => {
+  const base = { format: "pelagos-artifact", format_version: 1, artifact_id: "abc-test", mode: "historical",
+    valid_times: ["2022-01-01T12:00:00Z"], grid: { nlat: 3, nlon: 4 },
+    fields: [{ kind: "local_prediction", file: "w.prediction.i16.gz", shape: [1, 2, 3, 4] }] };
+  validateManifest(structuredClone(base));
+  for (const mut of [
+    (m) => (m.fields[0].file = "../x.i16.gz"), (m) => (m.fields[0].file = "a/b.i16.gz"),
+    (m) => (m.fields[0].shape = [1, 2, 3, 5]), (m) => (m.fields[0].kind = "made_up"),
+    (m) => (m.mode = "realtime"), (m) => (m.artifact_id = "../etc"),
+  ]) {
+    const m = structuredClone(base); mut(m);
+    let threw = false; try { validateManifest(m); } catch { threw = true; }
+    assert(threw, `accepted ${JSON.stringify(m.fields[0])} / ${m.mode} / ${m.artifact_id}`);
+  }
+});
+
+test("GPU RK2 advection matches pelagos.advect", () => {
+  const a = fx.advect, g = a.grid;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 8;
+  const gl = createContext(canvas);
+  const rgba = new Float32Array(g.nlat * g.nlon * 4);
+  for (let r = 0; r < g.nlat; r++) for (let c = 0; c < g.nlon; c++) {
+    const lat = (g.lat0 + r * g.dlat) * Math.PI / 180, lon = (g.lon0 + c * g.dlon) * Math.PI / 180;
+    const i = 4 * (r * g.nlon + c);
+    rgba[i] = Math.fround(12 * Math.cos(lat) + 6 * Math.sin(2 * lon) * Math.cos(lat));
+    rgba[i + 1] = Math.fround(5 * Math.sin(3 * lon) * Math.cos(lat) ** 2);
+    rgba[i + 2] = 1;
+  }
+  const tex = floatTexture(gl, g.nlon, g.nlat, rgba);
+  const ramp = rgbaTexture(gl, new Uint8Array(256 * 4));
+  const layer = new ParticleLayer(gl, { side: 8, trail: 2, radius: 1, dt: a.dt, lifetime: 1e7, drop: 0,
+    speedMax: 1, ramp, floor: 0, seed: 0 });
+  const init = new Float32Array(64 * 4);
+  a.lat0.forEach((lat, i) => init.set([lat, a.lon0[i], 1, 0], 4 * i));
+  gl.bindTexture(gl.TEXTURE_2D, layer.state[layer.cur]);
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 8, 8, gl.RGBA, gl.FLOAT, init);
+  const field = { f0: tex, f1: tex, w: 0, grid: new Float32Array([g.lat0, g.dlat, g.lon0, g.dlon]), dims: [g.nlat, g.nlon] };
+  for (let k = 0; k < a.n; k++) layer.step(field, 1);
+  const s = layer.readState();
+  let worst = 0;
+  a.lat_end.forEach((lat, i) => {
+    const dlat = Math.abs(s[4 * i] - lat), dlon = Math.abs(((s[4 * i + 1] - a.lon_end[i] + 540) % 360) - 180);
+    worst = Math.max(worst, dlat, dlon * Math.cos(lat * Math.PI / 180));
+  });
+  // float32 on the GPU vs float64 in numpy over 60 steps of up to ~0.2°
+  assert(worst < 2e-3, `max deviation ${worst.toExponential(2)}° after ${a.n} steps`);
+  return `max deviation ${worst.toExponential(2)}° over ${a.n} RK2 steps of ${a.dt} s`;
+});
+
+let pass = 0, fail = 0;
+for (const [name, fn] of results) {
+  try {
+    const note = await fn();
+    pass++; log.innerHTML += `<span class="pass">PASS</span> ${name}${note ? ` — ${note}` : ""}\n`;
+  } catch (e) {
+    fail++; log.innerHTML += `<span class="fail">FAIL</span> ${name}: ${e.message}\n`;
+  }
+}
+const summary = document.getElementById("summary");
+summary.textContent = `${pass} passed, ${fail} failed`;
+summary.className = fail ? "fail" : "pass";
+document.title = `${fail ? "FAIL" : "PASS"} ${pass}/${pass + fail}`;
+window.__testResult = { pass, fail, text: log.textContent };
+</script>
+</body>
+</html>

@@ -25,7 +25,12 @@ displays data from the works below. Their terms apply to those parts.
 * **ERA5** — Hersbach, H. et al. (2020), Q. J. R. Meteorol. Soc. 146, 1999–2049.
   Contains modified Copernicus Climate Change Service information. Accessed through the
   GraphCast example dataset.
-* **HYCOM** (planned M4) — HYCOM consortium, GOFS 3.1 analysis, https://www.hycom.org.
+* **HYCOM** — HYCOM consortium, GOFS 3.1 (GLBy0.08/expt_93.0), https://www.hycom.org;
+  "Approved for public release. Distribution unlimited."
+* **Natural Earth** — 1:50m coastline and land, public domain,
+  https://www.naturalearthdata.com; taken from github.com/nvkelso/natural-earth-vector at
+  commit ca96624a56bd078437bca8184e78163e5039ad19 (blob hashes checked) and packed into
+  `web/assets/basemap.bin` by `scripts/build_basemap.py`.
 * **Copernicus Marine** (planned) — E.U. Copernicus Marine Service Information,
   product DOIs recorded per artifact.
 

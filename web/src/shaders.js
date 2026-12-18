@@ -1,0 +1,234 @@
+// GLSL sources. The field sampling and advection here are the GPU versions of
+// pelagos/interp.py and pelagos/advect.py (same grid convention, same RK2 scheme,
+// same "missing if any corner is missing" rule, same pole clamp).
+
+export const HEADER = `#version 300 es
+precision highp float;
+precision highp int;
+precision highp sampler2D;
+precision highp sampler2DArray;
+`;
+
+export const COMMON = `
+const float PI = 3.141592653589793;
+const float D2R = PI / 180.0;
+const float EARTH_R = 6371000.0;
+const float MAX_ABS_LAT = 89.5;
+
+vec3 latLonToXyz(float lat, float lon) {
+  float p = lat * D2R, l = lon * D2R, c = cos(p);
+  return vec3(c * cos(l), sin(p), -c * sin(l));
+}
+vec2 xyzToLatLon(vec3 q) {
+  vec3 n = normalize(q);
+  return vec2(asin(clamp(n.y, -1.0, 1.0)) / D2R, atan(-n.z, n.x) / D2R);
+}
+float wrapLon(float lon) { return mod(lon + 180.0, 360.0) - 180.0; }
+
+// grid = (lat0, dlat, lon0, dlon); dims = (nlat, nlon)
+// Assumes a longitude-periodic grid (true for every Pelagos artifact so far).
+vec3 sampleField(sampler2D tex, vec4 grid, ivec2 dims, vec2 latlon) {
+  float rawRow = (latlon.x - grid.x) / grid.y;
+  float inside = (rawRow >= -1e-4 && rawRow <= float(dims.x - 1) + 1e-4) ? 1.0 : 0.0;
+  float row = clamp(rawRow, 0.0, float(dims.x - 1));
+  int r0 = clamp(int(floor(row)), 0, dims.x - 2);
+  float fr = row - float(r0);
+  float col = mod(latlon.y - grid.z, 360.0) / grid.w;
+  int c0 = int(floor(col));
+  float fc = col - float(c0);
+  c0 = ((c0 % dims.y) + dims.y) % dims.y;
+  int c1 = (c0 + 1) % dims.y;
+  vec4 a = texelFetch(tex, ivec2(c0, r0), 0), b = texelFetch(tex, ivec2(c1, r0), 0);
+  vec4 c = texelFetch(tex, ivec2(c0, r0 + 1), 0), d = texelFetch(tex, ivec2(c1, r0 + 1), 0);
+  vec2 uv = mix(mix(a.xy, b.xy, fc), mix(c.xy, d.xy, fc), fr);
+  float valid = a.z * b.z * c.z * d.z * inside;
+  return vec3(uv, valid);
+}
+vec3 sampleBlend(sampler2D t0, sampler2D t1, float w, vec4 grid, ivec2 dims, vec2 latlon) {
+  vec3 a = sampleField(t0, grid, dims, latlon), b = sampleField(t1, grid, dims, latlon);
+  return vec3(mix(a.xy, b.xy, w), a.z * b.z);
+}
+float hash(vec3 p) {
+  p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+  p += dot(p, p.yxz + 33.33);
+  return fract((p.x + p.y) * p.z);
+}
+`;
+
+// ---------------------------------------------------------------- globe
+export const GLOBE_VS = HEADER + `
+in vec3 aPos;
+uniform mat4 uMVP;
+out vec3 vPos;
+void main() { vPos = aPos; gl_Position = uMVP * vec4(aPos, 1.0); }
+`;
+
+export const GLOBE_FS = HEADER + COMMON + `
+in vec3 vPos;
+uniform vec3 uEye;
+uniform sampler2D uLand;
+uniform sampler2D uRamp;
+uniform sampler2D uA0; uniform sampler2D uA1;   // primary field (t0, t1)
+uniform sampler2D uB0; uniform sampler2D uB1;   // reference field for error mode
+uniform float uW;
+uniform vec4 uGrid; uniform ivec2 uDims;
+uniform int uMode;          // 0 none, 1 speed of A, 2 |A - B| vector error
+uniform float uRangeMax;
+uniform float uOverlayAlpha;
+out vec4 frag;
+void main() {
+  vec3 n = normalize(vPos);
+  vec2 ll = xyzToLatLon(n);
+  float land = texture(uLand, vec2((ll.y + 180.0) / 360.0, (90.0 - ll.x) / 180.0)).r;
+  vec3 ocean = vec3(0.016, 0.026, 0.038);
+  vec3 ground = vec3(0.060, 0.066, 0.072);
+  vec3 col = mix(ocean, ground, land);
+  if (uMode > 0) {
+    vec3 a = sampleBlend(uA0, uA1, uW, uGrid, uDims, ll);
+    float v = 0.0, ok = a.z;
+    if (uMode == 1) v = length(a.xy);
+    else { vec3 b = sampleBlend(uB0, uB1, uW, uGrid, uDims, ll); v = length(a.xy - b.xy); ok *= b.z; }
+    vec3 c = texture(uRamp, vec2(clamp(v / uRangeMax, 0.0, 1.0), 0.5)).rgb;
+    col = mix(col, c * 0.85, uOverlayAlpha * ok);
+  }
+  // Gentle limb darkening and a hairline atmosphere at the edge.
+  vec3 view = normalize(uEye - vPos);
+  float mu = max(dot(n, view), 0.0);
+  col *= 0.55 + 0.45 * pow(mu, 0.35);
+  col += vec3(0.05, 0.08, 0.11) * pow(1.0 - mu, 6.0);
+  frag = vec4(col, 1.0);
+}
+`;
+
+// ---------------------------------------------------------------- lines (graticule, coast)
+export const LINE_VS = HEADER + COMMON + `
+in vec2 aLatLon;
+uniform mat4 uMVP;
+uniform float uRadius;
+uniform vec3 uEye;
+out float vFacing;
+void main() {
+  vec3 p = latLonToXyz(aLatLon.x, aLatLon.y) * uRadius;
+  vFacing = dot(normalize(p), normalize(uEye - p));
+  gl_Position = uMVP * vec4(p, 1.0);
+}
+`;
+
+export const LINE_FS = HEADER + `
+in float vFacing;
+uniform vec4 uColor;
+out vec4 frag;
+void main() { frag = vec4(uColor.rgb, uColor.a * smoothstep(-0.02, 0.25, vFacing)); }
+`;
+
+// ---------------------------------------------------------------- particles
+export const QUAD_VS = HEADER + `
+void main() {
+  vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+}
+`;
+
+// State texel: (lat, lon, age in frames, speed m/s; speed < 0 marks an invalid cell).
+export const ADVECT_FS = HEADER + COMMON + `
+uniform sampler2D uState;
+uniform sampler2D uF0; uniform sampler2D uF1;
+uniform float uW;
+uniform vec4 uGrid; uniform ivec2 uDims;
+uniform float uDt;          // seconds of drift per frame
+uniform float uLifetime;    // frames
+uniform float uDrop;        // random respawn probability per frame
+uniform float uFrame;
+uniform float uSeed;
+out vec4 frag;
+
+vec2 displace(vec2 ll, vec2 uv, float dt) {
+  float dlat = uv.y * dt / EARTH_R / D2R;
+  float coslat = max(cos(ll.x * D2R), cos(MAX_ABS_LAT * D2R));
+  float dlon = uv.x * dt / (EARTH_R * coslat) / D2R;
+  return vec2(clamp(ll.x + dlat, -MAX_ABS_LAT, MAX_ABS_LAT), wrapLon(ll.y + dlon));
+}
+
+void main() {
+  ivec2 ij = ivec2(gl_FragCoord.xy);
+  vec4 s = texelFetch(uState, ij, 0);
+  vec2 ll = s.xy;
+  float age = s.z + 1.0;
+  vec3 r = vec3(vec2(ij), uFrame + uSeed);
+  vec3 f1 = sampleBlend(uF0, uF1, uW, uGrid, uDims, ll);
+  bool respawn = age > uLifetime || f1.z < 0.5 || hash(r) < uDrop;
+  if (respawn) {
+    float lat = asin(2.0 * hash(r + 17.0) - 1.0) / D2R;   // uniform on the sphere
+    float lon = 360.0 * hash(r + 41.0) - 180.0;
+    vec3 f = sampleBlend(uF0, uF1, uW, uGrid, uDims, vec2(lat, lon));
+    // First spawn gets a random age so lifetimes are staggered from the start.
+    float startAge = s.z > 1e8 ? floor(hash(r + 7.0) * uLifetime) : 0.0;
+    frag = vec4(lat, lon, startAge, f.z > 0.5 ? length(f.xy) : -1.0);
+    return;
+  }
+  // RK2 midpoint, as pelagos/advect.py step_rk2
+  vec2 mid = displace(ll, f1.xy, 0.5 * uDt);
+  vec3 f2 = sampleBlend(uF0, uF1, uW, uGrid, uDims, mid);
+  vec2 nll = displace(ll, f2.z > 0.5 ? f2.xy : f1.xy, uDt);
+  frag = vec4(nll, age, length(f1.xy));
+}
+`;
+
+export const COPY_FS = HEADER + `
+uniform sampler2D uSrc;
+out vec4 frag;
+void main() { frag = texelFetch(uSrc, ivec2(gl_FragCoord.xy), 0); }
+`;
+
+// Trails: one line segment per (particle, history step); history is a ring of K layers.
+export const TRAIL_VS = HEADER + COMMON + `
+uniform sampler2DArray uHist;
+uniform int uSide;          // particles per texture side
+uniform int uK;             // history length
+uniform int uHead;          // layer holding the newest state
+uniform mat4 uMVP;
+uniform float uRadius;
+uniform float uSpeedMax;
+uniform vec3 uEye;
+out float vAlpha;
+out float vSpeed;
+void main() {
+  int segs = uK - 1;
+  int id = gl_VertexID;
+  int p = id / (2 * segs);
+  int rem = id - p * 2 * segs;
+  int seg = rem / 2;
+  int j = seg + (rem & 1);                 // 0 = newest
+  ivec2 ij = ivec2(p % uSide, p / uSide);
+  int layer = (uHead - j + uK) % uK;
+  int layerNewer = (uHead - seg + uK) % uK;
+  int layerOlder = (uHead - seg - 1 + uK) % uK;
+  vec4 s = texelFetch(uHist, ivec3(ij, layer), 0);
+  vec4 sn = texelFetch(uHist, ivec3(ij, layerNewer), 0);
+  vec4 so = texelFetch(uHist, ivec3(ij, layerOlder), 0);
+  // A segment is drawn only if both ends belong to the same particle life.
+  bool contiguous = abs(sn.z - so.z - 1.0) < 0.01 && sn.w >= 0.0 && so.w >= 0.0;
+  vec3 pos = latLonToXyz(s.x, s.y) * uRadius;
+  float facing = dot(normalize(pos), normalize(uEye - pos));
+  float fade = 1.0 - float(j) / float(segs);
+  float ageIn = clamp(sn.z / 6.0, 0.0, 1.0);
+  vAlpha = contiguous ? fade * ageIn * smoothstep(0.0, 0.2, facing) : 0.0;
+  vSpeed = sn.w / uSpeedMax;
+  gl_Position = uMVP * vec4(pos, 1.0);
+}
+`;
+
+export const TRAIL_FS = HEADER + `
+in float vAlpha;
+in float vSpeed;
+uniform sampler2D uRamp;
+uniform float uOpacity;
+uniform float uFloor;       // minimum brightness so slow flow stays visible
+out vec4 frag;
+void main() {
+  if (vAlpha <= 0.0) discard;
+  float x = clamp(vSpeed, 0.0, 1.0);
+  vec3 c = texture(uRamp, vec2(max(x, uFloor), 0.5)).rgb;
+  frag = vec4(c, vAlpha * uOpacity * (0.35 + 0.65 * sqrt(x)));
+}
+`;

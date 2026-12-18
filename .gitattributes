@@ -1,3 +1,4 @@
 # Real server responses used as test fixtures: never convert line endings.
 *.dods binary
 *.i16.gz binary
+*.bin binary

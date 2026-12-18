@@ -1,0 +1,99 @@
+// GPU particle advection with geometric trails (docs/visualization.md).
+import { program, floatTexture, framebuffer, bindTex } from "./gl.js";
+import { QUAD_VS, ADVECT_FS, COPY_FS, TRAIL_VS, TRAIL_FS } from "./shaders.js";
+
+export class ParticleLayer {
+  // opts: {side, trail, radius, dt, lifetime, drop, speedMax, ramp, floor, seed}
+  constructor(gl, opts) {
+    this.gl = gl;
+    Object.assign(this, opts);
+    this.n = this.side * this.side;
+    this.advect = program(gl, QUAD_VS, ADVECT_FS);
+    this.copy = program(gl, QUAD_VS, COPY_FS);
+    this.draw_ = program(gl, TRAIL_VS, TRAIL_FS);
+    // Initial state: far past lifetime so every particle respawns on the first frame
+    // at a random position, with staggered ages afterwards via the drop rate.
+    const init = new Float32Array(this.n * 4);
+    for (let i = 0; i < this.n; i++) init[4 * i + 2] = 1e9;
+    this.state = [floatTexture(gl, this.side, this.side, init), floatTexture(gl, this.side, this.side)];
+    this.fbs = this.state.map((t) => framebuffer(gl, t));
+    this.hist = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.hist);
+    gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA32F, this.side, this.side, this.trail, 0, gl.RGBA, gl.FLOAT, null);
+    for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, gl.NEAREST);
+    this.histFbs = Array.from({ length: this.trail }, (_, k) => framebuffer(gl, this.hist, k));
+    this.cur = 0;
+    this.head = 0;
+    this.frame = 0;
+    this.emptyVAO = gl.createVertexArray();
+  }
+
+  // field: {f0, f1, w, grid: vec4, dims: [nlat, nlon]}; dtScale multiplies dt (frame-rate compensation)
+  step(field, dtScale = 1) {
+    const gl = this.gl;
+    gl.viewport(0, 0, this.side, this.side);
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.BLEND);
+    gl.bindVertexArray(this.emptyVAO);
+    // 1. advect: state[cur] -> state[1 - cur]
+    const { p, u } = this.advect;
+    gl.useProgram(p);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbs[1 - this.cur]);
+    gl.uniform1i(u.uState, bindTex(gl, 0, this.state[this.cur]));
+    gl.uniform1i(u.uF0, bindTex(gl, 1, field.f0));
+    gl.uniform1i(u.uF1, bindTex(gl, 2, field.f1));
+    gl.uniform1f(u.uW, field.w);
+    gl.uniform4fv(u.uGrid, field.grid);
+    gl.uniform2i(u.uDims, field.dims[0], field.dims[1]);
+    gl.uniform1f(u.uDt, this.dt * dtScale);
+    gl.uniform1f(u.uLifetime, this.lifetime);
+    gl.uniform1f(u.uDrop, this.drop);
+    gl.uniform1f(u.uFrame, this.frame);
+    gl.uniform1f(u.uSeed, this.seed);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    this.cur = 1 - this.cur;
+    // 2. copy the new state into the history ring
+    this.head = (this.head + 1) % this.trail;
+    gl.useProgram(this.copy.p);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.histFbs[this.head]);
+    gl.uniform1i(this.copy.u.uSrc, bindTex(gl, 0, this.state[this.cur]));
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindVertexArray(null);
+    this.frame++;
+  }
+
+  draw(mvp, eye, opacity) {
+    if (opacity <= 0) return;
+    const gl = this.gl, { p, u } = this.draw_;
+    gl.useProgram(p);
+    gl.uniform1i(u.uHist, bindTex(gl, 0, this.hist, gl.TEXTURE_2D_ARRAY));
+    gl.uniform1i(u.uRamp, bindTex(gl, 1, this.ramp));
+    gl.uniform1i(u.uSide, this.side);
+    gl.uniform1i(u.uK, this.trail);
+    gl.uniform1i(u.uHead, this.head);
+    gl.uniformMatrix4fv(u.uMVP, false, mvp);
+    gl.uniform1f(u.uRadius, this.radius);
+    gl.uniform1f(u.uSpeedMax, this.speedMax);
+    gl.uniform3fv(u.uEye, eye);
+    gl.uniform1f(u.uOpacity, opacity);
+    gl.uniform1f(u.uFloor, this.floor);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+    gl.depthMask(false);
+    gl.bindVertexArray(this.emptyVAO);
+    gl.drawArrays(gl.LINES, 0, this.n * (this.trail - 1) * 2);
+    gl.bindVertexArray(null);
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+  }
+
+  // Read back particle state (for tests): Float32Array of n*4.
+  readState() {
+    const gl = this.gl, out = new Float32Array(this.n * 4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbs[this.cur]);
+    gl.readPixels(0, 0, this.side, this.side, gl.RGBA, gl.FLOAT, out);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return out;
+  }
+}

@@ -71,3 +71,11 @@ def test_rk2_beats_euler_in_solid_body_rotation():
         lats, lons = advect.advect([45.0], [10.0], u, v, GRID, dt, n, scheme=scheme)
         assert lats[-1, 0] == pytest.approx(45.0, abs=1e-9)
         assert lons[-1, 0] - 10.0 == pytest.approx(exact, rel=1e-3)
+
+
+def test_bilinear_nan_outside_latitude_coverage():
+    g = RegularGrid(-80.0, 1.0, 171, 0.0, 1.0, 360)  # like HYCOM: no data south of 80 S
+    f = np.ones((g.nlat, g.nlon))
+    assert np.isnan(interp.bilinear(f, g, -85.0, 10.0))
+    assert interp.bilinear(f, g, -80.0, 10.0) == pytest.approx(1.0)
+    assert interp.bilinear(f, g, 90.0, 10.0) == pytest.approx(1.0)

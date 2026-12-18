@@ -20,6 +20,9 @@ def bilinear(field: np.ndarray, grid: RegularGrid, lat, lon) -> np.ndarray:
     """Sample field (nlat, nlon) at points; longitude wraps if the grid is periodic."""
     field = np.asarray(field)
     row, col = grid.fractional_index(lat, lon)
+    # Outside the grid's latitude coverage there is no data (e.g. HYCOM south of 80 S):
+    # return NaN rather than extending the edge row.
+    outside = (row < -1e-6) | (row > grid.nlat - 1 + 1e-6)
     row = np.clip(row, 0.0, grid.nlat - 1.0)
     r0 = np.clip(np.floor(row).astype(np.int64), 0, grid.nlat - 2)
     fr = row - r0
@@ -39,7 +42,7 @@ def bilinear(field: np.ndarray, grid: RegularGrid, lat, lon) -> np.ndarray:
     f11 = field[r1, c1]
     top = f00 * (1 - fc) + f01 * fc
     bot = f10 * (1 - fc) + f11 * fc
-    return top * (1 - fr) + bot * fr
+    return np.where(outside, np.nan, top * (1 - fr) + bot * fr)
 
 
 def time_weights(times_h: np.ndarray, t_h: float) -> tuple[int, int, float]:

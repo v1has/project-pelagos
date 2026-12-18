@@ -24,10 +24,10 @@ or warning.
 | GraphCast_small runner: rollout, 10 m wind export, verification vs ERA5, latency/memory (`scripts/run_graphcast.py`) | implemented; **1-step run completed on CPU**; 40-step run pending (Colab) |
 | Colab reproduction notebook (`notebooks/`) | implemented; not yet run |
 | HYCOM surface-current pipeline: DAP2 reader, exact time matching, `analysis` provenance with per-step tau (`pelagos/ocean/`, `scripts/fetch_hycom.py`) | implemented; parser tested on real saved responses; full 41-step extract not yet run (slow link) |
-| Interactive globe and particle renderer (`web/`) | design only, [docs/visualization.md](docs/visualization.md) (M3) |
+| Interactive globe (`web/`): WebGL2 GPU particle advection for wind and currents, scalar overlays (speed, \|pred − ref\| error), timeline with interpolation, global RMSE-by-lead strip, point inspector with pred-vs-ref series, provenance line | **implemented**; JS numerics and the GPU advection shader tested against the Python reference (`web/tests`) |
 | Backend API, admin upload, authorization, threat model | pending (M5) |
 | Wind-conditioning ocean experiment | draft plan only (M6) |
-| Cinematic export | pending (M3/M7) |
+| Cinematic export | pending (M7; low-res preview first) |
 
 ## Layout
 
@@ -36,13 +36,18 @@ pelagos/            Python package: geo, interp, advect, timeutil, metrics, arti
   forecast/         GraphCast asset fetch (verified) + runner
   ocean/            ocean pipelines (M4)
 configs/            reproducible run configurations
-scripts/            command-line entry points
+scripts/            command-line entry points (run, fetch, serve, basemap, fixtures)
+web/                WebGL2 viewer (no build step) and browser tests
 notebooks/          Colab notebook for admin-mode runs
 tests/              pytest suite
 docs/               architecture, data format, ocean options, research plan, setup
 ```
 
 ## Quick start
+
+* Viewer: put artifacts in `artifacts/<id>/` (from the runs below), then
+  `python scripts/serve.py` and open http://127.0.0.1:8765/. Browser tests:
+  http://127.0.0.1:8765/tests/.
 
 * Local: see [docs/setup.md](docs/setup.md).
 * Colab (free GPU, pinned commit, no credentials):
