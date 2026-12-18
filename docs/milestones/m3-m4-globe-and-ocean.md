@@ -50,13 +50,19 @@ this matters in two ways:
 ## Viewer (web/)
 
 These preview stills are real data, captured from the viewer at 1536 × 730 with controls
-hidden (`?export=1`).
+hidden (`?export=1`) and playback paused.
+
+> **Correction (2026-12-18).** The stills first published with this report were wrong. The
+> globe mesh was wound inward, so back-face culling drew the far hemisphere's inside: the
+> scalar overlay and land shading came from the antipode, while coastlines, particles and
+> the inspector were correct. The stills below were recaptured after the fix. See
+> [the bug report](../bugs/2026-12-18-globe-winding/README.md).
 
 | | |
 |---|---|
-| ![](img/m3-north-atlantic-wind-currents.jpg) | North Atlantic, valid 2022-01-03 12 UTC (+54 h). Wind forecast trails (warm = strong) over the Gulf Stream, its rings and the Brazil–Malvinas confluence (cyan) |
-| ![](img/m3-agulhas-currents.jpg) | Currents only, with the speed field. Agulhas retroflection eddies and Mozambique Channel rings, 2022-01-05 |
-| ![](img/m3-pacific-wind-error-day8.jpg) | Wind with the \|pred − ref\| error field at +192 h. Errors concentrate in both storm tracks |
+| ![](img/m3-north-atlantic-wind-currents.jpg) | North Atlantic, valid 2022-01-03 18 UTC (+60 h). Wind forecast trails (warm = strong) over the Gulf Stream, its rings and the Brazil–Malvinas confluence (cyan) |
+| ![](img/m3-agulhas-currents.jpg) | Currents only, with the speed field, valid 2022-01-05 06 UTC. Agulhas retroflection eddies and Mozambique Channel rings |
+| ![](img/m3-pacific-wind-error-day8.jpg) | Wind with the \|pred − ref\| vector-error field at +192 h (2022-01-09 06 UTC), 0–12 m s⁻¹ as in the M2 error maps. Errors concentrate in the storm tracks |
 
 Performance (Intel Iris Xe laptop GPU, Chrome):
 * **Data download.** The 7.8 + 7.9 MB wind files and the 82 MB ocean file load from

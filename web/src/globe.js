@@ -2,7 +2,8 @@
 import { program, rgbaTexture, bindTex } from "./gl.js";
 import { GLOBE_VS, GLOBE_FS, LINE_VS, LINE_FS } from "./shaders.js";
 
-function sphereMesh(nLon = 192, nLat = 96) {
+// Unit sphere, rows from the south pole northward, columns eastward from 180°W.
+export function sphereMesh(nLon = 192, nLat = 96) {
   const pos = [], idx = [];
   for (let i = 0; i <= nLat; i++) {
     const lat = -90 + (180 * i) / nLat, p = (lat * Math.PI) / 180;
@@ -14,7 +15,9 @@ function sphereMesh(nLon = 192, nLat = 96) {
   for (let i = 0; i < nLat; i++)
     for (let j = 0; j < nLon; j++) {
       const a = i * (nLon + 1) + j, b = a + nLon + 1;
-      idx.push(a, b, a + 1, a + 1, b, b + 1);
+      // Counter-clockwise seen from outside (east × north = outward), so back-face
+      // culling removes the far half and keeps the near surface.
+      idx.push(a, a + 1, b, a + 1, b + 1, b);
     }
   return { pos: new Float32Array(pos), idx: new Uint32Array(idx) };
 }
@@ -33,7 +36,7 @@ export async function loadBasemap(url) {
 }
 
 // Rasterise land polygons into an equirectangular mask (red channel = land).
-function landCanvas(bm, w = 4096, h = 2048) {
+function landCanvas(bm, w, h) {
   const cv = document.createElement("canvas");
   cv.width = w; cv.height = h;
   const g = cv.getContext("2d");
@@ -70,7 +73,7 @@ function coastSegments(bm) {
 }
 
 export class Globe {
-  constructor(gl, basemap) {
+  constructor(gl, basemap, { landSize = [4096, 2048] } = {}) {
     this.gl = gl;
     this.prog = program(gl, GLOBE_VS, GLOBE_FS);
     this.lineProg = program(gl, LINE_VS, LINE_FS);
@@ -88,7 +91,7 @@ export class Globe {
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.idx, gl.STATIC_DRAW);
     this.nIdx = m.idx.length;
     gl.bindVertexArray(null);
-    this.landTex = rgbaTexture(gl, landCanvas(basemap), { repeatS: true });
+    this.landTex = rgbaTexture(gl, landCanvas(basemap, ...landSize), { repeatS: true });
     this.grat = this._lineVAO(graticule());
     this.coast = this._lineVAO(coastSegments(basemap));
   }
@@ -108,6 +111,7 @@ export class Globe {
   }
 
   // overlay: {mode, a0, a1, b0, b1, w, grid, dims, ramp, max, alpha}
+  // mode 3 is a diagnostic: unshaded grey = |A| / max, used by the rendering tests.
   draw(mvp, eye, overlay) {
     const gl = this.gl, { p, u } = this.prog;
     gl.useProgram(p);
@@ -128,9 +132,16 @@ export class Globe {
       gl.uniform1f(u.uRangeMax, o.max);
       gl.uniform1f(u.uOverlayAlpha, o.alpha);
     }
+    // The globe owns its culling state: only front (outward-facing) triangles are drawn,
+    // so the near surface is what the depth buffer keeps.
+    gl.enable(gl.DEPTH_TEST);
+    gl.enable(gl.CULL_FACE);
+    gl.cullFace(gl.BACK);
+    gl.frontFace(gl.CCW);
     gl.bindVertexArray(this.vao);
     gl.drawElements(gl.TRIANGLES, this.nIdx, gl.UNSIGNED_INT, 0);
     gl.bindVertexArray(null);
+    gl.disable(gl.CULL_FACE);
   }
 
   drawLines(mvp, eye, { graticule = 0.06, coast = 0.5 } = {}) {

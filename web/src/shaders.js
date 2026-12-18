@@ -72,7 +72,7 @@ uniform sampler2D uA0; uniform sampler2D uA1;   // primary field (t0, t1)
 uniform sampler2D uB0; uniform sampler2D uB1;   // reference field for error mode
 uniform float uW;
 uniform vec4 uGrid; uniform ivec2 uDims;
-uniform int uMode;          // 0 none, 1 speed of A, 2 |A - B| vector error
+uniform int uMode;          // 0 none, 1 speed of A, 2 |A - B| vector error, 3 diagnostic (unshaded |A|)
 uniform float uRangeMax;
 uniform float uOverlayAlpha;
 out vec4 frag;
@@ -81,8 +81,14 @@ void main() {
   vec2 ll = xyzToLatLon(n);
   float land = texture(uLand, vec2((ll.y + 180.0) / 360.0, (90.0 - ll.x) / 180.0)).r;
   vec3 ocean = vec3(0.012, 0.020, 0.031);
-  vec3 ground = vec3(0.082, 0.088, 0.094);
+  vec3 ground = vec3(0.066, 0.071, 0.077);
   vec3 col = mix(ocean, ground, land);
+  if (uMode == 3) {
+    vec3 a = sampleBlend(uA0, uA1, uW, uGrid, uDims, ll);
+    float g = clamp(length(a.xy) / uRangeMax, 0.0, 1.0) * a.z;
+    frag = vec4(g, g, g, 1.0);
+    return;
+  }
   if (uMode > 0) {
     vec3 a = sampleBlend(uA0, uA1, uW, uGrid, uDims, ll);
     float v = 0.0, ok = a.z;
@@ -90,8 +96,9 @@ void main() {
     else { vec3 b = sampleBlend(uB0, uB1, uW, uGrid, uDims, ll); v = length(a.xy - b.xy); ok *= b.z; }
     float x = clamp(v / uRangeMax, 0.0, 1.0);
     vec3 c = texture(uRamp, vec2(x, 0.5)).rgb;
-    // Low values fade out so the basemap stays readable; land keeps a lighter wash.
-    float alpha = uOverlayAlpha * ok * smoothstep(0.04, 0.4, x) * mix(1.0, 0.7, land);
+    // One encoding only: colour carries the value (the ramp's low end is near the
+    // background), opacity is constant, slightly lower over land so land stays legible.
+    float alpha = uOverlayAlpha * ok * mix(1.0, 0.8, land);
     col = mix(col, c * 0.8, alpha);
   }
   // Gentle limb darkening and a hairline atmosphere at the edge.
