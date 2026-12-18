@@ -48,8 +48,8 @@ Status: proposal at Milestone 1 (2026-12-18). Sections marked *planned* do not e
 | `pelagos/metrics.py` | area-weighted RMSE/MAE/bias, per lead, spatial maps | done, tested |
 | `pelagos/artifact.py` | artifact writer/reader/validator | done, tested |
 | `pelagos/forecast/` | GraphCast asset fetch + rollout + export | done, M1 smoke run |
-| `pelagos/ocean/` | HYCOM / Copernicus pipelines | planned M4 |
-| `web/` | visualization | planned M3 |
+| `pelagos/ocean/` | DAP2 reader + HYCOM GOFS 3.1 surface currents | implemented, tested on real responses |
+| `web/` | visualization ([visualization.md](visualization.md)) | designed, M3 |
 | `server/` | artifact index + admin upload API | planned M5 |
 | `notebooks/` | Colab inference notebook (admin mode) | planned M5 |
 
@@ -57,6 +57,9 @@ Status: proposal at Milestone 1 (2026-12-18). Sections marked *planned* do not e
 
 All four produce the same artifact; they differ only in who runs the code and where
 the result goes.
+
+Provenance kinds are listed in `docs/data-format.md` (`analysis` was added for archived
+operational analyses such as HYCOM, whose fields include short model steps).
 
 | Mode | Who runs it | Credentials | Result path |
 |---|---|---|---|

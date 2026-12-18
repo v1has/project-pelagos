@@ -69,6 +69,7 @@ class FieldSpec:
     source: str        # human-readable provenance, e.g. "ERA5 via dm_graphcast example data"
     offset: float = 0.0
     description: str = ""
+    extra: dict = field(default_factory=dict)  # e.g. {"tau_hours": [...]} per step
 
 
 @dataclass
@@ -141,6 +142,10 @@ class ArtifactWriter:
             "source": spec.source, "description": spec.description,
             "max_speed": float(np.nanmax(np.hypot(u, v))) if np.isfinite(u).any() else None,
         }
+        clash = set(spec.extra) & set(entry)
+        if clash:
+            raise ArtifactError(f"extra metadata may not override {sorted(clash)}")
+        entry.update(spec.extra)
         self._fields.append(entry)
         return entry
 

@@ -14,8 +14,13 @@ class DataKind(str, enum.Enum):
     # Direct or near-direct measurements (e.g. drifters, HF radar, satellite-derived
     # surface currents such as OSCAR).
     OBSERVED = "observed"
-    # Model-assimilated best estimate of the past state (ERA5, GLORYS12, HYCOM analysis).
+    # Model-assimilated best estimate of the past state from a fixed system run
+    # retrospectively (ERA5, GLORYS12).
     REANALYSIS = "reanalysis"
+    # Archived operational data-assimilative analyses, possibly with short (< 24 h)
+    # model steps between analysis times (HYCOM GOFS 3.1 archive). Per-step tau is
+    # recorded in the field metadata.
+    ANALYSIS = "analysis"
     # A forecast produced by an external operational system (e.g. CMEMS, RTOFS).
     EXTERNAL_FORECAST = "external_forecast"
     # A forecast produced by a model run by Pelagos itself (e.g. our GraphCast run).

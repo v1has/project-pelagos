@@ -101,3 +101,14 @@ def test_manifest_rejects_shape_mismatch_and_bad_kind(tmp_path):
 def test_bad_artifact_ids(tmp_path, bad_id):
     with pytest.raises(ArtifactError):
         ArtifactWriter(tmp_path, bad_id)
+
+
+def test_extra_metadata_stored_but_cannot_override(tmp_path):
+    u, v = make_fields(2)
+    w = ArtifactWriter(tmp_path, "extra-test")
+    e = w.add_vector_field(FieldSpec("current_surface", "external", DataKind.ANALYSIS, "m s-1",
+                                     0.01, source="t", extra={"tau_hours": [0, 3]}), u, v)
+    assert e["tau_hours"] == [0, 3] and e["kind"] == "analysis"
+    with pytest.raises(ArtifactError):
+        w.add_vector_field(FieldSpec("x", "external", DataKind.ANALYSIS, "m s-1", 0.01,
+                                     source="t", extra={"sha256_uncompressed": "0"}), u, v)

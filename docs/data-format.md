@@ -43,7 +43,13 @@ of every field is valid at `valid_times[k]`. GraphCast lead times are 6, 12, …
 Each `fields[]` entry: `name` (`wind10m`, `current_surface`, …), `role`
 (`prediction`, `reference`, `external`), `kind` (provenance, see
 `pelagos/provenance.py`), `units`, `source`, `description`, `file`, `shape`,
-`scale`, `offset`, `missing`, `sha256_uncompressed`, `max_speed`.
+`scale`, `offset`, `missing`, `sha256_uncompressed`, `max_speed`, plus optional
+source-specific metadata such as `tau_hours` (hours since the analysis, per step) for
+`analysis` fields.
+
+Provenance kinds: `observed`, `reanalysis` (retrospective fixed-system reanalysis such as
+ERA5), `analysis` (archived operational analyses, possibly with short model steps between
+analysis times, e.g. HYCOM GOFS 3.1), `external_forecast`, `local_prediction`.
 
 A forecast and its verification share one artifact (same grid and times), so the
 viewer can compute `prediction − reference` per pixel for error maps.

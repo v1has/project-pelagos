@@ -29,13 +29,49 @@ A repository without a licence grants no right to use or redistribute the weight
 using any of these we need written permission from the authors or a licence added
 upstream. None of them runs on this laptop (16 GB RAM, Intel Iris Xe, no CUDA).
 
+## HYCOM pipeline investigation (2026-12-18)
+
+Implemented in `pelagos/ocean/` and `scripts/fetch_hycom.py`; facts below were checked
+against the server, and parsing is tested on saved real responses.
+
+* **Coverage for our case is complete.** The time axis runs 2018-12-04T12 to
+  2024-09-05T09 every 3 h with only five gaps (2019 ×4, 2020-10-25), none in 2022. Every
+  GraphCast time from 2022-01-01T06 to 2022-01-11T06 has an exact HYCOM field, so no
+  temporal interpolation is needed.
+* **Not every field is an analysis.** `tau` cycles 12, 15, 18, 21, 0, 3, …: the daily
+  12 UTC analysis has tau 0, and the 3-hourly fields between are 3–21 h model steps
+  from the latest analysis. We therefore label HYCOM `analysis` (not `reanalysis`), and
+  store `tau_hours` per step in the artifact.
+* **Fields are instantaneous** (`field_type "instantaneous"`), not daily means, which
+  suits comparison with instantaneous GraphCast output.
+* **Grid** is -80…90 N at 0.04° and 0…359.92 E at 0.08° (no data south of 80 S).
+* **Licence:** global attributes state "Approved for public release. Distribution unlimited."
+* **Transfer cost:** OPeNDAP sends Int16 as 32-bit XDR and the server does not compress,
+  so a 0.24° global surface u+v step is ~8.5 MB and the 41-step case ~350 MB. At this
+  workstation's current link (~3 KB/s at times) that is impractical; it runs in Colab or on
+  a normal connection. A strided subset is point-sampled (aliases small eddies), which is
+  acceptable for display; research use must block-average full-resolution data.
+* **Windows caveat:** the netCDF-C library in the netCDF4 wheels fails HTTPS OPeNDAP with a
+  CA-certificate error, so Pelagos uses its own small DAP2 reader (`pelagos/ocean/dap2.py`)
+  on Python's HTTPS stack.
+
+### End-to-end pipeline check (not a scientific result)
+
+`scripts/fetch_hycom.py --start 2022-01-01T12 --end 2022-01-01T12 --lat-stride 25
+--lon-stride 12` fetched one real field at ~1° (0.5 MB, 293 s on this link) and wrote a
+valid artifact (`analysis`, tau 0, index 8985). Plausibility checks only: land/missing
+fraction 0.31; speed median 0.18, p99 0.94, max 2.58 m/s; the fastest cells sit in the
+Agulhas retroflection, Kuroshio Extension, Brazil–Malvinas confluence and the Somali
+Current (flowing south-west, as expected in the January monsoon); mean equatorial Pacific
+flow is westward and the Antarctic Circumpolar Current eastward; land points are NaN.
+This artifact is a pipeline check, kept out of Git and not used in any figure.
+
 ## Recommendation
 
 1. **Historical laboratory (M4):** HYCOM GOFS 3.1 surface currents for 2022-01-01 to
    2022-01-11, sampled every 6 h to match GraphCast valid times, strided to ~0.24° on the
    server side (about 4 MB per time step, ~170 MB for the case). No credentials, already
-   verified to cover the dates. Labelled `reanalysis` with the description
-   "HYCOM GOFS 3.1 data-assimilative analysis".
+   verified to cover the dates. Labelled `analysis`, with per-step `tau_hours`.
 2. **Independent reference:** add OSCAR or MULTIOBS as an observation-based layer once
    the user has created the (free) account; the credentials stay in the user's environment.
 3. **Live observatory:** Copernicus 001_024 hourly currents (account) or RTOFS

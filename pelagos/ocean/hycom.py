@@ -1,0 +1,157 @@
+"""HYCOM GOFS 3.1 surface currents (GLBy0.08/expt_93.0) over public OPeNDAP.
+
+What the data is (verified against the server on 2026-12-18):
+
+* Global HYCOM + NCODA data-assimilative system run by the US Navy (FNMOC); "Approved
+  for public release. Distribution unlimited."; no account needed.
+* `water_u`, `water_v`: eastward/northward sea-water velocity, m/s, Int16 with
+  scale_factor 0.001 and _FillValue -30000 (land); instantaneous fields; depth 0 m is
+  the surface level.
+* Grid: latitude -80 to 90 at 0.04 deg (4251), longitude 0 to 359.92 at 0.08 deg (4500).
+* Time: 3-hourly, 2018-12-04T12 to 2024-09-05T09, 16 809 steps, 5 known gaps (none in
+  2022). `tau` = hours since the analysis: each day has a 12 UTC analysis (tau 0) and
+  3-21 h model steps until the next one. So most 3-hourly fields are short-range model
+  states initialised from the latest analysis, not analyses themselves; every exported
+  step records its tau.
+
+Spatial reduction is server-side striding (point sampling). It keeps the transfer small
+but aliases sub-grid eddies; it is adequate for visualization. Research use (M6) must
+coarse-grain by block averaging from full resolution instead.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+
+from ..geo import RegularGrid
+from . import dap2
+
+URL = "https://tds.hycom.org/thredds/dodsC/GLBy0.08/expt_93.0/uv3z"
+TIME_ORIGIN = np.datetime64("2000-01-01T00:00:00", "s")
+SCALE = 0.001
+FILL = -30000
+NATIVE = RegularGrid(lat0=-80.0, dlat=0.04, nlat=4251, lon0=0.0, dlon=0.08, nlon=4500)
+NTIME = 16809
+SOURCE = "HYCOM GOFS 3.1 (GLBy0.08/expt_93.0), FNMOC/NRL, via tds.hycom.org OPeNDAP"
+
+
+def _check_int(name: str, value: int, lo: int, hi: int) -> int:
+    if not isinstance(value, (int, np.integer)) or not lo <= int(value) <= hi:
+        raise ValueError(f"{name}={value!r} outside [{lo}, {hi}]")
+    return int(value)
+
+
+@dataclass(frozen=True)
+class Subset:
+    """A strided window of the native grid. All fields are validated integers."""
+
+    lat_stride: int = 6     # 0.24 deg
+    lon_stride: int = 3     # 0.24 deg
+    lat_start: int = 0
+    lat_stop: int = NATIVE.nlat - 1
+    lon_start: int = 0
+    lon_stop: int = NATIVE.nlon - 1
+
+    def __post_init__(self):
+        _check_int("lat_stride", self.lat_stride, 1, 500)
+        _check_int("lon_stride", self.lon_stride, 1, 500)
+        _check_int("lat_start", self.lat_start, 0, NATIVE.nlat - 1)
+        _check_int("lat_stop", self.lat_stop, self.lat_start, NATIVE.nlat - 1)
+        _check_int("lon_start", self.lon_start, 0, NATIVE.nlon - 1)
+        _check_int("lon_stop", self.lon_stop, self.lon_start, NATIVE.nlon - 1)
+
+    @property
+    def lat_idx(self) -> np.ndarray:
+        return np.arange(self.lat_start, self.lat_stop + 1, self.lat_stride)
+
+    @property
+    def lon_idx(self) -> np.ndarray:
+        return np.arange(self.lon_start, self.lon_stop + 1, self.lon_stride)
+
+    @property
+    def grid(self) -> RegularGrid:
+        return RegularGrid(NATIVE.lat0 + self.lat_start * NATIVE.dlat,
+                           NATIVE.dlat * self.lat_stride, len(self.lat_idx),
+                           NATIVE.lon0 + self.lon_start * NATIVE.dlon,
+                           NATIVE.dlon * self.lon_stride, len(self.lon_idx))
+
+    def hyperslab(self) -> str:
+        return (f"[{self.lat_start}:{self.lat_stride}:{self.lat_stop}]"
+                f"[{self.lon_start}:{self.lon_stride}:{self.lon_stop}]")
+
+
+def uv_query(time_index: int, subset: Subset, depth_index: int = 0) -> str:
+    """Constraint expression for surface u and v at one time; built only from integers."""
+    t = _check_int("time_index", time_index, 0, NTIME - 1)
+    d = _check_int("depth_index", depth_index, 0, 39)
+    slab = f"[{t}][{d}]" + subset.hyperslab()
+    expr = f"water_u.water_u{slab},water_v.water_v{slab}"
+    return URL + ".dods?" + expr.replace("[", "%5B").replace("]", "%5D")
+
+
+def time_query(start: int, stop: int) -> str:
+    start = _check_int("start", start, 0, NTIME - 1)
+    stop = _check_int("stop", stop, start, NTIME - 1)
+    return URL + f".dods?time%5B{start}:1:{stop}%5D,tau%5B{start}:1:{stop}%5D"
+
+
+def decode_velocity(raw: np.ndarray) -> np.ndarray:
+    """Int16 counts -> float32 m/s, land (fill) -> NaN."""
+    raw = np.asarray(raw)
+    out = raw.astype(np.float32) * np.float32(SCALE)
+    out[raw == FILL] = np.nan
+    return out
+
+
+def decode_times(hours: np.ndarray) -> np.ndarray:
+    return TIME_ORIGIN + (np.asarray(hours, np.float64) * 3600).round().astype("timedelta64[s]")
+
+
+def fetch_time_axis(start: int = 0, stop: int = NTIME - 1) -> tuple[np.ndarray, np.ndarray]:
+    arrays = dap2.parse_dods(dap2.fetch(time_query(start, stop)))
+    return decode_times(arrays["time"]), arrays["tau"].astype(np.float64)
+
+
+def fetch_uv(time_index: int, subset: Subset, verbose: bool = False):
+    """Surface (u, v) in m/s on subset.grid, each (nlat, nlon), NaN on land."""
+    arrays = dap2.parse_dods(dap2.fetch(uv_query(time_index, subset), verbose=verbose))
+    u = decode_velocity(arrays["water_u"][0, 0])
+    v = decode_velocity(arrays["water_v"][0, 0])
+    expect = (subset.grid.nlat, subset.grid.nlon)
+    if u.shape != expect or v.shape != expect:
+        raise dap2.DapError(f"unexpected shape {u.shape}/{v.shape}, wanted {expect}")
+    return u, v
+
+
+FIRST_TIME = np.datetime64("2018-12-04T12:00:00", "s")
+LAST_TIME = np.datetime64("2024-09-05T09:00:00", "s")
+MAX_GAP_STEPS = 9  # the five known gaps remove 7 steps in total (4 x 1, 1 x 3); keep a margin
+
+
+def index_window(t_min, t_max, margin: int = MAX_GAP_STEPS) -> tuple[int, int]:
+    """Index range of the time axis that must contain [t_min, t_max].
+
+    Gaps only make real indices smaller than the cadence estimate, so the window
+    reaches `margin` steps below the estimate and a few above.
+    """
+    t_min, t_max = np.datetime64(t_min, "s"), np.datetime64(t_max, "s")
+    if t_min < FIRST_TIME or t_max > LAST_TIME or t_max < t_min:
+        raise ValueError(f"{t_min}..{t_max} outside HYCOM GOFS 3.1 coverage "
+                         f"{FIRST_TIME}..{LAST_TIME}")
+    step = np.timedelta64(3 * 3600, "s")
+    est_lo = int((t_min - FIRST_TIME) // step)
+    est_hi = int(-(-(t_max - FIRST_TIME) // step))
+    return max(0, est_lo - margin), min(NTIME - 1, est_hi + 2)
+
+
+def indices_for(valid_times, axis_times: np.ndarray, offset: int = 0) -> list[int]:
+    """Exact time matches only: HYCOM is instantaneous, so no temporal interpolation."""
+    lookup = {t: i for i, t in enumerate(np.asarray(axis_times, "datetime64[s]"))}
+    out = []
+    for t in np.asarray(valid_times, "datetime64[s]"):
+        if t not in lookup:
+            raise ValueError(f"HYCOM has no field at {t}")
+        out.append(offset + lookup[t])
+    return out

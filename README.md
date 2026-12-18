@@ -23,8 +23,8 @@ or warning.
 | Verified, resumable download of public GraphCast assets (`pelagos/forecast/assets.py`) | implemented; exercised on real files (params and stats downloaded and MD5-verified) |
 | GraphCast_small runner: rollout, 10 m wind export, verification vs ERA5, latency/memory (`scripts/run_graphcast.py`) | implemented; **1-step run completed on CPU**; 40-step run pending (Colab) |
 | Colab reproduction notebook (`notebooks/`) | implemented; not yet run |
-| Ocean currents (HYCOM pipeline) | investigation in progress (M4) |
-| Interactive globe and particle renderer (`web/`) | design only (M3) |
+| HYCOM surface-current pipeline: DAP2 reader, exact time matching, `analysis` provenance with per-step tau (`pelagos/ocean/`, `scripts/fetch_hycom.py`) | implemented; parser tested on real saved responses; full 41-step extract not yet run (slow link) |
+| Interactive globe and particle renderer (`web/`) | design only, [docs/visualization.md](docs/visualization.md) (M3) |
 | Backend API, admin upload, authorization, threat model | pending (M5) |
 | Wind-conditioning ocean experiment | draft plan only (M6) |
 | Cinematic export | pending (M3/M7) |
@@ -55,6 +55,7 @@ docs/               architecture, data format, ocean options, research plan, set
 * [Architecture](docs/architecture.md)
 * [Artifact format](docs/data-format.md)
 * [Ocean data and model options](docs/ocean-options.md)
+* [Visualization design](docs/visualization.md)
 * [Research plan](docs/research-plan.md)
 * [Milestone 1 log](docs/milestones/m1-feasibility.md)
 * [Attribution](ATTRIBUTION.md)
