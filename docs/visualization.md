@@ -8,9 +8,9 @@ Status, 2026-12-18: **first implementation in `web/`**, running on real artifact
 
 * Flat module layout: `web/src/{main,artifact,sample,geo,gl,shaders,globe,particles,
   camera,colormap,mat4}.js`. No `ui/` or `export/` modules yet.
-* Field textures are `RGBA32F` (u, v, valid, 0) rather than `RG32F` + `R8` mask: one
+* Until Milestone 5, field textures were `RGBA32F` (u, v, valid, 0) rather than `RG32F` + `R8` mask: one
   texture per step, the same manual four-fetch bilinear, and simpler bookkeeping.
-  Wind keeps all steps on the GPU (~1 MB each at 1°); ocean keeps an LRU of 4 steps.
+  They are now RG16I and streamed; see [architecture.md](architecture.md#streaming).
 * Basemap: `web/assets/basemap.bin` (0.5 MB), Natural Earth 1:50m coastline + land
   polygons packed as int16 centidegrees by `scripts/build_basemap.py`; land is rasterised
   once into a 4096×2048 mask texture.
@@ -27,8 +27,41 @@ Status, 2026-12-18: **first implementation in `web/`**, running on real artifact
   checksum/manifest rejection, and runs the **GPU advection shader against
   `pelagos.advect` RK2** (max deviation 1e-4° over 60 steps). Fixtures come from
   `scripts/make_js_fixtures.py`; CI runs the page in headless Chrome (SwiftShader).
-* Not yet built: scripted camera paths, cinematic export, difference (pred − ref)
-  particle layer, region/event bookmarks.
+* Not yet built: scripted camera paths and cinematic export.
+
+## Release lab, vorticity, ocean map, comparison (v0.1)
+
+These are closed or off by default, and controls appear only where they act.
+
+**Release lab** (`lab.js`, `release.js`, `tracks.js`). Click the globe and follow a particle
+for 72 h. Three quantities are kept apart:
+
+| Quantity | Compares | Means |
+|---|---|---|
+| Separation | two model tracks | how much changing currents, or forecast error, matters here |
+| Observed error | a model track and a real buoy | how wrong the track was |
+| Neighbours | eight tracks started 10 km away (50 km for wind) | sensitivity to the start point; not an uncertainty estimate |
+
+Tracks use RK4 with 900 s steps on the native grid, and match `pelagos/release.py` to under
+a millimetre. Wind tracks are tracers of the 10 m wind, not air parcels. The address bar
+holds the release, so a link repeats it.
+
+**Vorticity** (`rossby()` in `shaders.js`, `pelagos/diagnostics.py`). Relative vorticity over
+the Coriolis parameter, ζ/f, from centred differences over two grid cells. f keeps its sign,
+so positive is cyclonic in both hemispheres. It is not drawn within 5° of the equator, where f
+goes to zero, or beside a missing cell. The 0.24° samples weaken sharp fronts.
+
+**Ocean map** (`projection.js`). An oblique Lambert azimuthal equal-area projection, centred at
+49.56°S 66.95°E. That is the centre of the Spilhaus map, and its opposite point is inland in
+Alberta, so the ocean stays in one piece. It is **not** the Spilhaus projection, which is
+conformal and square. Areas are true. Shapes stretch toward the rim: about 3 times off Japan
+and 12 times at the Gulf Stream, so use the globe there.
+
+**Compare** draws the forecast wind left of a divider and the reference right of it, with one
+camera, one clock and the same particle seeds.
+
+The release lab combines Two Drifts (Sol) and twin-forecast tracks (Gemini). Vorticity and the
+ocean-centred view started in Gemini's `exp/observatory-prototypes`.
 
 ## Goals, in priority order
 

@@ -27,6 +27,10 @@ displays data from the works below. Their terms apply to those parts.
   GraphCast example dataset.
 * **HYCOM** — HYCOM consortium, GOFS 3.1 (GLBy0.08/expt_93.0), https://www.hycom.org;
   "Approved for public release. Distribution unlimited."
+* **NOAA Global Drifter Program** — 6-hourly interpolated drifter positions and drogue
+  records, Lumpkin, R. and Centurioni, L. (2019), NOAA National Centers for Environmental
+  Information, doi:10.25921/7ntx-z961. CC BY 4.0. `web/data/drifters.json` holds a subset:
+  positions of quality-controlled drifters in January 2022, beside Pelagos model tracks.
 * **Natural Earth** — 1:50m coastline and land, public domain,
   https://www.naturalearthdata.com; taken from github.com/nvkelso/natural-earth-vector at
   commit ca96624a56bd078437bca8184e78163e5039ad19 (blob hashes checked) and packed into

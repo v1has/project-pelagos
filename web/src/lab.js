@@ -54,6 +54,15 @@ export function parseLink(search) {
   return out;
 }
 
+// One sentence for (error frozen − error changing): a winner is named only when the 95%
+// interval excludes zero, as fixed in docs/experiments/drifters-plan.md.
+export function verdict({ median, ci95: [lo, hi] }) {
+  const span = `(median difference ${Math.abs(median).toFixed(1)} km, 95% interval ${lo.toFixed(1)} to ${hi.toFixed(1)})`;
+  if (lo > 0) return `Changing currents end closer ${span}.`;
+  if (hi < 0) return `Frozen currents end closer ${span}.`;
+  return `No clear difference between changing and frozen ${span}.`;
+}
+
 export class Lab {
   // ctx: {gl, src, S, cam, canvas, onChange}
   constructor(ctx) {
@@ -320,11 +329,10 @@ export class Lab {
   _renderDrifters(t) {
     const d = this.data;
     if (!d) { setChildren(this.body, el("div", { class: this.dataError ? "warn" : "ask" }, this.dataError ? `Buoy data unavailable: ${this.dataError}` : "loading buoys…")); return; }
-    const s = d.summary.leads["72"], ci = s.frozen_minus_evolving_km.ci95;
+    const s = d.summary.leads["72"];
     const depth = `${d.depth_m} m currents`;
     this.note.textContent = `${d.drifters.length} buoys · ${s.cases} three-day releases · median distance after 72 h: changing ${km(s.median_km.evolving)}, ` +
-      `frozen ${km(s.median_km.frozen)}, staying put ${km(s.median_km.stay)}. Changing currents are closer by a median ${s.frozen_minus_evolving_km.median.toFixed(1)} km ` +
-      `(95% interval ${ci[0].toFixed(1)} to ${ci[1].toFixed(1)}). ${depth}; NOAA Global Drifter Program, HYCOM.`;
+      `frozen ${km(s.median_km.frozen)}, staying put ${km(s.median_km.stay)}. ${verdict(s.frozen_minus_evolving_km)} ${depth}; NOAA Global Drifter Program, HYCOM.`;
     if (this.pick === null) { setChildren(this.body, el("div", { class: "ask" }, "Click a buoy.")); return; }
     const b = d.drifters[this.pick];
     const stay = (h) => { const p = positionAt(b.observed, h), q = b.observed[0]; return p ? distanceKm(p[0], p[1], q.lat, q.lon) : null; };

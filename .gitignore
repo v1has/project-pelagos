@@ -6,7 +6,7 @@ __pycache__/
 .pytest_cache/
 
 # Large downloaded inputs and generated outputs (reproducible from configs)
-data/
+/data/
 artifacts/*
 !artifacts/README.md
 runs/

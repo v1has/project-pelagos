@@ -3,7 +3,7 @@ import { distanceKm, ring, releaseTracks, positionAt, separationAt, fieldSource 
 import { StreamedField } from "../src/stream.js";
 import { createContext } from "../src/gl.js";
 import { parseDrifters } from "../src/drifters.js";
-import { parseLink } from "../src/lab.js";
+import { parseLink, verdict } from "../src/lab.js";
 import { TrackLayer } from "../src/tracks.js";
 import { Camera } from "../src/camera.js";
 import { latLonToXyz } from "../src/geo.js";
@@ -93,6 +93,13 @@ export function registerReleaseTests(test, { fx, assert, close }) {
       (x) => (x.drifters[0].evolving[0] = ["1", 2]), (x) => (x.summary = {}), (x) => (x.summary.leads[72].median_km.frozen = "<b>"),
       (x) => (x.summary.leads[72].frozen_minus_evolving_km.ci95 = [1]), (x) => (x.drifters = []), (x) => (x.model = null)];
     bad.forEach((f, i) => { const x = file(); f(x); let ok = true; try { parseDrifters(x); } catch { ok = false; } assert(!ok, `bad case ${i} accepted`); });
+  });
+
+  test("release: the buoy summary names a winner only when the interval excludes zero", () => {
+    const v = (median, lo, hi) => verdict({ median, ci95: [lo, hi] });
+    assert(v(2, 0.5, 4).startsWith("Changing currents end closer"), "evolving better");
+    assert(v(-2, -4, -0.5).startsWith("Frozen currents end closer"), "frozen better");
+    assert(v(1, -0.2, 3).startsWith("No clear difference") && v(0, 0, 0).startsWith("No clear"), "undecided");
   });
 
   test("release: links repeat a release and ignore anything malformed", () => {

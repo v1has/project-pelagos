@@ -65,6 +65,24 @@ viewer can compute `prediction − reference` per pixel for error maps.
 compilation; median step after), peak process memory, device, platform and library
 versions. These are measurements from the machine that ran the job, not benchmarks.
 
+## Web derivative
+
+`pelagos/webpack.py` builds `web/index.json` and chunk files beside an artifact. The
+research file stays the reference; the derivative can be rebuilt from it at any time.
+
+* One chunk per field, level and time step, so a viewer loads only the steps it shows.
+* Levels are the native grid (factor 1) and, for grids over 200,000 cells, block means at
+  factors 2 and 4. Factor 1 is bit-identical to the research file. A coarse cell needs at
+  least half of its fine cells. The error of each coarse level is recorded in the index.
+* A chunk is int16 little-endian, shape `(nlat, nlon, 2)`, with all low bytes first and then
+  all high bytes, gzipped. `value = int16 * scale + offset`; −32768 is missing.
+* The index holds each chunk's byte length and the SHA-256 of its compressed bytes. Check
+  both before inflating.
+
+`web/data/drifters.json` (`pelagos-drifters`, version 1) is written by
+`scripts/compare_drifters.py --web`: 6-hourly positions of each buoy and its two model
+tracks, with the summary they support. `web/src/drifters.js` lists the checks on it.
+
 ## Reading in a browser
 
 ```js
