@@ -145,7 +145,7 @@ async function main() {
     t: t0, playing: t1 > t0, speed: 6,
     wind: !!src.pred, ocean: !!src.ocean, windOp: 0.9, oceanOp: 0.9,
     overlay: "none", windSrc: "pred", proj: 0,
-    oceanPanX: 0, oceanPanY: 0, oceanZoom: 0.46,
+    oceanPanX: 0, oceanPanY: -0.08, oceanZoom: 0.43,
     picked: null, hover: null, drifter: null,
   };
   const q = new URLSearchParams(location.search);
@@ -476,8 +476,8 @@ async function main() {
   if (q.has("lon")) cam.lon = +q.get("lon");
   if (q.has("dist")) cam.dist = +q.get("dist");
   if (q.get("autorot") === "0") { cam.autoRotate = false; $("autorot").checked = false; }
-  if (q.get("wind") === "0") { S.wind = false; $("l-wind").checked = false; }
-  if (q.get("ocean") === "0") { S.ocean = false; $("l-ocean").checked = false; }
+  if (q.get("showWind") === "0") { S.wind = false; $("l-wind").checked = false; }
+  if (q.get("showOcean") === "0") { S.ocean = false; $("l-ocean").checked = false; }
   if (q.get("windSrc") === "ref" && src.ref) setSrc("ref");
   if (q.has("overlay")) { ov.value = q.get("overlay"); if (!ov.selectedOptions[0]?.disabled) S.overlay = ov.value; }
   if (q.get("proj") === "ocean") setProj(1);

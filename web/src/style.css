@@ -43,6 +43,7 @@ button.row.head { border: none; padding: 0; width: 100%; cursor: default; backgr
 #inspect { position: fixed; left: 18px; top: 178px; width: 290px; border-left: 1px solid var(--hair); padding: 4px 10px 6px 12px;
   background: rgba(4, 6, 10, 0.82); }
 #inspect .head button { border: none; color: var(--dim); padding: 0 2px; }
+#inspect .row.head > span:first-child { width: auto; text-transform: none; letter-spacing: 0.04em; color: var(--ink); }
 #i-body .kv { display: grid; grid-template-columns: 92px 1fr; gap: 1px 8px; }
 #i-body .kv span:nth-child(odd) { color: var(--dim); }
 .i-viz { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
