@@ -253,6 +253,22 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
     spreads.set(id, { key, d });
     return d;
   }
+  // Mean of a surface along each circle of latitude: [[lat, mean], ...], from the pole down.
+  const zonals = new Map();
+  function zonal(id) {
+    const f = SURFACES[id]; if (!f?.range) return null;
+    const l = f.layer && layers?.get(f.layer[0]), key = f.layer ? l : `${Math.round(S.t / 6)}${S.windSrc}`, had = zonals.get(id);
+    if (f.layer && !l) return null;
+    if (had && had.key === key) return had.d;
+    const d = [];
+    for (let lat = 87; lat >= -87; lat -= 3) {
+      let sum = 0, n = 0;
+      for (let lon = -178; lon < 180; lon += 4) { const v = value(id, lat, lon, false); if (v === null) return had?.d || null; if (Number.isFinite(v) && !(id === "floor" && v > 0)) { sum += v; n++; } }
+      d.push([lat, n > 4 ? sum / n : NaN]);
+    }
+    zonals.set(id, { key, d });
+    return d;
+  }
   const ramp = (id) => { const r = SURFACES[id]?.ramp; return r ? (r[0] === "live" ? RAMPS : EARTH_RAMPS)[r[1]] : null; };
   const month = (t) => new Date(t).toLocaleString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
   const named = (s) => String(s || "external").split(/[(,]/)[0].trim();
@@ -523,7 +539,7 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
   }
 
   const core = { gl, cam, src, S, W, O, t0, t1, pool, globe, windLayer, oceanLayer, ink, errors, mobile, touch, still, hasData: !!(W || O), catalogEmpty: !pick.wind && !pick.ocean,
-    on, emit, setScene, setView, prepare, loadLayers, loadEarth, span, timed, setPlaying, go, setWind, startSound, endSound, onLand, uv, value, stateOf, readings, distribution, ramp, credits, inkFor, pourable, pour, washDye, dyeFacts,
+    on, emit, setScene, setView, prepare, loadLayers, loadEarth, span, timed, setPlaying, go, setWind, startSound, endSound, onLand, uv, value, stateOf, readings, distribution, zonal, ramp, credits, inkFor, pourable, pour, washDye, dyeFacts,
     tiltTo, untilt, openCut, closeCut, cellKm, openLab, makeLab, setRoom, home, flyTo, setMap, turning, setPicked, locate, pickAt, setGuest, toLoad, month, offset,
     setSplit: (x) => (split = clamp(x, 0.02, 0.98)), setTall: (k, v) => { S.tall[k] = clamp(v, 1, SHAPES[k].tall[1]); emit("scene", S.scene); },
     jump: () => (jumped = true), stepWeights: () => timeWeights(src.ocean.times, S.t), start: () => { clock(); prepare(S.scene); turning(); requestAnimationFrame(frame); } };

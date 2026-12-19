@@ -54,7 +54,7 @@ export const VIEWS = [
   { id: "eddies", name: "Eddies", title: "A sea full of wheels", scene: { surface: "rossby", current: true }, stop: "currents", at: [-39, 22, 1.55] },
   { id: "parting", name: "Parting water", title: "Where water parts", scene: { surface: "stretch", current: true }, stop: "parting" },
   { id: "hills", name: "Hills of the sea", title: "The sea has hills", scene: { surface: "height", shape: "hills", current: true }, stop: "hills" },
-  { id: "over", name: "Currents over the floor", title: "Does the floor steer the water?", scene: { surface: "floor", current: true }, stop: "currents", at: [-54, 0, 2.2] },
+  { id: "over", name: "Over the floor", title: "Does the floor steer the water?", scene: { surface: "floor", current: true }, stop: "currents", at: [-54, 0, 2.2] },
   { id: "floor", name: "Seafloor", title: "The Earth without its water", scene: { surface: "floor", shape: "floor", sea: DRAINED }, stop: "seafloor" },
   { id: "level", name: "Shape of level", title: "Level is not round", scene: { surface: "geoid", shape: "level" }, stop: "level" },
 ];
