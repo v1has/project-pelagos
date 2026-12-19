@@ -184,10 +184,30 @@ bool inCut(vec3 n) {
 #endif
 `;
 
+// Between the globe and the flat map (uProj 2) the Earth is unrolled from the point opposite the
+// map's centre: the surface is laid on an ever larger ball, s from 1 to 1/2, on which it covers an ever
+// smaller part. At s = 1 that is the globe; at s = 1/2, seen from above, exactly the equal-area map.
+export const UNROLL = `
+uniform float uOpen;
+vec3 unrolled(vec3 q) {               // q: unit vector in the frame of the map
+  float c = atan(length(q.xy), q.z), s = 1.0 - 0.5 * uOpen;
+  vec2 d = length(q.xy) > 1e-6 ? normalize(q.xy) : vec2(0.0);
+  return vec3(d * sin(c * s) / s, (cos(c * s) - 1.0) / s + 1.0);
+}
+vec4 halfway(vec3 n, float over, mat4 mvp, mat3 b, vec4 view) {
+  vec3 p = unrolled(n * b);
+  vec4 a = mvp * vec4(b * p, 1.0);
+  float e = smoothstep(0.0, 1.0, uOpen);
+  vec2 flatAt = vec2((p.x - view.x) * view.z / view.w, (p.y - view.y) * view.z);
+  return vec4(mix(a.xy / a.w, flatAt, e), -0.2 * p.z - over, 1.0);
+}
+float nearRim(vec3 n, mat3 b) { vec3 q = n * b; float s = 1.0 - 0.5 * uOpen; return min(smoothstep(-0.9990, -0.9975, q.z), smoothstep(0.0, 0.25, cos(atan(length(q.xy), q.z) * s) + 0.6 * uOpen)); }
+`;
+
 // Unit vector -> clip space, for the globe (perspective, uProj 0) or the flat ocean map
 // (uProj 1: oblique Lambert azimuthal equal-area, see projection.js). `fade` is 0 where a
 // point should not be seen: beyond the globe's limb, or at the flat map's torn edge.
-export const PROJECT = EARTH_SHAPE + `
+export const PROJECT = EARTH_SHAPE + UNROLL + `
 uniform mat4 uMVP;
 uniform vec3 uEye;
 uniform int uProj;
@@ -208,6 +228,7 @@ vec4 project(vec3 n, float radius, out float fade) {
 #endif
     return uMVP * vec4(p, 1.0);
   }
+  if (uProj == 2) { fade = nearRim(n, uBasis); return halfway(n, 0.01, uMVP, uBasis, uView); }
   vec3 q = n * uBasis;
   fade = 1.2 * smoothstep(-0.9990, -0.9975, q.z) - 0.2;
   vec2 xy = q.xy * sqrt(2.0 / max(1.0 + q.z, 1e-6));
@@ -222,15 +243,16 @@ bool splitAcross(vec3 a, vec3 b) {
 `;
 
 // ---------------------------------------------------------------- globe
-export const GLOBE_VS = HEADER + `
+export const GLOBE_VS = HEADER + UNROLL + `
 layout(location = 0) in vec3 aPos;   // same slot in every globe program. globe: unit vector; flat map: position on the disc (z = 0)
 uniform mat4 uMVP;
 uniform int uProj;
 uniform vec4 uView;
+uniform mat3 uBasis;
 out vec3 vPos;
 void main() {
   vPos = aPos;
-  gl_Position = uProj == 0 ? uMVP * vec4(aPos, 1.0)
+  gl_Position = uProj == 0 ? uMVP * vec4(aPos, 1.0) : uProj == 2 ? halfway(aPos, 0.0, uMVP, uBasis, uView)
     : vec4((aPos.x - uView.x) * uView.z / uView.w, (aPos.y - uView.y) * uView.z, 0.9, 1.0);
 }
 `;
@@ -260,7 +282,7 @@ out vec4 frag;
 void main() {
   vec3 n;
   float r2 = dot(vPos.xy, vPos.xy);
-  if (uProj == 0) n = normalize(vPos);
+  if (uProj != 1) n = normalize(vPos);
   else {                     // inverse of the equal-area map, see projection.js
     if (r2 > 4.0) discard;
     n = uBasis * vec3(sqrt(max(0.0, 1.0 - 0.25 * r2)) * vPos.xy, 1.0 - 0.5 * r2);
@@ -303,6 +325,7 @@ void main() {
     frag = vec4(col + vec3(0.10, 0.13, 0.17) * smoothstep(3.97, 4.0, r2), 1.0);
     return;
   }
+  if (uProj == 2) { frag = vec4(col, 1.0); return; }
   // Gentle limb darkening and a hairline atmosphere at the edge.
   vec3 view = normalize(uEye - vPos);
   float mu = max(dot(n, view), 0.0);

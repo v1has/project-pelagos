@@ -3,13 +3,13 @@
 // as a fine hatching, the way charts mark unsurveyed water. Data: the layer "coverage"
 // (pelagos/coverage.py); findings: docs/experiments/coverage.md.
 import { programLater, bindTex } from "./gl.js";
-import { HEADER, COMMON, EARTH_SHAPE, define } from "./shaders.js";
+import { HEADER, COMMON, EARTH_SHAPE, UNROLL, define } from "./shaders.js";
 import { setView, shaped } from "./projection-view.js";
 import { sphereMesh } from "./globe.js";
 
-const VS = HEADER + COMMON + EARTH_SHAPE + `
+const VS = HEADER + COMMON + EARTH_SHAPE + UNROLL + `
 layout(location = 0) in vec3 aPos;
-uniform mat4 uMVP; uniform int uProj; uniform vec4 uView;
+uniform mat4 uMVP; uniform int uProj; uniform vec4 uView; uniform mat3 uBasis;
 out vec3 vPos; out vec3 vAt;
 void main() {
   vPos = aPos;
@@ -18,7 +18,7 @@ void main() {
   r = 1.0016 + lift(aPos);
 #endif
   vAt = aPos * r;
-  gl_Position = uProj == 0 ? uMVP * vec4(vAt, 1.0) : vec4((aPos.x - uView.x) * uView.z / uView.w, (aPos.y - uView.y) * uView.z, 0.8, 1.0);
+  gl_Position = uProj == 0 ? uMVP * vec4(vAt, 1.0) : uProj == 2 ? halfway(aPos, 0.005, uMVP, uBasis, uView) : vec4((aPos.x - uView.x) * uView.z / uView.w, (aPos.y - uView.y) * uView.z, 0.8, 1.0);
 }
 `;
 const FS = HEADER + COMMON + EARTH_SHAPE + `
@@ -45,7 +45,7 @@ void main() {
   // Lines of constant width and spacing on the screen: marks on the chart, not something in the sea.
   float d = abs(fract((gl_FragCoord.x + gl_FragCoord.y) / (7.0 * uPx)) - 0.5) * 7.0 * uPx / 1.4142;
   float line = 1.0 - smoothstep(0.35 * uPx, 0.35 * uPx + 1.0, d);
-  float facing = uProj == 1 ? 1.0 : smoothstep(0.0, 0.3, dot(n, normalize(uEye - vAt)));
+  float facing = uProj != 0 ? 1.0 : smoothstep(0.0, 0.3, dot(n, normalize(uEye - vAt)));
   frag = vec4(vec3(0.62, 0.60, 0.54), g * uShow * facing * (0.10 + 0.55 * line));
 }
 `;
@@ -67,8 +67,10 @@ export class Coverage {
     gl.uniform4fv(u.uGrid, layer.gridVec); gl.uniform2i(u.uDims, ...layer.dims);
     gl.uniform1f(u.uPx, px); gl.uniform1f(u.uShow, show);
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
-    gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.frontFace(gl.CCW);
-    if (view.flat) { gl.bindVertexArray(this.globe.discVAO); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+    const part = view.open !== null && view.open !== undefined;
+    if (!part) gl.enable(gl.CULL_FACE);
+    gl.cullFace(gl.BACK); gl.frontFace(gl.CCW);
+    if (view.flat && !part) { gl.bindVertexArray(this.globe.discVAO); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     else { gl.bindVertexArray(form ? this.vao : this.globe.vao); gl.drawElements(gl.TRIANGLES, form ? this.nIdx : this.globe.nIdx, gl.UNSIGNED_INT, 0); }
     gl.bindVertexArray(null);
     gl.disable(gl.CULL_FACE); gl.depthMask(true); gl.disable(gl.BLEND);

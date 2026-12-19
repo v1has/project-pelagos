@@ -171,10 +171,11 @@ export class Globe {
     // The globe owns its culling state: only front (outward-facing) triangles are drawn,
     // so the near surface is what the depth buffer keeps.
     gl.enable(gl.DEPTH_TEST);
-    gl.enable(gl.CULL_FACE);
+    const part = view.open !== null && view.open !== undefined;        // being unrolled: both sides may show
+    if (!part) gl.enable(gl.CULL_FACE);
     gl.cullFace(gl.BACK);
     gl.frontFace(gl.CCW);
-    if (view.flat) { gl.bindVertexArray(this.discVAO); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+    if (view.flat && !part) { gl.bindVertexArray(this.discVAO); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     else { gl.bindVertexArray(this.vao); gl.drawElements(gl.TRIANGLES, this.nIdx, gl.UNSIGNED_INT, 0); }
     gl.bindVertexArray(null);
     gl.disable(gl.CULL_FACE);

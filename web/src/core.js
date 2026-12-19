@@ -5,6 +5,7 @@ import { createContext, rgbaTexture } from "./gl.js";
 import { Globe, loadBasemap } from "./globe.js";
 import { ParticleLayer } from "./particles.js";
 import { Camera, FOV } from "./camera.js";
+import { CENTRE } from "./projection.js";
 import { RAMPS, EARTH_RAMPS, rampTexels } from "./colormap.js";
 import { openArtifact, pickArtifacts, hoursOf } from "./artifacts.js";
 import { DecodePool } from "./decode-pool.js";
@@ -70,7 +71,7 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
     tall: { hills: SHAPES.hills.tall[0], floor: SHAPES.floor.tall[0], level: SHAPES.level.tall[0] },      // times too tall
     picked: null, hover: null, trail: 1, turn: true, reading: false,      // trail: how strongly moving particles show; reading: the page keeps asking for values
   };
-  const cam = new Camera(canvas);
+  const cam = new Camera(canvas); cam.smooth = !still;
   let look = sceneLook(S.scene, S.tall), mats = null, jumped = false, guest = null, sound = null;
   const ink = new Ink(inkCanvas, (lat, lon) => locate(lat, lon));
 
@@ -119,6 +120,7 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
     const v = viewOf(id); if (!v) return;
     if (cut?.active) closeCut();
     setScene(v.scene, { fresh: true });
+    if (tilt) untilt();
     if (fly && v.at) flyTo(...v.at); else if (fly && fitted && cam.dist < 0.7 * fitted) home();       // a whole-Earth view is seen whole
     emit("view", v);
   }
@@ -351,15 +353,17 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
   async function openLab(mode) { const l = await toLoad(makeLab); if (l) { if (cut?.active) closeCut(); l.open(mode); } }
 
   // ------------------------------------------------------------------ view and hands
-  let room = null, aim = null, fitted = 0, tilt = null;
+  let room = null, aim = null, fitted = 0, tilt = null, next = null, refit = null;      // refit: a whole globe is on its way to its new size
   // Centre the globe in this part of the screen (CSS px) and fit it there until the visitor zooms.
   function setRoom(r, { now = false, fill = 0.94 } = {}) {
     room = r;
     const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1, fit = cam.fitDistance(fill, Math.min(r.w, r.h) / h);
     aim = [(2 * (r.x + r.w / 2)) / w - 1, 1 - (2 * (r.y + r.h / 2)) / h];
     if (now) cam.shift = [...aim];
-    cam.maxDist = Math.max(12, fit * 1.25);
-    if (!fitted || Math.abs(cam.dist - fitted) < 1e-6) cam.dist = fit;
+    cam.maxDist = Math.max(12, fit * 1.25); cam.ceiling = fit * 1.12;
+    const whole = !fitted || refit !== null || Math.abs(cam.dist - fitted) < 1e-6;
+    if (cam.fly && fitted && Math.abs(cam.fly.to[2] - fitted) < 1e-6) flyTo(cam.fly.to[0], cam.fly.to[1], fit);
+    else if (whole) { if (now || !fitted || still) { cam.dist = fit; refit = null; } else refit = cam.hands; }
     fitted = fit;
   }
   // A page that shows the globe through an opening says so, and nothing is drawn outside it (CSS px).
@@ -367,22 +371,53 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
   const setOpening = (r) => (opening = r);
   const home = (lat = cam.lat, lon = cam.lon) => flyTo(lat, lon, fitted || cam.fitDistance(0.82));
   // dist in globe radii for a whole screen; a smaller room stands further back.
-  function flyTo(lat, lon, dist = cam.dist, seconds = 2.4) {
+  function flyTo(lat, lon, dist = cam.dist, seconds) {
+    refit = null;
     const k = room && dist !== fitted ? Math.max(1, (0.86 * (canvas.clientHeight || 1)) / Math.min(room.w, room.h)) : 1;
     cam.flyTo(lat, lon, 1 + (dist - 1) * k, still ? 0.01 : seconds);
+  }
+  // Go to a place and, if it has a view worth it, come down into a slanting look across it, all in one
+  // movement: look {toward, lean, far} as in tilt.js. Touching the globe on the way ends it.
+  function travel([lat, lon], { dist = cam.dist, look = null, seconds } = {}) {
+    if (cut?.active) closeCut();
+    if (cam.map) setMap(false);
+    const busy = tilt && tilt.goal === 1 && tilt.x > 0; if (tilt) untilt();
+    next = null;
+    flyTo(lat, lon, look ? 1 + look.far * 1.2 : dist, seconds);
+    if (!look) return;
+    const T = cam.fly?.T ?? 1, plan = { ...look, yields: true, delay: 0.42 * T, time: Math.max(0.9, 0.66 * T), lift: () => liftAt(lat, lon) };
+    if (busy || tilt) next = { lat, lon, plan, hands: cam.hands }; else tilt = new Tilt(cam, lat, lon, plan);
   }
   // Look across a place instead of down on it; untilt() comes back to the globe.
   function tiltTo(lat, lon, o) {
     if (cut?.active) closeCut();
     if (cam.map) setMap(false);
-    cam.fly = cam.goal = null; cam.lat = lat; cam.lon = lon;
+    next = null; cam.fly = cam.goal = null; cam.lat = lat; cam.lon = lon;
     tilt = new Tilt(cam, lat, lon, { ...o, lift: () => liftAt(lat, lon) });
   }
-  const untilt = () => tilt?.leave();
+  function untilt() {
+    next = null; if (!tilt) return;
+    if (tilt.goal === 1 && tilt.x >= 1 && !cam.fly) { cam.lat = tilt.lat; cam.lon = tilt.lon; cam.dist = 1 + tilt.far * 1.1; }
+    tilt.leave();
+  }
   function setMap(flat) {
-    if (flat === !!cam.map) return;
+    if (flat === (!!cam.map && unroll >= 0)) return;
+    if (flat && cam.map) { unroll = 1; emit("map", true); return; }
     if (flat) { washDye(); closeCut(); setPicked(null); if (S.scene.shape !== "ball" || SURFACES[S.scene.surface].weight) setScene({ shape: "ball", surface: "none", current: true }); }
-    cam.setFlat(flat); jumped = true; emit("map", flat);
+    if (still) { cam.setFlat(flat); jumped = true; emit("map", flat); return; }
+    // The globe turns until the middle of the map faces us, and is unrolled (shaders.js, UNROLL).
+    if (flat) { if (tilt) untilt(); wasAt = [cam.lat, cam.lon, cam.dist]; flyTo(...CENTRE, fitted, 1.5); cam.map = { x: 0, y: 0, zoom: 1 }; cam.open = 0; unroll = 1; }
+    else { cam.map = { ...cam.map }; unroll = -1; }
+    jumped = true; emit("map", flat);
+  }
+  let unroll = 0, wasAt = null, wait = 0;       // 1 opening, -1 closing
+  function unrolling(dt) {
+    if (!unroll) return;
+    if (unroll > 0 && cam.fly && (wait += dt) < 0.7) return;
+    wait = 0;
+    const m = cam.map; if (unroll < 0) { const k = Math.exp(-dt * 4); m.x *= k; m.y *= k; m.zoom = 1 + (m.zoom - 1) * k; }
+    cam.open = clamp(cam.open + (unroll * dt) / 1.9, 0, 1); jumped = cam.open === 0 || cam.open === 1;
+    if (cam.open === 1 || cam.open === 0) { if (!cam.open) { cam.map = null; if (wasAt) flyTo(...wasAt); } unroll = 0; }
   }
   // The globe turns only while nobody is looking at anything in particular.
   function turning() { cam.autoRotate = S.turn && !still && !lab?.active && !S.picked && !dye?.run && !cut?.active && !guest; }
@@ -398,11 +433,11 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
     if (lab?.active) { if (ll) lab.click(...ll); return; }
     setPicked(ll);
   };
-  function pull(from) {       // a thread between two places becomes a cut
+  function pull(from, done = null) {       // a thread between two places becomes a cut, or what done makes of it
     let to = null;
     return {
-      move: (x, y) => { to = pickAt(x, y) || to; if (!to) return; const km = R_KM * angleBetween(from, to); thread = arc(from, to); emit("pull", km, x, y); if (km > 250) { loadEarth(); loadLayers(["ground"]); } },
-      end: (x, y, cancelled) => { emit("pull", null); if (cancelled || !to) thread = null; else openCut(from, to); },
+      move: (x, y) => { to = pickAt(x, y) || to; if (!to) return; const km = R_KM * angleBetween(from, to); thread = arc(from, to); emit("pull", km, x, y); if (km > 250 && !done) { loadEarth(); loadLayers(["ground"]); } },
+      end: (x, y, cancelled) => { emit("pull", null); if (cancelled || !to) thread = null; else if (done) { thread = null; done(from, to); } else openCut(from, to); },
     };
   }
   const nearPin = (x, y, reach) => { const p = S.picked && !cut?.active && !cam.map && !lab?.active ? locate(...S.picked) : null; return !!p && Math.hypot(x - p[0], y - p[1]) < reach; };
@@ -425,6 +460,18 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
     canvas.classList.toggle("grip", nearPin(e.clientX, e.clientY, 16) || !!guest?.grip?.(e.clientX, e.clientY));
   });
   canvas.addEventListener("pointerleave", () => (S.hover = null));
+  // Everything a visitor has set, to be put back later: () => void.
+  function remember() {
+    const was = { scene: { ...S.scene }, src: S.windSrc, tall: { ...S.tall }, t: S.t, playing: S.playing, speed: S.speed, at: [cam.lat, cam.lon, cam.dist], whole: Math.abs(cam.dist - fitted) < 1e-3 * fitted, picked: S.picked, turn: S.turn,
+      look: tilt && tilt.goal === 1 ? { toward: tilt.toward, lean: tilt.lean, far: tilt.far } : null, on: tilt && [tilt.lat, tilt.lon] };
+    return ({ fly = true } = {}) => {
+      Object.assign(S.tall, was.tall); S.speed = was.speed; S.turn = was.turn; S.loop = null;
+      setScene(was.scene, { fresh: true }); setWind(was.src);
+      if (timed() && clockOf(S.scene) === "play") { S.t = was.t; setPlaying(was.playing); } jumped = true;
+      if (fly) { if (was.look) travel(was.on, { look: was.look }); else { if (tilt) untilt(); refit = null; cam.flyTo(was.at[0], was.at[1], was.whole ? fitted : was.at[2], still ? 0.01 : undefined); } }      // the very distance: flyTo above would fit it to the room again
+      setPicked(was.picked);
+    };
+  }
   // A lesson, or a page's own tool, may take the globe: {tap, press, grip, frame(dt), ink(pen), sample}
   const setGuest = (g) => { guest = g; turning(); emit("guest", g); };
 
@@ -472,9 +519,14 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
       look = sound.mix < 1 ? easeLook(look, l, dt * 2) : l;
     } else { const goal = sceneLook(S.scene, S.tall); look = still ? goal : easeLook(look, goal, dt); }
     if (jumped) { windLayer.clearTrails(); refLayer?.clearTrails(); oceanLayer.clearTrails(); jumped = false; }
-    cam.update(dt, now);
-    if (tilt) { tilt.update(dt, still); if (tilt.done) tilt = null; }
-    if (aim) { const k = 1 - Math.exp(-dt * 9); cam.shift = cam.shift.map((v, i) => v + (aim[i] - v) * k); }
+    cam.update(dt, now); unrolling(dt);
+    if (tilt) {
+      tilt.update(dt, still);
+      if (tilt.goal === 1 && tilt.far > 1.25 && !guest) untilt();           // far enough away, it is a globe again
+      if (tilt.done) { tilt = null; if (next) { if (next.hands === cam.hands) { const T = cam.fly ? cam.fly.T - cam.fly.t : 0; tilt = new Tilt(cam, next.lat, next.lon, { ...next.plan, delay: 0.3 * T, time: Math.max(0.9, 0.7 * T) }); } next = null; } }
+    }
+    if (refit !== null) { if (cam.fly || refit !== cam.hands && cam.wheel) refit = null; else { cam.dist += (fitted - cam.dist) * (1 - Math.exp(-dt * 6)); if (Math.abs(cam.dist - fitted) < 2e-4 * fitted) { cam.dist = fitted; refit = null; } } }
+    if (aim) { const k = 1 - Math.exp(-dt * 5.5); cam.shift = cam.shift.map((v, i) => v + (aim[i] - v) * k); }
     resize(dt, now);
     // Close in, particles live near the view and move more slowly.
     const near = cam.pose?.cap ? cam.visibleCap() : touch ? cam.visibleCap() : cam.height < 1 ? cam.visibleCap(3, 1.7) : null;
@@ -548,10 +600,10 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
 
   const core = { gl, cam, src, S, W, O, t0, t1, pool, globe, windLayer, oceanLayer, ink, errors, mobile, touch, still, hasData: !!(W || O), catalogEmpty: !pick.wind && !pick.ocean,
     on, emit, setScene, setView, prepare, loadLayers, loadEarth, span, timed, setPlaying, go, setWind, startSound, endSound, onLand, uv, value, stateOf, readings, distribution, zonal, ramp, credits, inkFor, pourable, pour, washDye, dyeFacts,
-    tiltTo, untilt, openCut, closeCut, cellKm, openLab, makeLab, setRoom, setOpening, home, flyTo, setMap, turning, setPicked, locate, pickAt, setGuest, toLoad, month, offset,
+    travel, remember, tiltTo, untilt, openCut, closeCut, cellKm, openLab, makeLab, setRoom, setOpening, home, flyTo, setMap, turning, setPicked, locate, pickAt, setGuest, pull, kmBetween: (a, b) => R_KM * angleBetween(a, b), toLoad, month, offset,
     setSplit: (x) => (split = clamp(x, 0.02, 0.98)), setTall: (k, v) => { S.tall[k] = clamp(v, 1, SHAPES[k].tall[1]); emit("scene", S.scene); },
     jump: () => (jumped = true), stepWeights: () => timeWeights(src.ocean.times, S.t), start: () => { clock(); prepare(S.scene); turning(); requestAnimationFrame(frame); } };
-  for (const [k, get] of Object.entries({ layers: () => layers, earth: () => earth, lab: () => lab, dye: () => dye, cut: () => cut, mats: () => mats, look: () => look, guest: () => guest, sound: () => sound, quakes: () => quakes, refLayer: () => refLayer, fitted: () => fitted, room: () => room, split: () => split }))
+  for (const [k, get] of Object.entries({ layers: () => layers, earth: () => earth, lab: () => lab, dye: () => dye, cut: () => cut, mats: () => mats, look: () => look, guest: () => guest, sound: () => sound, quakes: () => quakes, refLayer: () => refLayer, fitted: () => fitted, tilt: () => tilt, room: () => room, split: () => split }))
     Object.defineProperty(core, k, { get, enumerable: true });
   return core;
 }

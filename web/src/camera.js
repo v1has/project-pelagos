@@ -13,6 +13,37 @@ const MIN_DIST = 1.05;           // the screen is then about 170 km high: six ce
 const HOLD = 380;                // ms a still pointer rests before it counts as held
 const MAX_ZOOM = 160;            // of the ocean map on a landscape screen, about the same
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const wrap = (d) => ((((d + 180) % 360) + 360) % 360) - 180, mixLon = (a, b, k) => a + wrap(b - a) * k;
+
+// The way from one view to another: [lat, lon, dist] each. Far places are reached by rising until
+// both are in sight, crossing, and coming down again, at an even apparent speed all along (van Wijk
+// and Nuij, "Smooth and efficient zooming and panning", 2003). It never rises above `most`.
+// Returns {T: seconds, at(x) -> [lat, lon, dist]}, x from 0 to 1.
+export function flightPath(from, to, { most = Infinity, seconds } = {}) {
+  const a = latLonToXyz(from[0], from[1]), b = latLonToXyz(to[0], to[1]), th = Math.acos(clamp(a[0] * b[0] + a[1] * b[1] + a[2] * b[2], -1, 1));
+  const k = 2 * TAN, w0 = (from[2] - 1) * k, w1 = (to[2] - 1) * k, cap = Math.max(w0, w1, (most - 1) * k);
+  let S, reach;                                          // reach(s) -> [share of the way, width]
+  if (th < 1e-4 || th < 0.02 * Math.min(w0, w1)) { const l = Math.log(w1 / w0); S = Math.abs(l) / 1.3 + 0.2 * Math.min(1, th * 1e4); reach = (x) => [x, w0 * Math.exp(l * x)]; }
+  else for (let rho = 1.35; ; rho *= 0.85) {
+    const r2 = rho * rho, q = r2 * r2 * th * th, b0 = (w1 * w1 - w0 * w0 + q) / (2 * w0 * r2 * th), b1 = (w1 * w1 - w0 * w0 - q) / (2 * w1 * r2 * th), r = (v) => Math.log(Math.sqrt(v * v + 1) - v), r0 = r(b0), r1 = r(b1);
+    S = (r1 - r0) / rho;
+    if (r0 < 0 && r1 > 0 && w0 * Math.cosh(r0) > 1.02 * cap && rho > 0.25) continue;       // would rise too high: go lower
+    const c0 = Math.cosh(r0), s0 = Math.sinh(r0);
+    reach = (x) => { const s = x * S; return [((w0 / r2) * (c0 * Math.tanh(rho * s + r0) - s0)) / th, (w0 * c0) / Math.cosh(rho * s + r0)]; };
+    break;
+  }
+  // Along the great circle, unless that comes near a pole: north stays up, and there the globe would spin.
+  const sn = Math.sin(th), point = (f) => { const p = Math.sin((1 - f) * th) / sn, q = Math.sin(f * th) / sn; return xyzToLatLon(...a.map((v, i) => p * v + q * b[i])); };
+  const round = th > 1e-3 && th < 2.6 && [0.25, 0.5, 0.75].every((f) => Math.abs(point(f)[0]) < Math.max(62, Math.abs(from[0]), Math.abs(to[0])));
+  const T = seconds ?? clamp(0.55 + 0.8 * S, 0.7, 4.2);
+  return { T, at: (x) => {
+    if (x >= 1) return [...to];
+    const [f, w] = reach(x), [lat, lon] = round ? point(clamp(f, 0, 1)) : [from[0] + (to[0] - from[0]) * f, mixLon(from[1], to[1], f)];
+    return [lat, lon, 1 + w / k];
+  } };
+}
+// Setting off and settling: quicker to start than to stop, at rest at both ends.
+export const glideIn = (x) => { x = clamp(x, 0, 1); return x * x * (6 - 8 * x + 3 * x * x); };
 
 export class Camera {
   constructor(canvas) {
@@ -35,6 +66,9 @@ export class Camera {
     this.goal = null;    // [lat, lon, dist] approached smoothly after `fly`; may be moved while under way
     this.hands = 0;      // how often the visitor has moved the view
     this.map = null;     // {x, y, zoom} while the flat ocean map is shown (projection.js)
+    this.open = 0;       // 0 a globe, 1 the flat map; between, the globe is being unrolled (shaders.js)
+    this.smooth = false; // the wheel moves the view over a few frames, not at once
+    this.ceiling = Infinity;      // flights do not rise above this distance
     this._bind();
   }
 
@@ -142,7 +176,11 @@ export class Camera {
       // Towards the pointer, unless it is off the globe or near its edge, where that would spin it.
       const x = e.clientX, y = e.clientY, hold = this.map || this._ray(x, y)[2] > 0.5 ? this._grab(x, y) : null;
       if (this.map) this._zoomMap(this.map.zoom * Math.exp(-e.deltaY * 0.0012));
-      else this.dist = clamp(1 + (this.dist - 1) * Math.exp(e.deltaY * 0.0012), MIN_DIST, this.maxDist);
+      else if (this.smooth) {
+        const to = clamp(1 + ((this.wheel?.to ?? this.dist) - 1) * Math.exp(clamp(e.deltaY, -240, 240) * 0.0014), MIN_DIST, this.maxDist);
+        this._touch(); this.wheel = { to, hold, x, y };
+        return;
+      } else this.dist = clamp(1 + (this.dist - 1) * Math.exp(e.deltaY * 0.0012), MIN_DIST, this.maxDist);
       if (hold) this._drop(hold, x, y);
       this._touch();
     }, { passive: false });
@@ -198,7 +236,14 @@ export class Camera {
   _panMap(x, y) { const r = Math.hypot(x, y), s = r > 2 ? 2 / r : 1; this.map.x = x * s; this.map.y = y * s; }
 
   // Switch between the globe (false) and the flat ocean map (true).
-  setFlat(on) { this.map = on ? { x: 0, y: 0, zoom: 1 } : null; this.fly = this.goal = null; this.vLat = this.vLon = 0; }
+  setFlat(on) { this.map = on ? { x: 0, y: 0, zoom: 1 } : null; this.open = on ? 1 : 0; this.fly = this.goal = this.wheel = null; this.vLat = this.vLon = 0; }
+
+  // The globe's edge on the screen, CSS px: a circle, since the camera looks at the centre. null for other views.
+  limb() {
+    if (this.map || this.pose || this.open) return null;
+    const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+    return { x: ((1 + this.shift[0]) * w) / 2, y: ((1 - this.shift[1]) * h) / 2, r: h / 2 / TAN / Math.sqrt(this.dist * this.dist - 1) };
+  }
 
   // Distance at which the globe fills `fill` of the smaller viewport dimension, or of `size`
   // (a share of the viewport height).
@@ -207,7 +252,7 @@ export class Camera {
     return 1 / Math.sin(half * fill);
   }
 
-  _touch() { this.lastInput = performance.now(); this.fly = this.goal = null; this.hands++; }
+  _touch() { this.lastInput = performance.now(); this.fly = this.goal = this.wheel = null; this.hands++; }
 
   // Height above the surface in globe radii, or what shows as much sea on the flat map.
   get height() { return this.map ? 1 / (TAN * this._mapScale()) : this.dist - 1; }
@@ -235,27 +280,41 @@ export class Camera {
     if (soft) { this.goal = [clamp(lat, -85, 85), lon, dist]; this.lastInput = performance.now(); } else this.flyTo(clamp(lat, -85, 85), lon, dist, 1.6);
   }
 
-  flyTo(lat, lon, dist = this.dist, seconds = 1.2) {
+  // seconds: how long, if not as long as the way asks for. A new order on the way bends the path, without a stop.
+  flyTo(lat, lon, dist = this.dist, seconds) {
     if (this.map) {          // zoom so that the view spans about as much sea as on the globe
       const p = forward(lat, lon);
       if (p) { this._panMap(...p); this._zoomMap(Math.max(this.map.zoom, 2 / (dist - 1))); }
       this.lastInput = performance.now();
       return;
     }
-    this.goal = null; this.vLat = this.vLon = 0;
-    this.fly = { from: [this.lat, this.lon, this.dist], to: [lat, lon, dist], t: 0, T: seconds };
+    const old = this.fly; if (old) old.old = null;
+    this.goal = this.wheel = null; this.vLat = this.vLon = 0;
+    const path = flightPath([this.lat, this.lon, this.dist], [lat, lon, dist], { most: this.ceiling, seconds });
+    this.fly = { path, t: 0, T: path.T, to: [lat, lon, dist], old: old && old.t < old.T ? old : null };
     this.lastInput = performance.now();
   }
 
   update(dt, now) {
     if (this.fly) {
       const f = this.fly; f.t += dt;
-      const x = Math.min(1, f.t / f.T), e = x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2;
-      const dLon = ((((f.to[1] - f.from[1] + 180) % 360) + 360) % 360) - 180;
-      this.lat = f.from[0] + (f.to[0] - f.from[0]) * e;
-      this.lon = f.from[1] + dLon * e;
-      this.dist = 1 + Math.exp(Math.log(f.from[2] - 1) * (1 - e) + Math.log(f.to[2] - 1) * e);   // even zooming at any height
-      if (x >= 1) this.fly = null;
+      let p = f.path.at(glideIn(f.t / f.T));
+      if (f.old) {             // still carried by the flight it was on
+        const o = f.old, k = clamp(f.t / Math.min(0.7, f.T), 0, 1), e = k * k * (3 - 2 * k); o.t += dt;
+        const q = o.path.at(glideIn(o.t / o.T));
+        p = [q[0] + (p[0] - q[0]) * e, mixLon(q[1], p[1], e), 1 + Math.exp(Math.log(q[2] - 1) * (1 - e) + Math.log(p[2] - 1) * e)];
+        if (k >= 1) f.old = null;
+      }
+      [this.lat, this.lon, this.dist] = p;
+      if (f.t >= f.T) this.fly = null;
+      return;
+    }
+    if (this.wheel) {
+      const z = this.wheel, k = 1 - Math.exp(-dt * 13);
+      this.dist = 1 + (this.dist - 1) * ((z.to - 1) / (this.dist - 1)) ** k;
+      if (z.hold) this._drop(z.hold, z.x, z.y);
+      if (Math.abs(Math.log((z.to - 1) / (this.dist - 1))) < 2e-3) this.wheel = null;
+      this.lastInput = now;
       return;
     }
     if (this.goal && !this.map) {
@@ -290,7 +349,7 @@ export class Camera {
     if (sx || sy) for (let k = 0; k < 16; k += 4) { mvp[k] += sx * mvp[k + 3]; mvp[k + 1] += sy * mvp[k + 3]; }
     const s = this.map && this._mapScale();
     const flat = this.map ? new Float32Array([this.map.x - (sx * aspect) / s, this.map.y - sy / s, s, aspect]) : null;
-    return { eye, mvp, inv: invert(mvp), flat };
+    return { eye, mvp, inv: invert(mvp), flat, open: this.map && this.open < 1 ? this.open : null };
   }
 
   // Screen point (CSS px) -> [lat, lon], or null off the globe or the map. lift(lat, lon): how
@@ -298,7 +357,7 @@ export class Camera {
   pick(x, y, inv, eye, lift = null) {
     const r = this.canvas.getBoundingClientRect();
     const nx = (2 * (x - r.left)) / r.width - 1, ny = 1 - (2 * (y - r.top)) / r.height;
-    if (this.map) { const g = this._grab(x, y); return inverse(g.x, g.y); }
+    if (this.map) { if (this.open < 1) return null; const g = this._grab(x, y); return inverse(g.x, g.y); }
     const far = [0, 1, 2, 3].map((i) => inv[i] * nx + inv[4 + i] * ny + inv[8 + i] * 1 + inv[12 + i]);
     const p = [far[0] / far[3], far[1] / far[3], far[2] / far[3]];
     const d = [p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]];
@@ -316,7 +375,8 @@ export class Camera {
   }
 
   // [lat, lon] -> screen point (CSS px), or null where it is hidden. mats: from matrices().
-  locate(lat, lon, { mvp, eye, flat }, radius = 1) {
+  locate(lat, lon, { mvp, eye, flat, open }, radius = 1) {
+    if (open !== null && open !== undefined) return null;
     const r = this.canvas.getBoundingClientRect();
     let nx, ny;
     if (flat) {
