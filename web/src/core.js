@@ -288,7 +288,8 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
     const s = S.scene, sea = src.ocean && s.sea > -20 && needsOcean(s), air = src.pred && s.wind;
     return sea && (!air || !onLand(lat, lon)) ? "water" : air ? "air" : null;
   }
-  const pourable = (lat, lon) => !cut?.active && !cam.map && !guest && !!inkFor(lat, lon);
+  const inGap = (lat, lon) => !!layers?.get("coverage") && layers.sample("coverage", lat, lon)?.[0] >= 1;       // no water data there at all
+  const pourable = (lat, lon) => { const ink = !cut?.active && !cam.map && !guest && inkFor(lat, lon); return !!ink && (ink === "air" || !inGap(lat, lon)); };
   let dyeClock = 0, linger = 0, pouring = null;
   const dyeTime = () => (dye.run.frozen ? dye.run.t0 + dyeClock : S.t);
   async function pour(lat, lon, km) {
