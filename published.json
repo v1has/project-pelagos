@@ -1,4 +1,17 @@
 {
   "format": "pelagos-published",
-  "artifacts": []
+  "artifacts": [
+    {
+      "artifact_id": "graphcast-small-era5-2022-01-01",
+      "sha256": "ee18ef5b8a907ac9f3f0d2374d22b444423cf704a52018d8dc8ff57833b2904f",
+      "bytes": 12533760,
+      "url": "https://github.com/v1has/project-pelagos/releases/download/v0.1/graphcast-small-era5-2022-01-01.web.tar"
+    },
+    {
+      "artifact_id": "hycom-gofs31-surface-2022-01-01-41steps",
+      "sha256": "000a377220a8d8a5edb703e9d3bb5e3e5129982825d8ecbc1491fe9d25e1fc56",
+      "bytes": 90695680,
+      "url": "https://github.com/v1has/project-pelagos/releases/download/v0.1/hycom-gofs31-surface-2022-01-01-41steps.web.tar"
+    }
+  ]
 }
