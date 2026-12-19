@@ -1,0 +1,12 @@
+html,body{margin:0;height:100%;background:#04060a;color:#c9d1d9;font:12px ui-monospace,Consolas,monospace;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}#b{pointer-events:none}
+#which{position:fixed;left:16px;top:14px;display:flex;gap:14px}#which a{color:#6b7682}
+.ring{position:fixed;border:1px solid #c9d1d9;border-radius:50%;pointer-events:none;box-shadow:0 0 40px #000}
+.tag{position:fixed;transform:translate(-50%,12px);color:#c9d1d9}
+.line{position:fixed;right:60px;top:14%;bottom:14%;width:1px;background:#39424c}
+.line b{position:absolute;right:14px;transform:translateY(-50%);font-weight:400;color:#6b7682;white-space:nowrap}.line b.on{color:#fff}
+.lead{position:absolute;left:-7px;width:15px;height:30px;margin-top:-15px;background:#c9d1d9;border-radius:3px 3px 8px 8px;cursor:ns-resize;touch-action:none}
+.say{position:fixed;left:40px;bottom:50px;max-width:420px;font:20px/1.4 Georgia,serif}
+.rooms{position:fixed;inset:auto 0 0 0;display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:#222b34}
+.rooms button{background:#070a10;color:#c9d1d9;border:0;padding:22px 14px;font:16px Georgia,serif;text-align:left;cursor:pointer}
+@media(max-width:760px){.rooms{grid-template-columns:1fr 1fr}.say{left:16px;right:70px;font-size:16px}.rooms button{padding:12px;font-size:14px}.line{right:30px}}
