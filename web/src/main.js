@@ -465,7 +465,8 @@ async function main() {
   function beside(n, x, y) {
     const w = n.offsetWidth, h = n.offsetHeight, right = innerWidth - (phoneMQ.matches ? 40 : 8);
     let left = x + 16 + w > right ? x - 16 - w : x + 16;
-    if (left < 8) { left = x - w / 2; y += (y + h + 24 < innerHeight * 0.7 ? 1 : -1) * (h / 2 + 18); }        // no room at either side: below or above it
+    // Upright phones have no room at the sides. Always the same choice, or a label would jump about as its text changes.
+    if (left < 8 || (phoneMQ.matches && !onSide())) { left = x - w / 2; y += (y + h + 24 < innerHeight * 0.7 ? 1 : -1) * (h / 2 + 18); }
     n.style.setProperty("transform", `translate(${clamp(left, 8, Math.max(8, right - w)).toFixed(1)}px, ${clamp(y - h / 2, 8, Math.max(8, innerHeight - h - 8)).toFixed(1)}px)`);
   }
 

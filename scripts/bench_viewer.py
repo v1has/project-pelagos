@@ -146,6 +146,15 @@ def run(profile: dict, web: Path, art: Path) -> dict:
             return c.eval("__bench.record=false, __bench.frames")
         f6 = play(6, 8)
         f24 = play(24, 12)     # more than one full pass over the 10 days
+        tex_opening, stops = c.eval("__bench.texPeak"), {}
+        if c.eval("!!__pelagos.line"):         # every depth of the sounding line, once its layers are here
+            c.eval("__pelagos.S.speed = 6")
+            for i, name in enumerate(("wind", "touch", "currents", "parting", "hills", "seafloor", "level")):
+                c.eval(f"__pelagos.line.go({i})")
+                c.wait(f"__pelagos.line.s === {i} && !document.getElementById('c-live').textContent.includes('fetching')", 180)
+                time.sleep(1)                  # shaders of the first use, uploads
+                f = play(6, 3) if name not in ("hills", "seafloor", "level") else (c.eval("__bench.frames=[]; __bench.record=true"), time.sleep(3), c.eval("__bench.record=false, __bench.frames"))[2]
+                stops[name] = {"p50": quantile(f, .5), "p95": quantile(f, .95)}
         c.eval("__pelagos.S.playing=false")
         time.sleep(1)
         stop.set()
@@ -153,7 +162,7 @@ def run(profile: dict, web: Path, art: Path) -> dict:
         r.update({
             "frame_ms_6h": {"p50": quantile(f6, .5), "p95": quantile(f6, .95), "n": len(f6)},
             "frame_ms_24h": {"p50": quantile(f24, .5), "p95": quantile(f24, .95), "n": len(f24)},
-            "texture_peak": c.eval("__bench.texPeak"), "bytes_total": H.sent,
+            "texture_peak": tex_opening, "texture_peak_all_stops": c.eval("__bench.texPeak"), "frame_ms_stops": stops, "bytes_total": H.sent,
             "renderer_private_peak": peak["renderer"], "gpu_process_private_peak": peak["gpu-process"],
             "baseline_private": base,
             "final_level": c.eval("__pelagos.src.ocean.shown && __pelagos.src.ocean.shown.factor"),
@@ -182,6 +191,8 @@ def main() -> None:
               f"net {m['bytes_by_first_view'] / 1e6:.1f}/{m['bytes_by_full_detail'] / 1e6:.1f}/{m['bytes_total'] / 1e6:.1f} MB | "
               f"tex {m['texture_peak'] / 1e6:.0f} MB | renderer {m['renderer_private_peak'] / 1e6:.0f} MB gpu {m['gpu_process_private_peak'] / 1e6:.0f} MB | "
               f"ms/frame 6h {m['frame_ms_6h']['p50']:.1f}/{m['frame_ms_6h']['p95']:.1f} 24h {m['frame_ms_24h']['p50']:.1f}/{m['frame_ms_24h']['p95']:.1f} | L{m['final_level']} err {m['gl_error']}", flush=True)
+        if m["frame_ms_stops"]:
+            print("    ms/frame p50/p95 at " + " · ".join(f"{k} {v['p50']:.1f}/{v['p95']:.1f}" for k, v in m["frame_ms_stops"].items()) + f" | tex with every layer {m['texture_peak_all_stops'] / 1e6:.0f} MB", flush=True)
     a.out.parent.mkdir(exist_ok=True)
     a.out.write_text(json.dumps(out, indent=1))
 

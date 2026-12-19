@@ -62,9 +62,9 @@ def main() -> int:
         for d in good.iterdir():
             webpack.build(d, log=lambda *_: None)
 
-        def case(name, art, steps):
+        def case(name, art, steps, web=ROOT / "web"):
             nonlocal bad
-            srv = serve(art=art)
+            srv = serve(art=art, web=web)
             t0 = time.perf_counter()
             c.events.clear()
             try:
@@ -93,14 +93,26 @@ def main() -> int:
               "new Promise((r) => { const a = __pelagos.S.t; setTimeout(() => r(__pelagos.S.t !== a), 500); })"])
 
         case("missing buoy data is named; a release on the ocean still works", good,
-             [ready, "(__pelagos.lab.setMode ? __pelagos.lab.data = null : 0, __pelagos.lab.open('drifters'), true)",
+             [ready, "__pelagos.openLab('drifters').then(() => true)",
               "!!__pelagos.lab.data || document.getElementById('lab-body').textContent.includes('Buoy data unavailable')",
               "(__pelagos.lab.setMode('ocean'), __pelagos.lab.click(-70, 10), true)", "__pelagos.lab.run.done === __pelagos.lab.run.total && __pelagos.lab.run.a.length > 1"])
+
+        web = Path(tmp) / "web"
+        shutil.copytree(ROOT / "web", web, ignore=shutil.ignore_patterns("prototypes"))
+        flip(web / "data" / "layers" / "ground.L1.bin.gz")
+        flip(web / "data" / "layers" / "ground.L3.bin.gz")
+        (web / "data" / "layers" / "quakes.json").write_text("{")
+        (web / "data" / "journeys" / "descent.json").write_text('{"format": "pelagos-journey"}')
+        case("a tampered seafloor is refused and named; the currents and the other depths still work", good,
+             [ready, "(__pelagos.line.go(5), true)", f"{note}.includes('ground') && !document.getElementById('trouble').hidden", "!__pelagos.layers.get('ground')",
+              "document.getElementById('c-live').textContent.includes('could not be loaded')", "(__pelagos.line.go(2), true)", "__pelagos.line.s === 2", running], web)
+        case("a damaged journey is refused and named; the page keeps running", good,
+             [ready, "__pelagos.startJourney().then(() => true)", f"{note}.includes('an instrument') && !__pelagos.journey", running], web)
 
         d = variant("badindex")
         (d / "wind-test" / "web" / "index.json").write_text("{")
         case("an unreadable wind artifact does not stop the ocean", d,
-             [ready, f"{note}.includes('wind-test could not be opened')", "!!__pelagos.src.ocean.shown", running])
+             [ready, f"{note}.includes('wind-test: could not be opened')", "!!__pelagos.src.ocean.shown", running])
 
         empty = Path(tmp) / "empty"
         empty.mkdir()

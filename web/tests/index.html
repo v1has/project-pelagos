@@ -25,6 +25,7 @@ import { registerStreamTests } from "./stream-tests.js";
 import { registerReleaseTests } from "./release-tests.js";
 import { registerViewTests } from "./view-tests.js";
 import { registerTouchTests } from "./touch-tests.js";
+import { registerSoundingTests } from "./sounding-tests.js";
 
 const log = document.getElementById("log");
 const results = [];
@@ -136,6 +137,7 @@ registerStreamTests(test, assert, fx);
 registerReleaseTests(test, { fx, assert, close });
 registerViewTests(test, { fx, assert, close });
 registerTouchTests(test, assert);
+registerSoundingTests(test, { fx, assert, close });
 
 let pass = 0, fail = 0;
 for (const [name, fn] of results) {

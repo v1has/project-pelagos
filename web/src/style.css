@@ -95,6 +95,8 @@ body.idle #line, body.idle #time { opacity: 0.35; }
 #tag-do button, #dye-tag button { border: none; padding: 1px 0; color: var(--ink); text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: 3px; }
 #tag-do button:hover, #dye-tag button:hover { text-decoration-color: var(--ink); }
 #do-close, #dye-close { text-decoration: none !important; color: var(--dim) !important; }
+#tag { padding-right: 34px; min-width: 20em; }          /* steady while its words change */
+#tag #do-close { position: absolute; right: 6px; top: 4px; min-width: 22px; }
 #tag.away { opacity: 0.15; }
 #dye-tag { padding: 3px 9px; color: var(--ink); }
 #dye-close { margin-left: 9px; }
@@ -178,10 +180,12 @@ body.export :is(#caption, #line, #time, #notes, #lab, #inspect, #pin, #tag, #dye
   .note { font-size: 0.92rem; }
 
   /* What is always on screen grows with the text size only as far as the screen allows; sheets grow all the way. */
-  #mast, #time, #caption { font-size: min(1rem, 4.2vmin); }
+  #mast, #time, #caption, #line, #tag, #dye-tag, #probe { font-size: min(1rem, 4.2vmin); }
+  #tag-value { font-size: 1.6em; }
+  #tag-sub { white-space: normal; }
   #mast { top: 0; left: 0; right: 0; padding: calc(12px + env(safe-area-inset-top)) var(--r) 4px var(--l); line-height: 1.4; }
   #mast .mark { font-size: 0.9em; }
-  #honest { font-size: 0.85em; min-height: 40px; margin-top: -8px; }
+  #honest { font-size: 0.85em; min-height: 40px; margin-top: -3px; }
   #trouble { font-size: 0.85em; }
 
   #caption { left: var(--l); right: 52px; bottom: calc(var(--bar) + 2px); width: auto; max-width: 33rem; }
@@ -198,18 +202,20 @@ body.export :is(#caption, #line, #time, #notes, #lab, #inspect, #pin, #tag, #dye
   #t-label { min-width: 0; font-size: 0.9em; }
 
   #line { right: 21px; top: calc(var(--head) + 14px); bottom: calc(var(--bar) + 18px); }
-  #line .knot { padding: 0 14px 0 10px; min-height: 36px; text-shadow: 0 0 6px var(--bg), 0 0 3px var(--bg); }
+  #line .knot { padding: 0 14px 0 10px; min-height: 40px; min-width: 40px; text-shadow: 0 0 6px var(--bg), 0 0 3px var(--bg); }
   /* The caption names the stop; on this narrow screen the names show while the line is in use. */
   #line .knot span { background: rgba(4, 6, 10, 0.86); padding: 2px 6px; }
-  #line:not(.lately, .drag) .knot.on span { opacity: 0; }
-  #line:has(:focus-visible) .knot span { opacity: 1 !important; }
+  #line:not(.lately, .drag) .knot span { display: none; }            /* or they would catch touches meant for the globe */
+  #line:has(:focus-visible) .knot span { display: inline !important; }
   body.sheet-up #line { visibility: hidden; }
 
   #tag { max-width: calc(100vw - 56px); }
   #tag-do { gap: 0 18px; flex-wrap: wrap; margin-top: 0; }
   #tag-do button, #dye-tag button { min-width: 40px; }
+  #tag { padding-right: 48px; width: min(21em, calc(100vw - 56px)); min-width: 0; }
+  #tag #do-close { right: 2px; top: 0; min-width: 44px; }
   #pin { width: 22px; height: 22px; margin: -11px 0 0 -11px; }
-  #dye-tag { white-space: normal; max-width: min(17rem, calc(100vw - 60px)); display: flex; align-items: center; font-size: 0.92rem; }
+  #dye-tag { white-space: normal; max-width: min(17rem, calc(100vw - 60px)); display: flex; align-items: center; }
 
   #rules .end { transform: translate(calc(var(--x) - 85%), calc(var(--y) - 190%)); }
   #rules .end.left { transform: translate(calc(var(--x) - 15%), calc(var(--y) - 190%)); }
@@ -229,7 +235,7 @@ body.export :is(#caption, #line, #time, #notes, #lab, #inspect, #pin, #tag, #dye
   .sheet .row { min-height: 44px; }
   .sheet .row > span:first-child { width: auto; min-width: 4.4rem; }
   .sheet .row.head > span:first-child { min-width: 0; }
-  .sheet > .row.head button { min-width: 44px; margin-right: -12px; font-size: 1.4rem; }
+  .sheet > .row.head button { min-width: 44px; margin-right: -8px; font-size: 1.4rem; }
   #notes .seg { flex: 1; flex-wrap: wrap; }
   #notes .seg button { flex: 1 1 auto; }
   #overlay, #speed { flex: 1; min-width: 0; }
@@ -239,6 +245,7 @@ body.export :is(#caption, #line, #time, #notes, #lab, #inspect, #pin, #tag, #dye
   #i-body .kv, #lab .kv { grid-template-columns: minmax(6.5rem, max-content) 1fr; gap: 2px 12px; }
   #i-body .kv span, #lab .kv > span { overflow-wrap: anywhere; min-width: 0; }
   #i-chart { height: 84px; margin: 4px 0 0; }
+  #i-pos { letter-spacing: 0; }
   /* the graph first, the values under it */
   #inspect, #lab { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
   #i-chart, #lab-chart { order: 1; }
@@ -271,7 +278,7 @@ body.export :is(#caption, #line, #time, #notes, #lab, #inspect, #pin, #tag, #dye
   #caption { right: auto; width: min(34vw, 22rem); }
   #c-title { font-size: 1.5em; }
   #c-text { font-size: 1.1em; }
-  #time { right: auto; width: min(34vw, 22rem); flex-wrap: nowrap; }
+  #time { right: auto; width: min(46vw, 22rem); flex-wrap: nowrap; }
   #notes, #lab, #inspect { left: auto; bottom: 0; width: min(46vw, 25rem); border-left: 1px solid var(--hair); }
   #line { top: 24px; bottom: 24px; }
   body.sheet-up #caption { visibility: visible; }
