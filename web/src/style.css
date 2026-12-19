@@ -174,13 +174,20 @@ body.export #lab, body.export #sources, body.export #pin, body.export #layers, b
   #overlay { flex: 1; min-width: 0; }
   #i-body .kv, #lab .kv { grid-template-columns: minmax(6.5rem, max-content) 1fr; gap: 2px 12px; }
   #i-body .kv span, #lab .kv > span { overflow-wrap: anywhere; min-width: 0; }
-  #i-chart { width: 100%; height: 76px; }
+  #i-chart { width: 100%; height: 84px; margin: 4px 0 0; }
+  /* the graph first, the values under it */
+  #inspect, #lab { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
+  #i-chart, #lab-chart { order: 1; }
+  #i-chart-note { order: 2; padding: 0 0 8px; }
+  #i-body, #lab-body { order: 3; }
+  #lab-note { order: 4; }
+  #inspect::after, #lab::after { order: 5; }
   #lab .kv b { font-size: 1.15rem; }
   #lab-modes { display: flex; flex-wrap: wrap; }
   #lab-modes button { flex: 1 1 auto; }
   #lab-examples { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; }
   #lab-examples button { margin: 0; min-height: 40px; }
-  #lab-chart { height: 104px; }
+  #lab-chart { height: 104px; margin: 4px 0 8px; }
   #lab.ran #lab-ask { display: none; }
   /* a lab sheet pulled down keeps only what changes: the tracks and how far apart they are */
   #lab.peek #lab-modes, #lab.peek #lab-ask, #lab.peek #lab-examples, #lab.peek #lab-chart, #lab.peek #lab-note, #lab.peek #lab-body .note { display: none; }

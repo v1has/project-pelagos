@@ -147,6 +147,8 @@ def run(c: Chrome, url: str, screen, shots: str | None) -> list[str]:
     c.wait("!document.getElementById('i-body').textContent.includes('loading')")
     c.eval("T.still()")
     faults("inspector")
+    above = "document.getElementById('{}').getBoundingClientRect().bottom <= document.getElementById('{}').getBoundingClientRect().top + 1"
+    check(c.eval(above.format("i-chart", "i-body")), "the inspector's graph is not above its values")
     shot("inspect")
     top = c.eval("document.getElementById('inspect').getBoundingClientRect().top")
     xm = c.eval("(() => { const r = document.getElementById('inspect').getBoundingClientRect(); return r.left + r.width / 2; })()")
@@ -191,6 +193,7 @@ def run(c: Chrome, url: str, screen, shots: str | None) -> list[str]:
     c.eval("document.querySelector('#lab .grab').click()")
     c.eval("T.still()")
     faults("lab, result")
+    check(c.eval(above.format("lab-chart", "lab-body")), "the lab's graph is not above its values")
     shot("result")
     c.eval("document.getElementById('lab-close').click()")
     c.eval("T.still()")
