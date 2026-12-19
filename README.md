@@ -37,6 +37,7 @@ warning, and the wind and ocean fields come from separate models, not a coupled 
 | Streamed web delivery: per-step checksummed chunks, worker decoding, int16 textures, fixed memory budgets | **implemented and benchmarked** ([M5](docs/milestones/m5-infrastructure.md)): first view at 50 Mbit/s 20.4 → 1.4 s, texture memory 183 → 56 MB |
 | Release lab: ocean, wind and real-buoy experiments | **implemented**; tracks match the Python reference ([v0.1](docs/milestones/v0.1.md)) |
 | Vorticity overlay, equal-area ocean map, forecast/reference comparison | **implemented and tested** ([definitions](docs/visualization.md)) |
+| Phone layout: globe first, bottom sheets, exact touch rotation and pinch | **implemented**; checked at nine emulated screen sizes, [not yet on a physical phone](docs/visualization.md#phones) |
 | Publishing pipeline, public/admin separation, [threat model](docs/threat-model.md) | implemented; [the public site](https://v1has.github.io/project-pelagos/) is static |
 | Wind-conditioning ocean experiment | draft plan only (M6) |
 | Cinematic export | pending (M7; low-res preview first) |

@@ -187,10 +187,41 @@ low contrast; panels are text and hairlines, not cards. The Earth is shaded only
 (land a hair lighter than sea), so the data colours dominate. No marketing headline, no
 badges.
 
-## Mobile
+## Phones
 
-Same renderer with fewer particles (16k vs 64k per layer), shorter trails, devicePixelRatio
-capped at 2, panels collapsed into a bottom sheet, touch rotate/pinch/tap-to-inspect.
+A separate layout, not a smaller desktop. It applies to windows up to 760 px wide and to phones on
+their side; the condition is written once in `style.css` and once in `sheets.js`, and a test compares
+them. Wider touch screens keep the desktop layout but get the same touch handling and drawing.
+
+* **The globe has the screen.** One bar holds play, time, scrubber and three buttons. The globe is
+  centred and sized in the space between header and bar, and moves when a sheet covers part of it
+  (`Camera.shift`, an off-centre projection, so picking and drawing stay exact).
+* **Sheets** (`sheets.js`) hold layers, release lab, inspector and sources, one at a time. They are as
+  tall as their content, up to half the space, and can be pulled to full height or away. During a
+  release the lab shrinks to the tracks and their separation. On its side the phone shows them beside
+  the globe.
+* **Honest labels stay on screen:** data sources, "historical, not live", "not a coupled simulation"
+  and the colour scales. Full provenance, the interpolation state and the skill curve are in *sources*.
+
+| Question | Finding | What was done |
+|---|---|---|
+| Viewport | `100vh` is the height without the browser's address bar, so with the bar showing, the centre and bottom were off | fixed elements sized from the visible area; bar and header heights measured; safe-area insets |
+| Text size | Sizes in px ignore the phone's setting. Chrome may also enlarge single paragraphs. | rem sizes, `text-size-adjust: 100%`, and `<meta name="text-scale">`, which so far only newer Chrome on Android reads. Bar and header stop growing at 4.4% of the shorter side; sheets grow fully. |
+| Pixel ratio | WebGL lines are one device pixel wide: a third to a half of a CSS pixel on a phone | trails drawn as quads 1.2 CSS px wide; release tracks and markers scaled too. At most 2 device pixels per CSS pixel, stepping down to 1.5, 1.2 and 1 if frames stay slower than 25 per second. |
+| Particles | 12,500 wind and 16,400 current particles cover the whole Earth, so close up few were in view | new particles start in the visible part of the globe. Density on screen therefore says nothing about the data; it never did. |
+| Memory | Dragging a finger counted as hovering and fetched 4 MB full-resolution slices | touch does not hover |
+
+**Touch.** One finger holds the place it touched. Before, the globe turned 3 to 4 times as far as the
+finger moved. Two fingers hold the place between them and scale the height above the surface. North
+stays up, so twisting two fingers does nothing. A pinch or a drag is never taken for a tap. Chrome
+treats a quick swipe as a fling and drops the next tap, so the globe and the sheet handles claim
+their touches. The mouse behaves as before.
+
+`scripts/check_phone.py` sends real touch events in Chrome's phone emulation at nine sizes from
+320×568 to 932 px tall, upright and on the side, and with text at 150% and 200%. It needs the real
+artifacts, so it does not run in CI; `web/tests/touch-tests.js` does. The
+thicker trails take 1.6 ms a frame instead of 0.9 on an Intel Iris Xe, and the first view in phone
+emulation (median of 5) takes 2.42 s against 2.38 s before. No physical phone has been tested: GPU speed, browser bars and notches are not emulated.
 
 ## Cinematic export
 

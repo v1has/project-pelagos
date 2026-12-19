@@ -94,7 +94,12 @@ class Chrome:
         self.proc = subprocess.Popen([*cmd, "about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         port_file = Path(self.dir) / "DevToolsActivePort"
         end = time.time() + 30
-        while not (port_file.exists() and port_file.read_text().count("\n") >= 1):
+        def port() -> str:
+            try:
+                return port_file.read_text()
+            except OSError:      # not there yet, or (Windows) still being written
+                return ""
+        while port().count("\n") < 1:
             if time.time() > end or self.proc.poll() is not None:
                 self.close()
                 raise RuntimeError("Chrome did not start")
