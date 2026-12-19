@@ -1,6 +1,6 @@
 """Check the phone layout and real touch gestures at several screen sizes and text sizes.
 
-    python scripts/check_phone.py [--angle swiftshader] [--shots runs/fig/phone]
+    python scripts/check_phone.py [--angle swiftshader] [--shots runs/fig/phone] [--artifacts DIR]
 
 Uses headless Chrome's phone emulation and the local artifacts. Emulation covers layout, pixel
 ratio and touch events; it does not reproduce a phone's GPU, browser bars or notch.
@@ -17,41 +17,46 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from chrome import Chrome  # noqa: E402
-from run_browser_tests import serve  # noqa: E402
+from run_browser_tests import ROOT, serve  # noqa: E402
 
 # width, height, device pixel ratio, default font size (16 = normal, 32 = text at 200%)
 SCREENS = [(320, 568, 2, 16), (360, 640, 3, 16), (360, 800, 3, 16), (390, 844, 3, 16), (412, 915, 2.625, 16), (430, 932, 3, 16),
            (568, 320, 2, 16), (844, 390, 3, 16), (915, 412, 2.625, 16),
            (320, 568, 2, 32), (390, 844, 3, 24), (390, 844, 3, 32), (844, 390, 3, 24)]
 
+# These are walked through with every movement; the others as for a visitor who asked for less motion.
+MOVING = {(390, 844, 16), (844, 390, 16)}
+
 HELPERS = """(() => {
   const P = window.__pelagos, $ = (id) => document.getElementById(id), W = innerWidth, H = innerHeight;
-  P.cam.autoRotate = false; document.getElementById('autorot').checked = false;
-  const seen = (n) => n.getClientRects().length && getComputedStyle(n).visibility !== 'hidden';
+  P.S.turn = false; P.turning();
+  const seen = (n) => n.getClientRects().length && getComputedStyle(n).visibility !== 'hidden' && !n.closest('#dial .gone');
   window.T = {
     at: (x, y) => { const m = P.cam.matrices(W / H); return P.cam.pick(x, y, m.inv, m.eye); },
     to: (ll) => P.cam.locate(ll[0], ll[1], P.cam.matrices(W / H)),
-    centre: () => { const s = P.cam.shift; return [(1 + s[0]) * W / 2, (1 - s[1]) * H / 2]; },
-    radius: () => H / 2 / Math.tan(15 * Math.PI / 180) / Math.sqrt(P.cam.dist ** 2 - 1),
-    // Anything visible that sticks out of the screen or of its sheet, or is too small to press.
+    limb: () => { const l = P.cam.limb(); return [l.x, l.y, l.r]; },
+    centre: (q) => { const r = (typeof q === 'string' ? document.querySelector(q) : q).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; },
+    // Anything visible that sticks out of the screen, whose words are cut, or that is too small to press.
+    // What turns out of sight on the ring, and what can be pulled along (the tape), may run off the edge.
     faults: () => {
       const out = [], name = (n) => n.id || n.className || n.textContent.slice(0, 20) || n.tagName;
-      for (const n of document.querySelectorAll('#mast *, #caption *, #time *, #line .knot, #tag *, #dye-tag *, .sheet.up *')) {
-        if (!seen(n)) continue;
-        const r = n.getBoundingClientRect();
-        if (!r.width || !r.height) continue;
+      for (const n of document.querySelectorAll('#head *, #tabs *, #foot *, #panel *, #voyage *, #hint *, #paper header *, #paper footer *, #dial .mid')) {
+        if (!seen(n) || n.closest('.l-acts') && n.closest('.l-acts').scrollWidth > n.closest('.l-acts').clientWidth) continue;
+        const r = n.getBoundingClientRect(); if (!r.width || !r.height) continue;
         if (r.left < -1 || r.right > W + 1) out.push(`${name(n)} spans ${r.left.toFixed(0)}..${r.right.toFixed(0)} of ${W}`);
-        if (n.matches('button, select') && !n.matches('.grab') && (r.height < 39 || r.width < 39)) out.push(`${name(n)} is ${r.width.toFixed(0)}x${r.height.toFixed(0)}`);
-        if (n.matches('button, b, span') && !n.matches('.knot, .knot span') && n.scrollWidth > n.clientWidth + 1 && n.clientWidth) out.push(`${name(n)} text is cut`);
+        if (n.matches('button, select, input') && !n.matches('.d-item')) {                // the finger may land on the invisible margin too
+          const a = getComputedStyle(n, '::after'), more = (p, q) => (a.position === 'absolute' && a.content !== 'none' ? -(parseFloat(a[p]) || 0) - (parseFloat(a[q]) || 0) : 0);
+          const w = r.width + more('left', 'right'), h = r.height + more('top', 'bottom'); if (h < 33.5 || w < 33.5) out.push(`${name(n)} is ${w.toFixed(0)}x${h.toFixed(0)}`);
+        }
+        if (n.matches('button, b, h1, h2') && n.scrollWidth > n.clientWidth + 1 && n.clientWidth && getComputedStyle(n).overflow !== 'visible') out.push(`${name(n)} text is cut`);
       }
-      const bar = $('time').getBoundingClientRect();
-      if (bar.bottom > H + 1) out.push(`bar ends at ${bar.bottom}`);
-      const up = document.querySelector('.sheet.up');
-      if (up) { const r = up.getBoundingClientRect(); if (r.top < 0 || r.bottom > (W > H ? H : bar.top) + 1 || r.height < 60) out.push(`${up.id} sheet ${r.top.toFixed(0)}..${r.bottom.toFixed(0)}, bar at ${bar.top.toFixed(0)}`); }
+      const mid = document.querySelector('#dial .mid'), tabs = $('tabs'); if (mid && seen(mid) && seen(tabs) && W > H) { const t = document.createRange(); t.selectNodeContents(mid); const r = t.getBoundingClientRect(), b = tabs.getBoundingClientRect().left; if (r.right > b - 2) out.push(`the chosen name runs ${(r.right - b).toFixed(0)} px under the tabs`); }
+      for (const id of ['panel', 'voyage']) { const n = $(id); if (!seen(n) || !n.offsetHeight || ![...n.children].some(seen)) continue; const r = n.getBoundingClientRect(); if (r.top < -1 || r.bottom > H + 1) out.push(`${id} ${r.top.toFixed(0)}..${r.bottom.toFixed(0)} of ${H}`); if (H > W && r.top < 0.3 * H) out.push(`${id} leaves ${r.top.toFixed(0)} px for the Earth`); }
       return out;
     },
-    still: () => { const s = P.cam.shift.join(), h = document.querySelector('.sheet.up')?.offsetHeight; return new Promise((ok) => {
-      let last = s + h, n = 0; const f = () => { const q = P.cam.shift.map((v) => v.toFixed(4)).join() + document.querySelector('.sheet.up')?.offsetHeight + $('tag').style.transform; n = q === last ? n + 1 : 0; last = q; if (n > 8) ok(true); else requestAnimationFrame(f); }; f(); }); },
+    // How far one would have to scroll inside a sheet.
+    hidden: (id) => { const n = $(id); return seen(n) ? Math.max(0, n.scrollHeight - n.clientHeight) : 0; },
+    still: () => new Promise((ok) => { let last = '', n = 0; const t0 = performance.now(), f = () => { const c = P.cam, q = [c.lat, c.lon, c.dist, ...c.shift].map((v) => v.toFixed(3)).join() + $('panel').offsetHeight + $('voyage').offsetHeight + !!c.fly; n = q === last ? n + 1 : 0; last = q; if (n > 8 || performance.now() - t0 > 8000) ok(true); else requestAnimationFrame(f); }; f(); }),
   };
 })()"""
 
@@ -77,9 +82,8 @@ class Phone:
         self.touch([[(x, y)]])
 
 
-def run(c: Chrome, url: str, screen, shots: str | None) -> list[str]:
+def run(c: Chrome, url: str, screen, shots: str | None, bad: list[str]) -> None:
     w, h, dpr, font = screen
-    bad: list[str] = []
 
     def check(ok, what):
         if not ok:
@@ -95,8 +99,9 @@ def run(c: Chrome, url: str, screen, shots: str | None) -> list[str]:
     c.call("Emulation.setDeviceMetricsOverride", width=w, height=h, deviceScaleFactor=dpr, mobile=True)
     c.call("Emulation.setTouchEmulationEnabled", enabled=True, maxTouchPoints=5)
     c.call("Page.setFontSizes", fontSizes={"standard": font, "fixed": font})
-    c.goto(url)
-    c.wait("window.__pelagos && __pelagos.src.ocean?.shown")
+    c.call("Emulation.setEmulatedMedia", features=[{"name": "prefers-reduced-motion", "value": "no-preference" if (w, h, font) in MOVING else "reduce"}])
+    c.goto(url + "?autorot=0")
+    c.wait("window.__page && __pelagos.src.ocean?.shown")
     c.eval(HELPERS)
     c.eval("T.still()")
     p, name, side = Phone(c), f"{w}x{h}" + (f"-text{font * 100 // 16}" if font != 16 else ""), w > h
@@ -110,28 +115,31 @@ def run(c: Chrome, url: str, screen, shots: str | None) -> list[str]:
     def faults(where):
         bad.extend(f"{where}: {f}" for f in c.eval("T.faults()"))
 
-    # 1. the globe is the main thing, whole, and above what is said about it
+    # 1. the globe is the main thing, and nothing said about it covers its middle
     shot("globe")
     faults("start")
-    cx, cy = c.eval("T.centre()")
-    box = lambda n: c.eval(f"(() => {{ const r = document.getElementById('{n}').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }})()")
-    r, bar, head, cap = c.eval("T.radius()"), box("time")[1], box("mast")[3], box("caption")
-    check(2 * r >= (0.8 * min(w, h) if not side else 0.75 * h) or font > 16, f"globe is only {2 * r:.0f} px wide")
-    low, left = (h, cap[2]) if side else (cap[1], 0)
-    check(cx - r >= left - 1 and cx + r <= w + 1 and (font > 16 or (cy + r <= low + 1 and cy - r >= (0 if side else head) - 1)), f"globe {cx - r:.0f}..{cx + r:.0f} x {cy - r:.0f}..{cy + r:.0f} is covered")
-    check(cap[3] <= bar + 1, "the caption runs into the time")
+    big = font > 16
+    cx, cy, r = c.eval("T.limb()")
+    box = lambda q: c.eval(f"(() => {{ const r = document.querySelector('{q}').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }})()")
+    check(2 * r >= (0.8 * h if side else (0.94 if h > 600 else 0.8) * w) or big, f"globe is only {2 * r:.0f} px wide")
+    check(big or h < 600 or side or 4 * min(r, w / 2) ** 2 > 0.3 * w * h, "the globe has less than a third of the screen")
+    check(cy > 0 and cy < h, f"the globe's centre is at {cy:.0f}")
+    if c.eval("!document.getElementById('hint').hidden && !!document.querySelector('#hint button')"):
+        p.tap(*c.eval("T.centre('#hint button')"))
+        soon("document.getElementById('hint').hidden", "the hint does not go away")
     # 2. one finger: the place touched stays under it
-    a, b = (cx - 0.35 * r, cy + 0.1 * r), (cx + 0.3 * r, cy - 0.25 * r)
+    k = min(r, w / 2, h / 2) if not side else min(r, h / 2)
+    a, b = (cx - 0.35 * k, cy + 0.1 * k), (cx + 0.3 * k, cy - 0.25 * k)
     place = c.eval(f"T.at({a[0]}, {a[1]})")
     p.drag(a, b)
     q = c.eval(f"T.to({place})")
     check(q and abs(q[0] - b[0]) + abs(q[1] - b[1]) < 2, f"drag: the place is at {q}, the finger at {b}")
     check(not c.eval("__pelagos.S.picked"), "a drag asked about a place")
     # 3. two fingers: distance and place
-    m = (cx + 0.1 * r, cy - 0.1 * r)
+    m = (cx + 0.1 * k, cy - 0.1 * k)
     place, d0 = c.eval(f"T.at({m[0]}, {m[1]})"), c.eval("__pelagos.cam.dist")
-    g = 0.3 * r
-    p.touch([[(m[0] - g / 2, m[1])]] + [[(m[0] - g / 2 * s, m[1]), (m[0] + g / 2 * s, m[1])] for s in [1 + k / 10 for k in range(21)]])
+    g = 0.25 * k
+    p.touch([[(m[0] - g / 2, m[1])]] + [[(m[0] - g / 2 * s, m[1]), (m[0] + g / 2 * s, m[1])] for s in [1 + j / 10 for j in range(21)]])
     d1, q = c.eval("__pelagos.cam.dist"), c.eval(f"T.to({place})")
     check(abs((d0 - 1) / (d1 - 1) - 3) < 0.05, f"pinch x3 changed the height by x{(d0 - 1) / (d1 - 1):.2f}")
     check(q and abs(q[0] - m[0]) + abs(q[1] - m[1]) < 2, f"pinch: the place moved to {q} from {m}")
@@ -139,145 +147,185 @@ def run(c: Chrome, url: str, screen, shots: str | None) -> list[str]:
     check(c.eval("visualViewport.scale") == 1, "the pinch zoomed the page")
     soon("!!__pelagos.oceanLayer._near?.()?.u.uCap", "particles do not gather in the close view")
     shot("near")
-    # 4. tap: the answer beside the place, then all values, and away again
-    p.tap(*m)
-    soon("!document.getElementById('tag').hidden && !document.getElementById('tag-value').textContent.includes('…')", "a tap gave no answer")
-    ll = c.eval("__pelagos.S.picked")
-    check(ll and abs(ll[0] - place[0]) < 2, f"picked {ll}, not {place}")
-    check(c.eval("!document.getElementById('pin').hidden"), "no marker at the place")
-    t, (px, _, qx, _) = box("tag"), box("pin")
-    check(t[0] >= 0 and t[2] <= w and t[1] >= 0 and t[3] <= h, f"the answer is off the screen: {t}")
-    mid = (sum(box("pin")[::2]) / 2, sum(box("pin")[1::2]) / 2)
-    check(not (t[0] < mid[0] < t[2] and t[1] < mid[1] < t[3]), f"the answer {t} covers the place {mid}")
-    faults("answer")
-    shot("answer")
-    press = lambda n: p.tap(*c.eval(f"(() => {{ const r = document.getElementById('{n}').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }})()"))
-    press("do-more")
-    soon("__pelagos.sheets.top === 'inspect'", "the values did not open")
-    c.wait("!document.getElementById('i-body').textContent.includes('loading')")
+    # 4. tap: what is known about the place, and away again
+    c.eval("__pelagos.flyTo(22, -42, 1.9, 0.01)")
     c.eval("T.still()")
+    cx, cy, r = c.eval("T.limb()")
+    p.tap(cx, cy)
+    soon("__pelagos.S.picked && document.body.dataset.panel === 'place'", "a tap gave no answer")
+    soon("!document.getElementById('place').textContent.includes('…')", "the values did not come")
     faults("values")
-    above = "document.getElementById('{}').getBoundingClientRect().bottom <= document.getElementById('{}').getBoundingClientRect().top + 1"
-    check(c.eval(above.format("i-chart", "i-body")), "the graph is not above the values")
     shot("values")
-    x0, top, x1, _ = box("inspect")
-    p.drag(((x0 + x1) / 2, top + 10), ((x0 + x1) / 2, h - 12 if side else bar - 10), rest=False)
-    soon("!__pelagos.sheets.top && !__pelagos.S.full", "pulling the values down did not close them")
-    press("do-close")
+    q = c.eval("T.to(__pelagos.S.picked)")
+    edge = box("#panel")
+    check(q and (q[0] < edge[0] if side else q[1] < edge[1]), f"the sheet at {edge[0 if side else 1]:.0f} covers the place at {q}")
+    press = lambda sel: p.tap(*c.eval(f"T.centre(`{sel}`)"))
+    press("#place .head button")
     soon("!__pelagos.S.picked", "the place was not forgotten")
-    # 5. the notes, opened by touch, enlarged, and put away by touching the globe
-    press("c-notes")
-    soon("__pelagos.sheets.top === 'notes'", "the notes did not open")
-    faults("notes")
-    shot("notes")
-    x0, free, x1, _ = box("notes")
-    check((x0 > 0.4 * w) if side else (free > 0.25 * h), f"the notes leave {x0 if side else free:.0f} px for the globe")
-    if not side and c.eval("(() => { const n = document.getElementById('notes'); return n.scrollHeight > n.clientHeight + 10; })()"):
-        p.drag((w / 2, free + 10), (w / 2, head + 10), rest=False)
-        soon("__pelagos.sheets.snap.notes === 'full'", "pulling the notes up did not enlarge them")
-        faults("notes, full")
-        c.eval("(() => { const s = __pelagos.sheets; s.snap.notes = 'half'; s.refresh(); })()")
+    # 5. the ring: turning it chooses, a tap takes a neighbour, and the kinds change it
+    c.eval("__pelagos.home()")
+    c.eval("T.still()")
+    press("#tabs button:nth-child(2)")
+    soon("document.body.dataset.tab !== 'views'", "the tab did not change the ring")
+    faults("ring")
+    press("#tabs button:nth-child(1)")
+    was = c.eval("JSON.stringify(__pelagos.S.scene)")
+    dx, dy = c.eval("T.centre('#dial')")
+    p.drag((dx, dy), (dx, dy - 60) if side else (dx - 120, dy))
+    soon(f"JSON.stringify(__pelagos.S.scene) !== {was!r}", "turning the ring chose nothing")
+    was = c.eval("JSON.stringify(__pelagos.S.scene)")
+    c.eval("new Promise((ok) => setTimeout(ok, 500))")
+    q = c.eval("(() => { const a = [...document.querySelectorAll('#dial .d-item:not(.gone):not(.mid)')].map((n) => T.centre(n)).filter(([x, y]) => x > 20 && x < innerWidth - 20 && y > 10 && y < innerHeight - 10); return a[0]; })()")
+    if q:
+        p.tap(*q)
+        soon(f"JSON.stringify(__pelagos.S.scene) !== {was!r}", "a tap on the ring chose nothing")
+    c.eval("T.still()")
+    shot("ring")
+    # 6. a name on the globe is a way there
+    c.eval("__page.view('currents'); __pelagos.flyTo(25, -50, __pelagos.fitted, 0.01)")
+    c.eval("T.still()")
+    if c.eval("T.limb()")[2] > 8 * font:      # on a globe hardly wider than one word there is no room; the places are in the ring too
+        soon("!!document.querySelector('.tag.live')", "no name on the globe")
+    if c.eval("!!document.querySelector('.tag.live')"):
+        press(".tag.live")
+        soon("!!__page.here", "a name did not lead there")
         c.eval("T.still()")
-    p.tap(*(((x0 / 2), h / 2) if side else (w / 2, (head + box("notes")[1]) / 2)))
-    soon("!__pelagos.sheets.top && !__pelagos.S.picked", "touching the globe did not put the notes away")
-    # 6. the line: a finger lets the water out, and the level stays where it is left
-    knob = lambda: c.eval("(() => { const r = document.querySelector('#line .lead').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()")
-    rope = c.eval("(() => { const r = document.getElementById('line').getBoundingClientRect(); return [r.top, r.height]; })()")
-    p.drag(knob(), (knob()[0], rope[0] + rope[1] * 4.25 / 6))
-    soon("Math.abs(__pelagos.line.s - 4.25) < 0.08 && __pelagos.look.sea < -800", "pulling the line did not let the water out")
-    c.wait("__pelagos.layers?.get('ground') && __pelagos.earth?.ready")
-    soon("((t) => t.includes('SRTM15+') && !t.includes('GraphCast'))(document.getElementById('honest').textContent)", "the source line does not name the seafloor's source")
-    check("% of the seafloor" in c.eval("document.getElementById('caption').innerText"), "no word about what is dry")
-    faults("draining")
-    shot("drain")
-    # 7. pull the mark of a place across the globe: the cut
-    c.eval("__pelagos.cam.flyTo(0, -140, __pelagos.cam.maxDist / 1.25, 0.01)")
-    c.wait("!__pelagos.cam.fly")
+        faults("at a place")
+        shot("place")
+    # 7. the voyage: every station fits, can be skipped, left and found again
+    c.eval("__page.startVoyage(0)")
+    c.wait("!!__page.voyage")
+    for i in range(8):
+        c.eval(f"__page.voyage.go({i})")
+        c.eval("T.still()")
+        faults(f"station {i + 1}")
+        check(big or h < 600 or c.eval("T.hidden('voyage')") < 4, f"station {i + 1} has to be scrolled")
+        shot(f"voyage-{i + 1}")
+    c.eval("__page.voyage.go(0)")
     c.eval("T.still()")
-    cx, cy = c.eval("T.centre()")
-    r = c.eval("T.radius()")
-    p.tap(cx - 0.5 * r, cy)
-    soon("!document.getElementById('pin').hidden", "no marker to pull")
+    cx, cy, r = c.eval("T.limb()")
+    p.tap(*c.eval("T.to([30, -60])"))
+    soon("__page.voyage.probes.length === 1", "a station did not take a tap on the sea")
+    c.eval("__page.voyage.go(4)")
+    press("#voyage .l-leave")
+    soon("!__page.voyage && location.hash.endsWith('.5')", "the voyage could not be left")
+    c.eval("__page.startVoyage()")
+    soon("__page.voyage?.i === 4", "the voyage did not go on where it was left")
+    c.eval("__page.voyage.leave()")
+    # 8. both experiments, scene by scene
+    for which, steps in (("balance", ("where", "guess", "try", "sea", "buoys")), ("rafts", ("where", "place", "float", "map", "hunt"))):
+        c.eval(f"__page.begin('{which}')")
+        c.wait(f"__pelagos.lesson?.id === '{which}' && __pelagos.lesson.run.ready")
+        for s in steps:
+            c.eval(f"__pelagos.lesson.run.go('{s}')")
+            c.eval("T.still()")
+            if s == "float":
+                c.wait("__pelagos.lesson.run.rafts.every((r) => r.tracks)")
+            faults(f"{which}, {s}")
+            foot = box("#lesson .l-foot")
+            if w < 14 * font or h < 17 * font:      # very large text: the sheet is read downwards, its end must be within reach
+                c.eval("document.querySelector('#lesson .l-foot').scrollIntoView({ block: 'end' })")
+                foot = box("#lesson .l-foot")
+            check(foot[3] <= h + 1 and foot[3] > 0.5 * h, f"{which}, {s}: the way on is off the screen ({foot[1]:.0f}..{foot[3]:.0f})")
+            shot(f"{which}-{s}")
+        if which == "balance":                 # the guess by touch: a pull from the float
+            c.eval("(() => { const r = __pelagos.lesson.run; r.mine = null; r.go('guess'); })()")
+            c.eval("T.still()")
+            q = c.eval("__pelagos.locate(...__pelagos.lesson.run.from)")
+            p.drag(q, (q[0] + 40, q[1] - 40))
+            soon("__pelagos.lesson.run.mine", "pulling an arrow out of the float did nothing")
+        c.eval("__pelagos.lesson.leave()")
+    # 9. the section: the tape is pulled by a finger, and what was on the globe comes back
+    c.eval("__page.view('currents'); __pelagos.flyTo(10, -30, 2.2, 0.01)")
     c.eval("T.still()")
-    at = box("pin")
-    p.drag(((at[0] + at[2]) / 2, (at[1] + at[3]) / 2), (cx + 0.6 * r, cy + 0.1 * r))
-    c.wait("__pelagos.cut?.active && __pelagos.cut.opened > 0.99")
+    was = c.eval("JSON.stringify([__pelagos.S.scene, __pelagos.cam.lat.toFixed(1), __pelagos.cam.lon.toFixed(1), __pelagos.cam.dist.toFixed(2)])")
+    c.eval("__page.startSection({ id: 'gulf' })")
+    c.wait("__page.section?.fly === 1 && !!__page.section.track.d.height")
     c.eval("T.still()")
-    faults("cut")
-    out = c.eval("[...document.querySelectorAll('#rules span')].map((n) => n.getBoundingClientRect()).filter((r) => r.left < -1 || r.right > innerWidth + 1).length")
-    check(not out, f"{out} labels of the cut are off the screen")
-    shot("cut")
-    c.eval("__pelagos.closeCut()")
-    c.wait("!__pelagos.cut.active")
-    # 8. hold the water: dye, larger the longer it is held
-    c.eval("__pelagos.line.go(2)")
-    c.wait("__pelagos.line.s === 2")
-    c.eval("__pelagos.cam.flyTo(0, -140, __pelagos.cam.dist, 0.01)")
+    faults("section")
+    shot("section")
+    s0, (x, y) = c.eval("__page.section.track.s"), c.eval("T.centre('#chart')")
+    p.drag((x, y), (x - 90, y))
+    soon(f"Math.abs(__page.section.track.s - {s0}) > 0.02", "the chart does not follow the finger")
+    press(".s-leave")
+    soon("!__page.section", "the section did not close")
     c.eval("T.still()")
+    soon(f"JSON.stringify([__pelagos.S.scene, __pelagos.cam.lat.toFixed(1), __pelagos.cam.lon.toFixed(1), __pelagos.cam.dist.toFixed(2)]) === {was!r}", "leaving the section did not bring the globe back")
+    # 10. hold the water: dye, larger the longer it is held
+    c.eval("__pelagos.flyTo(0, -140, 2.4, 0.01)")
+    c.eval("T.still()")
+    cx, cy, r = c.eval("T.limb()")
     p.touch([[(cx, cy)]] * 90)
     c.wait("__pelagos.dye?.run?.done >= 24")
     check(c.eval("__pelagos.dye.run.km") > 60, "held for a second, the dye is still small")
-    soon("!document.getElementById('dye-tag').hidden", "nothing says what became of the dye")
+    soon("document.body.dataset.panel === 'dye'", "nothing says what became of the dye")
     faults("dye")
     shot("dye")
-    press("dye-close")
-    soon("!__pelagos.dye.run", "the dye did not wash away")
-    # 9. forecast against reference
-    c.eval("__pelagos.line.go(0); __pelagos.setSrc('both')")
+    c.eval("__pelagos.washDye()")
+    # 11. the cut, and forecast against reference
+    c.eval("__pelagos.openCut([25, -160], [-20, -90])")
+    c.wait("__pelagos.cut?.active && __pelagos.cut.opened > 0.99")
+    c.eval("T.still()")
+    faults("cut")
+    shot("cut")
+    c.eval("__pelagos.closeCut()")
+    c.wait("!__pelagos.cut.active")
+    c.eval("__page.view('wind'); __pelagos.setWind('both')")
     soon("!document.getElementById('split').hidden", "no divider")
+    faults("compare")
     shot("compare")
-    c.eval("__pelagos.setSrc('pred'); __pelagos.line.go(2)")
-    c.wait("__pelagos.line.s === 2")
-    # 10. a release from start to result
+    c.eval("__pelagos.setWind('pred'); __page.view('currents')")
+    # 12. a release from start to result
     c.eval("__pelagos.openLab('ocean')")
-    c.wait("__pelagos.sheets.top === 'lab'")
+    c.wait("document.body.dataset.panel === 'lab'")
     c.eval("T.still()")
     faults("lab")
     shot("lab")
     c.eval("document.querySelector('#lab-examples button').click()")
     c.wait("__pelagos.lab.run && __pelagos.lab.run.done >= __pelagos.lab.run.total")
     c.eval("T.still()")
-    check(c.eval("__pelagos.sheets.snap.lab") == "peek", "the lab did not step aside for the release")
-    check("separation" in c.eval("document.getElementById('lab').innerText"), "no separation on the small sheet")
-    faults("lab, small")
-    time.sleep(1.3)
-    q = c.eval("T.to([__pelagos.lab.run.lat, __pelagos.lab.run.lon])")
-    top = c.eval("document.getElementById('lab').getBoundingClientRect()[innerWidth > innerHeight ? 'left' : 'top']")
-    check(q and (q[0] if side else q[1]) < top, f"the release point {q} is behind the sheet at {top:.0f}")
-    shot("release")
-    c.eval("document.querySelector('#lab .grab').click()")
-    c.eval("T.still()")
+    check("separation" in c.eval("document.getElementById('lab').innerText"), "the lab does not say how far apart they are")
     faults("lab, result")
-    check(c.eval(above.format("lab-chart", "lab-body")), "the lab's graph is not above its values")
+    q = c.eval("T.to([__pelagos.lab.run.lat, __pelagos.lab.run.lon])")
+    top = box("#panel")[0 if side else 1]
+    check(q and (q[0] if side else q[1]) < top, f"the release point {q} is behind the sheet at {top:.0f}")
     shot("result")
-    c.eval("document.getElementById('lab-close').click()")
+    c.eval("__pelagos.lab.close()")
+    # 13. the phone is turned
+    c.call("Emulation.setDeviceMetricsOverride", width=h, height=w, deviceScaleFactor=dpr, mobile=True)
+    c.wait(f"innerWidth === {h}")
+    c.eval(HELPERS)
     c.eval("T.still()")
-    check(not c.eval("__pelagos.sheets.top"), "the lab did not close")
+    if min(w, h) < 520:
+        check(c.eval("document.body.classList.contains('land')") == (h > w), "the layout did not turn with the phone")
+        faults("turned")
     check(c.eval("__pelagos.gl.getError()") == 0, "GL error")
     bad.extend("exception: " + str(e["params"]["exceptionDetails"].get("exception", {}).get("description"))[:200] for e in c.events if e["method"] == "Runtime.exceptionThrown")
     c.events.clear()
-    return bad
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--angle", default="default")
     ap.add_argument("--shots", default=None, help="folder for screenshots")
+    ap.add_argument("--artifacts", type=Path, default=ROOT / "artifacts", help="folder with the published artifacts")
     ap.add_argument("--only", default=None, help="only screens whose name starts with this, such as 390x844")
     a = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
-    srv, failed = serve(), 0
+    srv, failed = serve(a.artifacts), 0
     with Chrome(a.angle, window=(1000, 1000)) as c:
         for s in SCREENS:
-            label = f"{s[0]}x{s[1]} @{s[2]}, text {s[3] * 100 // 16}%"
+            label = f"{s[0]}x{s[1]} @{s[2]}, text {s[3] * 100 // 16}%" + ("" if (s[0], s[1], s[3]) in MOVING else ", still")
             if a.only and not label.startswith(a.only):
                 continue
+            bad: list[str] = []
+            t0 = time.perf_counter()
             try:
-                bad = run(c, f"http://127.0.0.1:{srv.server_port}/", s, a.shots)
+                run(c, f"http://127.0.0.1:{srv.server_port}/", s, a.shots, bad)
             except (RuntimeError, TimeoutError) as e:
-                bad = [f"stopped: {e}"]
+                bad.append(f"stopped: {e}")
             failed += bool(bad)
-            print(("FAIL  " if bad else "ok    ") + label, flush=True)
+            print(("FAIL  " if bad else "ok    ") + f"{label} ({time.perf_counter() - t0:.0f} s)", flush=True)
             for b in dict.fromkeys(bad):
                 print("        " + b, flush=True)
     return 1 if failed else 0

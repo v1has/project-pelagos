@@ -52,7 +52,7 @@ def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     bad = 0
     status = "(() => { const s = document.getElementById('status'); return s.hidden ? '' : s.textContent; })()"
-    note = "document.getElementById('layer-note').textContent"
+    note = "document.getElementById('trouble').textContent"
     running = "new Promise((r) => { const a = __pelagos.oceanLayer.frame; setTimeout(() => r(__pelagos.oceanLayer.frame > a), 500); })"
     with tempfile.TemporaryDirectory(prefix="pelagos-fail-") as tmp, Chrome(a.angle) as c:
         good = Path(tmp) / "good"
@@ -102,12 +102,13 @@ def main() -> int:
         flip(web / "data" / "layers" / "ground.L1.bin.gz")
         flip(web / "data" / "layers" / "ground.L3.bin.gz")
         (web / "data" / "layers" / "quakes.json").write_text("{")
-        (web / "data" / "journeys" / "descent.json").write_text('{"format": "pelagos-journey"}')
         case("a tampered seafloor is refused and named; the currents and the other depths still work", good,
-             [ready, "(__pelagos.line.go(5), true)", f"{note}.includes('ground') && !document.getElementById('trouble').hidden", "!__pelagos.layers.get('ground')",
-              "document.getElementById('c-live').textContent.includes('could not be loaded')", "(__pelagos.line.go(2), true)", "__pelagos.line.s === 2", running], web)
-        case("a damaged journey is refused and named; the page keeps running", good,
-             [ready, "__pelagos.startJourney().then(() => true)", f"{note}.includes('an instrument') && !__pelagos.journey", running], web)
+             [ready, "(__pelagos.setView('floor'), true)", f"{note}.includes('ground')", "!__pelagos.layers.get('ground')",
+              "(__pelagos.setView('currents'), true)", "__pelagos.S.scene.current === true", running,
+              "(__page.begin('balance'), true)", "!!__pelagos.lesson && !!document.querySelector('#lesson h2').textContent", "(__pelagos.lesson.leave(), !__pelagos.lesson)"], web)
+        (web / "src" / "section.js").unlink()
+        case("an instrument whose code is missing is named; the page keeps running", good,
+             [ready, "(__page.startSection({ id: 'gulf' }), true)", f"{note}.includes('an instrument') && !__page.section", running], web)
 
         d = variant("badindex")
         (d / "wind-test" / "web" / "index.json").write_text("{")
