@@ -74,6 +74,16 @@ export function makeScene(part = {}) {
 export const sameScene = (a, b) => Object.keys(EMPTY).every((k) => a[k] === b[k]);
 export const viewLike = (s) => VIEWS.find((v) => sameScene(makeScene(v.scene), s)) || null;
 
+// A title for any scene: its own if it has a name, else what it is made of.
+const SHAPE_WORDS = { hills: "the shape of the sea", floor: "the shape of the seafloor", level: "the shape of level" };
+export function titleOf(s) {
+  const v = viewLike(s); if (v) return v.title;
+  const flow = [s.wind && "wind", s.current && s.sea > -20 && "currents"].filter(Boolean).join(" and "), shape = SHAPE_WORDS[s.shape];
+  if (s.surface !== "none") return `${SURFACES[s.surface].title}${flow ? `, under the ${flow}` : ""}`;
+  const t = flow ? `${flow}${shape ? ` on ${shape}` : ""}` : shape || "the bare Earth";
+  return t[0].toUpperCase() + t.slice(1);
+}
+
 // Layers a scene needs (layers.js).
 export const layersOf = (s) => [...new Set([SURFACES[s.surface].layer?.[0], SHAPES[s.shape].layer].filter(Boolean))];
 export const needsOcean = (s) => s.current || !!SURFACES[s.surface].ocean || !!SHAPES[s.shape].ocean;
