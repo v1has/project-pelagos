@@ -68,7 +68,7 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
   const S = {
     t: t0, playing: t1 > t0, speed: 6, loop: null, scene: makeScene({ current: true }), windSrc: "pred",
     tall: { hills: SHAPES.hills.tall[0], floor: SHAPES.floor.tall[0], level: SHAPES.level.tall[0] },      // times too tall
-    picked: null, hover: null, trail: 1, turn: true,       // trail: how strongly moving particles show
+    picked: null, hover: null, trail: 1, turn: true, reading: false,      // trail: how strongly moving particles show; reading: the page keeps asking for values
   };
   const cam = new Camera(canvas);
   let look = sceneLook(S.scene, S.tall), mats = null, jumped = false, guest = null, sound = null;
@@ -288,7 +288,7 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
     const s = S.scene, sea = src.ocean && s.sea > -20 && needsOcean(s), air = src.pred && s.wind;
     return sea && (!air || !onLand(lat, lon)) ? "water" : air ? "air" : null;
   }
-  const inGap = (lat, lon) => !!layers?.get("coverage") && layers.sample("coverage", lat, lon)?.[0] >= 1;       // no water data there at all
+  const inGap = (lat, lon) => !!layers?.get("coverage") && layers.sample("coverage", lat, lon)?.[0] > 0.5;       // no water data there at all
   const pourable = (lat, lon) => { const ink = !cut?.active && !cam.map && !guest && inkFor(lat, lon); return !!ink && (ink === "air" || !inGap(lat, lon)); };
   let dyeClock = 0, linger = 0, pouring = null;
   const dyeTime = () => (dye.run.frozen ? dye.run.t0 + dyeClock : S.t);
@@ -482,7 +482,7 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
     const windSrc = S.windSrc === "ref" ? src.ref : src.pred, compare = S.windSrc === "both" && S.scene.wind && windOn && !cut?.active;
     const pace = { playing: S.playing, speed: S.speed }, use = (s, shown) => { if (s && (shown || s.needNative)) s.update(S.t, pace); };
     const liveWind = f.live?.[0] === "wind", liveOcean = f.live?.[0] === "ocean";
-    if (!S.picked && !guest?.sample) for (const s of [src.pred, src.ref, src.ocean]) s?.stopSampling();
+    if (!S.picked && !guest?.sample && !S.reading) for (const s of [src.pred, src.ref, src.ocean]) s?.stopSampling();
     use(src.pred, err || (windSrc === src.pred && (windOn || liveWind)));
     use(src.ref, err || compare || (windSrc === src.ref && (windOn || liveWind)));
     use(src.ocean, oceanOn || liveOcean);
