@@ -5,7 +5,7 @@ import { createContext, rgbaTexture } from "./gl.js";
 import { Globe, loadBasemap } from "./globe.js";
 import { ParticleLayer } from "./particles.js";
 import { Camera, FOV } from "./camera.js";
-import { RAMPS, rampTexels } from "./colormap.js";
+import { RAMPS, EARTH_RAMPS, rampTexels } from "./colormap.js";
 import { openArtifact, pickArtifacts, hoursOf } from "./artifacts.js";
 import { DecodePool } from "./decode-pool.js";
 import { timeWeights } from "./sample.js";
@@ -62,7 +62,7 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
   const windLayer = new ParticleLayer(gl, windOpts);
   let refLayer = null;        // second wind layer, made when forecast and reference are first compared
   const oceanLayer = new ParticleLayer(gl, { side: mobile ? 128 : 240, trail: 16, radius: 1.0015, dt: 26000, lifetime: 110, drop: 0.003, int16: true, speedMax: 1.0, ramp: ramps.current, floor: 0.3, gamma: 0.5, seed: 9.3 });
-  let layers = null, earth = null, earthRamps = null, coverage = null, dye = null, cut = null, lab = null, quakes = null;
+  let layers = null, earth = null, coverage = null, dye = null, cut = null, lab = null, quakes = null;
 
   // ------------------------------------------------------------------ state
   const S = {
@@ -88,7 +88,6 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
       const [L, E] = await Promise.all([PARTS.layers(), PARTS.earth()]);
       layers ||= new L.Layers(gl, pool, { coarse: mobile });
       earth ||= new E.Earth(gl, globe, layers, { fine: !mobile });
-      earthRamps = E.EARTH_RAMPS;
     } catch (e) { console.warn(e.message); wrong("the shaped Earth", e.message); }
   }
   // Code and layers of a scene. Safe to call often; failures are named, not thrown.
@@ -254,7 +253,7 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
     spreads.set(id, { key, d });
     return d;
   }
-  const ramp = (id) => { const r = SURFACES[id]?.ramp; return r ? (r[0] === "live" ? RAMPS[r[1]] : earthRamps?.[r[1]] || null) : null; };
+  const ramp = (id) => { const r = SURFACES[id]?.ramp; return r ? (r[0] === "live" ? RAMPS : EARTH_RAMPS)[r[1]] : null; };
   const month = (t) => new Date(t).toLocaleString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
   const named = (s) => String(s || "external").split(/[(,]/)[0].trim();
   // What is drawn and who made it, and when: [[[name, kind], ...], when].

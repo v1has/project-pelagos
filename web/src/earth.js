@@ -7,22 +7,11 @@
 // radii per metre (exaggeration / Earth's radius).
 import { programLater, bindTex, int16Texture } from "./gl.js";
 import { sphereMesh } from "./globe.js";
-import { rampTexels } from "./colormap.js";
+import { EARTH_RAMPS, rampTexels } from "./colormap.js";
+export { EARTH_RAMPS };
 import { HEADER, COMMON, EARTH_SHAPE, define, int16Fields } from "./shaders.js";
 import { setEarth } from "./projection-view.js";
 
-export const EARTH_RAMPS = {
-  // Power into the current: blue where the sea loses, amber where it gains, dark at zero.
-  touch: [[0, "#b7e0ff"], [0.2, "#4f9ade"], [0.4, "#1b3d5c"], [0.5, "#0a0e13"], [0.6, "#5a3517"], [0.8, "#d98a36"], [1, "#ffe2ae"]],
-  // Stretching: the dark is calm water; only the fastest parting is bright.
-  parting: [[0, "#05080d"], [0.3, "#0e1a26"], [0.5, "#27405a"], [0.7, "#6f7f9a"], [0.86, "#d9b9a0"], [1, "#fff3dc"]],
-  // Sea height: one direction, cold low to pale high. Its zero is the model's, so no colour marks it.
-  hills: [[0, "#1b1a4b"], [0.25, "#1f3f78"], [0.45, "#1c6a86"], [0.62, "#2f9a92"], [0.8, "#8fcfa6"], [1, "#f4f1cf"]],
-  // Bare seafloor: abyss to shelf.
-  floor: [[0, "#0c1030"], [0.2, "#23284f"], [0.42, "#514a63"], [0.62, "#8d7468"], [0.82, "#c3a37d"], [1, "#ecd9ac"]],
-  // Geoid: blue below the ellipsoid, warm above.
-  level: [[0, "#cfe9ff"], [0.18, "#4a97d8"], [0.4, "#16334f"], [0.5, "#0d1218"], [0.6, "#4d2b1c"], [0.82, "#d27d43"], [1, "#ffe0b4"]],
-};
 export const RANGE = { touch: 40, parting: [0.08, 0.42], hills: [-1.4, 1.2], floor: [-7000, 0], level: 100 };
 const ORDER = ["touch", "parting", "hills", "floor", "level"];
 
