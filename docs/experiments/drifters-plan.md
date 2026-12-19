@@ -37,3 +37,24 @@ The number dropped is reported.
 observations, so this is a hindcast with analysed currents, not a forecast test. The field is
 0.24° samples every 6 h of a 0.08° model, which weakens eddies and inertial motion. Drogued
 drifters still slip slightly with the wind.
+
+## Added on 2026-12-19: does the 6-hour sampling matter?
+
+Written after the results above were known, and before any 3-hourly track was computed. This is
+a follow-up check, not part of the registered analysis. It cannot change the primary result.
+
+**Question.** HYCOM publishes every 3 hours, and the comparison used every 6. Near-inertial
+currents turn once in about 14 to 40 h between 60°N and 17°N, so 6-hour steps may blur them.
+Does using every 3 hours bring the tracks closer to the drifters?
+
+**Method.** One global 3-hourly 15 m extraction, used twice: at all 81 steps, and with every
+second step removed (41 steps). Same 0.24° grid points, drifters, starts, leads and region
+(17–63°N, 83–3°W) as before. Only the sampling differs, so the tracks can be compared case by case.
+
+**Main number.** At 72 h, the median over cases of (error 6-hourly − error 3-hourly) for changing
+currents, with a 95% interval from 10 000 resamples of drifters. Sampling matters only if the
+interval excludes zero. The gains over frozen currents and over staying put are then repeated
+with 3-hourly currents.
+
+**Check.** The 6-hourly half must reproduce the published result, because it samples the same
+model.
