@@ -3,10 +3,10 @@ import { createContext, program, floatTexture, framebuffer } from "../src/gl.js"
 import { validateLayers, samplePair, Layers, loadQuakes } from "../src/layers.js";
 import { decodeChunk } from "../src/chunk.js";
 import { Earth, EARTH_SOURCES } from "../src/earth.js";
-import { STOPS, LAST, lookAt, waterLevel, indexOf, DRY } from "../src/stops.js";
+import { STOPS, LAST, lookAt, credit, waterLevel, indexOf, DRY } from "../src/stops.js";
 import { draining, settle, glide, SoundingLine } from "../src/line.js";
 import { Dye, disc, patch, DYE_SOURCES } from "../src/dye.js";
-import { cutFrame, alongCut, cutProfile, quakesNear, CUT_SOURCES, CUT_KM } from "../src/cut.js";
+import { cutFrame, alongCut, cutProfile, quakesNear, reachDown, onWall, CUT_SOURCES, CUT_KM } from "../src/cut.js";
 import { validateJourney, loadJourney, Journey } from "../src/journey.js";
 import { setEarth } from "../src/projection-view.js";
 import { HEADER, COMMON, EARTH_SHAPE, QUAD_VS, LINE_VS, LINE_FS, TRAIL_VS, TRAIL_FS, define } from "../src/shaders.js";
@@ -131,6 +131,23 @@ export function registerSoundingTests(test, { fx, assert, close }) {
     assert(!lookAt(0, TALL).body && !lookAt(2, TALL).body, "wind and currents use the plain globe");
   });
 
+  test("line: the source named is the source drawn, at every position", () => {
+    const have = { wind: ["M wind"], ocean: "O", month: "January 2022" }, at = (s, more) => credit(lookAt(s, TALL), { ...have, ...more });
+    const say = (s, more) => at(s, more).flat().join(" · ");
+    for (let k = 0; k <= 600; k++) {
+      const s = k / 100, l = lookAt(s, TALL), t = say(s);
+      assert(at(s)[0].length > 0, `nothing named at ${s}`);
+      assert(t.includes("M wind") === l.wind > 0.02 && t.includes("O currents") === l.ocean > 0.02, `${s}: ${t}`);
+      assert(t.includes("SRTM15+") === (s > 4.01 && s < 5.9) || Math.abs(s - 4) < 0.02 || Math.abs(s - 5.9) < 0.1, `${s}: ${t}`);
+      assert(t.includes("not live"), `${s}: ${t}`);
+    }
+    assert(!say(indexOf("seafloor")).includes("2022") && !say(LAST).includes("2022"), "a map has no month");
+    assert(say(LAST).includes("EGM2008") && !say(LAST).includes("SRTM15+"), say(LAST));
+    assert(say(2, { cut: true, quakes: "November 2026" }).includes("SRTM15+") && say(2, { cut: true, quakes: "November 2026" }).includes("USGS earthquakes, November 2026"), "cut");
+    assert(at(0, { live: true })[1] === "live" && at(1, { live: true })[1] !== "live", "only a live wind alone is live");
+    assert(credit({ ...lookAt(2, TALL), weights: {} }, { wind: [], ocean: null, month: "" }).flat().join("") === "", "nothing loaded, nothing claimed");
+  });
+
   test("line: the lead is the water level between the hills and the seafloor, and stays where it is left", () => {
     const h = indexOf("hills");
     assert(waterLevel(h) === 0 && waterLevel(h + 1) === DRY && waterLevel(0) === 0, "full above, dry below");
@@ -216,6 +233,10 @@ export function registerSoundingTests(test, { fx, assert, close }) {
   test("cut: the profile reads the ground under it; earthquakes near it are at their place and depth", () => {
     const f = cutFrame([0, 0], [0, 40]), prof = cutProfile(f, (la, lo) => ({ ground: lo }), 201);
     prof.forEach((p, i) => { close(p.ground, i * 0.2, 1e-9, "east along the equator"); close(p.km, (i / 200) * f.km, 1e-9, "distance"); });
+    const short = cutFrame([-22, -178], [-20, -168]), deepest = [[0, 494, 5]], g = reachDown(short, deepest);
+    assert(onWall(short, deepest).length === 0 && onWall(g, deepest).length === 1, "the wall reaches down to its earthquakes");
+    assert(reachDown(short, []).depth === short.depth && reachDown(short, [[0, 10, 5]]).depth === short.depth, "and is as before without deep ones");
+    const tiny = cutFrame([0, 0], [0, 3]); assert(reachDown(tiny, [[0, 600, 5]]).depth <= 1.4 * tiny.half + 1e-12, "but never becomes a shaft");
     const q = quakesNear(f, [[0, 10, 300, 6], [1.5, 20, 50, 5], [2.5, 20, 10, 5], [0, 50, 10, 5], [0, -170, 10, 5]]);
     assert(q.length === 2 && q[0][1] === 300 && q[1][2] === 5, `${JSON.stringify(q)}`); close(q[0][0], (-10 * Math.PI) / 180, 1e-9, "where along it"); close(q[1][0], 0, 1e-9, "the middle");
   });

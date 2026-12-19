@@ -88,5 +88,26 @@ export function lookAt(s, tall) {
   };
 }
 
+// Who made what is drawn right now: [names, what to say about its time]. look: from lookAt, its
+// weights empty where the plain globe is drawn. have: the names of the moving fields in use and
+// what else is open (main.js, honest).
+export function credit(look, have) {
+  const w = look.weights, on = (x) => x > 0.02, names = [], cover = w.floor || 0, level = w.level || 0;
+  const wind = on(look.wind) ? have.wind : [], sea = on(look.ocean) && have.ocean;
+  const push = on(w.touch), parting = on(w.parting), hills = on((w.hills || 0) * (1 - cover));
+  names.push(...wind);
+  if (sea) names.push(`${sea} currents`);
+  if (push) names.push("power computed from ERA5 and HYCOM");
+  if (parting) names.push("stretching computed from HYCOM");
+  if (hills) names.push("HYCOM sea height");
+  if (on(cover * (1 - level)) || have.cut) names.push("SRTM15+ seafloor, partly inferred from gravity");
+  if (on(level)) names.push("EGM2008 gravity model");
+  if (have.buoys) names.push("NOAA drifters");
+  if (have.quakes) names.push(`USGS earthquakes, ${have.quakes}`);
+  const dated = wind.length || sea || push || parting || hills || have.buoys;
+  const when = !names.length ? "" : !dated ? "not live" : have.live && wind.length && !(sea || push || parting || hills || have.buoys) ? "live" : `${have.month}, not live`;
+  return [names, when];
+}
+
 export const heightText = (m) => `${m < 0 ? "−" : ""}${n0(Math.abs(m))} m`;
 export { n0, hm };

@@ -102,7 +102,7 @@ body.idle #line, body.idle #time { opacity: 0.35; }
 #dye-close { margin-left: 9px; }
 #probe { pointer-events: none; color: var(--dim); padding: 5px 9px; }
 #probe b { color: var(--ink); font-weight: 400; }
-#rules span { position: fixed; left: 0; top: 0; transform: translate(calc(var(--x) - 100% - 8px), calc(var(--y) - 50%)); color: var(--dim); pointer-events: none; font-size: 10px; white-space: nowrap; text-shadow: 0 0 4px var(--bg); }
+#rules span { position: fixed; left: 0; top: 0; transform: translate(max(4px, calc(var(--x) - 100% - 8px)), calc(var(--y) - 50%)); color: var(--dim); pointer-events: none; font-size: 10px; white-space: nowrap; text-shadow: 0 0 4px var(--bg); }
 #rules .end { color: var(--ink); transform: translate(calc(var(--x) + 8px), calc(var(--y) - 50%)); }
 #rules .end.left { transform: translate(calc(var(--x) - 100% - 8px), calc(var(--y) - 120%)); }
 

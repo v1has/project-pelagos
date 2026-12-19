@@ -13,7 +13,7 @@ import { fmtLat, fmtLon, fmtBearing, windFromDeg, currentTowardDeg, latLonToXyz,
 import { el, setChildren, oceanStepLabel } from "./ui.js";
 import { Sheets, PHONE } from "./sheets.js";
 import { SoundingLine, draining } from "./line.js";
-import { STOPS, lookAt, indexOf, heightText, n0 } from "./stops.js";
+import { STOPS, lookAt, credit, indexOf, heightText, n0 } from "./stops.js";
 import { Notes, ERROR_MAX, ROSSBY_MAX } from "./notes.js";
 import { stretch } from "./projection.js";
 
@@ -209,7 +209,8 @@ async function main() {
     }
     if (c) {
       const z = c.profile.map((p) => p.ground).filter((v) => v < 0), real = c.goal === 1, n = c.quakes.length;
-      const rings = n ? `The rings are the ${n0(n)} earthquakes of one month (magnitude 4.5 and above) within ${c.quakeKm} km of the cut, at their depth: down to ${n0(Math.max(...c.quakes.map((e) => e[1])))} km.`
+      const below = !c.below ? "" : c.below === n ? " All of them lie deeper than this picture reaches." : ` ${n0(c.below)} of them lie deeper than this picture reaches.`;
+      const rings = n ? `The rings are the ${n0(n)} earthquakes of one month (magnitude 4.5 and above) within ${c.quakeKm} km of the cut, at their depth: down to ${n0(Math.max(...c.quakes.map((e) => e[1])))} km.${below}`
         : "No earthquake of the listed month lies near this cut.";
       return { key: `c${c.f.km}${real}${n}`, title: `${km(c.f.km)} through the Earth`, live: "",
         text: [real ? `Nothing is exaggerated now. The ocean is the film along the top. ${rings}`
@@ -429,7 +430,9 @@ async function main() {
     const read = (lat, lon) => { const g = layers.sample("ground", lat, lon), h = layers.sample("height", lat, lon); return { ground: g[0], geoid: g[1], sea_height: h ? h[0] : NaN }; };
     washDye(); setPicked(null); notesOpen(false);
     if (lab?.active) lab.close();
-    cut.open(f, C.cutProfile(f, read), quakes ? C.quakesNear(f, quakes.events) : [], { share: phoneMQ.matches ? 0.72 : 0.68 });
+    const near = quakes ? C.quakesNear(f, quakes.events) : [], deep = C.reachDown(f, near);
+    cut.below = near.length - C.onWall(deep, near).length;
+    cut.open(deep, C.cutProfile(deep, read), near, { share: phoneMQ.matches ? 0.72 : 0.68 });
     cutBefore = true; thread = null;
     document.body.classList.add("cut");
     setRotate(); say(true);
@@ -440,7 +443,10 @@ async function main() {
     const c = cut, out = [];
     if (c.opened > 0.98 && !c.closing) {
       const { rule } = c, deep = (c.f.depth * EARTH_RADIUS_M) / c.scale, unit = (d) => (rule >= 1000 ? `${n0(d / 1000)} km` : `${n0(d)} m`);
-      for (let d = rule; d < deep * 0.98 && out.length < 12; d += rule) out.push([c.project(0, -d, mats), unit(d), "depth"]);
+      // Every line of the wall has its number only where there is room for it.
+      const [a, b] = [0, -rule].map((d) => c.project(0, d, mats)), gap = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      const each = rule * ([1, 2, 5, 10].find((k) => k * gap >= 13) || 10);
+      for (let d = each; d < deep * 0.98 && out.length < 12; d += each) out.push([c.project(0, -d, mats), unit(d), "depth"]);
       for (const [x, p] of [[0, c.profile[0]], [1, c.profile.at(-1)]])
         out.push([c.project(x, 0, mats), `${Math.abs(p.lat).toFixed(0)}°${p.lat < 0 ? "S" : "N"} ${Math.abs(p.lon).toFixed(0)}°${p.lon < 0 ? "W" : "E"}`, x ? "end" : "end left"]);
     }
@@ -713,17 +719,27 @@ async function main() {
     const w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   }
-  // Where the picture comes from and that it is not now: always on screen.
+  // Where the picture comes from and that it is not now: always on screen, and only what is drawn.
+  let credited = null;
   function honest() {
-    const name = (s) => String(s || "external").split(/[(,]/)[0].trim(), month = primary ? new Date(primary.times[0] * H).toLocaleString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }) : "";
-    const from = [src.pred && `${(W.m.model?.name || "model").replaceAll("_", " ")} wind`, src.ocean && `${name(src.ocean.entry.source)} currents`].filter(Boolean).join(" · ");
-    setChildren($("honest"), from, from && " · ", from && el("span", { class: "warn" }, W?.m.mode === "live" ? "live" : `${month}, not live`));
+    const name = (s) => String(s || "external").split(/[(,]/)[0].trim(), c = cut?.active ? cut : null;
+    const solid = !cam.map && earth?.ready && (look.body || c), both = S.windSrc === "both" || S.overlay === "werror";
+    const month = (t) => new Date(t).toLocaleString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+    const wind = [(S.windSrc !== "ref" || both) && src.pred && `${(W.m.model?.name || "model").replaceAll("_", " ")} wind`,
+      (S.windSrc === "ref" || both) && src.ref && `${name(src.ref.entry.source)} wind`].filter(Boolean);
+    const [names, when] = credit(solid ? look : { ...look, weights: {} }, { wind, ocean: src.ocean && name(src.ocean.entry.source), cut: !!c,
+      quakes: c && c.goal === 1 && c.quakes.length ? [...new Set([quakes.first, quakes.last].map(month))].join(" to ") : "",
+      buoys: lab?.active && lab.mode === "drifters", month: primary ? month(primary.times[0] * H) : "", live: W?.m.mode === "live" });
+    const key = [...names, when].join("|");
+    if (key === credited) return;
+    credited = key;
+    setChildren($("honest"), names.join(" · "), names.length > 0 && " · ", names.length > 0 && el("span", { class: "warn" }, when));
   }
-  honest(); trouble();
+  trouble();
   if (W || O) setStatus("");
   else if (loadErrors.size) setStatus([...loadErrors].map(([k, v]) => `${k} ${v}`).join("\n"), true);   // otherwise "No forecast artifacts" stays
   look = lookAt(line.s, S.tall);
-  notes.render(); say(); arrange(); line.lately();
+  notes.render(); honest(); say(); arrange(); line.lately();
   const started = performance.now();
   let last = started, lastUI = 0;
   function tick(dt) {
@@ -826,7 +842,7 @@ async function main() {
       setChildren($("t-label"), dye?.run && !dye.run.frozen ? `${Math.round(S.t - dye.run.t0)} h after` : fmtDay(S.t),
         ob && oceanStep(S.t).warn ? el("span", { class: "warn" }, " · current held") : null);
       lab?.render();
-      say(); renderTag(); dyeTag();
+      honest(); say(); renderTag(); dyeTag();
       if (S.full) renderInspector();
       if (document.body.classList.contains("notes")) {
         notes.render(); notes.spark();

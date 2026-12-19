@@ -186,6 +186,7 @@ def run(c: Chrome, url: str, screen, shots: str | None) -> list[str]:
     p.drag(knob(), (knob()[0], rope[0] + rope[1] * 4.25 / 6))
     soon("Math.abs(__pelagos.line.s - 4.25) < 0.08 && __pelagos.look.sea < -800", "pulling the line did not let the water out")
     c.wait("__pelagos.layers?.get('ground') && __pelagos.earth?.ready")
+    soon("((t) => t.includes('SRTM15+') && !t.includes('GraphCast'))(document.getElementById('honest').textContent)", "the source line does not name the seafloor's source")
     check("% of the seafloor" in c.eval("document.getElementById('caption').innerText"), "no word about what is dry")
     faults("draining")
     shot("drain")

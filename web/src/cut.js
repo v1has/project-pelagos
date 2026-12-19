@@ -50,6 +50,13 @@ export function quakesNear(f, events) {
   return out;
 }
 
+// The same cut, deep enough for its earthquakes as long as it does not become a shaft.
+export function reachDown(f, quakes) {
+  const need = (1.06 * Math.max(0, ...quakes.map((q) => q[1])) * 1000) / R, depth = Math.max(f.depth, Math.min(need, 0.2, 1.4 * f.half));
+  return { ...f, depth, width: Math.min(0.9, 1.9 * depth) };
+}
+export const onWall = (f, quakes) => quakes.filter((q) => q[1] * 1000 < f.depth * R);
+
 const FRAME = `
 uniform mat4 uMVP;
 uniform vec3 uM, uT, uS;
