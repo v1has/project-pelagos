@@ -428,9 +428,9 @@ async function main() {
   const f2 = (x) => (Number.isFinite(x) ? x.toFixed(2) : "—");
   const f0 = (x) => (Number.isFinite(x) ? x.toFixed(0) : "—");
   const kv = (k, v) => [el("span", null, k), el("span", null, v)];
-  function windRow(label, uv) {
+  function windText(uv) {
     const sp = Math.hypot(uv[0], uv[1]);
-    return kv(label, `${f2(sp)} m s⁻¹ · ${dirText("from", windFromDeg(uv[0], uv[1]))} · u ${f2(uv[0])} v ${f2(uv[1])}`);
+    return `${f2(sp)} m s⁻¹ · ${dirText("from", windFromDeg(uv[0], uv[1]))} · u ${f2(uv[0])} v ${f2(uv[1])}`;
   }
   function oceanLabel(tH) {
     const [i0, i1, w] = timeWeights(src.ocean.times, tH);
@@ -457,14 +457,17 @@ async function main() {
     $("i-pos").textContent = `${fmtLat(lat)} ${fmtLon(lon)}`;
     const v = valuesAt(S.t, lat, lon);
     const rows = [kv("valid", fmtTime(S.t))];
-    const loading = "loading native grid…";
-    if (src.pred) rows.push(v.pred ? windRow("wind pred", v.pred) : kv("wind pred", loading));
-    if (src.ref) rows.push(v.ref ? windRow("wind ref", v.ref) : kv("wind ref", loading));
+    // Until the full-resolution value is here: the coarser one behind the picture, marked as such.
+    const waiting = (label, s, show) => {
+      const c = s.sampleCoarser(S.t, lat, lon);
+      return kv(label, c ? [show(c.uv), el("span", { class: "dim" }, ` · ${c.dlat.toFixed(2)}° mean, ${c.failed ? "full resolution unavailable" : "full resolution loading"}`)] : "loading full resolution…");
+    };
+    const currentText = (uv) => `${f2(Math.hypot(...uv))} m s⁻¹ · ${dirText("toward", currentTowardDeg(...uv))}`;
+    if (src.pred) rows.push(v.pred ? kv("wind pred", windText(v.pred)) : waiting("wind pred", src.pred, windText));
+    if (src.ref) rows.push(v.ref ? kv("wind ref", windText(v.ref)) : waiting("wind ref", src.ref, windText));
     if (v.pred && v.ref) rows.push(kv("|pred − ref|", `${f2(Math.hypot(v.pred[0] - v.ref[0], v.pred[1] - v.ref[1]))} m s⁻¹`));
-    if (src.ocean && !v.ocean) rows.push(kv("current", loading));
-    if (v.ocean) {
-      const ok = Number.isFinite(v.ocean[0]);
-      rows.push(kv("current", ok ? `${f2(Math.hypot(...v.ocean))} m s⁻¹ · ${dirText("toward", currentTowardDeg(...v.ocean))}` : "land / no data"));
+    if (src.ocean) {
+      rows.push(!v.ocean ? waiting("current", src.ocean, currentText) : kv("current", Number.isFinite(v.ocean[0]) ? currentText(v.ocean) : "land / no data"));
       rows.push(kv("current is", oceanLabel(S.t).text.replace(/^current /, "")));
     }
     setChildren($("i-body"), el("div", { class: "kv" }, rows));

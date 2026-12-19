@@ -46,7 +46,8 @@ the native grid, over all 41 steps:
 | 0.96° (preview) | 0.129 m/s | 0.44 m/s | −0.042 m/s | 5.3% |
 
 The RMS current speed is 0.31 m/s, so the preview level is for the eye only. Readouts always
-use the native grid.
+use the native grid. (Later change: while it loads, the inspector shows the coarser mean, labelled with
+its spacing.)
 
 The pipeline is **not zero-copy**; [architecture.md](../architecture.md#streaming) lists the
 copies that remain.

@@ -221,6 +221,27 @@ export function registerStreamTests(test, assert, fx) {
     assert(F.bind(8).factor === 2, "displayFactor must still limit what is drawn"); F.dispose();
   });
 
+  test("stream: the stand-in for a value still loading is coarser, says so, and never claims missing data", async () => {
+    const P = new FakeProvider(); P.auto = false;
+    const F = field(ctx(), P);
+    F.update(8);
+    assert(F.sampleCoarser(8, 10, 20) === null, "nothing has arrived");
+    P.release((k) => k === "2:1"); await tick(5);
+    assert(F.sampleCoarser(8, 10, 20) === null, "one end of the blend is not enough");
+    P.release((k) => k.startsWith("2:")); await tick(5);
+    const c = F.sampleCoarser(8, 10, 20);
+    assert(F.sample(8, 10, 20) === null && c, "the preview should stand in");
+    assert(c.dlat === 8 && !c.failed, `spacing ${c.dlat}, failed ${c.failed}`);
+    assert(Math.abs(c.uv[0] - (1 + 1 / 3) * 0.1) < 1e-6, `blend of steps 1 and 2 at 8 h: ${c.uv[0]}`);
+    F.cpu.get("2:1").fill(-32768);
+    assert(F.sampleCoarser(8, 10, 20) === null, "a missing coarse mean is not evidence of land");
+    F.dispose();
+    const Q = new FakeProvider(); Q.fail = (k) => (k === "1:1" ? Object.assign(new Error("checksum mismatch"), { transient: false }) : null);
+    const E = field(ctx(), Q);
+    E.update(8); await until(() => E.sampleCoarser(8, 10, 20)?.failed, "a lost native slice should be reported");
+    E.dispose();
+  });
+
   test("stream: playback that outruns the network aims for a coarser level", () => {
     const F = field(ctx(), new FakeProvider());
     F.rate = 1e9; assert(F.target(true, 24).factor === 1, "fast network");

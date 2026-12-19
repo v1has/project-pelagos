@@ -4,7 +4,8 @@
 // byte-budgeted CPU cache and RG16I textures in a byte-budgeted GPU cache. The coarsest
 // level of every step is fetched in the background so any scrub shows something at
 // once; the native grid then replaces it. Both ends of a time blend always come from
-// the same level. Exact values (inspector, experiments) are read from the native grid only.
+// the same level. Values are read from the native grid (inspector, experiments); only the inspector may
+// show a coarser one meanwhile, and says so (sampleCoarser).
 import { timeWeights, bilinear } from "./sample.js";
 import { int16Texture } from "./gl.js";
 
@@ -211,6 +212,22 @@ export class StreamedField {
     if (i0 === i1 || w === 0) return a;
     const b = this.sampleStep(i1, lat, lon);
     return b ? [a[0] * (1 - w) + b[0] * w, a[1] * (1 - w) + b[1] * w] : null;
+  }
+  // A stand-in while sample() returns null: {uv, dlat, failed} from the finest coarser level in
+  // memory for both ends of the blend, else null. These are block means, so the caller must
+  // label them. Near a coast the mean may be missing where the native grid has a value: also
+  // null, never "no data". failed: the native slices will not come.
+  sampleCoarser(tH, lat, lon) {
+    const [i0, i1, w] = timeWeights(this.times, tH), ends = w === 0 || i0 === i1 ? [i0] : [i0, i1];
+    for (const l of this.levels.slice(1)) {
+      const d = ends.map((t) => this.cpu.get(this.key(l, t)));
+      if (d.some((x) => !x)) continue;
+      const a = this._at(d[0], l, lat, lon), b = d[1] ? this._at(d[1], l, lat, lon) : a;
+      const uv = [a[0] * (1 - w) + b[0] * w, a[1] * (1 - w) + b[1] * w];
+      return Number.isFinite(uv[0]) && Number.isFinite(uv[1])
+        ? { uv, dlat: l.grid.dlat, failed: ends.some((t) => this.failed.get(this.key(this.native, t))?.fatal) } : null;
+    }
+    return null;
   }
   stopSampling() { if (this.needNative) { this.needNative = null; this._dirty = true; } }
 
