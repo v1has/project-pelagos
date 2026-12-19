@@ -10,7 +10,7 @@ in vec3 aA; in vec3 aB;      // unit vectors of the segment's ends
 in vec2 aT;                  // their times, hours
 in vec4 aColor;
 in vec2 aStyle;              // width in pixels, dashed (0 or 1)
-uniform vec2 uViewport;
+uniform vec2 uViewport; uniform float uPx;   // device pixels per unit of width
 out float vT; out float vFade; out vec4 vColor; out float vDash; out float vSide;
 void main() {
   float fa, fb;
@@ -20,7 +20,7 @@ void main() {
   d = length(d) > 1e-4 ? normalize(d) : vec2(1.0, 0.0);
   float end = float(gl_VertexID & 1), side = float(gl_VertexID >> 1) * 2.0 - 1.0;
   vec4 c = end < 0.5 ? ca : cb;
-  c.xy += vec2(-d.y, d.x) * side * (aStyle.x + 1.0) / uViewport * c.w;
+  c.xy += vec2(-d.y, d.x) * side * (aStyle.x + 1.0) * uPx / uViewport * c.w;
   gl_Position = splitAcross(aA, aB) ? vec4(2.0, 2.0, 2.0, 1.0) : c;
   vT = end < 0.5 ? aT.x : aT.y; vFade = end < 0.5 ? fa : fb;
   vColor = aColor; vDash = aStyle.y; vSide = side * (aStyle.x + 1.0);
@@ -40,10 +40,11 @@ void main() {
 `;
 const MARK_VS = HEADER + COMMON + PROJECT + `
 in vec3 aP; in vec4 aColor; in vec2 aStyle;   // diameter in pixels, ring (1) or disc (0)
+uniform float uPx;
 out vec4 vColor; out float vRing; out float vFade; out float vSize;
 void main() {
   gl_Position = project(aP, 1.005, vFade);
-  gl_PointSize = aStyle.x; vSize = aStyle.x; vRing = aStyle.y; vColor = aColor;
+  gl_PointSize = aStyle.x * uPx; vSize = aStyle.x; vRing = aStyle.y; vColor = aColor;
 }
 `;
 const MARK_FS = HEADER + `
@@ -67,6 +68,7 @@ export class TrackLayer {
     this.gl = gl;
     this.track = program(gl, TRACK_VS, TRACK_FS);
     this.mark = program(gl, MARK_VS, MARK_FS);
+    this.px = 1;      // device pixels per unit of track width and marker size
     this.nSeg = 0;
     this.nMark = 0;
     const attrs = (prog, buf, stride, list, divisor) => {
@@ -122,6 +124,7 @@ export class TrackLayer {
     const common = ({ p, u }) => {
       gl.useProgram(p);
       setView(gl, u, view);
+      gl.uniform1f(u.uPx, this.px);
     };
     if (this.nSeg) {
       common(this.track);

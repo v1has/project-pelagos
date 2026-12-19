@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- follow the phone's text size setting; the phone layout is in rem (style.css) -->
+<meta name="text-scale" content="scale">
 <title>Pelagos — atmosphere–ocean observatory</title>
 <meta name="description" content="GraphCast 10 m wind forecasts and ocean surface currents on an interactive globe, with provenance and verification.">
 <link rel="stylesheet" href="src/style.css">
@@ -22,6 +24,7 @@
 <link rel="modulepreload" href="src/geo.js">
 <link rel="modulepreload" href="src/ui.js">
 <link rel="modulepreload" href="src/lab.js">
+<link rel="modulepreload" href="src/sheets.js">
 <link rel="modulepreload" href="src/projection.js">
 <link rel="modulepreload" href="src/projection-view.js">
 <link rel="modulepreload" href="src/shaders.js">
@@ -42,11 +45,15 @@
 
 <header id="prov">
   <div class="mark">PELAGOS <span class="dim">atmosphere–ocean observatory</span></div>
+  <div id="prov-short" class="phone"></div>
   <div id="prov-lines"></div>
 </header>
 
+<div id="pin" hidden></div>
+
 <aside id="layers" aria-label="Layers">
-  <button class="row head" id="layers-toggle" aria-expanded="false">layers <span class="dim" id="layers-caret">▸</span></button>
+  <button class="grab phone" aria-label="layers: show more or less" aria-expanded="false"></button>
+  <div class="row head" id="layers-head">layers</div>
   <label class="row"><input type="checkbox" id="l-wind" checked> wind 10 m
     <input type="range" id="o-wind" min="0" max="1" step="0.01" value="0.9" aria-label="wind opacity"></label>
   <label class="row"><input type="checkbox" id="l-ocean" checked> current 0 m
@@ -68,11 +75,13 @@
       <button id="view-globe" class="on" aria-pressed="true">globe</button><button id="view-map" aria-pressed="false">ocean map</button>
     </span></div>
   <div class="row" id="row-rotate"><span>rotate</span><input type="checkbox" id="autorot" checked aria-label="auto rotate"></div>
-  <div class="row"><span>lab</span><button id="lab-open" aria-expanded="false" aria-controls="lab">release a particle</button></div>
+  <div class="row" id="row-lab"><span>lab</span><button id="lab-open" aria-expanded="false" aria-controls="lab">release a particle</button></div>
   <div class="row note" id="layer-note"></div>
+  <div id="legend-full" class="phone"></div>
 </aside>
 
 <section id="lab" hidden aria-label="Release lab">
+  <button class="grab phone" aria-label="release lab: show more or less" aria-expanded="false"></button>
   <div class="row head"><span>release lab</span><button id="lab-close" aria-label="close the release lab">×</button></div>
   <div class="seg" id="lab-modes" role="group" aria-label="experiment"></div>
   <p id="lab-ask"></p>
@@ -83,10 +92,20 @@
 </section>
 
 <section id="inspect" hidden aria-live="polite">
+  <button class="grab phone" aria-label="inspector: show more or less" aria-expanded="false"></button>
   <div class="row head"><span id="i-pos"></span><button id="i-close" aria-label="close">×</button></div>
   <div id="i-body"></div>
   <canvas id="i-chart" width="260" height="70"></canvas>
   <div class="row note" id="i-chart-note"></div>
+</section>
+
+<section id="sources" class="phone" aria-label="Sources and skill">
+  <button class="grab phone" aria-label="sources: show more or less" aria-expanded="false"></button>
+  <div class="row head"><span>sources</span></div>
+  <div id="sources-lines"></div>
+  <p id="t-detail"></p>
+  <div id="sources-chart"></div>
+  <div class="note" id="spark-note"></div>
 </section>
 
 <footer id="timeline">
@@ -104,6 +123,11 @@
     <input type="range" id="scrub" min="0" max="10000" value="0" aria-label="forecast time">
   </div>
   <div class="tl-foot" id="t-foot"></div>
+  <nav id="dock" class="phone" aria-label="Panels">
+    <button id="dock-layers" aria-expanded="false" aria-controls="layers">layers</button>
+    <button id="dock-lab" aria-expanded="false" aria-controls="lab">release lab</button>
+    <button id="dock-sources" aria-expanded="false" aria-controls="sources">sources</button>
+  </nav>
 </footer>
 
 <div id="legend"></div>

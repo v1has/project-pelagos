@@ -1,17 +1,21 @@
 // GPU particle advection with geometric trails (docs/visualization.md).
-import { program, floatTexture, framebuffer, bindTex } from "./gl.js";
+import { program, programLater, floatTexture, framebuffer, bindTex } from "./gl.js";
 import { setView } from "./projection-view.js";
-import { QUAD_VS, ADVECT_FS, COPY_FS, TRAIL_VS, TRAIL_FS, int16Fields } from "./shaders.js";
+import { QUAD_VS, ADVECT_FS, COPY_FS, TRAIL_VS, TRAIL_FS, int16Fields, define } from "./shaders.js";
 
 export class ParticleLayer {
   // opts: {side, trail, radius, dt, lifetime, drop, speedMax, ramp, floor, gamma, seed, int16}
+  // width: trail width in device pixels, or 0 for one-pixel lines. near: the cap of the sphere
+  // new particles start in (Camera.visibleCap), or null for all of it. Both may change any time;
+  // each form is compiled when first needed, `near` in the background while the other runs on.
   constructor(gl, opts) {
     this.gl = gl;
     Object.assign(this, opts);
     this.n = this.side * this.side;
     this.advect = program(gl, QUAD_VS, this.int16 ? int16Fields(ADVECT_FS) : ADVECT_FS);
     this.copy = program(gl, QUAD_VS, COPY_FS);
-    this.draw_ = program(gl, TRAIL_VS, TRAIL_FS);
+    this._draw = {};                                     // lines and quads, compiled when first drawn
+    this.width ??= 0; this.near ??= null;
     // Initial state: far past lifetime so every particle respawns on the first frame
     // at a random position, with staggered ages afterwards via the drop rate.
     const init = new Float32Array(this.n * 4);
@@ -42,7 +46,8 @@ export class ParticleLayer {
     gl.disable(gl.BLEND);
     gl.bindVertexArray(this.emptyVAO);
     // 1. advect: state[cur] -> state[1 - cur]
-    const { p, u } = this.advect;
+    if (this.near) this._near ||= programLater(gl, QUAD_VS, define(this.int16 ? int16Fields(ADVECT_FS) : ADVECT_FS, "NEAR"));
+    const { p, u } = (this.near && this._near()) || this.advect;
     gl.useProgram(p);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbs[1 - this.cur]);
     gl.uniform1i(u.uState, bindTex(gl, 0, this.state[this.cur]));
@@ -57,6 +62,7 @@ export class ParticleLayer {
     gl.uniform1f(u.uDrop, this.drop);
     gl.uniform1f(u.uFrame, this.frame);
     gl.uniform1f(u.uSeed, this.seed);
+    if (p !== this.advect.p) gl.uniform4fv(u.uCap, this.near);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     this.cur = 1 - this.cur;
     // 2. copy the new state into the history ring
@@ -96,7 +102,8 @@ export class ParticleLayer {
 
   draw(view, opacity) {
     if (opacity <= 0) return;
-    const gl = this.gl, { p, u } = this.draw_;
+    const gl = this.gl, quads = this.width > 0;
+    const { p, u } = (this._draw[quads] ||= program(gl, quads ? define(TRAIL_VS, "WIDE") : TRAIL_VS, quads ? define(TRAIL_FS, "WIDE") : TRAIL_FS));
     gl.useProgram(p);
     gl.uniform1i(u.uHist, bindTex(gl, 0, this.hist, gl.TEXTURE_2D_ARRAY));
     gl.uniform1i(u.uRamp, bindTex(gl, 1, this.ramp));
@@ -113,7 +120,11 @@ export class ParticleLayer {
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
     gl.depthMask(false);
     gl.bindVertexArray(this.emptyVAO);
-    gl.drawArrays(gl.LINES, 0, this.n * (this.trail - 1) * 2);
+    if (quads) {
+      gl.uniform2f(u.uViewport, gl.drawingBufferWidth, gl.drawingBufferHeight);
+      gl.uniform1f(u.uWidth, this.width);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.n * (this.trail - 1));
+    } else gl.drawArrays(gl.LINES, 0, this.n * (this.trail - 1) * 2);
     gl.bindVertexArray(null);
     gl.depthMask(true);
     gl.disable(gl.BLEND);

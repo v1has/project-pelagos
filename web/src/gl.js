@@ -20,11 +20,28 @@ function compile(gl, type, src) {
   return s;
 }
 
+// Compile in the background: returns a function that gives the program once it is ready, else
+// null. Where the browser cannot say, the first call waits for it.
+export function programLater(gl, vs, fs) {
+  const ext = gl.getExtension("KHR_parallel_shader_compile"), p = gl.createProgram();
+  for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s);
+  }
+  gl.linkProgram(p);
+  let out = null;
+  return () => out || (ext && !gl.getProgramParameter(p, ext.COMPLETION_STATUS_KHR) ? null : (out = finish(gl, p)));
+}
+
 export function program(gl, vs, fs) {
   const p = gl.createProgram();
   gl.attachShader(p, compile(gl, gl.VERTEX_SHADER, vs));
   gl.attachShader(p, compile(gl, gl.FRAGMENT_SHADER, fs));
   gl.linkProgram(p);
+  return finish(gl, p);
+}
+
+function finish(gl, p) {
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
   const uniforms = {};
   const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);

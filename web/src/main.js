@@ -10,7 +10,8 @@ import { StreamedField, WebProvider, WholeFieldProvider } from "./stream.js";
 import { DecodePool } from "./decode-pool.js";
 import { timeWeights } from "./sample.js";
 import { fmtLat, fmtLon, fmtBearing, windFromDeg, currentTowardDeg } from "./geo.js";
-import { el, setChildren, oceanStepLabel } from "./ui.js";
+import { el, setChildren, oceanStepLabel, chartFont } from "./ui.js";
+import { Sheets, PHONE } from "./sheets.js";
 import { Lab } from "./lab.js";
 import { stretch, CENTRE } from "./projection.js";
 
@@ -97,7 +98,9 @@ async function main() {
     loadBasemap("assets/basemap.bin"),
     fetch("artifacts/index.json").then((r) => (r.ok ? r.json() : { artifacts: [] })).catch(() => ({ artifacts: [] })),
   ]);
-  const mobile = Math.min(innerWidth, innerHeight) < 600;
+  const mobile = Math.min(innerWidth, innerHeight) < 600;   // memory and particle budgets, fixed at start
+  const phoneMQ = matchMedia(PHONE);                          // layout, may change when the phone is turned
+  const touch = matchMedia("(pointer: coarse)").matches;      // drawing for fingers and dense screens
   const globe = new Globe(gl, basemap, { int16: true, landSize: mobile ? [2048, 1024] : [4096, 2048] });
   const ramps = Object.fromEntries(Object.entries(RAMPS).map(([k, v]) => [k, rgbaTexture(gl, rampTexels(v))]));
   const pick = pickArtifacts(cat);
@@ -179,6 +182,12 @@ async function main() {
     }
     if (wind && ocean) lines.push(["independent fields shown together · not a coupled atmosphere–ocean simulation"]);
     setChildren($("prov-lines"), lines.map((l) => el("div", null, l)));
+    // Phones: two short lines on screen, the rest in the sources sheet.
+    const short = (s) => String(s || "external").split(/[(,]/)[0].trim();
+    setChildren($("prov-short"),
+      el("div", null, [wind && `${W.m.model?.name || "model"} wind`, ocean && `${short(src.ocean.entry.source)} currents`].filter(Boolean).join(" · ")),
+      el("div", null, wind && el("span", { class: "warn" }, W.m.mode === "live" ? "live" : "historical, not live"),
+        wind && ocean ? " · not a coupled simulation" : ocean && "external, not a Pelagos prediction"));
   }
 
   // ------------------------------------------------------------------ legend
@@ -186,6 +195,10 @@ async function main() {
   let lab = null;
   const shows = (k) => (lab?.active ? (k === "wind") === (lab.mode === "wind") && !!(k === "wind" ? src.pred : src.ocean) : S[k]);
   function legend() {
+    setChildren($("legend"), scales());
+    setChildren($("legend-full"), phoneMQ.matches ? scales() : []);   // with the notes the phone's short legend leaves out
+  }
+  function scales() {
     const items = [];
     const bar = (title, ramp, max, unit, note) =>
       el("div", { class: "lg" },
@@ -209,15 +222,10 @@ async function main() {
     if (cam.map) items.push(el("div", { class: "lg note" },
       `ocean map: Lambert azimuthal equal-area, centred ${fmtLat(CENTRE[0])} ${fmtLon(CENTRE[1])}. Areas are true; shapes stretch toward the rim, ` +
       `${stretch(35, 142).toFixed(0)}× off Japan and ${stretch(36, -70).toFixed(0)}× at the Gulf Stream.`));
-    setChildren($("legend"), items);
+    return items;
   }
 
   // ------------------------------------------------------------------ controls
-  $("layers-toggle").addEventListener("click", () => {
-    const open = $("layers").classList.toggle("open");
-    $("layers-toggle").setAttribute("aria-expanded", open);
-    $("layers-caret").textContent = open ? "▾" : "▸";
-  });
   const bindCheck = (id, key, after) => {
     const el = $(id); el.checked = S[key];
     el.addEventListener("change", () => { S[key] = el.checked; after && after(); legend(); });
@@ -265,6 +273,8 @@ async function main() {
     if (d) { setSplit(split + d); e.preventDefault(); e.stopPropagation(); }
   });
   const cam = new Camera(canvas);
+  // A phone stops turning while a place is inspected, so that its marker stays in view.
+  const setRotate = () => (cam.autoRotate = $("autorot").checked && !lab?.active && !(phoneMQ.matches && S.picked));
   const setMap = (on) => {
     cam.setFlat(on);
     $("view-map").classList.toggle("on", on); $("view-map").setAttribute("aria-pressed", on);
@@ -273,20 +283,78 @@ async function main() {
   };
   $("view-map").addEventListener("click", () => setMap(true));
   $("view-globe").addEventListener("click", () => setMap(false));
-  $("autorot").addEventListener("change", (e) => (cam.autoRotate = e.target.checked && !lab.active));
+  $("autorot").addEventListener("change", setRotate);
   lab = new Lab({ gl, src, S, cam, onChange: (what) => {
     jumped = true;
     document.body.classList.toggle("lab", lab.active);
-    cam.autoRotate = !lab.active && $("autorot").checked;
-    if (lab.active) { S.picked = null; renderInspector(); }
-    if (what === "mode" && lab.active && mobile) {   // make room: the panel reopens with one tap
-      $("layers").classList.remove("open"); $("layers-toggle").setAttribute("aria-expanded", "false"); $("layers-caret").textContent = "▸";
-    }
+    $("lab").dataset.mode = lab.mode;
+    if (lab.active) setPicked(null);
+    setRotate();
+    // Phones: the sheet comes up to choose an experiment and steps aside to watch one.
+    if (what === "mode" && sheets.base !== "lab") sheets.open("lab");
+    if (what === "release") sheets.open("lab", "peek");
+    if (what === "close") sheets.close("lab");
     if (what === "release") setPlaying(true);
     if (what === "time") setPlaying(false);
     if (what === "mode" || what === "close") { legend(); provenance(); }
   } });
-  $("lab-open").disabled = !src.ocean && !src.pred;
+  $("lab-open").disabled = $("dock-lab").disabled = !src.ocean && !src.pred;
+
+  // ------------------------------------------------------------------ phone layout
+  const panels = {
+    layers: { box: $("layers") }, sources: { box: $("sources") },
+    lab: { box: $("lab"), base: true, peek: true }, inspect: { box: $("inspect"), base: true },
+  };
+  const sheets = new Sheets(panels, {
+    room: () => ({ height: $("timeline").offsetTop - $("prov").offsetHeight * !onSide(), side: onSide() }),
+    onClose: (name) => { if (name === "inspect") setPicked(null); else if (name === "lab") lab.close(); else sheets.close(name); },
+    onChange: () => {
+      document.body.classList.toggle("sheet-up", !!sheets.top);
+      for (const k of ["layers", "lab", "sources"]) {
+        $(`dock-${k}`).classList.toggle("on", sheets.top === k);
+        $(`dock-${k}`).setAttribute("aria-expanded", String(sheets.top === k));
+      }
+      if (sheets.top === "sources") drawSpark();
+    },
+  });
+  const onSide = () => innerHeight <= 520 && innerWidth >= innerHeight;   // as in style.css
+  for (const k of ["layers", "sources"]) $(`dock-${k}`).addEventListener("click", () => sheets.toggle(k));
+  $("dock-lab").addEventListener("click", () => {
+    if (!lab.active) lab.open();
+    else if (sheets.top === "lab") sheets.step("lab");
+    else sheets.open("lab", sheets.snap.lab);
+  });
+  let aim = null;             // where cam.shift is going
+  let fitted = 0;             // distance at which the globe fits; followed until the visitor zooms
+  // Measure what covers the globe, centre the globe in the rest, and fit it to the screen.
+  function frameGlobe(now = false) {
+    if (!phoneMQ.matches) { cam.shift = [0, 0]; aim = null; return; }
+    const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1, side = onSide();
+    const head = $("prov").offsetHeight, bar = $("timeline").offsetTop, box = sheets.top && panels[sheets.top].box;
+    const root = document.documentElement.style;
+    root.setProperty("--bar", `${h - bar}px`);
+    root.setProperty("--head", `${head}px`);
+    const scale = bar - $("legend").offsetHeight - 16;      // top of the colour scales
+    let x = w / 2, top = head, bottom = scale;
+    if (side) { top = 0; bottom = bar; if (box) x = (w - box.offsetWidth) / 2; }
+    else if (box) bottom = Math.max(head + 0.2 * h, bar - box.offsetHeight);
+    aim = [(2 * x) / w - 1, 1 - (top + bottom) / h];
+    if (now) cam.shift = [...aim];
+    const fit = cam.fitDistance(0.94, Math.min(w, side ? bar : scale - head) / h);
+    cam.maxDist = Math.max(12, fit * 1.25);
+    if (!fitted || Math.abs(cam.dist - fitted) < 1e-6) cam.dist = fit;
+    fitted = fit;
+  }
+  function arrange() {
+    const on = phoneMQ.matches;
+    if (on) { $("sources-lines").append($("prov-lines")); $("sources-chart").append($("spark")); }
+    else { $("prov").append($("prov-lines")); $("scrub").before($("spark")); fitted = 0; cam.maxDist = 12; }
+    legend(); setRotate(); sheets.refresh(); frameGlobe(true);
+  }
+  phoneMQ.addEventListener("change", arrange);
+  addEventListener("resize", () => { if (phoneMQ.matches) { sheets.refresh(); frameGlobe(true); } });
+  const seen = new ResizeObserver(() => frameGlobe());
+  for (const n of [$("prov"), $("timeline"), $("legend"), ...Object.values(panels).map((p) => p.box)]) seen.observe(n);
   const notes = [...failed];
   if (!src.ocean) notes.push("no ocean-current artifact loaded");
   if (!src.pred) notes.push("no wind artifact loaded");
@@ -318,6 +386,8 @@ async function main() {
   const spark = $("spark");
   const met = W?.m.metrics?.wind10m;
   function drawSpark() {
+    if (phoneMQ.matches && sheets.top !== "sources") return;
+    let caption = "";
     const dpr = devicePixelRatio || 1, w = spark.clientWidth, h = spark.clientHeight;
     spark.width = w * dpr; spark.height = h * dpr;
     const g = spark.getContext("2d");
@@ -336,9 +406,13 @@ async function main() {
         g.stroke();
       }
       g.setLineDash([]);
-      g.fillStyle = "rgba(107,118,130,1)"; g.font = "10px " + getComputedStyle(document.body).fontFamily;
-      g.fillText(`global wind vector RMSE vs reference · ${ymax.toFixed(1)} m s⁻¹ top · dashed: persistence`, 7, 10);
+      caption = `global wind vector RMSE vs reference · ${ymax.toFixed(1)} m s⁻¹ top · dashed: persistence`;
+      if (!phoneMQ.matches) {
+        g.fillStyle = "rgba(107,118,130,1)"; g.font = chartFont().font;
+        g.fillText(caption, 7, 10);
+      }
     }
+    if ($("spark-note").textContent !== caption) $("spark-note").textContent = caption;
     g.strokeStyle = "rgba(217,181,107,0.9)";
     g.beginPath(); g.moveTo(x(S.t), 0); g.lineTo(x(S.t), h); g.stroke();
   }
@@ -366,6 +440,14 @@ async function main() {
   // What resolution is drawn, when it is not the native grid (preview while streaming, phones).
   function levelNote(s) {
     return !s.shown ? " · loading" : s.shown.factor > 1 ? ` · ${s.shown.dlat.toFixed(2)}° mean` : "";
+  }
+  // Choose the inspected place, or none.
+  function setPicked(ll) {
+    S.picked = ll;
+    setRotate();
+    renderInspector();
+    if (!ll) { if (sheets.base === "inspect") sheets.close("inspect"); }
+    else if (sheets.top !== "inspect") sheets.open("inspect");
   }
   function renderInspector() {
     const box = $("inspect");
@@ -410,27 +492,37 @@ async function main() {
     g.beginPath(); g.moveTo(x(S.t), 0); g.lineTo(x(S.t), h); g.stroke();
     $("i-chart-note").textContent = `wind speed at point, 0–${ymax.toFixed(0)} m s⁻¹ · solid: prediction · dashed: reference${missing ? ` · loading ${missing} values` : ""}`;
   }
-  $("i-close").addEventListener("click", () => { S.picked = null; renderInspector(); });
+  $("i-close").addEventListener("click", () => setPicked(null));
 
-  let mats = null, downAt = null, hoverX = 0;
-  canvas.addEventListener("pointerdown", (e) => (downAt = [e.clientX, e.clientY]));
-  canvas.addEventListener("pointerup", (e) => {
-    if (!downAt || !mats) return;
-    if (Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 4) {
-      const ll = cam.pick(e.clientX, e.clientY, mats.inv, mats.eye);
-      if (lab.active) { if (ll) lab.click(ll[0], ll[1]); } else { S.picked = ll; renderInspector(); }
-    }
-    downAt = null;
-  });
-  canvas.addEventListener("pointermove", (e) => {
+  let mats = null, hoverX = 0;
+  cam.onTap = (x, y) => {
     if (!mats) return;
+    if (phoneMQ.matches && sheets.over) { sheets.close(sheets.over); return; }   // a tap on the globe puts the menu away
+    const ll = cam.pick(x, y, mats.inv, mats.eye);
+    if (lab.active) { if (ll) lab.click(ll[0], ll[1]); } else setPicked(ll);
+  };
+  canvas.addEventListener("pointermove", (e) => {
+    // A finger has no hover, and sampling under it would fetch full-resolution slices.
+    if (!mats || e.pointerType === "touch") return;
     S.hover = cam.pick(e.clientX, e.clientY, mats.inv, mats.eye); hoverX = e.clientX;
   });
   canvas.addEventListener("pointerleave", () => (S.hover = null));
 
   // ------------------------------------------------------------------ frame loop
+  // Phones draw at up to 2 device pixels per CSS pixel: more costs time and shows little. If
+  // even that stays below 25 frames/s for two seconds, the next step down is used from then on.
+  // Trails and tracks are sized in CSS pixels, so they keep their width at every step.
+  const DENSITY = [2, 1.5, 1.2, 1];
+  let density = 0, slow = 0;
+  function govern(dt, now) {
+    if (!touch || now < started + 5000 || density === DENSITY.length - 1) return;
+    slow = dt > 0.04 ? slow + dt : Math.max(0, slow - 2 * dt);
+    if (slow > 2) { density++; slow = 0; }
+  }
   function resize() {
-    const dpr = Math.min(devicePixelRatio || 1, 2);
+    const dpr = Math.min(devicePixelRatio || 1, DENSITY[density]);
+    for (const l of [windLayer, refLayer, oceanLayer]) if (l) l.width = touch && dpr > 1 ? 1.2 * dpr : 0;
+    lab.px = touch ? dpr : 1;
     const w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   }
@@ -438,7 +530,9 @@ async function main() {
   provenance();
   if (W || O) setStatus("");
   else if (failed.length) setStatus(failed.join("\n"), true);   // otherwise "No forecast artifacts" stays
-  let last = performance.now(), lastUI = 0;
+  arrange();
+  const started = performance.now();
+  let last = started, lastUI = 0;
   function frame(now) {
     if (contextLost) return;
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
@@ -446,9 +540,13 @@ async function main() {
     if (S.playing) { S.t += S.speed * dt; if (S.t > loop1 || S.t < loop0) { S.t = loop0; jumped = true; } }
     if (jumped) { windLayer.clearTrails(); refLayer?.clearTrails(); oceanLayer.clearTrails(); jumped = false; }
     cam.update(dt, now);
+    if (aim) { const k = 1 - Math.exp(-dt * 12); cam.shift = cam.shift.map((v, i) => v + (aim[i] - v) * k); }
+    govern(dt, now);
     resize();
+    const near = touch ? cam.visibleCap() : null;      // phones have few particles: keep them in view
+    for (const l of [windLayer, refLayer, oceanLayer]) if (l) l.near = near;
     const dtScale = Math.max(0.5, Math.min(2, dt * 60));
-    const err = S.overlay === "werror", windOn = shows("wind"), oceanOn = shows("ocean"), dim = lab.active ? 0.45 : 1;
+    const err = S.overlay === "werror", windOn = shows("wind"), oceanOn = shows("ocean"), dim = !lab.active ? 1 : near ? 0.25 : 0.45;   // tracks stand out
     const windSrc = S.windSrc === "ref" && src.ref ? src.ref : src.pred;
     const needWind = windOn || S.overlay === "wspeed", compare = S.windSrc === "both" && !!src.ref && needWind;
     const needOcean = oceanOn || S.overlay === "cspeed" || S.overlay === "rossby";
@@ -502,6 +600,9 @@ async function main() {
       gl.disable(gl.SCISSOR_TEST);
     } else scene(overlay, windLayer, wb);
     lab.draw(mats, canvas.width, canvas.height);
+    const pin = S.picked && phoneMQ.matches ? cam.locate(S.picked[0], S.picked[1], mats) : null;
+    if ($("pin").hidden === !!pin) $("pin").hidden = !pin;
+    if (pin) $("pin").style.setProperty("transform", `translate(${pin[0].toFixed(1)}px, ${pin[1].toFixed(1)}px)`);
 
     if (now - lastUI > 120) {  // throttle DOM updates
       lastUI = now;
@@ -514,7 +615,12 @@ async function main() {
         tl.push(" · ", ol.warn ? el("span", { class: "warn" }, ol.text) : ol.text);
         if (needOcean) tl.push(levelNote(src.ocean));
       }
-      setChildren($("t-label"), tl);
+      if (phoneMQ.matches) {   // time and lead in the bar; what the fields are at this moment, in the sources sheet
+        const held = src.ocean && oceanLabel(S.t).warn;
+        setChildren($("t-label"), el("div", null, el("b", null, fmtTime(S.t))),
+          el("div", { class: "dim" }, W && `lead +${(S.t - hoursOf(W.m.init_time)).toFixed(0)} h`, held && el("span", { class: "warn" }, " current held")));
+        setChildren($("t-detail"), tl, " · interpolated linearly between steps");
+      } else setChildren($("t-label"), tl);
       setChildren($("t-foot"), el("span", null, fmtTime(t0)),
                   el("span", null, `${primary ? primary.times.length : 0} steps · interpolated linearly between steps`),
                   el("span", null, fmtTime(t1)));
@@ -535,7 +641,7 @@ async function main() {
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
-  window.__pelagos = { S, src, cam, windLayer, oceanLayer, gl, pool, globe, lab, setMap, setSrc, setSplit, get refLayer() { return refLayer; } };
+  window.__pelagos = { S, src, cam, windLayer, oceanLayer, gl, pool, globe, lab, sheets, setMap, setSrc, setSplit, get refLayer() { return refLayer; } };
   lab.openLink();
 }
 

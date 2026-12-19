@@ -10,9 +10,10 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+.phone { display: none; }      /* parts only the phone layout uses */
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: var(--font);
   font-variant-numeric: tabular-nums; overflow: hidden; -webkit-font-smoothing: antialiased; }
-canvas#globe { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; cursor: grab; touch-action: none; }
+canvas#globe { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
 canvas#globe:active { cursor: grabbing; }
 .dim { color: var(--dim); }
 button, select, input { font: inherit; color: inherit; }
@@ -32,8 +33,6 @@ input[type=checkbox] { accent-color: var(--ink); margin: 0 6px 0 0; }
 #layers { position: fixed; top: 16px; right: 18px; width: 262px; border-left: 1px solid var(--hair); padding: 0 0 0 12px; background: rgba(4, 6, 10, 0.72); }
 .row { display: flex; align-items: center; gap: 8px; min-height: 22px; }
 .row > span:first-child { color: var(--dim); width: 52px; }
-button.row.head { border: none; padding: 0; width: 100%; cursor: default; background: none; font: inherit; }
-#layers-caret { display: none; }
 .row.head { color: var(--dim); text-transform: lowercase; letter-spacing: 0.12em; justify-content: space-between; }
 #layers label.row input[type=range] { margin-left: auto; width: 84px; }
 .seg { display: inline-flex; }
@@ -96,30 +95,126 @@ button.row.head { border: none; padding: 0; width: 100%; cursor: default; backgr
 #status { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); color: var(--dim); pointer-events: none; }
 #status.err { color: var(--accent); max-width: 70vw; white-space: pre-wrap; }
 
-body.export #lab, body.export #layers, body.export #timeline, body.export #inspect, body.export #cursor { display: none; }
+body.export #lab, body.export #sources, body.export #pin, body.export #layers, body.export #timeline, body.export #inspect, body.export #cursor { display: none; }
 
-@media (max-width: 760px) {
-  :root { font-size: 11px; }
-  #prov { max-width: 92vw; }
-  #prov-lines div:nth-child(n+3) { display: none; }
-  #layers { top: auto; bottom: 128px; right: 10px; width: 210px; background: rgba(4, 6, 10, 0.82); padding: 2px 8px 4px 10px; }
-  /* The scale stays visible on phones (a speed or error colour means nothing without it):
-     compact, bottom-left above the timeline, clear of the collapsed layer panel. */
-  #legend { left: 10px; right: auto; bottom: 128px; width: min(150px, calc(100vw - 240px)); padding-left: 8px; }
-  #legend .lg { margin-top: 3px; }
-  #legend .ticks { font-size: 9px; }
-  #layers:not(.open) > :not(.head) { display: none; }
-  #layers-caret { display: inline; }
-  button.row.head { cursor: pointer; }
-  .tl-foot span:nth-child(2) { display: none; }
-  #timeline { left: 10px; right: 10px; max-width: none; }
-  #inspect { top: 70px; left: 10px; right: auto; width: min(290px, calc(100vw - 20px)); }
+/* ------------------------------------------------------------------ phones
+   Not the desktop squeezed: the globe has the screen, one bar at the bottom holds time and the
+   three panel buttons, and panels come up from it as sheets (sheets.js). The condition is the
+   one in sheets.js. Sizes are in rem so that the phone's text size setting enlarges all of it;
+   nothing below depends on a line of text having a certain height. --bar is the measured height
+   of the bottom bar, --head of the header (main.js). */
+@media (max-width: 760px), (max-height: 520px) and (pointer: coarse) {
+  :root { font-size: 81.25%; --bar: 7rem; --head: 4rem; --panel: #070a10;
+    --l: max(12px, env(safe-area-inset-left)); --r: max(12px, env(safe-area-inset-right)); --b: env(safe-area-inset-bottom); }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* no uneven enlarging of single paragraphs */
+  body { overscroll-behavior: none; touch-action: none; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+  button { min-height: 40px; }
+  select { font-size: max(16px, 1rem); min-height: 40px; }           /* below 16 px iOS zooms the page */
+  input[type=range] { height: 32px; touch-action: none; }
+  input[type=checkbox] { width: 20px; height: 20px; margin: 0 10px 0 0; flex: none; }
+  .note { font-size: 0.92rem; }
+
+  /* What is always on screen grows with the text size only as far as the screen allows; sheets grow all the way. */
+  #prov, #timeline, #legend { font-size: min(1rem, 4.4vmin); }
+  #prov { top: 0; left: 0; right: 0; max-width: none; padding: calc(10px + env(safe-area-inset-top)) var(--r) 8px var(--l); line-height: 1.4;
+    background: linear-gradient(rgba(4, 6, 10, 0.75) 60%, transparent); }
+  #prov .mark { font-size: 0.92em; margin-bottom: 2px; }
+  #prov .mark .dim { display: none; }
+  #prov-short { display: block; color: var(--dim); font-size: 0.85em; }
+  #prov-short .warn { color: var(--accent); }
+
+  /* the bar */
+  #timeline { left: 0; right: 0; bottom: 0; max-width: none; padding: 6px var(--r) var(--b) var(--l); background: var(--panel);
+    border-top: 1px solid var(--hair); z-index: 3; }
+  #play { width: 44px; min-height: 40px; border: none; padding: 0; font-size: 1.1em; margin-left: -8px; flex: none; }
+  #t-label { line-height: 1.3; }
+  #speed { font-size: max(16px, 1em); border: none; background: var(--panel); padding: 0; color: var(--dim); flex: none; }
+  .tl-track { margin: 0; }
+  #scrub { display: block; }
+  #t-foot { display: none; }
+  #dock { display: flex; flex-wrap: wrap; margin: 2px -4px 0; }
+  #dock button { flex: 1 1 auto; border: none; color: var(--dim); min-height: 44px; padding: 0 4px; white-space: nowrap; }
+  #dock button.on { color: var(--ink); box-shadow: inset 0 2px 0 var(--dim); }
+  #dock button:disabled { opacity: 0.4; }
+
+  /* colour scales: always beside the globe, one line each; their notes are in the layers sheet */
+  #legend { left: var(--l); right: var(--r); bottom: calc(var(--bar) + 8px); width: auto; padding: 0; border: none; background: none;
+    display: flex; gap: 16px; pointer-events: none; }
+  #legend .lg { flex: 1 1 0; min-width: 0; margin: 0; font-size: 0.85em; color: var(--dim); align-self: flex-end; }
+  #legend .ticks { font-size: 0.95em; }
+  #legend .note { display: none; }
+  #legend-full { display: block; border-top: 1px solid var(--hair); margin-top: 8px; padding-top: 4px; }
+  #legend-full .lg { margin-top: 8px; }
+  #legend-full .row { min-height: 0; }
+  #legend-full .bar { height: 6px; margin: 4px 0 2px; }
+  #legend-full .ticks { display: flex; justify-content: space-between; color: var(--dim); font-size: 0.85rem; }
+  body.sheet-up #legend, body.lab #legend { visibility: hidden; }
+
+  /* sheets */
+  #layers, #lab, #inspect, #sources { display: block; position: fixed; left: 0; right: 0; top: auto; bottom: var(--bar); width: auto; max-height: 0;
+    visibility: hidden; overflow: hidden; overscroll-behavior: contain; touch-action: pan-y; padding: 0 var(--r) 0 var(--l); border: none;
+    background: var(--panel); z-index: 2; line-height: 1.5;
+    transition: max-height 0.24s cubic-bezier(0.2, 0.8, 0.3, 1), visibility 0s 0.24s; }
+  #layers.up, #lab.up, #inspect.up, #sources.up { visibility: visible; overflow-y: auto; border-top: 1px solid var(--hair);
+    transition: max-height 0.24s cubic-bezier(0.2, 0.8, 0.3, 1); }
+  #layers.drag, #lab.drag, #inspect.drag, #sources.drag { transition: none; }
+  .sheet::after { content: ""; display: block; height: 12px; }
+  .grab { display: block; position: sticky; top: 0; z-index: 1; width: 100%; min-height: 24px; padding: 0; border: none; background: var(--panel); touch-action: none; }
+  .grab::before { content: ""; display: block; width: 36px; height: 3px; margin: 0 auto; background: var(--dim); }
+  .sheet > .row.head { position: sticky; top: 24px; z-index: 1; min-height: 32px; background: var(--panel); touch-action: none; }
+  .sheet .row { min-height: 44px; }
+  .sheet .row.note { min-height: 0; }
+  .sheet .row > span:first-child { width: auto; min-width: 4.4rem; }
+  .sheet .row.head > span:first-child { min-width: 0; }
+  .sheet > .row.head button { min-width: 44px; margin-right: -12px; font-size: 1.4rem; }
+  #layers label.row input[type=range] { width: 42%; }
+  #row-lab { display: none; }
+  #layers .seg { flex: 1; flex-wrap: wrap; }
+  #layers .seg button { flex: 1 1 auto; }
+  #overlay { flex: 1; min-width: 0; }
+  #i-body .kv, #lab .kv { grid-template-columns: minmax(6.5rem, max-content) 1fr; gap: 2px 12px; }
+  #i-body .kv span, #lab .kv > span { overflow-wrap: anywhere; min-width: 0; }
+  #i-chart { width: 100%; height: 76px; }
+  #lab .kv b { font-size: 1.15rem; }
+  #lab-modes { display: flex; flex-wrap: wrap; }
+  #lab-modes button { flex: 1 1 auto; }
+  #lab-examples { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; }
+  #lab-examples button { margin: 0; min-height: 40px; }
+  #lab-chart { height: 104px; }
+  #lab.ran #lab-ask { display: none; }
+  /* a lab sheet pulled down keeps only what changes: the tracks and how far apart they are */
+  #lab.peek #lab-modes, #lab.peek #lab-ask, #lab.peek #lab-examples, #lab.peek #lab-chart, #lab.peek #lab-note, #lab.peek #lab-body .note { display: none; }
+  #lab.peek:not([data-mode=drifters]) .kv > :nth-child(-n+2), #lab.peek .kv > :nth-child(n+9) { display: none; }
+  #sources-lines #prov-lines div { color: var(--dim); margin-bottom: 8px; white-space: normal; overflow-wrap: anywhere; }
+  #t-detail { margin: 8px 0; color: var(--dim); }
+  #t-detail b { color: var(--ink); font-weight: 400; }
+  #prov-lines .warn, #t-detail .warn { color: var(--accent); }
+  #sources #spark { height: 84px; }
+
+  #pin { position: fixed; left: 0; top: 0; width: 22px; height: 22px; margin: -11px 0 0 -11px; border: 1.5px solid var(--ink); border-radius: 50%;
+    pointer-events: none; box-shadow: 0 0 0 1.5px rgba(4, 6, 10, 0.8), inset 0 0 0 1.5px rgba(4, 6, 10, 0.8); }
   #cursor { display: none; }
-  #lab { top: 62px; left: 10px; width: calc(100vw - 20px); max-height: 44vh; }
-  #lab-chart { height: 76px; }
-  body.lab #legend { display: none; }
-  #layers.open ~ #legend { display: none; }
-  #split-left, #split-right { top: 22%; }
-  #split { top: 80px; bottom: 160px; }
-  body.lab #prov-lines { display: none; }
+  /* Only the knob takes the finger, or the divider would block turning the globe. */
+  #split { top: var(--head); bottom: var(--bar); z-index: 1; }
+  #split-left, #split-right { top: 8px; }
+  #split-bar { pointer-events: none; }
+  #split-bar::after { content: "↔"; position: absolute; left: -11px; top: 62%; width: 48px; height: 48px; border-radius: 50%; pointer-events: auto;
+    display: flex; align-items: center; justify-content: center; color: var(--ink); background: rgba(4, 6, 10, 0.75); border: 1px solid var(--dim); }
+  #status.err { max-width: 88vw; width: max-content; }
 }
+/* On its side a phone has width to spare and no height: everything in the bar goes on one line
+   and sheets stand at the right, beside the globe. */
+@media (max-height: 520px) and (pointer: coarse) and (min-aspect-ratio: 1) {
+  #timeline { display: flex; align-items: center; gap: 8px; padding-top: 0; }
+  .tl-top { flex: none; }
+  .tl-top .spacer { display: none; }
+  .tl-track { flex: 1 1 60px; min-width: 60px; }
+  #dock { flex: none; margin: 0; }
+  #dock button { padding: 0 6px; }
+  #legend { right: auto; width: min(280px, 26vw); flex-direction: column; gap: 6px; }
+  #legend .lg { align-self: stretch; flex: none; }
+  #prov { right: auto; max-width: 34vw; }
+  #layers, #lab, #inspect, #sources { left: auto; width: min(46vw, 25rem); border-left: 1px solid var(--hair); }
+  #split-bar::after { top: 40%; }
+}
+@media (prefers-reduced-motion: reduce) { .sheet { transition: none !important; } }

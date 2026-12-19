@@ -6,7 +6,7 @@
 //   drifters  observed error: model tracks against real buoys
 // Neighbour spread is sensitivity to the start position, not an uncertainty estimate.
 import { latLonToXyz, fmtLat, fmtLon } from "./geo.js";
-import { el, setChildren } from "./ui.js";
+import { el, setChildren, chartFont } from "./ui.js";
 import { TrackLayer } from "./tracks.js";
 import { releaseTracks, fieldSource, ring, positionAt, separationAt, meanSpreadAt, distanceKm } from "./release.js";
 import { loadDrifters } from "./drifters.js";
@@ -68,6 +68,8 @@ export class Lab {
   constructor(ctx) {
     Object.assign(this, ctx);
     this.active = false;
+    this.px ??= 1;             // device pixels per unit of track width
+    this.verb = matchMedia("(pointer: coarse)").matches ? "Tap" : "Click";
     this.mode = this.src.ocean ? "ocean" : "wind";
     this.box = document.getElementById("lab");
     this.run = null;           // {a, b, ring, t0, t1, lat, lon, progress, error}
@@ -290,6 +292,7 @@ export class Lab {
       add(this.run.b, m.b.color, 11); add(this.run.a, m.a.color, 11);
     }
     this.layer.setMarks(marks);
+    this.layer.px = this.px;
     this.layer.draw(view, t, t0, width, height);
   }
 
@@ -303,9 +306,10 @@ export class Lab {
     if (!this.active) return;
     const t = this.S.t, w = this.window();
     this.chart.hidden = !w || !!this.run?.error;
+    this.box.classList.toggle("ran", !!w);        // phones then leave out the introduction
     if (this.mode === "drifters") return this._renderDrifters(t);
     const r = this.run, m = MODES[this.mode];
-    if (!r) { setChildren(this.body, el("div", { class: "ask" }, "Click the globe to release.")); return undefined; }
+    if (!r) { setChildren(this.body, el("div", { class: "ask" }, `${this.verb} the globe to release.`)); return undefined; }
     if (r.error) { setChildren(this.body, el("div", { class: "warn" }, r.error)); return undefined; }
     const lead = Math.max(0, Math.min(r.t1 - r.t0, t - r.t0));
     const ended = (tr) => (tr.length && r.done >= r.total && tr.at(-1).tH < r.t1 - 0.5 ? ` · stopped at +${Math.round(tr.at(-1).tH - r.t0)} h (land or edge of data)` : "");
@@ -333,7 +337,7 @@ export class Lab {
     const depth = `Tracks use ${d.depth_m} m currents, the depth of the buoys' drogues; the moving background is the 0 m current.`;
     this.note.textContent = `All ${d.drifters.length} buoys, ${s.cases} three-day releases. Median distance from the buoy after 72 h: changing ${km(s.median_km.evolving)}, ` +
       `frozen ${km(s.median_km.frozen)}, staying put ${km(s.median_km.stay)}. ${verdict(s.frozen_minus_evolving_km)} ${verdict(s.stay_minus_evolving_km, "assuming the buoy stays put")} ${depth} NOAA Global Drifter Program, HYCOM.`;
-    if (this.pick === null) { setChildren(this.body, el("div", { class: "ask" }, "Click a buoy.")); return; }
+    if (this.pick === null) { setChildren(this.body, el("div", { class: "ask" }, `${this.verb} a buoy.`)); return; }
     const b = d.drifters[this.pick];
     const stay = (h) => { const p = positionAt(b.observed, h), q = b.observed[0]; return p ? distanceKm(p[0], p[1], q.lat, q.lon) : null; };
     setChildren(this.body, el("div", { class: "kv" }, [
@@ -354,11 +358,11 @@ export class Lab {
     const c = this.chart, dpr = devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
     if (!W) return;
     c.width = W * dpr; c.height = H * dpr;
-    const g = c.getContext("2d"), top = 14, bottom = H - 14;
+    const { px, font } = chartFont(), g = c.getContext("2d"), top = px + 4, bottom = H - px - 4;
     g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
     const max = Math.max(1, ...series.flatMap((s) => s.y.filter((v) => v !== null)));
     const x = (t) => 1 + ((t - t0) / (t1 - t0)) * (W - 2), y = (v) => bottom - (v / max) * (bottom - top);
-    g.font = "10px " + getComputedStyle(document.body).fontFamily;
+    g.font = font;
     g.strokeStyle = "rgba(150,170,190,0.18)"; g.lineWidth = 1;
     for (const yy of [bottom + 0.5, top + 0.5]) { g.beginPath(); g.moveTo(0, yy); g.lineTo(W, yy); g.stroke(); }
     for (const s of series) {
@@ -377,7 +381,7 @@ export class Lab {
     g.strokeStyle = "#04060a"; g.lineWidth = 4; g.lineJoin = "round";   // knocks the line out behind a name
     let prev = top - 4;
     // Below a high line end and above a low one, clear of the line itself.
-    for (const e of ends) { const yy = Math.max(prev + 11, Math.min(bottom - 3, e.yy + (e.yy < (top + bottom) / 2 ? 13 : -5))); g.strokeText(e.s.name, W - 2, yy); g.fillText(e.s.name, W - 2, yy); prev = yy; }
+    for (const e of ends) { const yy = Math.max(prev + px + 1, Math.min(bottom - 3, e.yy + (e.yy < (top + bottom) / 2 ? px + 3 : -5))); g.strokeText(e.s.name, W - 2, yy); g.fillText(e.s.name, W - 2, yy); prev = yy; }
     g.textAlign = "left";
     g.strokeStyle = "rgba(217,181,107,0.9)"; g.lineWidth = 1; g.beginPath(); g.moveTo(x(this.S.t), top); g.lineTo(x(this.S.t), bottom); g.stroke();
     c.setAttribute("aria-label", `${MODES[this.mode].measure} over ${Math.round(t1 - t0)} hours, up to ${max.toFixed(0)} km; values at the current time are listed above`);

@@ -296,6 +296,9 @@ uniform float uLifetime;    // frames
 uniform float uDrop;        // random respawn probability per frame
 uniform float uFrame;
 uniform float uSeed;
+#ifdef NEAR
+uniform vec4 uCap;          // start particles only in this cap: centre, cos(radius)
+#endif
 out vec4 frag;
 
 // Great-circle stepping on the unit sphere, as pelagos/advect.py: no latitude clamp,
@@ -337,7 +340,13 @@ void main() {
   vec3 r = vec3(vec2(ij), uFrame + uSeed);
   vec3 p = latLonToXyz(s.x, s.y);
   vec4 v1 = vel3(p);
-  bool respawn = age > uLifetime || v1.w < 0.5 || hash(r) < uDrop;
+#ifdef NEAR
+  // Particles outside the cap are out of sight: hand them over to it within a few frames.
+  float drop = dot(p, uCap.xyz) < uCap.w ? 0.08 : uDrop;
+#else
+  float drop = uDrop;
+#endif
+  bool respawn = age > uLifetime || v1.w < 0.5 || hash(r) < drop;
   if (!respawn) {
     // RK2 midpoint, as pelagos/advect.py step_rk2. A particle whose midpoint or end
     // samples as missing (land, outside coverage) is respawned rather than drawn into it.
@@ -353,10 +362,19 @@ void main() {
   }
   // Respawn: uniform on the sphere; up to 4 candidates, keeping the first with data.
   vec2 cand = vec2(0.0);
+#ifdef NEAR
+  vec3 capE = normalize(cross(abs(uCap.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0), uCap.xyz)), capN = cross(uCap.xyz, capE);
+#endif
   float spd = -1.0;
   for (int k = 0; k < 4; k++) {
     vec3 rk = r + float(k) * 101.0;
+#ifdef NEAR
+    float z = mix(uCap.w, 1.0, hash(rk + 17.0));
+    vec2 a = sinCosP(6.28318530718 * hash(rk + 41.0) - 3.14159265359) * sqrt(max(0.0, 1.0 - z * z));
+    cand = xyzToLatLon(normalize(z * uCap.xyz + a.x * capE + a.y * capN));
+#else
     cand = vec2(asin(2.0 * hash(rk + 17.0) - 1.0) / D2R, 360.0 * hash(rk + 41.0) - 180.0);
+#endif
     vec3 f = sampleBlend(uF0, uF1, uW, uGrid, uDims, cand, uSO);
     if (f.z > 0.5) { spd = length(f.xy); break; }
   }
@@ -367,6 +385,9 @@ void main() {
 }
 `;
 
+// Switch on an #ifdef part. Works before or after int16Fields.
+export const define = (src, name) => src.replace("#version 300 es\n", `#version 300 es\n#define ${name}\n`);
+
 export const COPY_FS = HEADER + `
 uniform sampler2D uSrc;
 out vec4 frag;
@@ -374,6 +395,9 @@ void main() { frag = texelFetch(uSrc, ivec2(gl_FragCoord.xy), 0); }
 `;
 
 // Trails: one line segment per (particle, history step); history is a ring of K layers.
+// Two forms. GL_LINES are one device pixel wide whatever the screen, which on a phone with two
+// or three device pixels per CSS pixel is a third as wide as intended. WIDE draws each segment
+// as a quad of uWidth device pixels instead: an instance per segment, four corners each.
 export const TRAIL_VS = HEADER + COMMON + PROJECT + `
 uniform sampler2DArray uHist;
 uniform int uSide;          // particles per texture side
@@ -383,9 +407,18 @@ uniform float uRadius;
 uniform float uSpeedMax;
 out float vAlpha;
 out float vSpeed;
+#ifdef WIDE
+uniform vec2 uViewport;      // device pixels
+uniform float uWidth;
+out float vSide;
+#endif
 void main() {
   int segs = uK - 1;
+#ifdef WIDE
+  int id = gl_InstanceID * 2 + (gl_VertexID & 1);
+#else
   int id = gl_VertexID;
+#endif
   int p = id / (2 * segs);
   int rem = id - p * 2 * segs;
   int seg = rem / 2;
@@ -400,8 +433,20 @@ void main() {
   // A segment is drawn only if both ends belong to the same particle life.
   bool contiguous = abs(sn.z - so.z - 1.0) < 0.01 && sn.w >= 0.0 && so.w >= 0.0;
   float facing;
+#ifdef WIDE
+  vec3 near = latLonToXyz(s.x, s.y), other = j == seg ? latLonToXyz(so.x, so.y) : latLonToXyz(sn.x, sn.y);
+  if (contiguous) contiguous = !splitAcross(near, other);
+  float f2;
+  vec4 a = project(near, uRadius, facing), b = project(other, uRadius, f2);
+  vec2 d = (b.xy / b.w - a.xy / a.w) * uViewport * (j == seg ? 1.0 : -1.0);   // the same way at both ends
+  d = length(d) > 1e-4 ? normalize(d) : vec2(1.0, 0.0);
+  vSide = (float(gl_VertexID >> 1) * 2.0 - 1.0) * 0.5 * (uWidth + 1.0);   // half a pixel of soft edge each side
+  a.xy += vec2(-d.y, d.x) * vSide * 2.0 / uViewport * a.w;
+  gl_Position = contiguous ? a : vec4(2.0, 2.0, 2.0, 1.0);
+#else
   gl_Position = project(latLonToXyz(s.x, s.y), uRadius, facing);
   if (contiguous) contiguous = !splitAcross(latLonToXyz(sn.x, sn.y), latLonToXyz(so.x, so.y));
+#endif
   float fade = 1.0 - float(j) / float(segs);
   float ageIn = clamp(sn.z / 6.0, 0.0, 1.0);
   vAlpha = contiguous ? fade * ageIn * smoothstep(0.0, 0.2, facing) : 0.0;
@@ -416,11 +461,18 @@ uniform sampler2D uRamp;
 uniform float uOpacity;
 uniform float uFloor;       // minimum colour-ramp position so slow flow keeps a hue
 uniform float uGamma;       // brightness curve: <1 lifts slow flow (skewed speed distributions)
+#ifdef WIDE
+uniform float uWidth;
+in float vSide;
+#endif
 out vec4 frag;
 void main() {
   if (vAlpha <= 0.0) discard;
   float x = clamp(vSpeed, 0.0, 1.0);
   vec3 c = texture(uRamp, vec2(max(x, uFloor), 0.5)).rgb;
   frag = vec4(c, vAlpha * uOpacity * (0.18 + 0.82 * pow(x, uGamma)));
+#ifdef WIDE
+  frag.a *= clamp(0.5 * uWidth + 0.5 - abs(vSide), 0.0, 1.0);
+#endif
 }
 `;

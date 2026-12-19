@@ -28,6 +28,12 @@ function append(node, children) {
   }
 }
 
+// Text in charts follows the page's text size (10 px beside the desktop's 11.5 px).
+export function chartFont() {
+  const px = Math.round(parseFloat(getComputedStyle(document.documentElement).fontSize) * 0.87);
+  return { px, font: `${px}px ${getComputedStyle(document.body).fontFamily}` };
+}
+
 // Replace a container's contents.
 export function setChildren(node, ...children) {
   node.replaceChildren();
