@@ -160,6 +160,7 @@ export function openLink(core) {
 }
 
 // How a quantity is spread over the sea or the Earth, for a key: heights 0..1 per bin.
-export function spread(core, id) { const d = core.distribution(id); if (!d) return null; const top = Math.max(...d.bins); return top ? [...d.bins].map((v) => v / top) : null; }
+// hi: where the key ends, if before the range of the quantity.
+export function spread(core, id, hi) { const d = core.distribution(id); if (!d) return null; const b = [...d.bins].slice(0, hi ? Math.round((d.bins.length * (hi - d.lo)) / (d.hi - d.lo)) : undefined), top = Math.max(...b); return top ? b.map((v) => v / top) : null; }
 export const valueAt = (core, id) => { const ll = core.S.picked || core.S.hover; return ll && id !== "none" ? core.value(id, ...ll, !!core.S.picked) : null; };
 export const about = (core, id) => { const f = SURFACES[id]; if (!f.what) return ""; try { return typeof f.what === "function" ? f.what(core.layers?.stats() || {}) : f.what; } catch { return ""; } };

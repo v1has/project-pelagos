@@ -84,6 +84,15 @@ export function titleOf(s) {
   return t[0].toUpperCase() + t.slice(1);
 }
 
+// What a key must explain: the colour of the surface or, where there is none, of the trails.
+// pos: where in its ramp a share of the range is drawn (core.js gives the trails these numbers).
+export const TRAILS = { current: { max: 1, gamma: 0.5, floor: 0.3 }, wind: { max: 18, gamma: 1, floor: 0.25 } };
+export function keyOf(s) {
+  if (s.surface !== "none") { const [lo, hi] = SURFACES[s.surface].range; return { id: s.surface, lo, hi, pos: (t) => t, trails: false }; }
+  const k = s.current && s.sea > -20 ? "current" : s.wind ? "wind" : null;
+  return k && { id: k === "wind" ? "wspeed" : "cspeed", lo: 0, hi: TRAILS[k].max, pos: (t) => Math.max(TRAILS[k].floor, t ** TRAILS[k].gamma), trails: true };
+}
+
 // Layers a scene needs (layers.js).
 export const layersOf = (s) => [...new Set([SURFACES[s.surface].layer?.[0], SHAPES[s.shape].layer].filter(Boolean))];
 export const needsOcean = (s) => s.current || !!SURFACES[s.surface].ocean || !!SHAPES[s.shape].ocean;

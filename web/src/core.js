@@ -12,7 +12,7 @@ import { timeWeights } from "./sample.js";
 import { windFromDeg, currentTowardDeg, arc, circle, offset, angleBetween, EARTH_RADIUS_M } from "./geo.js";
 import { Ink } from "./ink.js";
 import { Tilt } from "./tilt.js";
-import { SURFACES, SHAPES, VIEWS, DRAINED, makeScene, sameScene, sceneLook, easeLook, layersOf, needsOcean, clockOf, creditScene, viewOf } from "./scene.js";
+import { SURFACES, SHAPES, VIEWS, TRAILS, DRAINED, makeScene, sameScene, sceneLook, easeLook, layersOf, needsOcean, clockOf, creditScene, viewOf } from "./scene.js";
 import { lookAt, n0, indexOf, waterLevel } from "./stops.js";
 import { SoundingLine, draining } from "./line.js";
 
@@ -58,10 +58,10 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
   if (O) src.ocean = O.sources["current_surface.external"];
   const primary = src.pred || src.ocean, t0 = primary ? primary.times[0] : 0, t1 = primary ? primary.times.at(-1) : 0;
 
-  const windOpts = { side: mobile ? 112 : 176, trail: 10, radius: 1.0045, dt: 1500, lifetime: 70, drop: 0.004, int16: true, speedMax: 18, ramp: ramps.wind, floor: 0.25, seed: 1.7 };
+  const windOpts = { side: mobile ? 112 : 176, trail: 10, radius: 1.0045, dt: 1500, lifetime: 70, drop: 0.004, int16: true, speedMax: TRAILS.wind.max, ramp: ramps.wind, floor: TRAILS.wind.floor, seed: 1.7 };
   const windLayer = new ParticleLayer(gl, windOpts);
   let refLayer = null;        // second wind layer, made when forecast and reference are first compared
-  const oceanLayer = new ParticleLayer(gl, { side: mobile ? 128 : 240, trail: 16, radius: 1.0015, dt: 26000, lifetime: 110, drop: 0.003, int16: true, speedMax: 1.0, ramp: ramps.current, floor: 0.3, gamma: 0.5, seed: 9.3 });
+  const oceanLayer = new ParticleLayer(gl, { side: mobile ? 128 : 240, trail: 16, radius: 1.0015, dt: 26000, lifetime: 110, drop: 0.003, int16: true, speedMax: TRAILS.current.max, ramp: ramps.current, floor: TRAILS.current.floor, gamma: TRAILS.current.gamma, seed: 9.3 });
   let layers = null, earth = null, coverage = null, dye = null, cut = null, lab = null, quakes = null;
 
   // ------------------------------------------------------------------ state
@@ -119,7 +119,7 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
     const v = viewOf(id); if (!v) return;
     if (cut?.active) closeCut();
     setScene(v.scene, { fresh: true });
-    if (fly && v.at) flyTo(...v.at);
+    if (fly && v.at) flyTo(...v.at); else if (fly && fitted && cam.dist < 0.7 * fitted) home();       // a whole-Earth view is seen whole
     emit("view", v);
   }
   // The clock belongs to the scene: it runs, repeats the days a layer was computed over, or stands

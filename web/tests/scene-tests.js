@@ -1,6 +1,6 @@
 // Combinations of layers, gaps in the data told apart, the parcel on a slope, and the engine's drawing parts.
 import { createContext, program } from "../src/gl.js";
-import { SURFACES, SHAPES, VIEWS, DRAINED, makeScene, sameScene, viewLike, layersOf, needsOcean, clockOf, sceneLook, easeLook, remarks, creditScene, formatValue } from "../src/scene.js";
+import { SURFACES, SHAPES, VIEWS, DRAINED, makeScene, sameScene, viewLike, layersOf, needsOcean, clockOf, sceneLook, easeLook, remarks, creditScene, formatValue, titleOf, keyOf } from "../src/scene.js";
 import { COVERAGE_SOURCES, stateAt, gapName } from "../src/coverage.js";
 import { liveSources } from "../src/earth.js";
 import { define } from "../src/shaders.js";
@@ -62,6 +62,13 @@ export function registerSceneTests(test, { assert, close }) {
     return `${looks.length ** 2} ways`;
   });
 
+  test("scene: every combination has a title, and a key for whatever has a colour", () => {
+    for (const surface of Object.keys(SURFACES)) for (const shape of Object.keys(SHAPES)) for (const wind of [true, false]) for (const current of [true, false]) {
+      const s = makeScene({ surface, shape, wind, current }), k = keyOf(s);
+      assert(/^[A-Z]/.test(titleOf(s)) && !/undefined/.test(titleOf(s)), titleOf(s));
+      assert(surface !== "none" || wind || current ? k.hi > k.lo && k.pos(1) === 1 && k.trails === (surface === "none") : k === null, "key");
+    }
+  });
   test("scene: values are written with the sign and digits they deserve", () => {
     assert(formatValue("height", -0.891) === "−0.89" && formatValue("height", 1.2) === "+1.20", "height");
     assert(formatValue("floor", -4459.4) === "−4 459".replace(" ", "\u00a0") && formatValue("cspeed", 0.304) === "0.30" && formatValue("cspeed", NaN) === "—", "others");
