@@ -8,7 +8,7 @@
 import { programLater, bindTex, int16Texture } from "./gl.js";
 import { sphereMesh } from "./globe.js";
 import { rampTexels } from "./colormap.js";
-import { HEADER, COMMON, EARTH_SHAPE, define } from "./shaders.js";
+import { HEADER, COMMON, EARTH_SHAPE, define, int16Fields } from "./shaders.js";
 import { setEarth } from "./projection-view.js";
 
 export const EARTH_RAMPS = {
@@ -48,6 +48,14 @@ uniform float uBack;                 // parting: 0 forward, 1 backward
 uniform float uDiff;                 // touch: 0 the power, 1 what the moving water takes from it
 uniform float uRangeT; uniform vec2 uRangeP, uRangeH, uRangeF; uniform float uRangeL;
 uniform float uPx;                   // line width, device pixels
+uniform float uClear;                // floor: 0 the water hides it with depth, 1 one sees through
+uniform float uShade;                // light on the shape, whatever its colour
+#ifdef LIVE
+// A moving field as colour, so that any field can be seen on any shape: as globe.js.
+uniform sampler2D uRampL;
+uniform FIELD uA0; uniform FIELD uA1; uniform FIELD uB0; uniform FIELD uB1;
+uniform vec2 uSOA, uSOB; uniform float uMix, uMaxL, uLive; uniform vec4 uGridL; uniform ivec2 uDimsL; uniform int uMode;
+#endif
 out vec4 frag;
 vec3 ramp(int k, float x) { return texture(uRamps, vec2(clamp(x, 0.0, 1.0) * (255.0 / 256.0) + 0.5 / 256.0, (float(k) + 0.5) / 5.0)).rgb; }
 // A line of constant width where v crosses multiples of s; it fades where lines would crowd.
@@ -88,10 +96,11 @@ void main() {
     float deep = 1.0 - exp(min(0.0, dry) / 900.0);
     vec3 water = mix(vec3(0.05, 0.20, 0.26), vec3(0.010, 0.026, 0.045), deep);
     float wet = 1.0 - smoothstep(-0.5, 0.5, dry / edge);
-    c = mix(c, mix(water, bed * vec3(0.25, 0.5, 0.6), 0.35 * (1.0 - deep)), wet);
+    water = mix(water, bed * vec3(0.25, 0.5, 0.6), 0.35 * (1.0 - deep));
+    c = mix(c, mix(water, bed * vec3(0.50, 0.66, 0.80) + vec3(0.0, 0.010, 0.022), uClear), wet);
     c += vec3(0.30, 0.55, 0.58) * (1.0 - smoothstep(0.6 * uPx, 1.6 * uPx, abs(dry) / edge)) * smoothstep(0.0, 60.0, -uSea) * 0.8;
     col = mix(col, c, uW[3]);
-    shadeK = max(shadeK, uW[3] * mix(1.0, 0.0, wet));
+    shadeK = max(shadeK, uW[3] * mix(1.0, uClear, wet));
   }
   if (uW[4] > 0.0) {
     vec3 t = pairAt(uGround, uGridG, uDimsG, uSoG, ll);
@@ -101,6 +110,22 @@ void main() {
     col = mix(col, c, uW[4]);
     shadeK = max(shadeK, uW[4]);
   }
+#ifdef LIVE
+  {
+    vec2 z = vec2(0.0);              // position on the ramp, validity
+#ifdef VORTICITY
+    z = rossby(uA0, uA1, uMix, uGridL, uDimsL, ll, uSOA);
+    z.x = 0.5 + 0.5 * clamp(z.x / uMaxL, -1.0, 1.0); z.y *= 1.0 - land;
+#else
+    vec3 a = sampleBlend(uA0, uA1, uMix, uGridL, uDimsL, ll, uSOA);
+    if (uMode == 2) { vec3 b = sampleBlend(uB0, uB1, uMix, uGridL, uDimsL, ll, uSOB); z = vec2(length(a.xy - b.xy), a.z * b.z); }
+    else z = vec2(length(a.xy), a.z);
+    z.x = clamp(z.x / uMaxL, 0.0, 1.0); z.y *= mix(1.0, 0.8, land);
+#endif
+    col = mix(col, texture(uRampL, vec2(z.x, 0.5)).rgb * 0.85, uLive * z.y);
+  }
+#endif
+  shadeK = max(shadeK, uShade);
   vec3 V = normalize(uEye - vP), N = n;
   if (shadeK > 0.0) {                // the drawn slope, by differences along east and north
     vec2 sl = sinCosP(ll.y * D2R);
@@ -117,11 +142,14 @@ void main() {
 `;
 // Sources for the test that compiles every shader.
 export const EARTH_SOURCES = [EARTH_VS, EARTH_FS].map((s) => define(s, "SHAPED"));
+// The same with a moving field as colour: LIVE for speeds and errors, VORTICITY for the spin.
+export const liveSources = (kind) => [EARTH_SOURCES[0], int16Fields(define(kind === "VORTICITY" ? define(EARTH_SOURCES[1], "LIVE") : EARTH_SOURCES[1], kind))];
 
 export class Earth {
   constructor(gl, globe, layers, { fine = true } = {}) {
     Object.assign(this, { gl, layers, land: globe.landTex, fine });
     this._ready = programLater(gl, ...EARTH_SOURCES);
+    this._live = {};
     const tex = new Uint8Array(256 * 4 * ORDER.length);
     ORDER.forEach((k, i) => tex.set(rampTexels(EARTH_RAMPS[k]), i * 1024));
     this.ramps = gl.createTexture();
@@ -182,8 +210,11 @@ export class Earth {
 
   // view: Camera.matrices() with view.earth = shape() below, so that lines and trails drawn with
   // the same view follow the same surface. weights: {touch, parting, hills, floor, level}, 0..1.
-  draw(view, weights, { back = 0, diff = 0, px = 1 } = {}) {
-    const gl = this.gl, { p, u } = this._ready();
+  // live: {mode, a0, a1, b0, b1, w, grid, dims, soA, soB, ramp, max, alpha}, as globe.js draws it; until
+  // its program is compiled the shape is drawn without it.
+  draw(view, weights, { back = 0, diff = 0, px = 1, clear = 0, shade = 0, live = null } = {}) {
+    const gl = this.gl, kind = live && (live.mode === 4 ? "VORTICITY" : "LIVE"), withLive = live && (this._live[kind] ||= programLater(gl, ...liveSources(kind)))();
+    const { p, u } = withLive || this._ready();
     if (!this.vao) this._mesh();
     gl.useProgram(p);
     gl.uniformMatrix4fv(u.uMVP, false, view.mvp);
@@ -199,6 +230,13 @@ export class Earth {
       gl.uniform1i(u[k === "T" ? "uTouch" : "uParting"], bindTex(gl, unitNo, l.tex));
       gl.uniform4fv(u[`uGrid${k}`], l.gridVec); gl.uniform2i(u[`uDims${k}`], ...l.dims); gl.uniform2f(u[`uSo${k}`], ...l.scales);
     }
+    if (withLive) {
+      const o = live;
+      for (const [n, unitNo, t] of [["uA0", 4, o.a0], ["uA1", 5, o.a1], ["uB0", 8, o.b0 || o.a0], ["uB1", 9, o.b1 || o.a1], ["uRampL", 10, o.ramp]]) gl.uniform1i(u[n], bindTex(gl, unitNo, t));
+      gl.uniform2fv(u.uSOA, o.soA); gl.uniform2fv(u.uSOB, o.soB || o.soA); gl.uniform1f(u.uMix, o.w); gl.uniform1f(u.uMaxL, o.max); gl.uniform1f(u.uLive, o.alpha);
+      gl.uniform4fv(u.uGridL, o.grid); gl.uniform2i(u.uDimsL, ...o.dims); gl.uniform1i(u.uMode, o.mode);
+    }
+    gl.uniform1f(u.uClear, clear); gl.uniform1f(u.uShade, shade);
     gl.uniform1fv(u.uW, ORDER.map((k) => weights[k] || 0));
     gl.uniform1f(u.uBack, back); gl.uniform1f(u.uDiff, diff); gl.uniform1f(u.uPx, px);
     gl.uniform1f(u.uRangeT, RANGE.touch); gl.uniform2f(u.uRangeP, ...RANGE.parting); gl.uniform2f(u.uRangeH, ...RANGE.hills);

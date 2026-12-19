@@ -337,7 +337,7 @@ export class Camera {
   visibleCap(spread = 3.3, most = 20 * D) {
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight, m = this.matrices(w / h), b = this.canvas.getBoundingClientRect();
     const at = (x, y) => this.pick(b.left + x, b.top + y, m.inv, m.eye);
-    if (this.pose) return null;
+    if (this.pose) return this.pose.cap || null;
     const mid = this.map ? inverse(this.map.x, this.map.y) : [this.lat, this.lon];
     if (!mid) return null;
     const c = latLonToXyz(...mid), limb = this.map ? Math.PI : Math.acos(1 / this.dist);
