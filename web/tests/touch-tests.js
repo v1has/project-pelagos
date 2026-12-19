@@ -2,7 +2,6 @@
 // is mistaken for a tap. Phone drawing: trails of a given width, particles kept in view.
 import { Camera } from "../src/camera.js";
 import { ParticleLayer } from "../src/particles.js";
-import { PHONE } from "../src/sheets.js";
 import { createContext, floatTexture, program, rgbaTexture } from "../src/gl.js";
 import { QUAD_VS, ADVECT_FS, define, int16Fields } from "../src/shaders.js";
 import { RAMPS, rampTexels } from "../src/colormap.js";
@@ -116,7 +115,7 @@ export function registerTouchTests(test, assert) {
 
   test("zoom: a tap's own camera move is not undone by the tap", () => withCamera(({ cam, ev }) => {
     cam.onTap = () => cam.flyTo(10, 20, 1.2);
-    ev("pointerdown", 1, 200, 400); ev("pointerup", 1, 200, 400); settle(cam, 2);
+    ev("pointerdown", 1, 200, 400); ev("pointerup", 1, 200, 400); settle(cam, 5);      // a flight takes as long as its way needs, 4.2 s at most
     assert(Math.abs(cam.dist - 1.2) < 1e-6 && Math.abs(cam.lat - 10) < 1e-6, `at ${cam.lat}, distance ${cam.dist}`);
   }));
 
@@ -179,9 +178,4 @@ export function registerTouchTests(test, assert) {
     assert(gl.getError() === 0, "GL error");
     return `3 px : 1 px = ${(three / one).toFixed(2)}, 1 px : lines = ${(one / lines).toFixed(2)}`;
   }));
-
-  test("phones: style.css and sheets.js switch on the same condition", async () => {
-    const css = await (await fetch("../src/style.css")).text();
-    assert(css.includes(`@media ${PHONE} {`), "the two conditions differ");
-  });
 }

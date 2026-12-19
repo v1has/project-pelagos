@@ -8,6 +8,7 @@ import { LESSONS } from "./lesson-list.js";
 import { fmtTime } from "./core.js";
 import { n0 } from "./stops.js";
 
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 export const $ = (id) => document.getElementById(id);
 export const button = (text, fn, props = null) => { const b = el("button", props, text); b.addEventListener("click", fn); return b; };
 export const km = (x) => `${n0(x < 100 ? x : Math.round(x / 10) * 10)} km`;
@@ -15,7 +16,8 @@ export const setText = (n, t) => { if (n.textContent !== t) n.textContent = t; }
 
 // The one panel that comes when something is asked for. The most particular thing is shown:
 // an experiment, the lab, a cut, dye, a place. onChange(name or null) when that changes.
-export function mountPanels(core, host, { onChange = () => {} } = {}) {
+// place(ll): what else the page can do at a place, [[label, fn, main?], ...].
+export function mountPanels(core, host, { onChange = () => {}, place: also = () => [] } = {}) {
   const box = (id, label) => el("section", { id, class: "panel", "aria-label": label, hidden: "" });
   const place = box("place", "Values at this place"), dye = box("dye", "Dye"), cut = box("cut", "Cut through the Earth"), lab = box("lab", "Release lab"), lesson = box("lesson", "Experiment");
   setChildren(lab, el("div", { class: "head" }, el("span", null, "release lab"), el("button", { id: "lab-close", "aria-label": "close the release lab" }, "×")), el("div", { class: "seg", id: "lab-modes", role: "group", "aria-label": "experiment" }),
@@ -37,10 +39,10 @@ export function mountPanels(core, host, { onChange = () => {} } = {}) {
       setChildren(rows, shown.map((r) => el("div", { class: "row" }, button(r.label, () => core.setScene({ surface: SHOW[r.id] }), { title: "show on the globe" }), el("b"), el("i"))), gap && el("p", { class: "why" }, `Sea: ${gap.why}.`));
     }
     shown.forEach((r, i) => { const n = rows.children[i]; setText(n.children[1], r.state === "loading" ? "…" : `${r.value} ${r.unit}`); setText(n.children[2], r.more); });
-    const ink = core.pourable(lat, lon) && core.inkFor(lat, lon), all = ["height", "push", "stretch", "ground"].every((n) => core.layers?.get(n)), k = `${ink}${all}${!!core.cam.map}`;
+    const ink = core.pourable(lat, lon) && core.inkFor(lat, lon), all = ["height", "push", "stretch", "ground"].every((n) => core.layers?.get(n)), k = `${core.S.picked}${ink}${all}${!!core.cam.map}`;
     if (acts.dataset.key !== k) {
       acts.dataset.key = k;
-      setChildren(acts, ink && button(ink === "air" ? "let smoke go" : "pour dye", () => core.pour(...core.S.picked, core.inkFor(...core.S.picked) === "air" ? 300 : 80)),
+      setChildren(acts, also(core.S.picked).filter(Boolean).map(([t, f, main]) => button(t, f, main ? { class: "main" } : null)), ink && button(ink === "air" ? "let smoke go" : "pour dye", () => core.pour(...core.S.picked, core.inkFor(...core.S.picked) === "air" ? 300 : 80)),
         !core.cam.map && button("cut here", () => core.openCut(core.offset(...core.S.picked, -1500, 0), core.offset(...core.S.picked, 1500, 0))), !all && button("all values", (e) => { setText(e.currentTarget, "fetching…"); core.loadLayers(["height", "push", "stretch", "ground"]); }));
     }
   }
@@ -91,9 +93,35 @@ export function mountPanels(core, host, { onChange = () => {} } = {}) {
   return { get current() { return was; }, lesson };
 }
 
-export async function beginLesson(core, id, panels) {
+export async function beginLesson(core, id, panels, page = null) {
   const L = await core.toLoad(() => import("./lessons.js"));
-  if (L) L.startLesson(core, id, panels.lesson);
+  return L ? L.startLesson(core, id, panels.lesson, page) : null;
+}
+// A line of advice at the foot of the page. acts: [[label, fn], ...]. hint(null) takes it away.
+// hint.cancel: set while something waits for the visitor; Escape calls it.
+export function hint(text, acts = [], cancel = null) {
+  const n = $("hint"); hint.cancel = cancel; n.hidden = !text;
+  setChildren(n, text && el("span", null, text), acts.map(([t, f]) => button(t, f)), text && button("×", () => (cancel ? cancel() : hint(null)), { "aria-label": "dismiss" }));
+}
+// Ask for a line on the globe: pulled in one movement, or its two ends pressed one after the other.
+// Turning the globe is not possible meanwhile; zooming is. done(a, b).
+export function askLine(core, text, done) {
+  let from = null;
+  const end = () => { core.setGuest(null); hint(null); };
+  core.setPicked(null); core.washDye(); if (core.cut?.active) core.closeCut(); if (core.cam.map) core.setMap(false); core.untilt();
+  const point = (ll) => {
+    if (!from) { from = ll; hint("Now press where it ends.", [["start again", () => { from = null; hint(text, [], end); }]], end); }
+    else if (core.kmBetween(from, ll) < 250) hint("Those two are too close together. Press a place further away.", [], end);
+    else { const a = from; end(); done(a, ll); }
+  };
+  core.setGuest({ line: true, grip: () => true, tap: () => true,
+    press: (x, y) => {
+      const at = core.pickAt(x, y); if (!at) return null;
+      const p = core.pull(at, (a, b) => { if (core.kmBetween(a, b) > 250) { end(); done(a, b); } else hint("That is too short. Pull further, 250 km at least.", [], end); }); let far = 0;
+      return { move: (a, b) => { far = Math.max(far, Math.hypot(a - x, b - y)); if (far > 8) p.move(a, b); }, end: (a, b, off) => { p.end(a, b, off); if (far <= 8 && !off) point(at); } };
+    },
+    ink: (pen) => { if (from) pen.dot(...from, { r: 6, fill: "#04060a", ring: "#fff", width: 2 }); } });
+  hint(text, [], end);
 }
 export { LESSONS };
 
@@ -127,13 +155,15 @@ export function troubleText(core) { return [...core.errors, ...(core.layers?.err
 // The divider while forecast (left) and reference (right) are compared: one camera, one clock.
 export function mountSplit(core) {
   const bar = el("div", { class: "bar", role: "slider", tabindex: "0", "aria-label": "divider between forecast and reference", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": "50" });
-  const box = el("div", { id: "split", hidden: "" }, el("span", { class: "l" }, "forecast"), el("span", { class: "r" }, "reference"), bar);
+  const box = el("div", { id: "split", hidden: "" }, el("span", { class: "l" }, "‹ forecast"), el("span", { class: "r" }, "reference ›"), bar);
   const set = (x) => { core.setSplit(x); box.style.setProperty("--x", `${100 * core.split}%`); bar.setAttribute("aria-valuenow", Math.round(100 * core.split)); };
   bar.addEventListener("pointerdown", (e) => { e.preventDefault(); bar.focus(); try { bar.setPointerCapture(e.pointerId); } catch { /* synthetic */ } });
   bar.addEventListener("pointermove", (e) => { if (e.buttons) set(e.clientX / innerWidth); });
   bar.addEventListener("keydown", (e) => { const d = { ArrowLeft: -0.02, ArrowRight: 0.02 }[e.key]; if (d) { set(core.split + d); e.preventDefault(); e.stopPropagation(); } });
   document.body.append(box); set(0.5);
-  const show = () => { box.hidden = !(core.S.windSrc === "both" && core.S.scene.wind && !core.cut?.active); };
+  // It begins in the middle of the globe, wherever that is beside a sheet.
+  const centre = () => { const r = core.room; if (r && !box.hidden) set(clamp((r.x + r.w / 2) / innerWidth, 0.1, 0.9)); };
+  const show = () => { const was = box.hidden; box.hidden = !(core.S.windSrc === "both" && core.S.scene.wind && !core.cut?.active); if (was && !box.hidden) requestAnimationFrame(centre); };
   core.on("scene", show); core.on("cut", show);
 }
 
@@ -144,8 +174,8 @@ export function wireKeys(core, other = () => false) {
     const at = e.target, typing = /^(INPUT|SELECT|TEXTAREA)$/.test(at.tagName);
     if (e.key === "Escape") { if (core.lesson) core.lesson.leave(); else if (core.cut?.active) core.closeCut(); else if (core.lab?.active) return; else if (core.dye?.run) core.washDye(); else if (core.S.picked) core.setPicked(null); else other("Escape"); return; }
     if (typing) return;
-    if (e.key === " " && at.tagName !== "BUTTON" && at.getAttribute("role") !== "button") { core.setPlaying(!core.S.playing); e.preventDefault(); }
-    else if (e.key === "," || e.key === ".") core.go(core.S.t + (e.key === "." ? 6 : -6));
+    if (e.key === " " && at.tagName !== "BUTTON" && at.getAttribute("role") !== "button") { const run = core.lesson?.run; if (run?.toggle) run.toggle(); else core.setPlaying(!core.S.playing); e.preventDefault(); }
+    else if ((e.key === "," || e.key === ".") && !core.lesson) core.go(core.S.t + (e.key === "." ? 6 : -6));
     else if (other(e.key)) e.preventDefault();
   });
 }

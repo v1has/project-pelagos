@@ -1,0 +1,73 @@
+// The unified observatory: camera flights, the globe that unrolls, marks on the outline, labels, and
+// what the voyage and the experiments rely on.
+import { Camera, flightPath, glideIn } from "../src/camera.js";
+import { Tilt } from "../src/tilt.js";
+import { limbSine } from "../src/corona.js";
+import { weigh, collide } from "../src/hotspots.js";
+import { PLACES, placeOf } from "../src/places.js";
+import { LESSONS } from "../src/lesson-list.js";
+import { SECTIONS } from "../src/track.js";
+import { SURFACES, makeScene } from "../src/scene.js";
+import { largest, STATIONS, readProgress, writeProgress } from "../src/voyage.js";
+import { Balance, meant } from "../src/lesson-balance.js";
+import { Rafts } from "../src/lesson-rafts.js";
+import { angleBetween } from "../src/geo.js";
+
+export function registerUnifiedTests(test, { assert, close }) {
+  function withCamera(fn, W = 800, H = 600) {
+    const c = document.createElement("canvas"); c.style.cssText = `position:fixed;left:0;top:0;width:${W}px;height:${H}px;opacity:0;pointer-events:none`; document.body.append(c);
+    try { const cam = new Camera(c); cam.autoRotate = false; return fn(cam, c, W, H); } finally { c.remove(); }
+  }
+  const step = (cam, s) => { for (let t = 0; t < s; t += 1 / 60) cam.update(1 / 60, performance.now()); };
+
+  test("flights: begin and end exactly, rise for long ways, never jump, and never leave the ceiling", () => {
+    const ways = [[[0, 0, 1.4], [10, 10, 1.4]], [[38, -69, 1.5], [-39, 20, 1.5]], [[0, 179, 3], [0, -179, 3]], [[80, 10, 2], [80, -170, 2]], [[0, 0, 1.4], [0.1, 180, 1.4]], [[20, 20, 2], [20, 20, 2]], [[20, 20, 8], [20, 20, 1.2]]];
+    for (const [a, b] of ways) for (const most of [4, 9]) {
+      const f = flightPath(a, b, { most }), at = (s) => f.at(s), p0 = at(0), p1 = at(1); let last = p0, worst = 0, top = 0;
+      close(angleBetween(p0, a), 0, 1e-6, "start"); close(angleBetween(p1, b), 0, 1e-6, "end"); close(p0[2], a[2], 1e-6, "start height"); close(p1[2], b[2], 1e-6, "end height");
+      for (let i = 1; i <= 400; i++) { const p = at(i / 400); assert(p.every(Number.isFinite), "finite"); worst = Math.max(worst, angleBetween(p, last) / (p[2] - 0.98)); top = Math.max(top, p[2]); last = p; }
+      assert(worst < 0.2, `jumps by ${worst}`); assert(top - 1 <= 1.021 * (Math.max(most, a[2], b[2]) - 1), `rose to ${top}`); assert(f.T > 0 && f.T <= 5, `takes ${f.T} s`);
+    }
+    const far = flightPath([38, -69, 1.4], [-39, 20, 1.4], { most: 9 }); assert(far.at(0.5)[2] > 2, "one sees the way from above");
+  });
+  test("flights: they start and end gently", () => { close(glideIn(0), 0, 1e-12, "start"); close(glideIn(1), 1, 1e-12, "end"); assert(glideIn(0.01) < 0.001 && 1 - glideIn(0.99) < 0.001, "soft"); let was = 0; for (let x = 0; x <= 1; x += 0.01) { assert(glideIn(x) >= was - 1e-12, "forward only"); was = glideIn(x); } });
+  test("flights: a new goal on the way is taken without a jump; a touch ends every flight", () => withCamera((cam, c) => {
+    Object.assign(cam, { lat: 0, lon: 0, dist: 3, shift: [0, 0] }); cam.flyTo(40, 60, 2, 2); step(cam, 0.8);
+    const here = [cam.lat, cam.lon, cam.dist]; cam.flyTo(-30, 20, 1.6, 2); cam.update(1 / 60, performance.now());
+    assert(angleBetween(here, [cam.lat, cam.lon]) < 0.06 && Math.abs(cam.dist - here[2]) < 0.15, "jumped"); step(cam, 2.5);
+    close(cam.lat, -30, 1e-3, "arrived"); close(cam.dist, 1.6, 1e-3, "arrived"); cam.flyTo(50, 50, 3, 2); step(cam, 0.3);
+    c.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1, clientX: 400, clientY: 300, bubbles: true })); c.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1, clientX: 400, clientY: 300, bubbles: true }));
+    assert(!cam.fly, "still flying"); const p = cam.lat; step(cam, 0.5); close(cam.lat, p, 0.5, "goes on by itself");
+  }));
+  test("flights: a slanting view is given up when the globe is taken before it arrives", () => withCamera((cam) => {
+    const t = new Tilt(cam, 10, 10, { yields: true }); for (let i = 0; i < 20; i++) t.update(1 / 60); cam.hands++; for (let i = 0; i < 200; i++) t.update(1 / 60);
+    assert(t.done && cam.pose === null, "still slanting");
+  }));
+
+  test("outline: the circle of the globe is where the globe is drawn, and latitudes meet it there", () => withCamera((cam, _, W, H) => {
+    for (const [lat, dist, shift] of [[0, 4, [0, 0]], [35, 3, [0.2, -0.1]], [-50, 6, [-0.3, 0.2]]]) {
+      Object.assign(cam, { lat, lon: 20, dist, shift }); const l = cam.limb(), m = cam.matrices(W / H);
+      for (let a = 0; a < 360; a += 15) { const q = [Math.cos((a * Math.PI) / 180), Math.sin((a * Math.PI) / 180)]; assert(cam.pick(l.x + q[0] * l.r * 0.995, l.y + q[1] * l.r * 0.995, m.inv, m.eye), "inside"); assert(!cam.pick(l.x + q[0] * l.r * 1.005, l.y + q[1] * l.r * 1.005, m.inv, m.eye), "outside"); }
+      for (const la of [-20, 0, 15]) { const s = limbSine(la, lat, dist); if (Math.abs(s) > 0.95) continue; const c = Math.sqrt(1 - s * s) * 0.999, p = cam.pick(l.x - c * l.r, l.y - s * 0.999 * l.r, m.inv, m.eye); assert(p && Math.abs(p[0] - la) < 2.5, `${la}° found at ${p?.[0]}`); }
+    }
+    cam.setFlat(true); assert(cam.limb() === null, "a map has no outline"); cam.setFlat(false);
+  }));
+
+  test("labels: what is visited comes first, then what suits the colour; others stay away", () => {
+    const gulf = placeOf("gulf"), low = placeOf("low"), drake = placeOf("drake"), o = (q, near = 1, here = null) => ({ quantity: q, here, near });
+    assert(weigh(low, o("cspeed", 1, low)) > weigh(gulf, o("cspeed")), "visited"); assert(weigh(gulf, o("cspeed")) > weigh(drake, o("cspeed")) && weigh(drake, o("cspeed")) > 0, "rank"); assert(weigh(low, o("cspeed", 3)) === 0, "a low of gravity has no say about currents"); assert(weigh(drake, o("cspeed", 2)) > weigh(drake, o("cspeed", 1)), "more from near");
+    assert(collide([0, 0, 10, 10], [12, 0, 20, 10]) && !collide([0, 0, 10, 10], [17, 0, 20, 10]), "with air between them");
+  });
+  test("places: each leads to a scene that exists, and to sections and experiments that exist", () => {
+    const ids = new Set(PLACES.map((p) => p.id)); assert(ids.size === PLACES.length, "named once");
+    for (const p of PLACES) { const s = makeScene(p.scene); assert(Object.keys(p.scene).every((k) => s[k] === p.scene[k]), `${p.id}: scene`); assert(p.with.every((q) => SURFACES[q]), `${p.id}: quantity`); assert(!p.section || SECTIONS.some((x) => x.id === p.section), `${p.id}: section`); assert(!p.lesson || LESSONS.some((x) => x.id === p.lesson), `${p.id}: experiment`); assert(!/\d{2}/.test(p.note.replace("10 900", "").replace("22 km", "").replace("10\u00a0900", "")), `${p.id}: numbers are read, not written`); }
+  });
+
+  test("voyage: stations are distinct, ask, and can be left; the search skips land and waits for data", () => {
+    assert(STATIONS.length === 8 && new Set(STATIONS.map((s) => s.id)).size === 8, "eight"); for (const s of STATIONS) assert(s.ask.endsWith("?") && (s.lesson ? LESSONS.some((l) => l.id === s.lesson) && s.steps.length : typeof s.enter === "function"), s.id);
+    for (const [id, C] of [["hill", Balance], ["rafts", Rafts]]) assert(STATIONS.find((s) => s.id === id).steps.every((x) => C.STEPS.some(([k]) => k === x)), "the steps that count exist");
+    const f = (a, b) => (b > 5 ? NaN : a + b); assert(String(largest(f, [0, 4, 0, 10], 1).at) === "4,5" && String(largest(f, [0, 4, 0, 10], 1, -1).at) === "0,0", "largest and smallest"); assert(largest(() => null, [0, 1, 0, 1]) === null, "not loaded");
+    const p = { done: ["fast", "rafts", "deep"], at: 4 }; assert(writeProgress(p) === "#voyage=138.5" && JSON.stringify(readProgress("#voyage=138.5")) === JSON.stringify(p), "progress in the address"); for (const h of ["", "#voyage=", "#voyage=9.1", "#voyage=1.9", "#voyage=1<b>.1", "#x"]) assert(readProgress(h).done.length === 0 && readProgress(h).at === 0, `accepted ${h}`);
+  });
+  test("experiments: an arrow is read as one of four guesses", () => { assert(["down", "right", "up", "left"].every((w, i) => meant([0, 90, 180, -90][i]) === w) && meant(-179) === "up" && meant(39) === "down", "words"); });
+}

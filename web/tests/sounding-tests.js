@@ -1,4 +1,4 @@
-// The sounding line and what it brings: layers, the shaped Earth, dye, cuts, journeys, gestures.
+// The sounding line and what it brings: layers, the shaped Earth, dye, cuts, gestures.
 import { createContext, program, floatTexture, framebuffer } from "../src/gl.js";
 import { validateLayers, samplePair, Layers, loadQuakes } from "../src/layers.js";
 import { decodeChunk } from "../src/chunk.js";
@@ -7,7 +7,6 @@ import { STOPS, LAST, lookAt, credit, waterLevel, indexOf, DRY } from "../src/st
 import { draining, settle, glide, SoundingLine } from "../src/line.js";
 import { Dye, disc, patch, DYE_SOURCES } from "../src/dye.js";
 import { cutFrame, alongCut, cutProfile, quakesNear, reachDown, onWall, CUT_SOURCES, CUT_KM } from "../src/cut.js";
-import { validateJourney, loadJourney, Journey } from "../src/journey.js";
 import { setEarth } from "../src/projection-view.js";
 import { HEADER, COMMON, EARTH_SHAPE, QUAD_VS, LINE_VS, LINE_FS, TRAIL_VS, TRAIL_FS, define } from "../src/shaders.js";
 import { latLonToXyz, xyzToLatLon, angleBetween, offset, arc, circle, EARTH_RADIUS_M } from "../src/geo.js";
@@ -62,13 +61,13 @@ export function registerSoundingTests(test, { fx, assert, close }) {
     assert(l.get("height") && !l.errors.has("height"), "a second try should work");
   });
 
-  test("layers: the published index, earthquakes and journey are valid", async () => {
+  test("layers: the published index and the earthquakes are valid", async () => {
     const ix = validateLayers(await (await fetch("../data/layers/index.json")).json());
     for (const s of STOPS) for (const n of s.needs) assert(ix.layers.some((l) => l.name === n), `${s.id} needs ${n}`);
     const stats = Object.fromEntries(ix.layers.map((l) => [l.name, l.stats]));
     for (const s of STOPS) { const t = [s.text(stats, { hold: "Hold", tap: "Tap" })].flat().join(""); assert(!/undefined|NaN/.test(t), `${s.id}: ${t}`); }
-    const qk = await loadQuakes("../data/layers/quakes.json"), j = await loadJourney("descent", "../data/journeys");
-    return `${qk.events.length} earthquakes, ${j.steps.length} steps`;
+    const qk = await loadQuakes("../data/layers/quakes.json");
+    return `${qk.events.length} earthquakes`;
   });
 
   // ------------------------------------------------------------------ the shaped Earth
@@ -239,29 +238,6 @@ export function registerSoundingTests(test, { fx, assert, close }) {
     const tiny = cutFrame([0, 0], [0, 3]); assert(reachDown(tiny, [[0, 600, 5]]).depth <= 1.4 * tiny.half + 1e-12, "but never becomes a shaft");
     const q = quakesNear(f, [[0, 10, 300, 6], [1.5, 20, 50, 5], [2.5, 20, 10, 5], [0, 50, 10, 5], [0, -170, 10, 5]]);
     assert(q.length === 2 && q[0][1] === 300 && q[1][2] === 5, `${JSON.stringify(q)}`); close(q[0][0], (-10 * Math.PI) / 180, 1e-9, "where along it"); close(q[1][0], 0, 1e-9, "the middle");
-  });
-
-  // ------------------------------------------------------------------ journeys
-  test("journeys: only what a visitor could do, nothing else", async () => {
-    const good = await loadJourney("descent", "../data/journeys"), copy = () => JSON.parse(JSON.stringify(good));
-    const bad = {
-      "an unknown key": (d) => (d.steps[0].html = "<b>"), "a script": (d) => (d.onload = "x"), "no title": (d) => delete d.steps[1].title, "an unknown stop": (d) => (d.steps[0].stop = "core"),
-      "a place off the Earth": (d) => (d.steps[0].look = [91, 0, 2]), "inside the Earth": (d) => (d.steps[0].look = [0, 0, 0.5]), "a number as text": (d) => (d.steps[0].look = ["0", 0, 2]),
-      "too much dye": (d) => (d.steps[2].pour.km = 5000), "a cut too short": (d) => (d.steps[6].cut = [[0, 0], [0, 1]]), "a bad time": (d) => (d.steps[0].t = "yesterday"), "a scale without a cut": (d) => (d.steps[0].scale = "true"),
-      "two depths": (d) => (d.steps[0].line = 2), "no sources": (d) => (d.sources = []), "a long speech": (d) => (d.steps[0].say = "x".repeat(601)), "too many steps": (d) => (d.steps = Array(25).fill(d.steps[0])),
-      "an inherited name": (d) => (d.steps[0].constructor = 1),
-    };
-    for (const [what, edit] of Object.entries(bad)) { const d = copy(); edit(d); assert(throws(() => validateJourney(d)), `accepted ${what}`); }
-    let refused = false; try { await loadJourney("../layers/index"); } catch { refused = true; } assert(refused, "left its folder");
-  });
-
-  test("journeys: going on and back, each step finds the stage it needs", async () => {
-    const log = [], g = Object.fromEntries(["line", "look", "time", "pour", "cut", "scale", "clear", "say"].map((k) => [k, (...a) => { log.push(k + (k === "scale" || k === "line" ? a[0] : "")); }]));
-    const j = new Journey(await loadJourney("descent", "../data/journeys"), g), n = j.doc.steps.length, go = async (i) => { log.length = 0; await j.go(i); return log.join(); };
-    for (let i = 0; i < n - 1; i++) assert((await go(i)).startsWith("clear"), `step ${i} starts clean`);
-    assert((await go(n - 1)).includes("scaletrue") && !log.includes("cut") && !log.includes("clear"), `the last step only changes the scale: ${log}`);
-    assert((await go(n - 2)).includes("cut"), "back: the cut again"); await go(0);
-    assert((await go(n - 1)).includes("cut") && log.indexOf("cut") < log.indexOf("scaletrue"), "arriving from elsewhere it opens the cut first"); assert(j.last, "last");
   });
 
   // ------------------------------------------------------------------ hands
