@@ -168,15 +168,15 @@ vec3 pairAt(highp isampler2D t, vec4 grid, ivec2 dims, vec2 so, vec2 ll) {
   q = texelFetch(t, ivec2(c1, r0 + 1), 0).xy; if (q.x != -32768) s += vec3(q, 1.0) * fr * fc;
   return s.z > 0.0 ? vec3(s.xy / s.z * so, s.z) : vec3(0.0);
 }
-float raised(vec3 n, vec3 k) {
-  vec2 ll = xyzToLatLon(n);
+float raisedAt(vec2 ll, vec3 k) {
   float r = 0.0;
   if (k.x != 0.0 || k.y != 0.0) { vec3 g = pairAt(uGround, uGridG, uDimsG, uSoG, ll); r += max(g.x, uSea) * k.x + g.y * k.y; }
   if (k.z != 0.0) r += pairAt(uHeight, uGridH, uDimsH, uSoH, ll).x * k.z;
   return r;
 }
+float raised(vec3 n, vec3 k) { return raisedAt(xyzToLatLon(n), k); }
 float lift(vec3 n) { return raised(n, uDisp); }
-float slopeH(vec3 n) { return raised(n, uRelief); }
+float slopeH(vec2 ll) { return raisedAt(ll, uRelief); }
 bool inCut(vec3 n) {
   float s = dot(n, uCutS.xyz);
   return uCutT.w > 0.0 && s > 0.0 && s < uCutS.w && abs(atan2s(dot(n, uCutT.xyz), dot(n, uCutM))) < uCutT.w;

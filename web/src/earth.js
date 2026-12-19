@@ -119,8 +119,9 @@ void main() {
   if (shadeK > 0.0) {                // the drawn slope, by differences along east and north
     vec2 sl = sinCosP(ll.y * D2R);
     vec3 e = vec3(-sl.x, 0.0, -sl.y), no = cross(n, e);
-    float d = uStep;
-    N = normalize(n - e * (slopeH(normalize(n + e * d)) - slopeH(normalize(n - e * d))) / (2.0 * d) - no * (slopeH(normalize(n + no * d)) - slopeH(normalize(n - no * d))) / (2.0 * d));
+    float d = uStep;                 // radians; the steps are taken in degrees, which spares the way back from a direction to a place
+    vec2 N1 = vec2(clamp(89.99 - abs(ll.x), 0.01, d / D2R), 0.0), E1 = vec2(0.0, atan(d, max(length(n.xz), 1e-3)) / D2R);
+    N = normalize(n - e * (slopeH(ll + E1) - slopeH(ll - E1)) / (2.0 * d) - no * (slopeH(ll + N1) - slopeH(ll - N1)) / (2.0 * N1.x * D2R));
     col *= mix(1.0, 0.40 + 0.95 * max(dot(N, uLight), 0.0), shadeK);
   }
   float mu = max(dot(n, V), 0.0);    // limb, as globe.js
