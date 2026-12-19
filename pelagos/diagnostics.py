@@ -40,3 +40,27 @@ def rossby_number(zeta, lats) -> np.ndarray:
     f = 2 * OMEGA * np.sin(np.radians(lats))
     with np.errstate(divide="ignore", invalid="ignore"):
         return np.where(np.abs(lats) >= EQUATOR_DEG, zeta / f, np.nan)
+
+
+def geostrophic_velocity(eta, grid: RegularGrid, g: float = 9.81):
+    """The current a sea-surface slope would balance against Earth's rotation, (u, v) in m/s:
+
+        u = -(g / f) d(eta)/dy        v = (g / f) d(eta)/dx
+
+    by centred differences over two grid cells. NaN where any of the four neighbours is
+    missing and within EQUATOR_DEG of the equator. This is one part of the real current:
+    wind-driven flow, friction and the curving of paths are not in it.
+    """
+    eta = np.asarray(eta, np.float64)
+    lats = grid.lats[:, None]
+    f = 2 * OMEGA * np.sin(np.radians(lats))
+    dy = 2 * EARTH_RADIUS_M * np.radians(grid.dlat)
+    u, v = np.full(eta.shape, np.nan), np.full(eta.shape, np.nan)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        dx = 2 * EARTH_RADIUS_M * np.cos(np.radians(lats)) * np.radians(grid.dlon)
+        u[1:-1] = -(g / f[1:-1]) * (eta[2:] - eta[:-2]) / dy
+        v[1:-1] = (g / f[1:-1]) * (np.roll(eta, -1, 1) - np.roll(eta, 1, 1))[1:-1] / dx[1:-1]
+    ok = np.isfinite(u) & np.isfinite(v) & np.isfinite(eta) & (np.abs(lats) >= EQUATOR_DEG)
+    if not grid.periodic_lon:
+        ok[:, [0, -1]] = False
+    return np.where(ok, u, np.nan), np.where(ok, v, np.nan)

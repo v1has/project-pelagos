@@ -237,7 +237,7 @@ def build_site(web: Path, entries: list[dict], bundles: Path, out: Path, log=pri
     """Static public site: the viewer plus verified web bundles. No server code, no tests."""
     if out.exists():
         raise ArtifactError(f"{out} already exists; choose a new folder")
-    shutil.copytree(web, out, ignore=shutil.ignore_patterns("tests", "artifacts", "*.map", ".*"))
+    shutil.copytree(web, out, ignore=shutil.ignore_patterns("tests", "prototypes", "artifacts", "*.map", ".*"))
     (out / "artifacts").mkdir()
     cat = []
     for e in entries:

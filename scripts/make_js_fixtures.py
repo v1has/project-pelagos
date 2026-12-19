@@ -159,11 +159,35 @@ def main() -> None:
         cases.append({"label": ".".join(map(str, path)) + "=" + ("<deleted>" if value is _DELETE else str(value)[:30]), "manifest": json.loads(text), "ok": ok})
     out["manifest_cases"] = cases
     out["web"] = web_fixture()
+    out["layers"] = layers_fixture()
 
     dest = ROOT / "web" / "tests" / "fixtures.json"
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")
     print(f"wrote {dest} ({dest.stat().st_size / 1e6:.2f} MB)")
+
+
+def layers_fixture() -> dict:
+    """Two small static layers, their files, samples read by Python, and its verdict on bad indexes."""
+    import tempfile
+    from pelagos import layers
+    from pelagos.artifact import ArtifactError
+    from layer_cases import BAD, DELETE, make_layers, mutate
+    with tempfile.TemporaryDirectory() as d:
+        ix = make_layers(Path(d))
+        files = {lv["file"]: base64.b64encode((Path(d) / lv["file"]).read_bytes()).decode() for la in ix["layers"] for lv in la["levels"]}
+        (Path(d) / "index.json").write_text(json.dumps(ix))
+        a, b, _, _ = layers.read_layer(Path(d), "ground")
+    cases = []
+    for path, value in BAD:
+        m = mutate(ix, path, value)
+        try:
+            layers.validate_index(m)
+            ok = True
+        except ArtifactError:
+            ok = False
+        cases.append({"label": ".".join(map(str, path)) + "=" + ("<deleted>" if value is DELETE else str(value)[:30]), "index": m, "ok": ok})
+    return {"index": ix, "files": files, "cases": cases, "ground_row_20": [a[20].tolist(), b[20].tolist()]}
 
 
 def web_fixture() -> dict:

@@ -2,3 +2,4 @@
 *.dods binary
 *.i16.gz binary
 *.bin binary
+*.bin.gz binary
