@@ -127,13 +127,13 @@ export { LESSONS };
 
 // Time: play, scrub, date. Returns update(), also called by the engine.
 export function wireClock(core, { play, scrub, label, speed }) {
-  const { S } = core;
+  const { S } = core; let days = "";
   const show = () => { if (play) { setText(play, S.playing ? "❚❚" : "▶"); play.setAttribute("aria-label", S.playing ? "pause" : "play"); } };
   play?.addEventListener("click", () => core.setPlaying(!S.playing));
   if (speed) { speed.value = String(S.speed); speed.addEventListener("change", () => (S.speed = +speed.value)); }
   scrub?.addEventListener("input", () => { const [a, b] = core.span(); core.go(a + (b - a) * (+scrub.value / 10000)); });
   const update = () => {
-    const [a, b] = core.span();
+    const [a, b] = core.span(), part = `${Math.max(2, 2400 / (b - a || 240)).toFixed(3)}%`; if (scrub && part !== days) { days = part; scrub.style.setProperty("--part", part); }      // one part is one day
     if (scrub && document.activeElement !== scrub || S.playing) { if (scrub) scrub.value = String(Math.round((10000 * (S.t - a)) / (b - a || 1))); }
     if (label) setText(label, dateText(core));
     scrub?.setAttribute("aria-valuetext", fmtTime(S.t));

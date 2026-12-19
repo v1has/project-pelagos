@@ -18,9 +18,9 @@ export function corona(core, ink, dt, wanted) {
     const c = Math.sqrt(1 - s * s), at = (r) => [limb.x - c * (limb.r + r), limb.y - s * (limb.r + r)], long = 2 + (LONG * Math.abs(m)) / most, lit = here && Math.abs(here[0] - lat) < 1.5;
     g.globalAlpha = show * (lit ? 1 : 0.62) * Math.min(1, (0.66 - Math.abs(s)) * 9); g.strokeStyle = `rgb(${rampColor(ramp, key.pos(clamp((m - key.lo) / (key.hi - key.lo), 0, 1)))})`; g.lineWidth = lit ? 5 : 2.5;
     g.beginPath(); g.moveTo(...at(9)); g.lineTo(...at(9 + long)); g.stroke(); if (!top || Math.abs(m) > Math.abs(top.m)) top = { m, p: at(15 + long), lat };
-    if (lit) ink.text(`${formatValue(key.id, m)}`, ...at(16 + long), { face: "voice", size: 13, align: "right", color: "#fff" });
+    if (lit) ink.text(`${formatValue(key.id, m)}`, ...at(16 + long), { size: 13, align: "right", color: "#fff" });
   }
-  g.globalAlpha = show; if (top && !here) { ink.text(`${formatValue(key.id, top.m)} ${f.unit}`, ...top.p, { face: "voice", italic: true, size: 13, align: "right", color: "#c9c4b6" }); }
-  for (const lat of [60, 30, 0, -30, -60]) { const s = limbSine(lat, cam.lat, cam.dist); if (Math.abs(s) > 0.66) continue; const c = Math.sqrt(1 - s * s); ink.text(lat ? `${Math.abs(lat)}°` : "0°", limb.x - c * (limb.r - 6), limb.y - s * (limb.r - 6), { face: "voice", size: 11, align: "left", color: "rgba(214,220,226,0.75)" }); }
+  g.globalAlpha = show; if (top && !here) { ink.text(`${formatValue(key.id, top.m)} ${f.unit}`, ...top.p, { slope: 14, size: 13, align: "right", color: "#c3ccd1" }); }
+  for (const lat of [60, 30, 0, -30, -60]) { const s = limbSine(lat, cam.lat, cam.dist); if (Math.abs(s) > 0.66) continue; const c = Math.sqrt(1 - s * s); ink.text(lat ? `${Math.abs(lat)}°` : "0°", limb.x - c * (limb.r - 6), limb.y - s * (limb.r - 6), { size: 11, align: "left", color: "rgba(214,220,226,0.75)" }); }
   g.globalAlpha = 1;
 }

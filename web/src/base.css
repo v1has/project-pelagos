@@ -1,41 +1,55 @@
 /* What every page around the engine shares: reset, the globe, panels, experiments, the lab. */
-:root { --bg: #04060a; --ink: #d6dce2; --dim: #95a0ac; --faint: #39424c; --hair: rgba(150, 170, 190, 0.22); --accent: #d9b56b; --panel: rgba(5, 8, 13, 0.88);
-  --font: "IBM Plex Mono", "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --voice: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
+@font-face { font-family: Pelagos; src: url("../fonts/pelagos.woff") format("woff"); font-weight: 100 700; font-style: oblique 0deg 24deg; font-display: block; }
+/* --yours: the ink of the visitor, for what was chosen, moved or put, and for nothing else (hand.js). */
+:root { --bg: #04060a; --ink: #d9e0e4; --bone: #f3f6f7; --dim: #93a0a8; --faint: #39424c; --hair: rgba(147, 160, 168, 0.26); --rule: rgba(160, 174, 182, 0.72); --yours: #f2559b; --panel: rgba(5, 8, 13, 0.88);
+  --font: Pelagos, system-ui, sans-serif; --voice: var(--font); }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: var(--font); line-height: 1.5; font-variant-numeric: tabular-nums; overflow: hidden; -webkit-font-smoothing: antialiased; overscroll-behavior: none; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: var(--font); line-height: 1.5; letter-spacing: 0.012em; font-synthesis: none; overflow: hidden; -webkit-font-smoothing: antialiased; overscroll-behavior: none; }
 canvas#globe, canvas#ink { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 canvas#globe { cursor: grab; touch-action: none; } canvas#globe:active { cursor: grabbing; } canvas#globe.grip { cursor: crosshair; }
 canvas#ink { pointer-events: none; }
-button, select, input { font: inherit; color: inherit; }
-button { background: none; border: 1px solid var(--hair); padding: 4px 10px; cursor: pointer; text-align: left; }
-button:hover { border-color: var(--dim); color: #fff; }
-button:disabled { opacity: 0.4; cursor: default; }
-:focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; }
+b, strong { font-weight: 560; }
+button, select, input { font: inherit; color: inherit; letter-spacing: inherit; }
+/* What can be pressed stands on a piece of scale, as a distance does in the margin of a chart. It is
+   hollow until it is taken, and fills from where the hand is (--px, hand.js). White: the way on. */
+button { position: relative; display: inline-flex; align-items: flex-end; background: none; border: none; padding: 3px 0 10px; cursor: pointer; text-align: left; }
+button::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; border: 1px solid var(--rule); background: linear-gradient(var(--yours), var(--yours)) var(--px, 0%) 0 / 0% 100% no-repeat; transition: background-size 0.3s cubic-bezier(0.2, 0.7, 0.2, 1); }
+button:hover { color: #fff; } button:hover::after, button:active::after { background-size: 100% 100%; border-color: var(--yours); }
+button.main { color: #fff; } button.main::after { background-color: var(--bone); border-color: var(--bone); }
+button:is([aria-pressed=true], .on) { color: #fff; } button:is([aria-pressed=true], .on)::after { background-size: 100% 100%; border-color: var(--yours); }
+button:disabled { opacity: 0.4; cursor: default; } select { background: var(--bg); border: none; border-bottom: 1px solid var(--rule); }
+/* One of several: one scale, divided. */
+.seg { display: flex; } .seg button { padding-right: 18px; } .seg button + button::after { border-left: none; } .seg button:last-child { padding-right: 8px; }
+/* These are words in a list, marks on a line or names on the globe; they carry no scale of their own. */
+:where(.panel .head, .rows .row, .band, .l-steps, .v-way, .s-names, .a-cat, #names, #dial, .sounding, #now, #hint) button { padding: 0; display: inline-block; } :where(.panel .head, .rows .row, .band, .l-steps, .v-way, .s-names, .a-cat, #names, #dial, .sounding, #now) button::after, #hint button:last-child::after { content: none; }
+:focus-visible { outline: 2px solid var(--yours); outline-offset: 3px; }
 h1, h2, p, dl, dd { margin: 0; font-weight: 400; }
-#status { position: fixed; left: 24px; bottom: 24px; white-space: pre-line; color: var(--dim); } #status.bad { color: #ec7a45; }
+#status { position: fixed; left: 24px; bottom: 24px; white-space: pre-line; color: var(--dim); } #status.bad { color: #fff; }
 
 .panel { display: flex; flex-direction: column; gap: 10px; }
 .panel .head { display: flex; justify-content: space-between; align-items: center; color: var(--dim); gap: 12px; }
-.panel .head button { border: none; padding: 2px 8px; margin: -2px -8px -2px 0; font-size: 1.2em; }
-.panel h2 { font: 1.9em/1.15 var(--voice); color: #f1ead9; }
+.panel .head button { padding: 2px 8px; margin: -2px -8px -2px 0; font-size: 1.35em; line-height: 1; color: var(--dim); }
+.panel h2 { font-size: 1.9em; line-height: 1.12; font-weight: 300; color: var(--bone); letter-spacing: 0; }
 .panel p { color: var(--ink); }
-.acts { display: flex; flex-wrap: wrap; gap: 8px; } .acts:empty { display: none; }
-button.main { border-color: var(--accent); color: #f6e7c4; } button.main:hover { background: rgba(217, 181, 107, 0.14); }
-.rows .row { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; padding: 4px 0; border-top: 1px solid var(--hair); align-items: baseline; }
-.rows .row button { border: none; padding: 0; color: var(--dim); } .rows .row button:hover { color: var(--ink); }
-.rows .row b { font-weight: 400; font-size: 1.15em; text-align: right; color: #fff; } .rows .row i { grid-column: 1 / -1; text-align: right; font-style: normal; color: var(--dim); } .rows .row i:empty { display: none; }
-.rows .why { padding-top: 8px; border-top: 1px solid var(--hair); color: #cfc7b3; }
+.acts { display: flex; flex-wrap: wrap; gap: 8px 20px; } .acts:empty { display: none; }
+.rows .row { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; padding: 3px 0; align-items: baseline; }
+.rows .row button { color: var(--dim); } .rows .row button:hover { color: var(--ink); }
+.rows .row b { font-weight: 400; font-size: 1.1em; text-align: right; color: #fff; } .rows .row i { grid-column: 1 / -1; text-align: right; font-style: normal; color: var(--dim); } .rows .row i:empty { display: none; }
+.rows .why { padding-top: 6px; color: var(--ink); }
 #cut .probe { min-height: 1.5em; color: var(--dim); }
 
-input[type=range] { width: 100%; margin: 0; height: 24px; background: linear-gradient(var(--dim), var(--dim)) center / 100% 1px no-repeat; appearance: none; -webkit-appearance: none; cursor: ew-resize; touch-action: none; }
-input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 11px; height: 22px; background: var(--accent); border: 3px solid var(--bg); } input[type=range]::-moz-range-thumb { width: 7px; height: 18px; border-radius: 0; border: 3px solid var(--bg); background: var(--accent); }
+/* A measure: ten parts, filled as far as the needle stands. --true: where the thing is as it is. */
+input[type=range] { --line: var(--rule); width: 100%; margin: 0; height: 26px; overflow: hidden; appearance: none; -webkit-appearance: none; cursor: ew-resize; touch-action: none;
+  background: linear-gradient(var(--line), var(--line)) 0 calc(50% - 2.5px) / 100% 1px no-repeat, linear-gradient(var(--line), var(--line)) 0 calc(50% + 2.5px) / 100% 1px no-repeat, repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px var(--part, 10%)) 0 50% / 100% 6px no-repeat, linear-gradient(90deg, transparent calc(100% - 1px), var(--line) 0) 0 50% / 100% 6px no-repeat, linear-gradient(#fff, #fff) var(--true, -9px) 50% / 1px 18px no-repeat, linear-gradient(90deg, transparent var(--a, 0%), var(--yours) 0 var(--b, 0%), transparent 0) 0 50% / 100% 4px no-repeat; }
+input.real { --fill: transparent; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 3px; height: 24px; background: #fff; border-image: linear-gradient(90deg, var(--fill, var(--yours)) 50%, transparent 50%) 0 1 / calc(50% - 2px) 100vw / 0 100vw; }
+input[type=range]::-moz-range-thumb { width: 3px; height: 24px; border: none; border-radius: 0; background: #fff; } input[type=range]::-moz-range-progress { height: 4px; background: var(--fill, var(--yours)); }
 
 #lab .kv { display: grid; grid-template-columns: minmax(8em, max-content) 1fr; gap: 2px 12px; } #lab .kv > span:nth-child(odd), .dim, .note { color: var(--dim); } #lab .kv b { color: #fff; font-weight: 400; }
-#lab .seg { display: flex; } #lab .seg button { flex: 1; margin-left: -1px; text-align: center; color: var(--dim); } #lab .seg button.on { color: #fff; background: rgba(150, 170, 190, 0.14); }
-#lab-examples button { border: none; border-bottom: 1px solid var(--hair); padding: 0; margin-right: 10px; } #lab-examples:empty, #lab-body:empty { display: none; } #lab-chart { width: 100%; height: 104px; display: block; cursor: ew-resize; touch-action: none; }
-#lab .ask { color: var(--accent); }
+#lab .seg button { flex: 1; }
+#lab-examples button { margin-right: 16px; } #lab-examples:empty, #lab-body:empty { display: none; } #lab-chart { width: 100%; height: 104px; display: block; cursor: ew-resize; touch-action: none; }
+#lab .ask { color: #fff; }
 
 #split { position: fixed; inset: 0; pointer-events: none; --x: 50%; } #split .bar { position: absolute; left: var(--x); top: 0; bottom: 0; width: 24px; margin-left: -12px; cursor: ew-resize; pointer-events: auto; touch-action: none; background: linear-gradient(90deg, transparent 11px, rgba(255, 255, 255, 0.5) 11px, rgba(255, 255, 255, 0.5) 12px, transparent 12px); }
 #split span { position: absolute; top: 50%; padding: 0 16px; color: #fff; } #split .l { right: calc(100% - var(--x)); } #split .r { left: var(--x); }
@@ -45,7 +59,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 11px;
 .sounding .rope { position: absolute; left: 0; top: 0; width: 1px; height: 100%; background: linear-gradient(to bottom, var(--ink) var(--s), var(--faint) var(--s)); }
 .sounding .lead { position: absolute; left: -22px; top: var(--s); width: 45px; height: 52px; margin-top: -26px; cursor: ns-resize; touch-action: none; }
 .sounding .lead i { position: absolute; left: 18px; top: 11px; width: 9px; height: 27px; background: #fff; clip-path: polygon(38% 0, 62% 0, 100% 78%, 82% 100%, 18% 100%, 0 78%); }
-.sounding .knot { position: absolute; right: -10px; top: var(--y); transform: translateY(-50%); border: none; padding: 7px 10px 7px 12px; color: var(--dim); white-space: nowrap; display: flex; align-items: center; gap: 12px; text-shadow: 0 0 6px var(--bg), 0 0 3px var(--bg); }
-.sounding .knot::after { content: ""; width: 5px; height: 1px; background: var(--dim); } .sounding .knot.on { color: #fff; }
-@media (pointer: coarse) { button, select { min-height: 44px; } .panel .head button, .rows .row button, #lesson .l-leave, #lab-examples button { min-height: 40px; min-width: 40px; } input[type=range] { height: 44px; } input[type=range]::-webkit-slider-thumb { width: 18px; height: 32px; } }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.sounding .knot { position: absolute; right: -10px; top: var(--y); transform: translateY(-50%); padding: 7px 10px 7px 12px; color: var(--dim); white-space: nowrap; display: flex; align-items: center; gap: 12px; text-shadow: 0 0 6px var(--bg), 0 0 3px var(--bg); }
+.sounding .knot::after { content: ""; position: static; border: none; width: 5px; height: 1px; background: var(--dim); } .sounding .knot.on { color: #fff; }
+@media (pointer: coarse) { button, select { min-height: 44px; } .panel .head button, .rows .row button, #lesson .l-leave, #lab-examples button { min-height: 40px; min-width: 40px; } input[type=range] { height: 44px; } input[type=range]::-webkit-slider-thumb { width: 4px; height: 30px; border-image-width: calc(50% - 2px) 100vw; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }

@@ -61,7 +61,7 @@ export class Dial {
     g.setLineDash([]); g.lineWidth = 1; g.beginPath(); run(-8); if (down) { g.lineTo(W + 40, H + 40); g.lineTo(-40, H + 40); } else { g.lineTo(W + 40, H + 40); g.lineTo(W + 40, -40); } g.closePath(); g.fillStyle = "rgba(4,6,10,0.84)"; g.fill();
     g.strokeStyle = "rgba(200,208,216,0.2)"; g.beginPath(); run(7); g.stroke();
     g.strokeStyle = "rgba(200,208,216,0.34)"; g.beginPath(); for (let u = -most - ((((this.p * this.gap) % 12) + 12) % 12); u < most; u += 12) { g.moveTo(...pt(u, 7)); g.lineTo(...pt(u, 10)); } g.stroke();
-    const m = pt(0, 15); g.fillStyle = "#d9b56b"; g.beginPath(); (down ? [[0, -5], [-4, 2], [4, 2]] : [[-5, 0], [2, -4], [2, 4]]).forEach((q, i) => (i ? g.lineTo(m[0] + q[0], m[1] + q[1]) : g.moveTo(m[0] + q[0], m[1] + q[1]))); g.fill();
+    const m = pt(0, 15); g.fillStyle = "#f2559b"; g.beginPath(); (down ? [[0, -5], [-4, 2], [4, 2]] : [[-5, 0], [2, -4], [2, 4]]).forEach((q, i) => (i ? g.lineTo(m[0] + q[0], m[1] + q[1]) : g.moveTo(m[0] + q[0], m[1] + q[1]))); g.fill();
     const now = this.cat.current(), half = this.gap * (down ? 0.36 : 0.32), t = core.still ? 0.3 : this.t;
     this.at = this.items.map((b, i) => {
       const u = (i - this.p) * this.gap, see = Math.abs(u) / R < 1.25 && Math.abs(u) < most, mid = Math.abs(i - this.p) < 0.5, x = this.cat.items[i];

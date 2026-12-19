@@ -4,6 +4,7 @@
 import { createCore } from "./core.js";
 import { SHAPES, VIEWS, DRAINED, viewLike, titleOf, remarks, clockOf, needsOcean } from "./scene.js";
 import { $, button, setText, mountPanels, mountSplit, wireClock, wireKeys, openLink, beginLesson, creditText, troubleText, about, askLine, hint, LESSONS } from "./parts.js";
+import { TITLE, answer, lettering, matter, write } from "./hand.js";
 import { el, setChildren } from "./ui.js";
 import { n0 } from "./stops.js";
 import { categories } from "./categories.js";
@@ -56,7 +57,7 @@ async function main() {
     opening = true; const M = await core.toLoad(() => import("./section.js")); opening = false; if (M) M.openSection(page, $("paper"), o);
   }
   async function startVoyage(at) { const M = await core.toLoad(() => import("./voyage.js")); if (M) M.startVoyage(page, $("voyage"), at); }
-  page.startVoyage = startVoyage;
+  page.startVoyage = startVoyage; answer(document);
 
   // ---------------------------------------------------------------- composition
   // The Earth is as large as the window allows and runs out of it above and below. On a phone its lower
@@ -100,7 +101,8 @@ async function main() {
   const moving = (s) => (s.current && s.wind ? "Wind above, water below, ten days in January 2022. Bright is fast." : s.current ? "The water at the surface of the sea, ten days in January 2022. Bright is fast." : s.wind ? "Wind ten metres up. What moves is a forecast by a weather model that learned from the past. Bright is fast." : "");
   function say() {
     const s = S.scene, v = viewLike(s), { here } = page;
-    setText($("kicker"), here ? "a place" : v ? `view ${VIEWS.indexOf(v) + 1} of ${VIEWS.length}` : "your own mix"); setText($("title"), here ? here.name : titleOf(s));
+    setText($("kicker"), here || v ? "" : "mixed by you");
+    const t = here ? here.name : titleOf(s), kind = matter(s); if ($("title").textContent !== t) { setText($("title"), t); write($("title"), TITLE[kind], core.still); }
     setText($("text"), here ? here.note : about(core, s.surface) || moving(s)); setText($("remark"), remarks(s).join(" "));
     setText($("sources"), creditText(core)); setText($("trouble"), troubleText(core));
     $("now").hidden = clockOf(s) === "none" && !core.lab?.active; for (const n of ["play", "speed", "scrub"]) $(n).hidden = !core.timed();
@@ -124,10 +126,11 @@ async function main() {
   // ---------------------------------------------------------------- assembling
   const arcs = new Arcs(core, $("arcs"), cats), dials = new Dial(core, $("dial"), $("tabs"), [...cats, tools], { onTab: (c) => { body.dataset.tab = c.id; } });
   const spots = new Hotspots(core, $("names"), { here: () => page.here, visit, walls: () => walls, right: () => right, off: () => !!(cam.map || core.cut?.active || core.lab?.active || core.guest || page.section || core.sound || (PHONE.matches && page.open)) });
+  lettering.then(() => { spots.measure(); layout(); });
   const toolButtons = TOOLS.map((t) => { const b = button(t.label, t.start, { title: t.hint, ...(t.on ? { "aria-pressed": "false" } : {}) }); return [t, b]; });
   setChildren($("tools"), toolButtons.map(([, b]) => b));
   const voyageButton = button("", () => startVoyage(), { class: "go" }); page.voyageButton = voyageButton;
-  page.nameVoyage = (n) => setChildren(voyageButton, el("small", null, n ? `${n} of 8 stations seen` : "a voyage in 8 stations"), el("b", null, n >= 8 ? "Sail again" : n ? "Go on with the voyage" : "Sail around the Earth")); page.nameVoyage(new Set(/^#voyage=([1-8]{0,8})\.[1-8]$/.exec(location.hash)?.[1] || "").size);
+  page.nameVoyage = (n) => { voyageButton.style.setProperty("--n", `${12.5 * n}%`); setChildren(voyageButton, el("small", null, n ? `${n} of 8 stations seen` : "a voyage in 8 stations"), el("b", null, n >= 8 ? "Sail again" : n ? "Go on with the voyage" : "Sail around the Earth")); }; page.nameVoyage(new Set(/^#voyage=([1-8]{0,8})\.[1-8]$/.exec(location.hash)?.[1] || "").size);
   setChildren($("try"), LESSONS.map((l) => { const b = button("", () => begin(l.id), { title: l.hint, class: "q" }); setChildren(b, el("small", null, "try it"), el("b", null, l.ask)); return b; }), voyageButton);
   const panels = mountPanels(core, $("panel"), { onChange: (k) => { page.open = k; layout(); say(); }, place: (ll) => {
     const at = page.here && ll === page.here.at ? page.here : null;

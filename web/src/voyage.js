@@ -4,11 +4,13 @@
 // whether one uses the card or the ordinary controls. One can leave at any time, look around, and come
 // back to the same station later.
 import { el, setChildren } from "./ui.js";
+import { DIM, YOURS } from "./hand.js";
+import { FLOOR, STEPS } from "./route.js";
 import { button, setText, hint } from "./parts.js";
 import { DRAINED } from "./scene.js";
 import { n0 } from "./stops.js";
 
-const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), GOLD = "#d9b56b", CORAL = "#ff8d6b", km = (x) => `${n0(Math.round(x / 10) * 10)} km`, ms = (v) => `${v.toFixed(1)} m/s`;
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ASK = "#f3f6f7", km = (x) => `${n0(Math.round(x / 10) * 10)} km`, ms = (v) => `${v.toFixed(1)} m/s`;
 // Progress stands in the address, as #voyage=124.5: stations 1, 2 and 4 seen, now at 5. So it survives a
 // reload and can be kept as a bookmark, and the page stores nothing in the browser (tests/test_security.py).
 export function readProgress(hash) { const m = /^#voyage=([1-8]{0,8})\.([1-8])$/.exec(hash); return m ? { done: [...new Set(m[1])].map((d) => STATIONS[d - 1].id), at: m[2] - 1 } : { done: [], at: 0 }; }
@@ -97,7 +99,7 @@ export const STATIONS = [
       if (!v.start) return; if (!Number.isFinite(v.core.value("cspeed", ...ll, false))) { v.show({ now: "That is land, or water without data. Choose a place in the sea." }); return; }
       v.guess = ll; v.show({ now: "", acts: [["pour the dye", () => { if (v.went) return; v.went = true; v.free(); v.show({ acts: [] }); v.core.pour(...v.start, 60); }, true], ["no, somewhere else", () => { v.guess = null; v.show({ acts: [] }); }]] });
     },
-    ink(v, pen) { if (v.start && !v.went) v.ring(pen, v.start); if (v.guess) { pen.path([v.start, v.guess], { color: "rgba(255,178,138,0.7)", width: 1.3, dash: [4, 5] }); pen.dot(...v.guess, { r: 6, fill: null, ring: "#ffb28a", width: 2 }); const p = v.core.locate(...v.guess); if (p) pen.text("your guess", p[0] + 12, p[1], { face: "voice", italic: true, size: 15, color: "#ffb28a" }); } } },
+    ink(v, pen) { if (v.start && !v.went) v.ring(pen, v.start); if (v.guess) { pen.path([v.start, v.guess], { color: "rgba(242,85,155,0.7)", width: 1.3, dash: [4, 5] }); pen.dot(...v.guess, { r: 6, fill: null, ring: "#ffb28a", width: 2 }); const p = v.core.locate(...v.guess); if (p) pen.text("your guess", p[0] + 12, p[1], { slope: 14, size: 15, color: "#ffb28a" }); } } },
   { id: "low", name: "Indian Ocean low", ask: "A hundred metres down. Does the sea flow in?",
     enter(v) {
       const { core } = v; v.said = null; v.probes = []; core.setScene({ surface: "geoid", shape: "level" }, { fresh: true }); core.travel([0, 77], { dist: 2.3 });
@@ -122,20 +124,44 @@ export const STATIONS = [
     } },
 ];
 
+// The way so far: the seafloor along the route (route.js), and at every station a line let down from the
+// surface. The lead goes to the bottom when the station has been seen.
+class Way {
+  constructor(marks, seen, still) {
+    Object.assign(this, { marks, seen, still, depth: marks.map((_, i) => (seen(i) ? 1 : 0)), drawn: "" });
+    this.cv = el("canvas", { "aria-hidden": "true" }); this.box = el("nav", { class: "v-way", "aria-label": "stations" }, this.cv, marks);
+  }
+  frame(dt, now) {
+    const d = this.depth; d.forEach((x, i) => { const to = this.seen(i) ? 1 : i === now ? 0.3 : 0; d[i] = this.still ? to : to + (x - to) * Math.exp(-dt * 2.6); if (Math.abs(d[i] - to) < 0.004) d[i] = to; });
+    const c = this.cv, w = c.clientWidth, h = c.clientHeight, key = `${w}|${h}|${now}|${d.map((x) => x.toFixed(3))}`; if (!w || key === this.drawn) return; this.drawn = key;
+    const k = Math.min(2, devicePixelRatio || 1), g = c.getContext("2d"), n = this.marks.length, top = h - 46, Y = (z) => top - (z / 9600) * 42, X = (j) => ((j / STEPS + 0.5) / n) * w, last = FLOOR.length - 1;
+    if (c.width !== Math.round(w * k)) c.width = Math.round(w * k); if (c.height !== Math.round(h * k)) c.height = Math.round(h * k);
+    g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, w, h);
+    const floor = () => { g.lineTo(0, Y(FLOOR[0])); FLOOR.forEach((z, j) => g.lineTo(X(j), Y(z))); g.lineTo(w, Y(FLOOR[last])); };
+    g.beginPath(); g.moveTo(0, top); floor(); g.lineTo(w, top); g.closePath(); g.fillStyle = "rgba(62,128,178,0.26)"; g.fill();
+    g.beginPath(); floor(); g.strokeStyle = "#b9ab8c"; g.lineWidth = 1.2; g.stroke(); g.fillStyle = "rgba(140,205,240,0.7)"; g.fillRect(0, top - 0.5, w, 1);
+    d.forEach((x, i) => {
+      const at = Math.round(X(i * STEPS)), y = top + (Y(FLOOR[i * STEPS]) - top) * x, me = i === now; g.fillStyle = me ? "#fff" : x ? YOURS : DIM; g.fillRect(at - 0.5, top - 5, 1, 5 + (x ? y - top : 0));
+      if (me) { g.beginPath(); g.moveTo(at - 1, y - 7); g.lineTo(at + 1, y - 7); g.lineTo(at + 3.5, y + 1); g.lineTo(at + 2, y + 3); g.lineTo(at - 2, y + 3); g.lineTo(at - 3.5, y + 1); g.fill(); } else if (x) g.fillRect(at - 2, y - 2, 4, 4);
+    });
+  }
+}
+
 export function startVoyage(page, host, at) {
   if (page.voyage) { page.voyage.go(Number.isInteger(at) ? at : page.voyage.i); return page.voyage; }
   const { core } = page, kept = readProgress(location.hash), done = new Set(kept.done), body = document.body; let guest = null, age = 0;
   if (page.section) page.section.leave(false); core.lesson?.leave(false); page.leaveAll();
   const title = el("h2"), name = el("span"), say = el("p", { class: "v-say" }), tool = el("div", { class: "l-tool" }), now = el("p", { class: "l-now", role: "status" }), acts = el("div", { class: "l-acts" });
   const marks = STATIONS.map((s, i) => button(`${i + 1}`, () => v.go(i), { title: s.name, "aria-label": `station ${i + 1}: ${s.name}` }));
+  const way = new Way(marks, (i) => done.has(STATIONS[i].id), core.still);
   const again = button("start over", () => v.go(v.i), { class: "l-back" }), next = button("skip", () => (v.i === STATIONS.length - 1 ? v.finish() : v.go(v.i + 1)), { class: "l-skip" });
-  setChildren(host, el("div", { class: "l-head" }, name, button("look around freely", () => v.leave(), { class: "l-leave" })), el("nav", { class: "v-way", "aria-label": "stations" }, marks), title, say, tool, now, el("div", { class: "l-foot" }, acts, again, next));
+  setChildren(host, el("div", { class: "l-head" }, name, button("look around freely", () => v.leave(), { class: "l-leave" })), way.box, title, say, tool, now, el("div", { class: "l-foot" }, acts, again, next));
   const v = {
     page, core, i: 0, probes: [], press: core.touch ? "Tap" : "Press", get station() { return STATIONS[v.i]; },
     show({ say: s, tool: t, now: n, acts: a }) { if (s !== undefined) setText(say, s); if (t !== undefined) setChildren(tool, t); if (n !== undefined) setText(now, n); if (a !== undefined) setChildren(acts, a.map(([label, fn, main]) => button(label, fn, main ? { class: "main" } : null))); },
     // The station has shown what it has to show. One may stay as long as one likes.
     seen(text, more = []) { done.add(v.station.id); keep(); v.show({ now: text, acts: [[v.i === STATIONS.length - 1 ? "arrive" : `sail on: ${STATIONS[v.i + 1].name}`, () => (v.i === STATIONS.length - 1 ? v.finish() : v.go(v.i + 1)), true], ...more] }); next.hidden = true; },
-    ring(pen, ll) { const t = (age / 1.6) % 1; pen.dot(...ll, { r: 11, fill: null, ring: GOLD, width: 1.8 }); pen.dot(...ll, { r: 11 + 16 * t, fill: null, ring: `rgba(217,181,107,${0.7 * (1 - t)})` }); },
+    ring(pen, ll) { const t = (age / 1.6) % 1; pen.dot(...ll, { r: 11, fill: null, ring: ASK, width: 1.8 }); pen.dot(...ll, { r: 11 + 16 * t, fill: null, ring: `rgba(243,246,247,${0.7 * (1 - t)})` }); },
     free() { if (guest && core.guest === guest) core.setGuest(null); guest = null; },          // the globe answers as usual again
     enter() {
       const s = v.station; v.free(); Object.assign(v, { probes: [], told: false, worst: null, lowest: null, start: null, guess: null, went: null, was: null, drain: false });
@@ -160,11 +186,11 @@ export function startVoyage(page, host, at) {
     core.on("frame", (dt, pen) => page.voyage?.frame(dt, pen));
   }
   v.frame = (dt, pen) => {
-    if (!mine() || v.over) return;
-    age += dt; const s = v.station;
+    if (!mine()) return; if (v.over) { way.frame(dt, -1, done); return; }
+    age += dt; const s = v.station; way.frame(dt, v.i, done);
     if (s.lesson) { if (core.lesson?.id === s.lesson && s.steps.includes(core.lesson.run?.step) && !v.told) { v.told = true; v.seen("The experiment is always open: it stays under “try it” on the globe."); } return; }
     if (core.lesson) return; s.frame?.(v, dt); if (page.section) return; s.ink?.(v, pen);
-    for (const p of v.probes) { const q = pen.dot(...p.at, { r: 3.5, fill: CORAL, ring: "#04060a", width: 1.2 }); if (q) pen.text(p.text, q[0] + 9, q[1] - 9, { face: "voice", size: 14, color: "#ffd9cb" }); }
+    for (const p of v.probes) { const q = pen.dot(...p.at, { r: 3.5, fill: YOURS, ring: "#04060a", width: 1.2 }); if (q) pen.text(p.text, q[0] + 9, q[1] - 9, { size: 14, color: "#ffd3e6" }); }
   };
   const enter = v.enter; v.enter = () => { v.over = false; enter(); };
   page.voyage = v; host.hidden = false; body.classList.add("sailing");

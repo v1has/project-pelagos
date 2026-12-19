@@ -12,7 +12,7 @@ import { fmtLat, fmtLon } from "./geo.js";
 import { Track, SECTIONS } from "./track.js";
 import { Chart } from "./chart.js";
 
-const MAGENTA = "#ee86c4", clamp = (x, a, b) => Math.min(b, Math.max(a, x)), smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+const MAGENTA = "#f2559b", clamp = (x, a, b) => Math.min(b, Math.max(a, x)), smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 let share = 0.47;                       // of the window's width that the globe has; kept for the next time
 
 // o: {id} a section of track.js, {from, to}, {through: [lat, lon]}, or nothing.

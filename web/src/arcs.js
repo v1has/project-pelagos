@@ -5,6 +5,7 @@
 //
 // Rows are laid out by height, so that they keep their distance and size however the arc is bent.
 import { el, setChildren } from "./ui.js";
+import { YOURS } from "./hand.js";
 import { rampColor } from "./colormap.js";
 import { setText } from "./parts.js";
 
@@ -20,8 +21,8 @@ export function drawPiece(g, pt, item, { on = false, alpha = 1, t = 0 } = {}) {
   g.globalAlpha = alpha; g.lineCap = "butt"; g.setLineDash([]);
   if (item.place || item.mark) {
     const p = pt(0.5, 0);
-    if (item.place) { g.beginPath(); g.arc(p[0], p[1], on ? 4.5 : 2.6, 0, 7); g.fillStyle = on ? "#ff8d6b" : "#f1e8d4"; g.fill(); }
-    else { g.strokeStyle = "#d9b56b"; g.lineWidth = 1.4; g.strokeRect(p[0] - 3.5, p[1] - 3.5, 7, 7); }
+    if (item.place) { g.beginPath(); g.arc(p[0], p[1], on ? 4.5 : 2.6, 0, 7); g.fillStyle = on ? "#f2559b" : "#f3f6f7"; g.fill(); }
+    else { g.strokeStyle = "#f3f6f7"; g.lineWidth = 1.4; g.strokeRect(p[0] - 3.5, p[1] - 3.5, 7, 7); }
   } else if (item.moves) {            // marks that run along the edge
     for (const [c, v, len, out] of LANES[item.moves]) for (const k of [0, 0.5]) {
       const a = (t * v + k) % 1, b = Math.min(1, a + len); g.strokeStyle = c; g.lineWidth = on ? 3 : 2; g.globalAlpha = alpha * Math.min(1, 5 * a, 5 * (1 - a));
@@ -30,7 +31,7 @@ export function drawPiece(g, pt, item, { on = false, alpha = 1, t = 0 } = {}) {
   } else {
     const bend = BEND[item.shape] || BEND.ball, n = bend === BEND.ball ? 8 : 24; g.lineWidth = on ? 6 : 3.5;
     for (let i = 0; i < n; i++) {
-      const a = i / n, b = Math.min(1, (i + 1) / n + 0.02); g.strokeStyle = item.ramp ? `rgb(${rampColor(item.ramp, 0.06 + 0.9 * (1 - a))})` : on ? "#f1e8d4" : "#8f99a4";
+      const a = i / n, b = Math.min(1, (i + 1) / n + 0.02); g.strokeStyle = item.ramp ? `rgb(${rampColor(item.ramp, 0.06 + 0.9 * (1 - a))})` : on ? "#f3f6f7" : "#8f99a4";
       g.beginPath(); g.moveTo(...pt(a, bend(a))); g.lineTo(...pt(b, bend(b))); g.stroke();
     }
   }
@@ -105,11 +106,11 @@ export class Arcs {
         p.items.forEach((b, i) => { const h = y0 + HEAD + (i + 0.5) * row; b.style.setProperty("transform", `translate(${(X(h) + 22).toFixed(1)}px, ${(h - this.row / 2).toFixed(1)}px)`); b.style.setProperty("height", `${this.row.toFixed(1)}px`); b.classList.toggle("gone", full < 0.03); b.tabIndex = full < 0.5 ? -1 : 0; });
       }
       if (full < 0.97) drawPiece(c, (x, out) => pt(y0 + 13 + x * 22, out), p.c.items.find((i) => i.id === now) || { shape: "ball" }, { on: true, alpha: this.show * (1 - full), t });
-      if (full > 0.03 && row > 4) p.c.items.forEach((it, i) => { const h = y0 + HEAD + i * row, lit = it.id === now || it === this.hover; drawPiece(c, (x, out) => pt(h + (0.14 + 0.72 * x) * row, out), it, { on: lit, alpha: this.show * full * (lit ? 1 : 0.8), t }); });
-      c.lineWidth = 1; c.globalAlpha = this.show; line(y0 + 4, y0 + p.size - 5, 12, on ? "rgba(217,181,107,0.85)" : "rgba(200,208,216,0.38)");
+      if (full > 0.03 && row > 4) p.c.items.forEach((it, i) => { const h = y0 + HEAD + i * row, lit = it.id === now || it === this.hover; if (lit) { c.globalAlpha = this.show * full * (it.id === now ? 1 : 0.55); c.lineWidth = 5; line(h + 2, h + row - 2, 9, YOURS); } drawPiece(c, (x, out) => pt(h + (0.14 + 0.72 * x) * row, out), it, { on: lit, alpha: this.show * full * (lit ? 1 : 0.8), t }); });
+      c.lineWidth = 1; c.globalAlpha = this.show; line(y0 + 4, y0 + p.size - 5, 12, on ? "rgba(243,246,247,0.85)" : "rgba(200,208,216,0.38)");
       y += p.size;
     }
     c.globalAlpha = 1;
-    if (this.hover?.place) ink.dot(...this.hover.place.at, { r: 9, fill: null, ring: "#f1e8d4", width: 1.4 });
+    if (this.hover?.place) ink.dot(...this.hover.place.at, { r: 9, fill: null, ring: "#f3f6f7", width: 1.4 });
   }
 }

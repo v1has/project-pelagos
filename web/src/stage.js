@@ -48,8 +48,12 @@ export class Stage {
   }
 }
 // A slider with its name and its value in words. set(x) is called with the position, say(x) names it.
-export function slider(name, { min, max, step, value, say, set }) {
+// real: the value the thing has in truth. It gets a longer line, and the colour runs from there to the
+// needle: what is coloured is what the visitor has changed.
+export function slider(name, { min, max, step, value, say, set, real }) {
   const out = el("output", null, say(value)), i = el("input", { type: "range", min, max, step, "aria-label": name }); i.value = String(value); i.setAttribute("aria-valuetext", say(value));
-  i.addEventListener("input", () => { set(+i.value); out.textContent = say(+i.value); i.setAttribute("aria-valuetext", out.textContent); });
-  const box = el("label", { class: "l-slide" }, el("span", null, name, " ", out), i); box.put = (x) => { i.value = String(x); out.textContent = say(+i.value); }; return box;
+  const at = (x) => `${((100 * (x - min)) / (max - min)).toFixed(1)}%`, fill = () => { if (real === undefined) return; i.style.setProperty("--a", at(Math.min(real, +i.value))); i.style.setProperty("--b", at(Math.max(real, +i.value))); };
+  if (real !== undefined) { i.className = "real"; i.style.setProperty("--true", at(real)); fill(); }
+  i.addEventListener("input", () => { set(+i.value); fill(); out.textContent = say(+i.value); i.setAttribute("aria-valuetext", out.textContent); });
+  const box = el("label", { class: "l-slide" }, el("span", null, name, " ", out), i); box.put = (x) => { i.value = String(x); fill(); out.textContent = say(+i.value); }; return box;
 }

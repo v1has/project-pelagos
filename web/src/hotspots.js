@@ -6,6 +6,7 @@ import { el, setChildren } from "./ui.js";
 import { SURFACES, formatValue } from "./scene.js";
 import { setText } from "./parts.js";
 import { PLACES } from "./places.js";
+import { matter, style } from "./hand.js";
 
 export const shownQuantity = (s) => (s.surface !== "none" ? s.surface : s.current && s.sea > -20 ? "cspeed" : s.wind ? "wspeed" : null);
 // Order in which places get their label: the one visited, then what suits the colour, then rank. 0: not now.
@@ -62,15 +63,17 @@ export class Hotspots {
       if (!show) continue;
       const me = t.p === here; t.b.classList.toggle("left", t.flip); t.b.classList.toggle("here", me); t.b.style.setProperty("opacity", t.on.toFixed(2));
       t.b.style.setProperty("transform", `translate(${(at[0] + (t.flip ? -14 : 14)).toFixed(1)}px, ${(at[1] - 15).toFixed(1)}px)${t.flip ? " translateX(-100%)" : ""}`);
-      const g = ink._on(); g.globalAlpha = t.on; ink.dot(...t.p.at, { r: me ? 4.5 : 2.8, fill: me ? "#ff8d6b" : "#f4efe4", ring: "rgba(4,6,10,0.8)", width: 1.5 });
-      if (t.p.lesson && !me) ink.dot(...t.p.at, { r: 7, fill: null, ring: "rgba(217,181,107,0.9)", width: 1.2 });
+      const g = ink._on(); g.globalAlpha = t.on; ink.dot(...t.p.at, { r: me ? 4.5 : 2.8, fill: me ? "#f2559b" : "#f3f6f7", ring: "rgba(4,6,10,0.8)", width: 1.5 });
+      if (t.p.lesson && !me) ink.dot(...t.p.at, { r: 7, fill: null, ring: "rgba(243,246,247,0.9)", width: 1.2 });
       g.globalAlpha = 1;
     }
   }
   _values(id) {
-    const { core } = this;
+    const { core } = this, kind = matter(core.S.scene);
     for (const t of this.tags) {
       if (!t.want) continue;
+      const speed = kind === "water" ? core.value("cspeed", ...t.p.at, false) : kind === "air" ? core.value("wspeed", ...t.p.at, false) : NaN, w = style(kind, speed), key = `${w.slope}|${w.weight}`;
+      if (key !== t.key) { t.key = key; t.b.style.setProperty("--slope", `${w.slope}deg`); t.b.style.setProperty("--weight", `${w.weight}`); }
       const n = t.b.lastChild, was = n.textContent, v = id ? core.value(id, ...t.p.at, false) : NaN, st = id ? core.stateOf(v, ...t.p.at) : { state: "none" };
       setText(n, st.state === "loading" ? was : Number.isFinite(v) ? `${formatValue(id, v)} ${SURFACES[id].unit}` : st.state === "gap" ? "no data here" : "");
       if (n.textContent.length !== was.length) t.w = 0;

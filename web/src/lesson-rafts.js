@@ -196,19 +196,19 @@ export class Rafts {
   }
   ink(pen) {
     if (!this.ready) return; const t = this.core.S.t, wave = (this.t / 1.6) % 1;
-    if (this.step === "where") { const p = this.core.locate(36.5, -62); if (p) { pen.dot(36.5, -62, { r: 26, fill: null, ring: "#f4efe4", width: 1.5 }); pen.dot(36.5, -62, { r: 26 + 20 * wave, fill: null, ring: `rgba(244,239,228,${0.6 * (1 - wave)})` }); } return; }
-    if (this.step === "place" && !this.rafts.length && this.idle > 1.2) { const i = Math.floor(this.idle / 1.6) % 3; pen.path([...(this.ghosts ||= THREE.map((ll) => this.release.ring(...ll, 22, 24)))[i], this.ghosts[i][0]], { color: `rgba(255,178,138,${0.75 * (1 - wave)})`, width: 1.6, dash: [4, 4] }); }        // where one could press
+    if (this.step === "where") { const p = this.core.locate(36.5, -62); if (p) { pen.dot(36.5, -62, { r: 26, fill: null, ring: "#f3f6f7", width: 1.5 }); pen.dot(36.5, -62, { r: 26 + 20 * wave, fill: null, ring: `rgba(244,239,228,${0.6 * (1 - wave)})` }); } return; }
+    if (this.step === "place" && !this.rafts.length && this.idle > 1.2) { const i = Math.floor(this.idle / 1.6) % 3; pen.path([...(this.ghosts ||= THREE.map((ll) => this.release.ring(...ll, 22, 24)))[i], this.ghosts[i][0]], { color: `rgba(242,85,155,${0.75 * (1 - wave)})`, width: 1.6, dash: [4, 4] }); }        // where one could press
     this.rafts.forEach((r, i) => {
       const c = HUE.rafts[i], name = this.rafts.length > 1 ? LETTER[i] : "";
       if (!r.tracks) {
         pen.path([...r.ring, r.ring[0]], { color: c, width: 1.4, dash: [2, 3] }); r.ring.forEach((p) => pen.dot(...p, { r: 2.8, fill: c, ring: "#0a0f16", width: 1 }));
-        const p = this.core.locate(...r.at); if (p) { if (this.bet === i) pen.dot(...r.at, { r: 22, fill: null, ring: c, width: 2 }); pen.text(name, p[0] + 15, p[1] - 15, { face: "voice", size: 17, color: c }); } return;
+        const p = this.core.locate(...r.at); if (p) { if (this.bet === i) pen.dot(...r.at, { r: 22, fill: null, ring: c, width: 2 }); pen.text(name, p[0] + 15, p[1] - 15, { size: 17, color: c }); } return;
       }
       const now = r.width(t); if (!now.n) return; pen.dot(...r.at, { r: 3.5, fill: null, ring: c, width: 1.2 });
       for (const tr of r.tracks) pen.path(tr.filter((q) => q.tH <= t).map((q) => [q.lat, q.lon]), { color: c, width: 0.9, fade: true });
       if (now.n === FLOATS) pen.path([...now.p, now.p[0]], { color: c, width: i === this.sel && this.rafts.length > 1 ? 1.8 : 1, dash: [2, 3] });
       now.p.forEach((p) => pen.dot(...p, { r: 3.2, fill: c, ring: "#0a0f16", width: 1 }));
-      const m = this.core.locate(...now.p[0]); if (m) pen.text(`${name} ${km(now.most)}`.trim(), m[0] + 13, m[1] - 16, { color: c, face: "voice", size: 15 });
+      const m = this.core.locate(...now.p[0]); if (m) pen.text(`${name} ${km(now.most)}`.trim(), m[0] + 13, m[1] - 16, { color: c, size: 15 });
     });
   }
   end() { this.turn++; this.core.S.loop = null; this.core.S.speed = 6; }

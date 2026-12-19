@@ -1,7 +1,7 @@
 // A thin drawing layer over the globe for marks that belong to places: pins, arrows with names,
 // paths, the numbers beside a cut. Positions are given as latitude and longitude and follow the
 // drawn surface; what lies behind the Earth is not drawn. Redrawn every frame, no state.
-export const FACE = { mono: '"IBM Plex Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace', voice: '"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif' };
+import { letters } from "./hand.js";
 
 export class Ink {
   // locate(lat, lon) -> [x, y] in CSS pixels, or null where it cannot be seen
@@ -78,12 +78,12 @@ export class Ink {
   // The same at a place, along [east, north], `length` pixels long.
   arrowAt(lat, lon, dir, length, o) { const p = this.locate(lat, lon), u = this.heading(lat, lon, dir); if (p && u) this.arrow(p, [u[0] * length, u[1] * length], o); }
 
-  text(t, x, y, { color = "#c9d1d9", size = this.em, face = "mono", italic = false, align = "left", base = "middle", halo = true, spacing = 0 } = {}) {
+  text(t, x, y, { color = "#dfe5e8", size = this.em, slope = 0, weight = 400, align = "left", base = "middle", halo = true, spacing = 0 } = {}) {
     const g = this._on();
-    g.font = `${italic ? "italic " : ""}${size}px ${FACE[face]}`; g.textAlign = align; g.textBaseline = base;
+    g.font = letters(size, { slope, weight }); g.textAlign = align; g.textBaseline = base;
     if ("letterSpacing" in g) g.letterSpacing = `${spacing}px`;
     if (halo) { g.strokeStyle = "rgba(4,6,10,0.85)"; g.lineWidth = 3.5; g.lineJoin = "round"; g.strokeText(t, x, y); }
     g.fillStyle = color; g.fillText(t, x, y);
   }
-  measure(t, size = this.em, face = "mono") { this.g.font = `${size}px ${FACE[face]}`; return this.g.measureText(t).width; }
+  measure(t, size = this.em) { this.g.font = letters(size); return this.g.measureText(t).width; }
 }

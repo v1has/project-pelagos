@@ -1,13 +1,14 @@
 // Small figures beside the globe that show the same thing with everything else left out. They are fed
 // with the very numbers the globe is drawn with, and where that helps they can be taken by the hand.
 import { el } from "./ui.js";
+import { YOURS, letters } from "./hand.js";
 
-export const HUE = { you: "#ffb28a", push: "#ffd166", turn: "#b9a3ff", drag: "#8f9ba8", water: "#ffffff", balance: "#b9a3ff", model: "#4fe0d2", buoy: "#f4efe2", rafts: ["#ffb28a", "#4fe0d2", "#b9a3ff", "#ffd166"] };
-const VOICE = '"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif', clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+export const HUE = { you: YOURS, push: "#ffd166", turn: "#b9a3ff", drag: "#8f9ba8", water: "#ffffff", balance: "#b9a3ff", model: "#4fe0d2", buoy: "#f4efe2", rafts: ["#ffb28a", "#4fe0d2", "#b9a3ff", "#ffd166"] };
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 export function figure(w, h, label, cls = "l-fig") {
   const c = el("canvas", { class: cls, role: "img", "aria-label": label }), k = Math.min(2, devicePixelRatio || 1);
   c.width = w * k; c.height = h * k; c.style.setProperty("aspect-ratio", `${w} / ${h}`); c.W = w; c.H = h;
-  c.pen = () => { const g = c.getContext("2d"); g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, w, h); g.font = `italic 12.5px ${VOICE}`; return g; };
+  c.pen = () => { const g = c.getContext("2d"); g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, w, h); g.font = letters(12); return g; };
   c.where = (e) => { const r = c.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * w, ((e.clientY - r.top) / r.height) * h]; };
   return c;
 }
@@ -48,10 +49,10 @@ export class Widths {
   on(seek) { const c = this.cv, f = (e) => seek(clamp((c.where(e)[0] - 34) / (c.W - 44), 0, 1)); c.classList.add("live"); c.addEventListener("pointerdown", (e) => { e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch { /* synthetic */ } f(e); }); c.addEventListener("pointermove", (e) => { if (e.buttons) f(e); }); }
   show(lines, at, hours = 72) {
     const c = this.cv, g = c.pen(), top = Math.max(60, ...lines.flatMap((l) => l.points.map((p) => p[1]))) * 1.08, X = (h) => 34 + (h / hours) * (c.W - 44), Y = (k) => c.H - 18 - (k / top) * (c.H - 30), rule = [20, 50, 100, 200, 500].find((r) => top / r < 4.5) || 1000;
-    g.font = '11px "Segoe UI", system-ui, sans-serif'; g.textBaseline = "middle"; g.lineWidth = 1;
-    for (let k = 0; k <= top; k += rule) { g.fillStyle = "rgba(150,170,190,0.18)"; g.fillRect(34, Math.round(Y(k)), c.W - 44, 1); g.fillStyle = "#98a1ab"; g.textAlign = "right"; g.fillText(`${k}`, 29, Y(k)); }
-    g.textAlign = "center"; for (const d of [0, 24, 48, 72]) { g.fillStyle = "#98a1ab"; g.fillText(d ? `${d} h` : "0 h", clamp(X(d), 40, c.W - 18), c.H - 7); } g.textAlign = "left"; g.fillText("km across", 38, 7);
-    for (const l of lines) { g.strokeStyle = l.color; for (const [dim, pts] of [[0.28, l.points], [1, l.points.filter((p) => p[0] <= at + 0.01)]]) { g.globalAlpha = dim; g.lineWidth = dim === 1 ? 2 : 1.2; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1])))); g.stroke(); } g.globalAlpha = 1; const p = l.points.filter((q) => q[0] <= at + 0.01).at(-1); if (p) { g.fillStyle = l.color; g.beginPath(); g.arc(X(p[0]), Y(p[1]), 3.2, 0, 7); g.fill(); g.font = `13px ${VOICE}`; g.fillText(l.name, Math.min(c.W - 12, X(p[0]) + 6), Y(p[1]) - 7); } }
+    g.font = letters(11); g.textBaseline = "middle"; g.lineWidth = 1;
+    for (let k = 0; k <= top; k += rule) { g.fillStyle = "rgba(150,170,190,0.18)"; g.fillRect(34, Math.round(Y(k)), c.W - 44, 1); g.fillStyle = "#93a0a8"; g.textAlign = "right"; g.fillText(`${k}`, 29, Y(k)); }
+    g.textAlign = "center"; for (const d of [0, 24, 48, 72]) { g.fillStyle = "#93a0a8"; g.fillText(d ? `${d} h` : "0 h", clamp(X(d), 40, c.W - 18), c.H - 7); } g.textAlign = "left"; g.fillText("km across", 38, 7);
+    for (const l of lines) { g.strokeStyle = l.color; for (const [dim, pts] of [[0.28, l.points], [1, l.points.filter((p) => p[0] <= at + 0.01)]]) { g.globalAlpha = dim; g.lineWidth = dim === 1 ? 2 : 1.2; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1])))); g.stroke(); } g.globalAlpha = 1; const p = l.points.filter((q) => q[0] <= at + 0.01).at(-1); if (p) { g.fillStyle = l.color; g.beginPath(); g.arc(X(p[0]), Y(p[1]), 3.2, 0, 7); g.fill(); g.font = letters(13); g.fillText(l.name, Math.min(c.W - 12, X(p[0]) + 6), Y(p[1]) - 7); } }
     g.fillStyle = "rgba(255,255,255,0.6)"; g.fillRect(X(at), 14, 1, c.H - 32);
   }
 }

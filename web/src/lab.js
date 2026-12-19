@@ -395,7 +395,7 @@ export class Lab {
     // Below a high line end and above a low one, clear of the line itself.
     for (const e of ends) { const yy = Math.max(prev + px + 1, Math.min(bottom - 3, e.yy + (e.yy < (top + bottom) / 2 ? px + 3 : -5))); g.strokeText(e.s.name, W - 2, yy); g.fillText(e.s.name, W - 2, yy); prev = yy; }
     g.textAlign = "left";
-    g.strokeStyle = "rgba(217,181,107,0.9)"; g.lineWidth = 1; g.beginPath(); g.moveTo(x(this.S.t), top); g.lineTo(x(this.S.t), bottom); g.stroke();
+    g.strokeStyle = "rgba(243,246,247,0.9)"; g.lineWidth = 1; g.beginPath(); g.moveTo(x(this.S.t), top); g.lineTo(x(this.S.t), bottom); g.stroke();
     c.setAttribute("aria-label", `${MODES[this.mode].measure} over ${Math.round(t1 - t0)} hours, up to ${max.toFixed(0)} km; values at the current time are listed above`);
   }
 }

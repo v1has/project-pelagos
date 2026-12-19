@@ -4,6 +4,7 @@
 // colours the globe. On a phone the line hangs still and the chart is pulled along under it.
 import { SURFACES, DRAINED, formatValue } from "./scene.js";
 import { el, setChildren } from "./ui.js";
+import { letters } from "./hand.js";
 import { rampColor } from "./colormap.js";
 import { n0 } from "./stops.js";
 import { fmtLat, fmtLon, currentTowardDeg } from "./geo.js";
@@ -84,7 +85,7 @@ export class Chart {
   draw() {
     const { g, k, w, h, track: t, core } = this, d = t.d, n = t.at?.length; if (!n || !w) return;
     const s = core.S.scene, X = (i) => this.X(i / (n - 1)), step = X(1) - X(0), i0 = clamp(Math.floor(-X(0) / step) - 1, 0, n - 1), i1 = clamp(Math.ceil((w - X(0)) / step) + 1, 0, n - 1);
-    g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, w, h); g.font = '10.5px "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace';
+    g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, w, h); g.font = letters(11);
     // distance
     const rule = [20, 50, 100, 200, 500, 1000, 2000].find((r) => (r / t.km) * (X(n - 1) - X(0)) > 62) || 5000;
     g.textBaseline = "alphabetic"; g.textAlign = "center";
@@ -96,7 +97,7 @@ export class Chart {
     const tick = (r, y, text) => { g.textAlign = "right"; g.textBaseline = "middle"; g.fillStyle = DIM; g.fillText(text, w - 5, clamp(y, r.y + 8, r.y + r.h - 7)); };
     for (const r of this.rows) {
       const top = r.y + 8, low = r.y + r.h - 6, scale = (a, b) => (v) => low - ((clamp(v, a, b) - a) / (b - a)) * (low - top), on = r.b.colours.includes(s.surface);
-      if (on) { g.fillStyle = "rgba(238,134,196,0.06)"; g.fillRect(0, r.y, w, r.h); }
+      if (on) { g.fillStyle = "rgba(242,85,155,0.06)"; g.fillRect(0, r.y, w, r.h); }
       g.fillStyle = "rgba(140,175,205,0.32)"; g.fillRect(0, Math.round(r.y + r.h), w, 1);
       if (r.b.id === "wind" && d.pred.some(Number.isFinite)) {
         const most = Math.max(12, 1.15 * Math.max(...d.pred, ...d.ref)), y = scale(0, most); g.fillStyle = "rgba(236,122,69,0.4)"; g.beginPath(); for (let i = i0; i <= i1; i++) g.lineTo(X(i), y(d.pred[i])); for (let i = i1; i >= i0; i--) if (Number.isFinite(d.ref[i])) g.lineTo(X(i), y(d.ref[i])); g.fill();

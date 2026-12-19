@@ -69,7 +69,7 @@ export class Balance {
       const g = c.pen(), z = this.height(...this.place(this.x)); g.beginPath(); line.forEach(([x, q], i) => (i ? g.lineTo(X(x), Y(q)) : g.moveTo(X(x), Y(q)))); g.lineTo(X(300), 108); g.lineTo(X(-300), 108); g.closePath(); g.fillStyle = "#10333d"; g.fill();
       g.beginPath(); line.forEach(([x, q], i) => (i ? g.lineTo(X(x), Y(q)) : g.moveTo(X(x), Y(q)))); g.strokeStyle = "#9fe6ea"; g.lineWidth = 1.8; g.stroke();
       g.fillStyle = "rgba(255,255,255,.5)"; g.fillRect(X(this.x) - 0.5, 14, 1, 94); g.beginPath(); g.arc(X(this.x), Y(z), 6, 0, 7); g.fillStyle = "#fff"; g.fill();
-      g.fillStyle = "#e9f3f2"; g.textAlign = this.x > 150 ? "right" : "left"; g.fillText(`${z < 0 ? "−" : "+"}${Math.abs(z).toFixed(2)} m`, X(this.x) + (this.x > 150 ? -11 : 11), 22); g.fillStyle = "#98a1ab"; g.textAlign = "left"; g.fillText("towards the coast", 14, 123); g.textAlign = "right"; g.fillText("600 km, towards the open sea", W - 14, 123);
+      g.fillStyle = "#e9f3f2"; g.textAlign = this.x > 150 ? "right" : "left"; g.fillText(`${z < 0 ? "−" : "+"}${Math.abs(z).toFixed(2)} m`, X(this.x) + (this.x > 150 ? -11 : 11), 22); g.fillStyle = "#93a0a8"; g.textAlign = "left"; g.fillText("towards the coast", 14, 123); g.textAlign = "right"; g.fillText("600 km, towards the open sea", W - 14, 123);
     };
     const lead = (e) => { this.x = clamp(((c.where(e)[0] - W / 2) / (W / 2 - 14)) * 300, -300, 300); this.walked = true; this._drawProfile(); this._walk(); };
     c.classList.add("live"); c.tabIndex = 0; c.setAttribute("role", "slider"); c.addEventListener("pointerdown", (e) => { e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch { /* synthetic */ } lead(e); }); c.addEventListener("pointermove", (e) => { if (e.buttons) lead(e); });
@@ -92,7 +92,7 @@ export class Balance {
     const turning = (k) => (k === 0 ? "stands still" : k === 1 ? "turns as it does" : k < 0 ? `turns backwards at ${Math.round(-100 * k)} %` : `turns at ${Math.round(100 * k)} %`);
     this.forces ||= new Forces();
     const set = (k) => (x) => { this._keep(); this[k] = x; this.run(); };
-    this.sliders = { spin: slider("The Earth", { min: -100, max: 100, step: 10, value: 100 * this.spin, say: (x) => turning(x / 100), set: (x) => set("spin")(x / 100) }), steep: slider("The slope is", { min: 20, max: 300, step: 20, value: 100 * this.steep, say: (x) => (x === 100 ? "as steep as it is" : `${(x / 100).toFixed(1)} times as steep`), set: (x) => set("steep")(x / 100) }),
+    this.sliders = { spin: slider("The Earth", { real: 100, min: -100, max: 100, step: 10, value: 100 * this.spin, say: (x) => turning(x / 100), set: (x) => set("spin")(x / 100) }), steep: slider("The slope is", { real: 100, min: 20, max: 300, step: 20, value: 100 * this.steep, say: (x) => (x === 100 ? "as steep as it is" : `${(x / 100).toFixed(1)} times as steep`), set: (x) => set("steep")(x / 100) }),
       drag: slider("Friction", { min: 0, max: 10, step: 1, value: this.drag, say: (x) => (x === 0 ? "none" : x === 1 ? "stops it in about a day" : `${x} times that`), set: set("drag") }) };
     this.list = el("ul", { class: "l-goals" }, [["down", "Make it run straight down."], ["other", "Make it run along the slope the other way."], ["leak", "Let the Earth turn as it does, and still make it lose height."]].map(([id, t]) => { const n = el("li", null, t); n.dataset.id = id; n.classList.toggle("done", !!this.goals[id]); return n; }));
     this.stage.show({ step: "try", kind: "thought", tool: [el("div", { class: "l-bench" }, this.forces.cv, el("div", null, Object.values(this.sliders))), this.list], facts: [],
@@ -178,7 +178,7 @@ export class Balance {
     for (const b of list) cnt[Math.floor((((b.at[0] < 0 ? -b.down : b.down) + 15 + 360) % 360) / 30) % n]++;       // the southern half is mirrored, so both agree
     const most = Math.max(1, ...cnt); for (const r of [0.5, 1]) { g.strokeStyle = "#26303c"; g.beginPath(); g.arc(cx, cy, R * r, 0, 7); g.stroke(); }
     cnt.forEach((v, i) => { const a = i * 30 * D, r = 8 + (R - 8) * Math.sqrt(v / most); g.fillStyle = Math.abs(i * 30 - 90) <= 45 ? HUE.balance : HUE.buoy; g.globalAlpha = 0.85; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, v ? r : 0, a + Math.PI / 2 - 14 * D, a + Math.PI / 2 + 14 * D); g.fill(); });
-    g.globalAlpha = 1; g.textBaseline = "middle"; g.textAlign = "center"; g.fillStyle = HUE.push; g.fillText("downhill", cx, cy + R + 12); g.fillStyle = "#98a1ab"; g.fillText("uphill", cx, cy - R - 11); g.fillStyle = HUE.balance; g.textAlign = "right"; g.fillText("along, as", cx - R - 10, cy - 8); g.fillText("balance says", cx - R - 10, cy + 8); g.fillStyle = "#98a1ab"; g.textAlign = "left"; g.fillText("along, the", cx + R + 10, cy - 8); g.fillText("other way", cx + R + 10, cy + 8);
+    g.globalAlpha = 1; g.textBaseline = "middle"; g.textAlign = "center"; g.fillStyle = HUE.push; g.fillText("downhill", cx, cy + R + 12); g.fillStyle = "#93a0a8"; g.fillText("uphill", cx, cy - R - 11); g.fillStyle = HUE.balance; g.textAlign = "right"; g.fillText("along, as", cx - R - 10, cy - 8); g.fillText("balance says", cx - R - 10, cy + 8); g.fillStyle = "#93a0a8"; g.textAlign = "left"; g.fillText("along, the", cx + R + 10, cy - 8); g.fillText("other way", cx + R + 10, cy + 8);
     this.stage.show({ say: [`${list.length} drifting buoys moved faster than that on 4 to 6 January. ${share((b) => Math.abs(b.off) < 45)} % went along the hillside, within 45° of balance, and ${share((b) => Math.abs(b.down) < 45)} % went downhill. By chance it would be 25 % each.`, "Their tracks are measured. The slopes beneath them are the model's, and waves, wind and tides push a buoy too. That is why the petals are wide."] });
   }
 
@@ -214,12 +214,12 @@ export class Balance {
     if (this.step === "where") { pen.path([-300, -200, -100, 0, 100, 200, 300].map(this.place), { color: "rgba(255,255,255,0.7)", width: 1.4, dash: [4, 4] }); pen.dot(...this.place(this.x), { r: 6, fill: "#fff", ring: "#04060a", width: 1.5 }); return; }
     if (this.step === "guess" || this.step === "try") {
       const side = (s) => [this.from[0] + (s * 190 * this.up[1]) / 111, this.from[1] + (s * 190 * this.up[0]) / 88];
-      for (const [s, t] of [[1, "high"], [-1, "low"]]) { const p = core.locate(...side(s)); if (p) pen.text(t, p[0], p[1], { face: "voice", italic: true, size: 18, align: "center", color: "#e9f3f2" }); }
+      for (const [s, t] of [[1, "high"], [-1, "low"]]) { const p = core.locate(...side(s)); if (p) pen.text(t, p[0], p[1], { slope: 14, size: 18, align: "center", color: "#e9f3f2" }); }
     }
     if (this.step === "guess") {
       pen.dot(...this.from, { r: 6.5, fill: "#fff", ring: "#04060a", width: 1.5 });
       if (this.mine) pen.arrowAt(...this.from, this.mine, 92 * big, { color: HUE.you, width: 3, head: 13, label: "your guess" });
-      else { this.ring(pen, this.from); if (this.idle > 2.5) { const a = this.idle * 0.7, grow = Math.min(1, (this.idle - 2.5) / 1.2); pen.arrowAt(...this.from, [Math.sin(a), Math.cos(a)], (30 + 50 * grow) * big, { color: "rgba(255,178,138,0.5)", width: 2.2, head: 11, dash: [5, 5] }); } }       // what one can do, shown
+      else { this.ring(pen, this.from); if (this.idle > 2.5) { const a = this.idle * 0.7, grow = Math.min(1, (this.idle - 2.5) / 1.2); pen.arrowAt(...this.from, [Math.sin(a), Math.cos(a)], (30 + 50 * grow) * big, { color: "rgba(242,85,155,0.5)", width: 2.2, head: 11, dash: [5, 5] }); } }       // what one can do, shown
     }
     if (this.step === "try" && this.now) {
       const p = this.now, v = Math.hypot(p.u, p.v), k = 64 / 1.3e-4, len = (x) => clamp(x * k * big, 4, 120);
