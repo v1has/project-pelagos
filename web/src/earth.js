@@ -1,0 +1,214 @@
+// The solid Earth under the moving layers: a globe whose surface can take the shape of the sea's
+// hills, the seafloor or the geoid, whose water can be let out, and which can be cut open.
+// globe.js stays the cheap default; this module and its shader load when first needed.
+//
+// One program blends between neighbouring stops of the sounding line, so moving along the line
+// is continuous. Heights are metres in the data; `disp` holds how much of each is drawn, as globe
+// radii per metre (exaggeration / Earth's radius).
+import { programLater, bindTex, int16Texture } from "./gl.js";
+import { sphereMesh } from "./globe.js";
+import { rampTexels } from "./colormap.js";
+import { HEADER, COMMON, EARTH_SHAPE, define } from "./shaders.js";
+import { setEarth } from "./projection-view.js";
+
+export const EARTH_RAMPS = {
+  // Power into the current: blue where the sea loses, amber where it gains, dark at zero.
+  touch: [[0, "#b7e0ff"], [0.2, "#4f9ade"], [0.4, "#1b3d5c"], [0.5, "#0a0e13"], [0.6, "#5a3517"], [0.8, "#d98a36"], [1, "#ffe2ae"]],
+  // Stretching: the dark is calm water; only the fastest parting is bright.
+  parting: [[0, "#05080d"], [0.3, "#0e1a26"], [0.5, "#27405a"], [0.7, "#6f7f9a"], [0.86, "#d9b9a0"], [1, "#fff3dc"]],
+  // Sea height: one direction, cold low to pale high. Its zero is the model's, so no colour marks it.
+  hills: [[0, "#1b1a4b"], [0.25, "#1f3f78"], [0.45, "#1c6a86"], [0.62, "#2f9a92"], [0.8, "#8fcfa6"], [1, "#f4f1cf"]],
+  // Bare seafloor: abyss to shelf.
+  floor: [[0, "#0c1030"], [0.2, "#23284f"], [0.42, "#514a63"], [0.62, "#8d7468"], [0.82, "#c3a37d"], [1, "#ecd9ac"]],
+  // Geoid: blue below the ellipsoid, warm above.
+  level: [[0, "#cfe9ff"], [0.18, "#4a97d8"], [0.4, "#16334f"], [0.5, "#0d1218"], [0.6, "#4d2b1c"], [0.82, "#d27d43"], [1, "#ffe0b4"]],
+};
+export const RANGE = { touch: 40, parting: [0.08, 0.42], hills: [-1.4, 1.2], floor: [-7000, 0], level: 100 };
+const ORDER = ["touch", "parting", "hills", "floor", "level"];
+
+const EARTH_VS = HEADER + COMMON + EARTH_SHAPE + `
+layout(location = 0) in vec3 aPos;
+uniform mat4 uMVP;
+out vec3 vN; out vec3 vP;
+void main() {
+  vN = aPos;
+  vP = aPos * (1.0 + lift(aPos));
+  gl_Position = uMVP * vec4(vP, 1.0);
+}
+`;
+
+const EARTH_FS = HEADER + COMMON + EARTH_SHAPE + `
+in vec3 vN; in vec3 vP;
+uniform vec3 uEye; uniform vec3 uLight;
+uniform sampler2D uLand; uniform sampler2D uRamps;
+uniform highp isampler2D uTouch, uParting;
+uniform vec4 uGridT, uGridP; uniform ivec2 uDimsT, uDimsP; uniform vec2 uSoT, uSoP;
+uniform float uW[5];                 // how much of touch, parting, hills, floor, level is shown
+uniform float uBack;                 // parting: 0 forward, 1 backward
+uniform float uDiff;                 // touch: 0 the power, 1 what the moving water takes from it
+uniform float uRangeT; uniform vec2 uRangeP, uRangeH, uRangeF; uniform float uRangeL;
+uniform float uPx;                   // line width, device pixels
+out vec4 frag;
+vec3 ramp(int k, float x) { return texture(uRamps, vec2(clamp(x, 0.0, 1.0) * (255.0 / 256.0) + 0.5 / 256.0, (float(k) + 0.5) / 5.0)).rgb; }
+// A line of constant width where v crosses multiples of s; it fades where lines would crowd.
+float contour(float v, float s) {
+  float f = v / s, w = fwidth(f);
+  return (1.0 - smoothstep(0.5 * uPx, 0.5 * uPx + 1.0, abs(fract(f - 0.5) - 0.5) / max(w, 1e-6))) * (1.0 - smoothstep(0.12, 0.4, w));
+}
+void main() {
+  vec3 n = normalize(vN);
+  if (inCut(n)) discard;
+  vec2 ll = xyzToLatLon(n);
+  float land = texture(uLand, vec2((ll.y + 180.0) / 360.0, (90.0 - ll.x) / 180.0)).r;
+  vec3 col = mix(vec3(0.012, 0.020, 0.031), vec3(0.066, 0.071, 0.077), land);
+  float shadeK = 0.0;                // how much the light matters; 0 is the flat look of globe.js
+  if (uW[0] > 0.0) {
+    vec3 t = pairAt(uTouch, uGridT, uDimsT, uSoT, ll);
+    col = mix(col, ramp(0, 0.5 + 0.5 * mix(t.x, t.y, uDiff) / uRangeT), uW[0] * smoothstep(0.4, 0.7, t.z) * (1.0 - land));
+  }
+  if (uW[1] > 0.0) {
+    vec3 t = pairAt(uParting, uGridP, uDimsP, uSoP, ll);
+    col = mix(col, ramp(1, (mix(t.x, t.y, uBack) - uRangeP.x) / (uRangeP.y - uRangeP.x)), uW[1] * smoothstep(0.4, 0.7, t.z) * (1.0 - land));
+  }
+  if (uW[2] > 0.0) {
+    vec3 t = pairAt(uHeight, uGridH, uDimsH, uSoH, ll);
+    float ok = smoothstep(0.4, 0.7, t.z) * (1.0 - land);
+    vec3 c = ramp(2, (t.x - uRangeH.x) / (uRangeH.y - uRangeH.x));
+    c = mix(c * 0.82, vec3(1.0), 0.34 * contour(t.x, 0.2) * (1.0 - smoothstep(0.0010, 0.0022, length(fwidth(n)))));      // only close in: from afar they are noise
+    col = mix(col, c, uW[2] * ok);
+    shadeK = max(shadeK, uW[2] * ok);
+  }
+  if (uW[3] > 0.0) {
+    vec3 t = pairAt(uGround, uGridG, uDimsG, uSoG, ll);
+    float h = t.x, dry = h - uSea, edge = max(fwidth(h), 1.0);
+    vec3 bed = ramp(3, (h - uRangeF.x) / (uRangeF.y - uRangeF.x));
+    // Dry land keeps to greys, so that it never looks like more seafloor. Coast from the land mask.
+    vec3 c = mix(bed, mix(vec3(0.10, 0.105, 0.11), vec3(0.42, 0.41, 0.39), sqrt(clamp(h / 5500.0, 0.0, 1.0))), smoothstep(-0.5, 0.5, h / edge));
+    // Water left standing: clear near its edge, dark with depth.
+    float deep = 1.0 - exp(min(0.0, dry) / 900.0);
+    vec3 water = mix(vec3(0.05, 0.20, 0.26), vec3(0.010, 0.026, 0.045), deep);
+    float wet = 1.0 - smoothstep(-0.5, 0.5, dry / edge);
+    c = mix(c, mix(water, bed * vec3(0.25, 0.5, 0.6), 0.35 * (1.0 - deep)), wet);
+    c += vec3(0.30, 0.55, 0.58) * (1.0 - smoothstep(0.6 * uPx, 1.6 * uPx, abs(dry) / edge)) * smoothstep(0.0, 60.0, -uSea) * 0.8;
+    col = mix(col, c, uW[3]);
+    shadeK = max(shadeK, uW[3] * mix(1.0, 0.0, wet));
+  }
+  if (uW[4] > 0.0) {
+    vec3 t = pairAt(uGround, uGridG, uDimsG, uSoG, ll);
+    vec3 c = ramp(4, 0.5 + 0.5 * t.y / uRangeL);
+    c = mix(c, vec3(1.0), 0.25 * contour(t.y, 10.0));
+    c = mix(c, c * 0.8 + 0.02, land);
+    col = mix(col, c, uW[4]);
+    shadeK = max(shadeK, uW[4]);
+  }
+  vec3 V = normalize(uEye - vP), N = n;
+  if (shadeK > 0.0) {                // the drawn slope, by differences along east and north
+    vec2 sl = sinCosP(ll.y * D2R);
+    vec3 e = vec3(-sl.x, 0.0, -sl.y), no = cross(n, e);
+    float d = uStep;
+    N = normalize(n - e * (slopeH(normalize(n + e * d)) - slopeH(normalize(n - e * d))) / (2.0 * d) - no * (slopeH(normalize(n + no * d)) - slopeH(normalize(n - no * d))) / (2.0 * d));
+    col *= mix(1.0, 0.40 + 0.95 * max(dot(N, uLight), 0.0), shadeK);
+  }
+  float mu = max(dot(n, V), 0.0);    // limb, as globe.js
+  col *= 0.55 + 0.45 * pow(mu, 0.35);
+  col += vec3(0.05, 0.08, 0.11) * pow(1.0 - mu, 6.0);
+  frag = vec4(col, 1.0);
+}
+`;
+// Sources for the test that compiles every shader.
+export const EARTH_SOURCES = [EARTH_VS, EARTH_FS].map((s) => define(s, "SHAPED"));
+
+export class Earth {
+  constructor(gl, globe, layers, { fine = true } = {}) {
+    Object.assign(this, { gl, layers, land: globe.landTex, fine });
+    this._ready = programLater(gl, ...EARTH_SOURCES);
+    const tex = new Uint8Array(256 * 4 * ORDER.length);
+    ORDER.forEach((k, i) => tex.set(rampTexels(EARTH_RAMPS[k]), i * 1024));
+    this.ramps = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, this.ramps);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 256, ORDER.length, 0, gl.RGBA, gl.UNSIGNED_BYTE, tex);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    const t = int16Texture(gl, 2, 2, new Int16Array(8).fill(-32768));       // stands in for a layer that has not arrived
+    this.none = { tex: t, gridVec: new Float32Array([-90, 180, -180, 180]), dims: [2, 2], scales: [1, 1] };
+  }
+
+  get ready() { return !!this._ready(); }
+  layer(name) { return this.layers.get(name) || this.none; }
+
+  // view.earth of projection-view.js for a look (stops.js, lookAt). cut: the open notch (cut.js);
+  // flat: how far, 0 to 1, the surface has gone back to its true, smooth shape with the sea in it.
+  shape(look, cut = null, flat = 0) {
+    const ground = this.layer("ground");
+    return { ground, height: this.layer("height"), disp: look.disp.map((v) => v * (1 - flat)), relief: look.relief, sea: look.sea * (1 - flat), step: (0.8 * ground.gridVec[1] * Math.PI) / 180, cut };
+  }
+
+  // How far the surface is raised at a place, in globe radii: lift() of EARTH_SHAPE.
+  lift(lat, lon, { disp, sea }) {
+    const g = disp[0] || disp[1] ? this.layers.sample("ground", lat, lon) : null, h = disp[2] ? this.layers.sample("height", lat, lon) : null;
+    return (g ? Math.max(g[0], sea) * disp[0] + g[1] * disp[1] : 0) + (h ? h[0] * disp[2] : 0);
+  }
+
+  // Share of today's seafloor that is dry when the water stands at `level` (m, negative).
+  dry(level) {
+    const l = this.layers.get("ground");
+    if (!l) return NaN;
+    if (this._dryOf !== l) {            // area of sea cells by depth, in steps of 10 m
+      const bins = new Float64Array(1200), g = l.grid;
+      let all = 0;
+      for (let r = 0; r < g.nlat; r++) {
+        const a = Math.cos(((g.lat0 + r * g.dlat) * Math.PI) / 180);
+        for (let c = 0; c < g.nlon; c++) { const z = l.d[2 * (r * g.nlon + c)] * l.scales[0]; if (z < 0) { bins[Math.min(1199, Math.floor(-z / 10))] += a; all += a; } }
+      }
+      let sum = 0;
+      this._dry = bins.map((b) => { const at = sum; sum += b; return at / all; });
+      this._dryOf = l;
+    }
+    return this._dry[Math.min(1199, Math.max(0, Math.round(-level / 10)))];
+  }
+
+  _mesh() {
+    const gl = this.gl, m = this.fine ? sphereMesh(720, 360) : sphereMesh(360, 180);
+    this.vao = gl.createVertexArray();
+    gl.bindVertexArray(this.vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, m.pos, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.idx, gl.STATIC_DRAW);
+    gl.bindVertexArray(null);
+    this.nIdx = m.idx.length;
+  }
+
+  // view: Camera.matrices() with view.earth = shape() below, so that lines and trails drawn with
+  // the same view follow the same surface. weights: {touch, parting, hills, floor, level}, 0..1.
+  draw(view, weights, { back = 0, diff = 0, px = 1 } = {}) {
+    const gl = this.gl, { p, u } = this._ready();
+    if (!this.vao) this._mesh();
+    gl.useProgram(p);
+    gl.uniformMatrix4fv(u.uMVP, false, view.mvp);
+    gl.uniform3fv(u.uEye, view.eye);
+    setEarth(gl, u, view);
+    // Light from the upper left of the screen, where map readers expect it.
+    const m = view.mvp, r = unit([m[0], m[4], m[8]]), up = unit([m[1], m[5], m[9]]), e = unit(view.eye);
+    gl.uniform3fv(u.uLight, unit(e.map((v, i) => 0.62 * v + 0.62 * up[i] - 0.55 * r[i])));
+    gl.uniform1i(u.uLand, bindTex(gl, 0, this.land));
+    gl.uniform1i(u.uRamps, bindTex(gl, 1, this.ramps));
+    for (const [name, unitNo, k] of [["push", 2, "T"], ["stretch", 3, "P"]]) {
+      const l = this.layer(name);
+      gl.uniform1i(u[k === "T" ? "uTouch" : "uParting"], bindTex(gl, unitNo, l.tex));
+      gl.uniform4fv(u[`uGrid${k}`], l.gridVec); gl.uniform2i(u[`uDims${k}`], ...l.dims); gl.uniform2f(u[`uSo${k}`], ...l.scales);
+    }
+    gl.uniform1fv(u.uW, ORDER.map((k) => weights[k] || 0));
+    gl.uniform1f(u.uBack, back); gl.uniform1f(u.uDiff, diff); gl.uniform1f(u.uPx, px);
+    gl.uniform1f(u.uRangeT, RANGE.touch); gl.uniform2f(u.uRangeP, ...RANGE.parting); gl.uniform2f(u.uRangeH, ...RANGE.hills);
+    gl.uniform2f(u.uRangeF, ...RANGE.floor); gl.uniform1f(u.uRangeL, RANGE.level);
+    gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.frontFace(gl.CCW);
+    gl.bindVertexArray(this.vao);
+    gl.drawElements(gl.TRIANGLES, this.nIdx, gl.UNSIGNED_INT, 0);
+    gl.bindVertexArray(null);
+    gl.disable(gl.CULL_FACE);
+  }
+}
+
+const unit = (v) => { const n = Math.hypot(...v) || 1; return v.map((x) => x / n); };

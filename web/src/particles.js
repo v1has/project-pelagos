@@ -1,6 +1,6 @@
 // GPU particle advection with geometric trails (docs/visualization.md).
 import { program, programLater, floatTexture, framebuffer, bindTex } from "./gl.js";
-import { setView } from "./projection-view.js";
+import { setView, shaped } from "./projection-view.js";
 import { QUAD_VS, ADVECT_FS, COPY_FS, TRAIL_VS, TRAIL_FS, int16Fields, define } from "./shaders.js";
 
 export class ParticleLayer {
@@ -106,7 +106,11 @@ export class ParticleLayer {
   draw(view, opacity) {
     if (opacity <= 0) return;
     const gl = this.gl, quads = this.width > 0;
-    const { p, u } = (this._draw[quads] ||= program(gl, quads ? define(TRAIL_VS, "WIDE") : TRAIL_VS, quads ? define(TRAIL_FS, "WIDE") : TRAIL_FS));
+    const form = shaped(view), dress = (s) => (form ? define(s, form) : s);
+    const make = form ? programLater : (...a) => { const made = program(...a); return () => made; };
+    const ready = (this._draw[`${quads}${form}`] ||= make(gl, dress(quads ? define(TRAIL_VS, "WIDE") : TRAIL_VS), quads ? define(TRAIL_FS, "WIDE") : TRAIL_FS))();
+    if (!ready) return;                                  // over a shaped Earth: compiling in the background
+    const { p, u } = ready;
     gl.useProgram(p);
     gl.uniform1i(u.uHist, bindTex(gl, 0, this.hist, gl.TEXTURE_2D_ARRAY));
     gl.uniform1i(u.uRamp, bindTex(gl, 1, this.ramp));

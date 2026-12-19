@@ -47,7 +47,7 @@ export function rk4(uvAt, p, tH, dtS) {
 
 // Track points released at t0H in `field`, hour by hour. field: {times, slices(i0, i1) ->
 // Promise<sampler pair>}; see fieldSource. Calls onHour(track) after each hour so tracks can
-// be drawn as they grow. Tracks are arrays of {tH, lat, lon}; a track that meets missing data
+// be drawn as they grow; if it returns a promise the next hour waits for it. Tracks are arrays of {tH, lat, lon}; a track that meets missing data
 // simply ends. Returns the tracks.
 export async function releaseTracks(field, points, t0H, t1H, { frozen = false, dtS = 900, signal = null, onHour = null } = {}) {
   const perHour = Math.round(3600 / dtS), hours = Math.round(t1H - t0H);
@@ -81,7 +81,8 @@ export async function releaseTracks(field, points, t0H, t1H, { frozen = false, d
       const [lat, lon] = xyzToLatLon(p[0], p[1], p[2]);
       tracks[j].push({ tH: tH + 1, lat, lon });
     }
-    onHour?.(tracks, k + 1, hours);
+    const pause = onHour?.(tracks, k + 1, hours);
+    if (pause) await pause;
     if (!alive.some(Boolean)) break;
   }
   return tracks;

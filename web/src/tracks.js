@@ -2,14 +2,14 @@
 // width, bright up to the current time and faint after it. A dashed track has one dash per
 // 3 hours, so dash length shows speed.
 import { program } from "./gl.js";
-import { HEADER, COMMON, PROJECT } from "./shaders.js";
-import { setView } from "./projection-view.js";
+import { HEADER, COMMON, PROJECT, define } from "./shaders.js";
+import { setView, shaped } from "./projection-view.js";
 
 const TRACK_VS = HEADER + COMMON + PROJECT + `
-in vec3 aA; in vec3 aB;      // unit vectors of the segment's ends
-in vec2 aT;                  // their times, hours
-in vec4 aColor;
-in vec2 aStyle;              // width in pixels, dashed (0 or 1)
+layout(location = 0) in vec3 aA; layout(location = 1) in vec3 aB;      // unit vectors of the segment's ends
+layout(location = 2) in vec2 aT;                  // their times, hours
+layout(location = 3) in vec4 aColor;
+layout(location = 4) in vec2 aStyle;              // width in pixels, dashed (0 or 1)
 uniform vec2 uViewport; uniform float uPx;   // device pixels per unit of width
 out float vT; out float vFade; out vec4 vColor; out float vDash; out float vSide;
 void main() {
@@ -39,7 +39,7 @@ void main() {
 }
 `;
 const MARK_VS = HEADER + COMMON + PROJECT + `
-in vec3 aP; in vec4 aColor; in vec2 aStyle;   // diameter in pixels, ring (1) or disc (0)
+layout(location = 0) in vec3 aP; layout(location = 1) in vec4 aColor; layout(location = 2) in vec2 aStyle;   // diameter in pixels, ring (1) or disc (0)
 uniform float uPx;
 out vec4 vColor; out float vRing; out float vFade; out float vSize;
 void main() {
@@ -121,21 +121,23 @@ export class TrackLayer {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
+    const form = shaped(view);
     const common = ({ p, u }) => {
       gl.useProgram(p);
       setView(gl, u, view);
       gl.uniform1f(u.uPx, this.px);
     };
     if (this.nSeg) {
-      common(this.track);
-      gl.uniform2f(this.track.u.uViewport, width, height);
-      gl.uniform1f(this.track.u.uTime, tH);
-      gl.uniform1f(this.track.u.uT0, t0H);
+      const track = form ? (this.trackS ||= program(gl, define(TRACK_VS, form), TRACK_FS)) : this.track;
+      common(track);
+      gl.uniform2f(track.u.uViewport, width, height);
+      gl.uniform1f(track.u.uTime, tH);
+      gl.uniform1f(track.u.uT0, t0H);
       gl.bindVertexArray(this.segVAO);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.nSeg);
     }
     if (this.nMark) {
-      common(this.mark);
+      common(form ? (this.markS ||= program(gl, define(MARK_VS, form), MARK_FS)) : this.mark);
       gl.bindVertexArray(this.markVAO);
       gl.drawArrays(gl.POINTS, 0, this.nMark);
     }

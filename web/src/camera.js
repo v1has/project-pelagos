@@ -7,9 +7,10 @@ import { perspective, lookAt, multiply, invert } from "./mat4.js";
 import { latLonToXyz, xyzToLatLon } from "./geo.js";
 import { forward, inverse } from "./projection.js";
 
-const FOV = (30 * Math.PI) / 180, TAN = Math.tan(FOV / 2), D = Math.PI / 180;
+export const FOV = (30 * Math.PI) / 180, TAN = Math.tan(FOV / 2), D = Math.PI / 180;
 const EDGE = Math.sin(75 * D);   // beyond 75° from the view axis a finger drags as if at 75°: the limb is too steep to hold
 const MIN_DIST = 1.05;           // the screen is then about 170 km high: six cells of the 0.24° currents
+const HOLD = 380;                // ms a still pointer rests before it counts as held
 const MAX_ZOOM = 160;            // of the ocean map on a landscape screen, about the same
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
@@ -19,6 +20,11 @@ export class Camera {
     this.shift = [0, 0];   // where the globe's centre sits on screen, in clip units (panels cover part of it)
     this.maxDist = 12;
     this.onTap = null;     // (x, y): a click or a short, still, one-finger touch
+    // Tools take a pointer away from the camera. Each is called with (x, y, touch) and returns
+    // {move(x, y), end(x, y, cancelled)} to keep the pointer, or nothing to leave it alone.
+    this.onPress = null;   // at once, when a pointer goes down
+    this.onHold = null;    // after it has rested for HOLD ms
+    this.pose = null;      // {eye, target, up, near, mix, turn(dx, dy), zoom(k)}: a view not centred on the globe (cut.js)
     this.lat = 28; this.lon = -40; this.dist = this.fitDistance(0.82);
     this.vLat = 0; this.vLon = 0;
     this.autoRotate = true; this.autoSpeed = 2.0;   // degrees per second
@@ -34,7 +40,8 @@ export class Camera {
 
   _bind() {
     const c = this.canvas, ptrs = new Map();
-    let tap = null, hold = null;
+    let tap = null, hold = null, tool = null, timer = 0;
+    const drop = (x, y, cancelled) => { const t = tool; tool = null; t.end(x, y, cancelled); };
     // What the fingers now on the globe hold on to. Taken again whenever one lands or lifts,
     // so nothing jumps between one finger and two.
     const take = () => {
@@ -68,6 +75,18 @@ export class Camera {
       try { c.setPointerCapture(e.pointerId); } catch { /* synthetic or already released */ }
       const touch = e.pointerType === "touch";
       ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+      clearTimeout(timer);
+      if (tool) { drop(e.clientX, e.clientY, true); tap = null; if (touch) take(); return; }     // a second finger: not a tool after all
+      if (ptrs.size === 1 && e.button <= 0) {
+        tool = this.onPress?.(e.clientX, e.clientY, touch) || null;
+        if (tool) { tap = null; this.held = true; this.vLon = this.vLat = 0; this._touch(); return; }
+        timer = setTimeout(() => {
+          if (!tap || tap.far >= (touch ? 10 : 4) || ptrs.size !== 1) return;
+          const [x, y] = [...ptrs.values()][0];
+          tool = this.onHold?.(x, y, touch) || null;
+          if (tool) tap = null;
+        }, HOLD);
+      }
       this.held = true; this.vLon = 0; this.vLat = 0;
       tap = ptrs.size === 1 ? { x: e.clientX, y: e.clientY, at: performance.now(), far: 0, touch } : null;   // two fingers are never a tap
       if (touch) take();
@@ -78,6 +97,15 @@ export class Camera {
       const prev = ptrs.get(e.pointerId);
       ptrs.set(e.pointerId, [e.clientX, e.clientY]);
       if (tap) tap.far = Math.max(tap.far, Math.hypot(e.clientX - tap.x, e.clientY - tap.y));
+      if (tool) { tool.move(e.clientX, e.clientY); this._touch(); return; }
+      if (this.pose) {
+        if (ptrs.size === 2) {
+          const o = [...ptrs.entries()].find(([id]) => id !== e.pointerId)[1];
+          this.pose.zoom(Math.hypot(prev[0] - o[0], prev[1] - o[1]) / Math.max(20, Math.hypot(e.clientX - o[0], e.clientY - o[1])));
+        } else this.pose.turn(e.clientX - prev[0], e.clientY - prev[1]);
+        this._touch();
+        return;
+      }
       if (e.pointerType === "touch") { drag(performance.now()); return; }
       const dx = e.clientX - prev[0], dy = e.clientY - prev[1];
       if (this.map) {
@@ -94,6 +122,8 @@ export class Camera {
     });
     const up = (e) => {
       if (!ptrs.delete(e.pointerId)) return;
+      clearTimeout(timer);
+      if (tool) { drop(e.clientX, e.clientY, e.type !== "pointerup"); this.held = ptrs.size > 0; this._touch(); return; }
       this.held = ptrs.size > 0;
       if (this.held && e.pointerType === "touch") take();
       const still = tap && e.type === "pointerup" &&
@@ -108,6 +138,7 @@ export class Camera {
     c.addEventListener("pointercancel", up);
     c.addEventListener("wheel", (e) => {
       e.preventDefault();
+      if (this.pose) { this.pose.zoom(Math.exp(e.deltaY * 0.0012)); this._touch(); return; }
       // Towards the pointer, unless it is off the globe or near its edge, where that would spin it.
       const x = e.clientX, y = e.clientY, hold = this.map || this._ray(x, y)[2] > 0.5 ? this._grab(x, y) : null;
       if (this.map) this._zoomMap(this.map.zoom * Math.exp(-e.deltaY * 0.0012));
@@ -235,7 +266,7 @@ export class Camera {
       this.lastInput = now;
       return;
     }
-    if (this.held || this.map) return;
+    if (this.held || this.map || this.pose) return;
     const idle = now - this.lastInput;
     if (idle > 60) {  // inertia after release
       const decay = Math.exp(-dt * 3.5);
@@ -246,8 +277,14 @@ export class Camera {
   }
 
   matrices(aspect) {
-    const eye = latLonToXyz(this.lat, this.lon).map((v) => v * this.dist);
-    const view = lookAt(eye, [0, 0, 0], [0, 1, 0]);
+    let eye = latLonToXyz(this.lat, this.lon).map((v) => v * this.dist), at = [0, 0, 0], up = [0, 1, 0];
+    if (this.pose && !this.map) {        // on the way from the orbit to the pose, or back
+      const p = this.pose, k = p.mix, mid = (a, b) => a.map((v, i) => v + (b[i] - v) * k);
+      const [a, b] = [Math.hypot(...eye), Math.hypot(...p.eye)], dir = mid(eye.map((v) => v / a), p.eye.map((v) => v / b)), n = Math.hypot(...dir) || 1;
+      eye = dir.map((v) => (v / n) * (a + (b - a) * k));        // around the globe, not through it
+      at = mid(at, p.target); up = mid(up, p.up);
+    }
+    const view = lookAt(eye, at, up);
     const proj = perspective(FOV, aspect, 0.01, 50);
     const mvp = multiply(proj, view), [sx, sy] = this.shift;
     if (sx || sy) for (let k = 0; k < 16; k += 4) { mvp[k] += sx * mvp[k + 3]; mvp[k + 1] += sy * mvp[k + 3]; }
@@ -256,8 +293,9 @@ export class Camera {
     return { eye, mvp, inv: invert(mvp), flat };
   }
 
-  // Screen point (CSS px) -> [lat, lon], or null off the globe or the map.
-  pick(x, y, inv, eye) {
+  // Screen point (CSS px) -> [lat, lon], or null off the globe or the map. lift(lat, lon): how
+  // far the surface is raised there (earth.js), found by a few steps of fixed-point iteration.
+  pick(x, y, inv, eye, lift = null) {
     const r = this.canvas.getBoundingClientRect();
     const nx = (2 * (x - r.left)) / r.width - 1, ny = 1 - (2 * (y - r.top)) / r.height;
     if (this.map) { const g = this._grab(x, y); return inverse(g.x, g.y); }
@@ -266,15 +304,19 @@ export class Camera {
     const d = [p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]];
     const l = Math.hypot(...d); d.forEach((_, i) => (d[i] /= l));
     const b = eye[0] * d[0] + eye[1] * d[1] + eye[2] * d[2];
-    const c = eye[0] ** 2 + eye[1] ** 2 + eye[2] ** 2 - 1;
-    const disc = b * b - c;
-    if (disc < 0) return null;
-    const t = -b - Math.sqrt(disc);
-    return xyzToLatLon(eye[0] + t * d[0], eye[1] + t * d[1], eye[2] + t * d[2]);
+    const hit = (radius) => {
+      const disc = b * b - (eye[0] ** 2 + eye[1] ** 2 + eye[2] ** 2 - radius * radius);
+      if (disc < 0) return null;
+      const t = -b - Math.sqrt(disc);
+      return xyzToLatLon(eye[0] + t * d[0], eye[1] + t * d[1], eye[2] + t * d[2]);
+    };
+    let at = hit(1);
+    for (let k = 0; lift && at && k < 6; k++) at = hit(1 + lift(...at)) || at;
+    return at;
   }
 
   // [lat, lon] -> screen point (CSS px), or null where it is hidden. mats: from matrices().
-  locate(lat, lon, { mvp, eye, flat }) {
+  locate(lat, lon, { mvp, eye, flat }, radius = 1) {
     const r = this.canvas.getBoundingClientRect();
     let nx, ny;
     if (flat) {
@@ -282,8 +324,8 @@ export class Camera {
       if (!p) return null;
       nx = ((p[0] - flat[0]) * flat[2]) / flat[3]; ny = (p[1] - flat[1]) * flat[2];
     } else {
-      const p = latLonToXyz(lat, lon), at = (i) => mvp[i] * p[0] + mvp[4 + i] * p[1] + mvp[8 + i] * p[2] + mvp[12 + i];
-      if (p[0] * eye[0] + p[1] * eye[1] + p[2] * eye[2] < 1) return null;   // behind the limb
+      const p = latLonToXyz(lat, lon).map((v) => v * radius), at = (i) => mvp[i] * p[0] + mvp[4 + i] * p[1] + mvp[8 + i] * p[2] + mvp[12 + i];
+      if (p[0] * eye[0] + p[1] * eye[1] + p[2] * eye[2] < radius * radius) return null;   // behind the limb
       nx = at(0) / at(3); ny = at(1) / at(3);
     }
     return [r.left + ((nx + 1) / 2) * r.width, r.top + ((1 - ny) / 2) * r.height];
@@ -295,6 +337,7 @@ export class Camera {
   visibleCap(spread = 3.3, most = 20 * D) {
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight, m = this.matrices(w / h), b = this.canvas.getBoundingClientRect();
     const at = (x, y) => this.pick(b.left + x, b.top + y, m.inv, m.eye);
+    if (this.pose) return null;
     const mid = this.map ? inverse(this.map.x, this.map.y) : [this.lat, this.lon];
     if (!mid) return null;
     const c = latLonToXyz(...mid), limb = this.map ? Math.PI : Math.acos(1 / this.dist);

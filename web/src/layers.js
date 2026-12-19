@@ -1,0 +1,123 @@
+// The static layers (web/data/layers, pelagos/layers.py): seafloor and geoid, sea height, wind
+// power, stretching. Nothing is fetched until a visitor goes where a layer is needed; every
+// file is checked against its pinned size and SHA-256 by the same decoder as the currents.
+import { ArtifactError, validateGrid } from "./artifact.js";
+import { coarseGrid } from "./webindex.js";
+import { fetchLimited } from "./chunk.js";
+import { int16Texture } from "./gl.js";
+
+const MAX_INDEX = 64 * 1024, MAX_FILE = 8 * 1024 * 1024, MISSING = -32768;
+const KINDS = ["observed", "reanalysis", "analysis", "compilation", "derived"];
+const NAME = /^[a-z0-9_]{1,40}$/, SHA = /^[0-9a-f]{64}$/, TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/;
+const fail = (m) => { throw new ArtifactError(`layers: ${m}`); };
+const obj = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
+const keys = (x, want) => obj(x) && Object.keys(x).sort().join() === want;
+const num = (x, lo, hi, int = false) => typeof x === "number" && Number.isFinite(x) && x >= lo && x <= hi && (!int || Number.isInteger(x));
+const text = (x, n) => typeof x === "string" && x.length <= n;
+
+// Mirrors validate_index in pelagos/layers.py.
+export function validateLayers(ix) {
+  if (!keys(ix, "format,format_version,layers") || ix.format !== "pelagos-layers" || ix.format_version !== 1) fail("unsupported format");
+  if (!Array.isArray(ix.layers) || ix.layers.length < 1 || ix.layers.length > 32) fail("expected 1..32 layers");
+  const seen = new Set();
+  for (const la of ix.layers) {
+    if (!keys(la, "channels,kind,levels,name,note,source,stats,title,valid")) fail("unexpected keys");
+    if (!text(la.name, 40) || !NAME.test(la.name) || seen.has(la.name)) fail("invalid or duplicate name");
+    seen.add(la.name);
+    if (!KINDS.includes(la.kind)) fail("unknown kind");
+    for (const k of ["title", "source", "note"]) if (!text(la[k], 600) || !la[k].trim()) fail(`${k} is required`);
+    if (!Array.isArray(la.valid) || la.valid.length > 2 || !la.valid.every((t) => text(t, 20) && TIME.test(t))) fail("invalid times");
+    if (!obj(la.stats) || Object.keys(la.stats).length > 40 || !Object.values(la.stats).every((v) => num(v, -1e12, 1e12))) fail("invalid stats");
+    if (!Array.isArray(la.channels) || la.channels.length !== 2 ||
+        !la.channels.every((c) => keys(c, "name,scale,units") && text(c.name, 40) && NAME.test(c.name) && text(c.units, 30) && num(c.scale, 1e-9, 1e6))) fail("invalid channels");
+    if (!Array.isArray(la.levels) || la.levels.length < 1 || la.levels.length > 4) fail("expected 1..4 levels");
+    const factors = new Set();
+    for (const lv of la.levels) {
+      if (!keys(lv, "bytes,factor,file,grid,sha256") || !num(lv.factor, 1, 16, true) || factors.has(lv.factor)) fail("invalid level");
+      factors.add(lv.factor);
+      validateGrid(lv.grid);
+      if (lv.file !== `${la.name}.L${lv.factor}.bin.gz`) fail("unexpected file name");
+      if (!num(lv.bytes, 20, MAX_FILE, true) || typeof lv.sha256 !== "string" || !SHA.test(lv.sha256)) fail("invalid size or checksum");
+    }
+    const base = la.levels.find((l) => l.factor === 1)?.grid;
+    if (!base) fail("the full grid is required");
+    for (const lv of la.levels) {
+      const want = coarseGrid(base, lv.factor);
+      for (const k of Object.keys(want)) if (Math.abs(lv.grid[k] - want[k]) > 1e-9) fail("grid does not match the factor");
+    }
+  }
+  return ix;
+}
+
+// Weighted mean of the valid corners of a cell, as `pair` in earth.js: [a, b], or null where
+// less than half of the weight is valid. The edges of these maps are drawn, so they are read
+// the same way; numbers from the currents keep the stricter rule of sample.js.
+export function samplePair(d, g, scales, lat, lon) {
+  const row = Math.min(g.nlat - 1, Math.max(0, (lat - g.lat0) / g.dlat));
+  const col = ((((lon - g.lon0) % 360) + 360) % 360) / g.dlon;
+  const r0 = Math.min(g.nlat - 2, Math.floor(row)), fr = row - r0, c = Math.floor(col), fc = col - c;
+  let a = 0, b = 0, w = 0;
+  for (const [r, cc, k] of [[r0, c, (1 - fr) * (1 - fc)], [r0, c + 1, (1 - fr) * fc], [r0 + 1, c, fr * (1 - fc)], [r0 + 1, c + 1, fr * fc]]) {
+    const i = 2 * (r * g.nlon + (cc % g.nlon));
+    if (d[i] === MISSING) continue;
+    a += k * d[i]; b += k * d[i + 1]; w += k;
+  }
+  return w < 0.5 ? null : [(a / w) * scales[0], (b / w) * scales[1]];
+}
+
+export class Layers {
+  constructor(gl, pool, { base = "data/layers", coarse = false } = {}) {
+    Object.assign(this, { gl, pool, base, coarse });
+    this.items = new Map();       // name -> {entry, d, grid, tex, gridVec, dims, scales}
+    this.busy = new Map();
+    this.errors = new Map();
+    this.entries = null;          // the index, once it is here
+  }
+
+  async index() {
+    this._index ||= fetchLimited(`${this.base}/index.json`, MAX_INDEX).then((b) => {
+      let ix;
+      try { ix = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(b)); } catch { fail("not valid JSON"); }
+      validateLayers(ix);
+      this.entries = ix.layers;
+      return ix;
+    }).catch((e) => { this._index = null; throw e; });
+    return this._index;
+  }
+
+  // Load a layer once. Phones stay on the coarse level where there is one; others see it first.
+  load(name) {
+    if (this.busy.has(name)) return this.busy.get(name);
+    const p = (async () => {
+      const entry = (await this.index()).layers.find((l) => l.name === name);
+      if (!entry) fail(`no layer ${name}`);
+      const levels = [...entry.levels].sort((a, b) => b.factor - a.factor), want = this.coarse ? levels.slice(0, 1) : levels;
+      for (const lv of want) {
+        const d = await this.pool.load(`${this.base}/${lv.file}`, { file: lv.file, bytes: lv.bytes, sha256: lv.sha256 }, lv.grid.nlat, lv.grid.nlon);
+        const g = lv.grid, tex = int16Texture(this.gl, g.nlon, g.nlat, d), old = this.items.get(name);
+        this.items.set(name, { entry, d, grid: g, tex, gridVec: new Float32Array([g.lat0, g.dlat, g.lon0, g.dlon]), dims: [g.nlat, g.nlon],
+          scales: entry.channels.map((c) => c.scale) });
+        if (old) this.gl.deleteTexture(old.tex);
+      }
+      this.errors.delete(name);
+      return this.items.get(name);
+    })();
+    this.busy.set(name, p);
+    p.catch((e) => { this.errors.set(name, `could not be loaded (${e.message})`); this.busy.delete(name); });      // may be asked for again
+    return p;
+  }
+
+  get(name) { return this.items.get(name) || null; }
+  stats() { return Object.fromEntries((this.entries || []).map((l) => [l.name, l.stats])); }
+  sample(name, lat, lon) { const l = this.items.get(name); return l ? samplePair(l.d, l.grid, l.scales, lat, lon) : null; }
+}
+
+// Earthquakes for the cross-section: a fixed list, validated like everything else.
+export async function loadQuakes(url = "data/layers/quakes.json") {
+  let d;
+  try { d = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(await fetchLimited(url, 1024 * 1024))); } catch (e) { if (e instanceof ArtifactError) throw e; fail("quakes: not valid JSON"); }
+  if (!keys(d, "columns,events,first,format,format_version,last,source") || d.format !== "pelagos-quakes" || d.format_version !== 1 ||
+      !TIME.test(d.first) || !TIME.test(d.last) || !text(d.source, 200) || !Array.isArray(d.events) || d.events.length > 20000 ||
+      !d.events.every((e) => Array.isArray(e) && e.length === 4 && num(e[0], -90, 90) && num(e[1], -180, 180) && num(e[2], 0, 800) && num(e[3], 0, 10))) fail("quakes: unexpected content");
+  return d;
+}

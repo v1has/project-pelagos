@@ -7,7 +7,7 @@
 <!-- follow the phone's text size setting; the phone layout is in rem (style.css) -->
 <meta name="text-scale" content="scale">
 <title>Pelagos — atmosphere–ocean observatory</title>
-<meta name="description" content="GraphCast 10 m wind forecasts and ocean surface currents on an interactive globe, with provenance and verification.">
+<meta name="description" content="An Earth you can ask: wind, currents, the hills of the sea, the seafloor and the shape of gravity on one globe, with sources and limits.">
 <link rel="stylesheet" href="src/style.css">
 <!-- every module main.js imports, so they load together (tests/test_web_page.py) -->
 <link rel="modulepreload" href="src/main.js">
@@ -16,68 +16,101 @@
 <link rel="modulepreload" href="src/particles.js">
 <link rel="modulepreload" href="src/camera.js">
 <link rel="modulepreload" href="src/colormap.js">
-<link rel="modulepreload" href="src/artifact.js">
-<link rel="modulepreload" href="src/webindex.js">
-<link rel="modulepreload" href="src/stream.js">
+<link rel="modulepreload" href="src/artifacts.js">
 <link rel="modulepreload" href="src/decode-pool.js">
 <link rel="modulepreload" href="src/sample.js">
 <link rel="modulepreload" href="src/geo.js">
 <link rel="modulepreload" href="src/ui.js">
-<link rel="modulepreload" href="src/lab.js">
 <link rel="modulepreload" href="src/sheets.js">
+<link rel="modulepreload" href="src/line.js">
+<link rel="modulepreload" href="src/stops.js">
+<link rel="modulepreload" href="src/notes.js">
 <link rel="modulepreload" href="src/projection.js">
 <link rel="modulepreload" href="src/projection-view.js">
 <link rel="modulepreload" href="src/shaders.js">
 <link rel="modulepreload" href="src/mat4.js">
-<link rel="modulepreload" href="src/sha256.js">
+<link rel="modulepreload" href="src/artifact.js">
+<link rel="modulepreload" href="src/webindex.js">
+<link rel="modulepreload" href="src/stream.js">
 <link rel="modulepreload" href="src/chunk.js">
-<link rel="modulepreload" href="src/tracks.js">
-<link rel="modulepreload" href="src/release.js">
-<link rel="modulepreload" href="src/drifters.js">
+<link rel="modulepreload" href="src/sha256.js">
 </head>
 <body>
-<canvas id="globe" aria-label="Interactive globe"></canvas>
+<canvas id="globe" aria-label="Interactive globe. Drag to turn, tap a place to ask about it, hold the sea to pour dye."></canvas>
 
 <div id="split" hidden>
   <div id="split-left">forecast</div><div id="split-right">reference</div>
   <div id="split-bar" role="slider" tabindex="0" aria-label="divider between forecast and reference" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></div>
 </div>
 
-<header id="prov">
-  <div class="mark">PELAGOS <span class="dim">atmosphere–ocean observatory</span></div>
-  <div id="prov-short" class="phone"></div>
-  <div id="prov-lines"></div>
+<header id="mast">
+  <div class="mark">PELAGOS</div>
+  <button id="honest" aria-controls="notes" aria-expanded="false"></button>
+  <div id="trouble" role="status" hidden></div>
 </header>
 
-<div id="pin" hidden></div>
+<nav id="line" aria-label="Depth, from the wind to the shape of gravity"></nav>
 
-<aside id="layers" aria-label="Layers">
-  <button class="grab phone" aria-label="layers: show more or less" aria-expanded="false"></button>
-  <div class="row head" id="layers-head">layers</div>
-  <label class="row"><input type="checkbox" id="l-wind" checked> wind 10 m
-    <input type="range" id="o-wind" min="0" max="1" step="0.01" value="0.9" aria-label="wind opacity"></label>
-  <label class="row"><input type="checkbox" id="l-ocean" checked> current 0 m
-    <input type="range" id="o-ocean" min="0" max="1" step="0.01" value="0.9" aria-label="current opacity"></label>
-  <div class="row"><span>field</span>
-    <select id="overlay" aria-label="scalar overlay">
-      <option value="none">none</option>
-      <option value="wspeed">wind speed</option>
-      <option value="werror">wind error |pred − ref|</option>
-      <option value="cspeed">current speed</option>
-      <option value="rossby">current vorticity ζ/f</option>
-    </select></div>
-  <div class="row" id="row-src"><span>wind</span>
-    <span class="seg" role="radiogroup" aria-label="wind source">
+<!-- the place asked about: its instruments come and go with it -->
+<div id="pin" hidden></div>
+<div id="tag" role="group" aria-label="this place" hidden>
+  <div id="tag-value"></div>
+  <div id="tag-sub"></div>
+  <div id="tag-do">
+    <button id="do-pour">pour dye</button><button id="do-cut">cut here</button><button id="do-more" aria-controls="inspect" aria-expanded="false">all values</button><button id="do-close" aria-label="forget this place">×</button>
+  </div>
+</div>
+<div id="dye-tag" hidden><span id="dye-text"></span><button id="dye-close" aria-label="wash the dye away">×</button></div>
+<div id="rules" aria-hidden="true"></div>
+<div id="probe" hidden></div>
+
+<section id="caption">
+  <h1 id="c-title"></h1>
+  <p id="c-text" aria-live="polite"></p>
+  <div id="c-live"></div>
+  <div class="acts"><span id="c-do"></span><button id="c-notes" aria-controls="notes" aria-expanded="false">notes</button></div>
+</section>
+
+<footer id="time">
+  <button id="play" aria-label="play or pause">▶</button>
+  <input type="range" id="scrub" min="0" max="10000" value="0" aria-label="time">
+  <span id="t-label"></span>
+</footer>
+
+<aside id="notes" aria-label="Notes on this view">
+  <button class="grab phone" aria-label="notes: show more or less" aria-expanded="false"></button>
+  <div class="row head"><span id="n-head"></span><button id="n-close" aria-label="close the notes">×</button></div>
+  <div id="legend"></div>
+  <p id="n-about"></p>
+  <div class="row" data-stop="wind"><span>wind</span>
+    <span class="seg" role="group" aria-label="wind source">
       <button id="src-pred" class="on" aria-pressed="true">forecast</button><button id="src-ref" aria-pressed="false">reference</button><button id="src-both" aria-pressed="false">compare</button>
     </span></div>
-  <div class="row"><span>view</span>
+  <div class="row" data-stop="wind currents"><span>colour</span><select id="overlay" aria-label="colour the surface by"></select></div>
+  <div class="row" data-stop="touch"><span>show</span>
+    <span class="seg" role="group" aria-label="what the colour shows">
+      <button id="push-power" class="on" aria-pressed="true">power given</button><button id="push-diff" aria-pressed="false">taken back</button>
+    </span></div>
+  <div class="row" data-stop="parting"><span>time</span>
+    <span class="seg" role="group" aria-label="direction in time">
+      <button id="part-fwd" class="on" aria-pressed="true">forward</button><button id="part-bwd" aria-pressed="false">backward</button>
+    </span></div>
+  <div class="row" data-stop="wind currents"><span>view</span>
     <span class="seg" role="group" aria-label="projection">
       <button id="view-globe" class="on" aria-pressed="true">globe</button><button id="view-map" aria-pressed="false">ocean map</button>
     </span></div>
-  <div class="row" id="row-rotate"><span>rotate</span><input type="checkbox" id="autorot" checked aria-label="auto rotate"></div>
-  <div class="row" id="row-lab"><span>lab</span><button id="lab-open" aria-expanded="false" aria-controls="lab">release a particle</button></div>
-  <div class="row note" id="layer-note"></div>
-  <div id="legend-full" class="phone"></div>
+  <div class="row" data-stop="wind touch currents parting hills"><span>pace</span>
+    <select id="speed" aria-label="playback speed">
+      <option value="1">1 hour a second</option><option value="3">3 hours a second</option><option value="6" selected>6 hours a second</option><option value="12">12 hours a second</option><option value="24">a day a second</option>
+    </select></div>
+  <div class="row" data-stop="wind currents"><span>lab</span><button id="lab-open" aria-expanded="false" aria-controls="lab">release a particle</button></div>
+  <label class="row" id="row-rotate"><span>turning</span><input type="checkbox" id="autorot" checked> when left alone</label>
+  <div id="chart-box" data-stop="wind"><canvas id="spark" aria-hidden="true"></canvas><div class="note" id="spark-note"></div></div>
+  <div class="note" id="n-limits"></div>
+  <div class="row head"><span>sources</span></div>
+  <div id="prov-lines"></div>
+  <p id="t-detail" class="note"></p>
+  <div class="note" id="layer-note"></div>
 </aside>
 
 <section id="lab" hidden aria-label="Release lab">
@@ -91,47 +124,14 @@
   <div class="note" id="lab-note"></div>
 </section>
 
-<section id="inspect" hidden aria-live="polite">
-  <button class="grab phone" aria-label="inspector: show more or less" aria-expanded="false"></button>
+<section id="inspect" hidden aria-label="All values at this place">
+  <button class="grab phone" aria-label="all values: show more or less" aria-expanded="false"></button>
   <div class="row head"><span id="i-pos"></span><button id="i-close" aria-label="close">×</button></div>
   <div id="i-body"></div>
   <canvas id="i-chart" width="260" height="70"></canvas>
-  <div class="row note" id="i-chart-note"></div>
+  <div class="note" id="i-chart-note"></div>
 </section>
 
-<section id="sources" class="phone" aria-label="Sources and skill">
-  <button class="grab phone" aria-label="sources: show more or less" aria-expanded="false"></button>
-  <div class="row head"><span>sources</span></div>
-  <div id="sources-lines"></div>
-  <p id="t-detail"></p>
-  <div id="sources-chart"></div>
-  <div class="note" id="spark-note"></div>
-</section>
-
-<footer id="timeline">
-  <div class="tl-top">
-    <button id="play" aria-label="play/pause">▶</button>
-    <span id="t-label"></span>
-    <span class="spacer"></span>
-    <select id="speed" aria-label="playback speed">
-      <option value="1">1 h/s</option><option value="3">3 h/s</option>
-      <option value="6" selected>6 h/s</option><option value="12">12 h/s</option><option value="24">24 h/s</option>
-    </select>
-  </div>
-  <div class="tl-track">
-    <canvas id="spark" height="34" aria-hidden="true"></canvas>
-    <input type="range" id="scrub" min="0" max="10000" value="0" aria-label="forecast time">
-  </div>
-  <div class="tl-foot" id="t-foot"></div>
-  <nav id="dock" class="phone" aria-label="Panels">
-    <button id="dock-layers" aria-expanded="false" aria-controls="layers">layers</button>
-    <button id="dock-lab" aria-expanded="false" aria-controls="lab">release lab</button>
-    <button id="dock-sources" aria-expanded="false" aria-controls="sources">sources</button>
-  </nav>
-</footer>
-
-<div id="legend"></div>
-<div id="cursor"></div>
 <div id="status">loading…</div>
 
 <script type="module" src="src/main.js"></script>

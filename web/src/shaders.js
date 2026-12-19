@@ -143,10 +143,51 @@ float hash(vec3 p) {
 }
 `;
 
+// The shape of the Earth's surface when it is not a smooth ball (earth.js): how far a place is
+// raised, in globe radii, and whether it has been cut away. Only programs built with SHAPED
+// contain it; the plain globe and its trails compile and run as before.
+export const EARTH_SHAPE = `
+#ifdef SHAPED
+uniform highp isampler2D uGround, uHeight;      // elevation and geoid; sea height
+uniform vec4 uGridG, uGridH; uniform ivec2 uDimsG, uDimsH; uniform vec2 uSoG, uSoH;
+uniform vec3 uDisp;          // globe radii per metre of elevation, geoid, sea height
+uniform float uSea;          // water level, m: ground below it is drawn at it
+uniform vec3 uRelief;        // as uDisp, for the light only: gives slopes too small to draw a shadow
+uniform float uStep;         // radians between the samples of a slope
+uniform vec4 uCutS, uCutT;   // cut: towards the viewer and width; along and half length (0: none)
+uniform vec3 uCutM;          // middle of the cut
+// Two int16 channels, bilinear over the corners that have data; z is their share of the weight.
+vec3 pairAt(highp isampler2D t, vec4 grid, ivec2 dims, vec2 so, vec2 ll) {
+  float row = clamp((ll.x - grid.x) / grid.y, 0.0, float(dims.x - 1)), col = mod(ll.y - grid.z, 360.0) / grid.w;
+  int r0 = min(int(row), dims.x - 2), c0 = int(col) % dims.y, c1 = (c0 + 1) % dims.y;
+  float fr = row - float(r0), fc = fract(col);
+  vec3 s = vec3(0.0);
+  ivec2 q = texelFetch(t, ivec2(c0, r0), 0).xy; if (q.x != -32768) s += vec3(q, 1.0) * (1.0 - fr) * (1.0 - fc);
+  q = texelFetch(t, ivec2(c1, r0), 0).xy; if (q.x != -32768) s += vec3(q, 1.0) * (1.0 - fr) * fc;
+  q = texelFetch(t, ivec2(c0, r0 + 1), 0).xy; if (q.x != -32768) s += vec3(q, 1.0) * fr * (1.0 - fc);
+  q = texelFetch(t, ivec2(c1, r0 + 1), 0).xy; if (q.x != -32768) s += vec3(q, 1.0) * fr * fc;
+  return s.z > 0.0 ? vec3(s.xy / s.z * so, s.z) : vec3(0.0);
+}
+float raised(vec3 n, vec3 k) {
+  vec2 ll = xyzToLatLon(n);
+  float r = 0.0;
+  if (k.x != 0.0 || k.y != 0.0) { vec3 g = pairAt(uGround, uGridG, uDimsG, uSoG, ll); r += max(g.x, uSea) * k.x + g.y * k.y; }
+  if (k.z != 0.0) r += pairAt(uHeight, uGridH, uDimsH, uSoH, ll).x * k.z;
+  return r;
+}
+float lift(vec3 n) { return raised(n, uDisp); }
+float slopeH(vec3 n) { return raised(n, uRelief); }
+bool inCut(vec3 n) {
+  float s = dot(n, uCutS.xyz);
+  return uCutT.w > 0.0 && s > 0.0 && s < uCutS.w && abs(atan2s(dot(n, uCutT.xyz), dot(n, uCutM))) < uCutT.w;
+}
+#endif
+`;
+
 // Unit vector -> clip space, for the globe (perspective, uProj 0) or the flat ocean map
 // (uProj 1: oblique Lambert azimuthal equal-area, see projection.js). `fade` is 0 where a
 // point should not be seen: beyond the globe's limb, or at the flat map's torn edge.
-export const PROJECT = `
+export const PROJECT = EARTH_SHAPE + `
 uniform mat4 uMVP;
 uniform vec3 uEye;
 uniform int uProj;
@@ -156,8 +197,15 @@ vec4 project(vec3 n, float radius, out float fade) {
   if (uProj == 0) {
     // Layers float a little above the surface. Close in that gap shrinks with the height of the
     // eye, or trails and markers would slide against the coast.
-    vec3 p = n * (1.0 + (radius - 1.0) * min(1.0, (length(uEye) - 1.0) / 0.35));
+    float over = (radius - 1.0) * min(1.0, (length(uEye) - 1.0) / 0.35);
+#ifdef SHAPED
+    over = over * 2.0 + lift(n);
+#endif
+    vec3 p = n * (1.0 + over);
     fade = dot(n, normalize(uEye - p));
+#ifdef SHAPED
+    if (inCut(n)) fade = -1.0;
+#endif
     return uMVP * vec4(p, 1.0);
   }
   vec3 q = n * uBasis;
@@ -266,7 +314,7 @@ void main() {
 
 // ---------------------------------------------------------------- lines (graticule, coast)
 export const LINE_VS = HEADER + COMMON + PROJECT + `
-in vec2 aLatLon;
+layout(location = 0) in vec2 aLatLon;
 uniform float uRadius;
 out float vFacing;
 void main() { gl_Position = project(latLonToXyz(aLatLon.x, aLatLon.y), uRadius, vFacing); }

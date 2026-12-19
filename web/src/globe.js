@@ -1,7 +1,7 @@
 // Sphere, land tint, graticule and coastlines.
-import { program, rgbaTexture, bindTex } from "./gl.js";
-import { setView } from "./projection-view.js";
-import { GLOBE_VS, globeFS, LINE_VS, LINE_FS, int16Fields } from "./shaders.js";
+import { program, programLater, rgbaTexture, bindTex } from "./gl.js";
+import { setView, shaped } from "./projection-view.js";
+import { GLOBE_VS, globeFS, LINE_VS, LINE_FS, int16Fields, define } from "./shaders.js";
 
 // Unit sphere, rows from the south pole northward, columns eastward from 180°W.
 export function sphereMesh(nLon = 192, nLat = 96) {
@@ -114,11 +114,33 @@ export class Globe {
     const b = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, b);
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-    const loc = gl.getAttribLocation(this.lineProg.p, "aLatLon");
+    const loc = 0   /* layout(location = 0) in LINE_VS */;
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     gl.bindVertexArray(null);
-    return { vao, n: data.length / 2 };
+    return { vao, buf: b, n: data.length / 2 };
+  }
+
+  // The line program for this view; null while the one for a shaped Earth compiles.
+  _lines(view) { return shaped(view) ? (this.shapedLines ||= programLater(this.gl, define(LINE_VS, "SHAPED"), LINE_FS))() : this.lineProg; }
+
+  // A one-pixel path through points given as lat, lon, lat, lon, ... (the thread of the cut).
+  drawPath(view, latlon, color, radius = 1.002) {
+    const gl = this.gl, prog = this._lines(view);
+    if (!prog || latlon.length < 4) return;
+    this.path ||= this._lineVAO(new Float32Array(0));
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.path.buf);
+    gl.bufferData(gl.ARRAY_BUFFER, latlon, gl.DYNAMIC_DRAW);
+    gl.useProgram(prog.p);
+    setView(gl, prog.u, view);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.uniform1f(prog.u.uRadius, radius);
+    gl.uniform4f(prog.u.uColor, ...color);
+    gl.bindVertexArray(this.path.vao);
+    gl.drawArrays(gl.LINE_STRIP, 0, latlon.length / 2);
+    gl.bindVertexArray(null);
+    gl.disable(gl.BLEND);
   }
 
   // overlay: {mode, a0, a1, b0, b1, w, grid, dims, ramp, max, alpha}
@@ -159,7 +181,9 @@ export class Globe {
   }
 
   drawLines(view, { graticule = 0.06, coast = 0.5 } = {}) {
-    const gl = this.gl, { p, u } = this.lineProg;
+    const gl = this.gl, prog = this._lines(view);
+    if (!prog) return;
+    const { p, u } = prog;
     gl.useProgram(p);
     setView(gl, u, view);
     gl.enable(gl.BLEND);
