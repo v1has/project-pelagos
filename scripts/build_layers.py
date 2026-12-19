@@ -1,14 +1,15 @@
 """Build web/data/layers/ (pelagos/layers.py) from data/layers_src/ and the local artifacts.
 
     python scripts/fetch_layer_sources.py
-    python scripts/build_layers.py
+    python scripts/build_layers.py [--only coverage ...]
 
-Deterministic: the same inputs give the same bytes. Numbers the viewer quotes are stored in
+--only rebuilds the named layers and keeps the others as they are. Deterministic: the same inputs give the same bytes. Numbers the viewer quotes are stored in
 each layer's `stats`, so its text cannot drift from the data.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from concurrent.futures import ProcessPoolExecutor
@@ -21,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from pelagos import layers  # noqa: E402
 from pelagos.airsea import wind_power  # noqa: E402
+from pelagos.coverage import gaps, map_water  # noqa: E402
 from pelagos.artifact import parse_manifest_bytes, read_vector_field  # noqa: E402
 from pelagos.diagnostics import geostrophic_velocity  # noqa: E402
 from pelagos.geo import EARTH_RADIUS_M, RegularGrid  # noqa: E402
@@ -142,6 +144,25 @@ def stretch(uo, vo, go, iso, h):
         valid=[T0, T1], names=("forward", "backward"), units=("1/day", "1/day"), stats=stats)
 
 
+def coverage(uo, vo, go):
+    has = np.isfinite(uo + vo).all(0)
+    assert (np.isfinite(uo + vo).any(0) == has).all(), "the model's coast does not change with time"
+    water = map_water(ROOT / "web" / "assets" / "basemap.bin", go)
+    gap = gaps(water, has)
+    lat, lon = mesh(go)
+    area = (go.dlat * 111.195) ** 2 * np.cos(np.radians(lat))
+    casp = water & (lat > 36) & (lat < 47.5) & (lon > 46) & (lon < 55.5)
+    speed = np.hypot(uo, vo)[:, has]
+    stats = {"water_without_data_share": round(float(area[water & ~has].sum() / area[water].sum()), 4), "gap_km2": round(float(area[gap].sum())),
+             "caspian_cells": int(casp.sum()), "caspian_cells_with_data": int((casp & has).sum()),
+             "calm_share": round(float((speed < 0.01).mean()), 4)}
+    return layers.write_layer(OUT, "coverage", go, gap.astype(float), 0.0 * gap, (0.01, 1.0), kind="derived", title="Water the ocean model does not contain",
+        source=f"computed by Pelagos from {HYCOM} and the Natural Earth coastline",
+        note="The map shows water here, but the model has no values at all, at any resolution. It is not calm water and nothing failed to load. "
+             "The largest are the Caspian Sea and the sea under the Antarctic ice shelves.",
+        valid=[], names=("gap", "unused"), units=("1", "1"), stats=stats)
+
+
 def quakes():
     d = json.loads((SRC / "usgs_4.5_month.geojson").read_text(encoding="utf-8"))
     rows = sorted([round(f["geometry"]["coordinates"][1], 2), round(f["geometry"]["coordinates"][0], 2), round(max(0.0, f["geometry"]["coordinates"][2]), 1),
@@ -155,13 +176,22 @@ def quakes():
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--only", nargs="+", default=[])
+    only = ap.parse_args().only
     OUT.mkdir(parents=True, exist_ok=True)
     uo, vo, go, iso, h = field(OCEAN, "current_surface", "external")
-    made = [ground(), height(uo, vo, go, iso), push(uo, vo, go, iso), stretch(uo, vo, go, iso, h)]
+    make = {"ground": ground, "height": lambda: height(uo, vo, go, iso), "push": lambda: push(uo, vo, go, iso),
+            "stretch": lambda: stretch(uo, vo, go, iso, h), "coverage": lambda: coverage(uo, vo, go)}
+    if not set(only) <= set(make):
+        ap.error(f"unknown layer; there are {', '.join(make)}")
+    kept = {} if not only else {la["name"]: la for la in json.loads((OUT / "index.json").read_text(encoding="utf-8"))["layers"]}
+    made = [make[n]() if not only or n in only else kept[n] for n in make]
     ix = {"format": layers.FORMAT, "format_version": layers.VERSION, "layers": made}
     layers.validate_index(ix)
     (OUT / "index.json").write_text(json.dumps(ix, separators=(",", ":")), encoding="utf-8", newline="\n")
-    quakes()
+    if not only:
+        quakes()
     for la in made:
         print(la["name"], [(lv["factor"], round(lv["bytes"] / 1e6, 2)) for lv in la["levels"]], la["stats"])
 

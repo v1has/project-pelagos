@@ -57,7 +57,7 @@ def test_invalid_index_is_refused(folder, path, value):
 def test_shipped_layers():
     """The files a visitor gets: complete, small, physically sane, and consistent with their stats."""
     ix = layers.parse_index_bytes((SHIPPED / "index.json").read_bytes())
-    assert [la["name"] for la in ix["layers"]] == ["ground", "height", "push", "stretch"]
+    assert [la["name"] for la in ix["layers"]] == ["ground", "height", "push", "stretch", "coverage"]
     assert sum(lv["bytes"] for la in ix["layers"] for lv in la["levels"]) < 8e6
     z, n, g, e = layers.read_layer(SHIPPED, "ground")
     for lv in e["levels"]:
