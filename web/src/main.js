@@ -198,6 +198,11 @@ async function main() {
     setChildren($("legend"), scales());
     setChildren($("legend-full"), phoneMQ.matches ? scales() : []);   // with the notes the phone's short legend leaves out
   }
+  // Closer than the data: say that the detail between grid points is not from the model.
+  const FINE = 0.2;
+  const driftText = (l) => (l.drift < l.dt ? Math.max(10, Math.round(l.drift / 50) * 50) : l.dt);
+  const trailNote = (l, s) => `trails: streamlines, ${driftText(l)} s drift / frame${cam.height < FINE ? ` · ${s.gridObj.dlat}° grid, interpolated between points` : ""}`;
+  let noted = "";
   function scales() {
     const items = [];
     const bar = (title, ramp, max, unit, note) =>
@@ -208,9 +213,9 @@ async function main() {
            el("span", null, `${max} ${unit}`)),
         note ? el("div", { class: "note", style: { "padding-top": "1px" } }, note) : null);
     if (shows("wind") && src.pred) items.push(bar(`wind speed · ${{ pred: "forecast", ref: "reference", both: "forecast | reference" }[S.windSrc]}`, RAMPS.wind, 18, "m s⁻¹",
-      `trails: streamlines, ${windLayer.dt} s drift / frame`));
+      trailNote(windLayer, src.pred)));
     if (shows("ocean") && src.ocean) items.push(bar("current speed", RAMPS.current, 1.0, "m s⁻¹",
-      `trails: streamlines, ${oceanLayer.dt} s drift / frame`));
+      trailNote(oceanLayer, src.ocean)));
     if (S.overlay === "werror") items.push(bar("field · |pred − ref| vector error", RAMPS.error, ERROR_MAX, "m s⁻¹"));
     else if (S.overlay === "wspeed") items.push(bar("field · wind speed", RAMPS.wind, 25, "m s⁻¹"));
     else if (S.overlay === "cspeed") items.push(bar("field · current speed", RAMPS.current, 1.5, "m s⁻¹"));
@@ -324,6 +329,13 @@ async function main() {
     else if (sheets.top === "lab") sheets.step("lab");
     else sheets.open("lab", sheets.snap.lab);
   });
+  // Half the free width or height beside the panels, as a share of half the screen height, less a margin.
+  lab.share = () => {
+    const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1;
+    if (!phoneMQ.matches) return 0.7 * Math.min(1, Math.max(0.5, (w - 800) / h));
+    const { height, side } = sheets.room();
+    return (0.75 * Math.min(side ? w * 0.54 : w, side ? height : height * 0.7)) / h;
+  };
   let aim = null;             // where cam.shift is going
   let fitted = 0;             // distance at which the globe fits; followed until the visitor zooms
   // Measure what covers the globe, centre the globe in the rest, and fit it to the screen.
@@ -546,10 +558,12 @@ async function main() {
     if (aim) { const k = 1 - Math.exp(-dt * 12); cam.shift = cam.shift.map((v, i) => v + (aim[i] - v) * k); }
     govern(dt, now);
     resize();
-    const near = touch ? cam.visibleCap() : null;      // phones have few particles: keep them in view
-    for (const l of [windLayer, refLayer, oceanLayer]) if (l) l.near = near;
+    // Close in, particles start only around the view and drift less a frame, so trails stay
+    // smooth curves; phones have few particles and do this from further out.
+    const near = touch ? cam.visibleCap() : cam.height < 1 ? cam.visibleCap(3, 1.7) : null;
+    for (const l of [windLayer, refLayer, oceanLayer]) if (l) { l.near = near; l.slow = Math.min(1, cam.height / 0.7); }
     const dtScale = Math.max(0.5, Math.min(2, dt * 60));
-    const err = S.overlay === "werror", windOn = shows("wind"), oceanOn = shows("ocean"), dim = !lab.active ? 1 : near ? 0.25 : 0.45;   // tracks stand out
+    const err = S.overlay === "werror", windOn = shows("wind"), oceanOn = shows("ocean"), dim = !lab.active ? 1 : near ? (touch ? 0.25 : 0.35) : 0.45;   // tracks stand out
     const windSrc = S.windSrc === "ref" && src.ref ? src.ref : src.pred;
     const needWind = windOn || S.overlay === "wspeed", compare = S.windSrc === "both" && !!src.ref && needWind;
     const needOcean = oceanOn || S.overlay === "cspeed" || S.overlay === "rossby";
@@ -609,6 +623,8 @@ async function main() {
 
     if (now - lastUI > 120) {  // throttle DOM updates
       lastUI = now;
+      const n = `${driftText(windLayer)} ${driftText(oceanLayer)} ${cam.height < FINE}`;
+      if (n !== noted) { if (noted) legend(); noted = n; }
       if (t1 > t0) scrub.value = String(Math.round(((S.t - t0) / (t1 - t0)) * 10000));
       lab.render();
       const tl = ["valid ", el("b", null, fmtTime(S.t))];

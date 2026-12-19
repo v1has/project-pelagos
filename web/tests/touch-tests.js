@@ -80,6 +80,46 @@ export function registerTouchTests(test, assert) {
     assert(taps.length === 1, "a cancelled touch is not a tap");
   }));
 
+  const settle = (cam, s = 8) => { for (let t = 0; t < s; t += 1 / 60) cam.update(1 / 60, performance.now()); };
+
+  test("zoom: the closest view spans under 200 km, and what is under the pointer stays there", () => withCamera(({ cam, at, off, centre }) => {
+    const c = cam.canvas, wheel = (x, y, d) => c.dispatchEvent(new WheelEvent("wheel", { clientX: x, clientY: y, deltaY: d, cancelable: true }));
+    let worst = 0, span = [];
+    for (const flat of [false, true]) {
+      Object.assign(cam, { lat: 39, lon: -50, dist: 3, shift: [0, 0.2] }); cam.setFlat(flat);
+      const [cx, cy] = centre(), p = [Math.round(cx) + 50, Math.round(cy) - 35], place = at(...p);   // wheel events carry whole pixels
+      for (let k = 0; k < 80; k++) { wheel(...p, -100); worst = Math.max(worst, off(place, ...p)); }
+      const a = at(cx, cy - 200), b = at(cx, cy + 200), u = latLonToXyz(...a), v = latLonToXyz(...b);
+      span.push(6371 * Math.acos(u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) * H / 400);
+      for (let k = 0; k < 20; k++) { wheel(...p, 100); worst = Math.max(worst, off(place, ...p)); }
+    }
+    cam.setFlat(false);
+    assert(worst < 0.5, `${worst} px from the pointer`);
+    assert(span.every((s) => s > 100 && s < 200), `closest views span ${span.map((s) => s.toFixed(0))} km`);
+    return `globe ${span[0].toFixed(0)} km, map ${span[1].toFixed(0)} km, at most ${worst.toFixed(3)} px off`;
+  }));
+
+  test("zoom: framing a track brings all of it into view, as large as fits, across the date line too", () => withCamera(({ cam, ev, centre }) => {
+    const tracks = { eddy: [[39, -49.8], [40.1, -50.5], [38.2, -51]], dateline: [[10, 179], [12, -178], [9, 176]], long: [[50, -40], [55, 5], [44, 20]], polar: [[80, 10], [82, 60]] };
+    for (const flat of [false, true]) for (const [name, pts] of Object.entries(tracks)) for (const soft of [false, true]) {
+      Object.assign(cam, { lat: 0, lon: 100, dist: 4, shift: [0, 0.3], fly: null, goal: null }); cam.setFlat(flat);
+      const share = 0.3; cam.frame(pts, share, { soft }); settle(cam);
+      const [cx, cy] = centre(), m = cam.matrices(W / H);
+      const r = Math.max(...pts.map((p) => { const q = cam.locate(p[0], p[1], m); return q ? Math.hypot(q[0] - cx, q[1] - cy) / (H / 2) : 9; }));
+      assert(r < share * 1.45 && r > share * 0.5, `${name}${flat ? " on the map" : ""}${soft ? ", soft" : ""}: reaches ${r.toFixed(2)} of the half height, wanted ${share}`);
+    }
+    cam.setFlat(false);
+    cam.frame(tracks.eddy, 0.3, { soft: true });
+    const hands = cam.hands; ev("pointerdown", 1, 200, 300); ev("pointerup", 1, 200, 300);
+    assert(!cam.goal && !cam.fly && cam.hands > hands, "touching the globe must stop the camera");
+  }));
+
+  test("zoom: a tap's own camera move is not undone by the tap", () => withCamera(({ cam, ev }) => {
+    cam.onTap = () => cam.flyTo(10, 20, 1.2);
+    ev("pointerdown", 1, 200, 400); ev("pointerup", 1, 200, 400); settle(cam, 2);
+    assert(Math.abs(cam.dist - 1.2) < 1e-6 && Math.abs(cam.lat - 10) < 1e-6, `at ${cam.lat}, distance ${cam.dist}`);
+  }));
+
   const uniformWind = (gl, u) => {
     const a = new Float32Array(181 * 360 * 4);
     for (let i = 0; i < a.length; i += 4) { a[i] = u; a[i + 2] = 1; }

@@ -9,7 +9,8 @@ import { forward, inverse } from "./projection.js";
 
 const FOV = (30 * Math.PI) / 180, TAN = Math.tan(FOV / 2), D = Math.PI / 180;
 const EDGE = Math.sin(75 * D);   // beyond 75° from the view axis a finger drags as if at 75°: the limb is too steep to hold
-const MIN_DIST = 1.35;
+const MIN_DIST = 1.05;           // the screen is then about 170 km high: six cells of the 0.24° currents
+const MAX_ZOOM = 160;            // of the ocean map on a landscape screen, about the same
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
 export class Camera {
@@ -25,6 +26,8 @@ export class Camera {
     this.lastMove = -1e9;
     this.held = false;   // a pointer is down: the globe follows it, nothing else moves it
     this.fly = null;
+    this.goal = null;    // [lat, lon, dist] approached smoothly after `fly`; may be moved while under way
+    this.hands = 0;      // how often the visitor has moved the view
     this.map = null;     // {x, y, zoom} while the flat ocean map is shown (projection.js)
     this._bind();
   }
@@ -93,21 +96,23 @@ export class Camera {
       if (!ptrs.delete(e.pointerId)) return;
       this.held = ptrs.size > 0;
       if (this.held && e.pointerType === "touch") take();
-      if (tap && e.type === "pointerup") {
-        const still = tap.touch ? tap.far < 10 && performance.now() - tap.at < 600 : Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 4;
-        if (still) this.onTap?.(e.clientX, e.clientY);
-      }
+      const still = tap && e.type === "pointerup" &&
+        (tap.touch ? tap.far < 10 && performance.now() - tap.at < 600 : Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 4);
       tap = null;
       // Fling only if the pointer was still moving at release; a pause means "stop here".
-      if (performance.now() - this.lastMove > 80) { this.vLon = 0; this.vLat = 0; }
+      if (still || performance.now() - this.lastMove > 80) { this.vLon = 0; this.vLat = 0; }
       this._touch();
+      if (still) this.onTap?.(e.clientX, e.clientY);      // last: it may set the camera moving
     };
     c.addEventListener("pointerup", up);
     c.addEventListener("pointercancel", up);
     c.addEventListener("wheel", (e) => {
       e.preventDefault();
-      if (this.map) { this._zoomMap(this.map.zoom * Math.exp(-e.deltaY * 0.0012)); this._touch(); return; }
-      this.dist = clamp(1 + (this.dist - 1) * Math.exp(e.deltaY * 0.0012), MIN_DIST, this.maxDist);
+      // Towards the pointer, unless it is off the globe or near its edge, where that would spin it.
+      const x = e.clientX, y = e.clientY, hold = this.map || this._ray(x, y)[2] > 0.5 ? this._grab(x, y) : null;
+      if (this.map) this._zoomMap(this.map.zoom * Math.exp(-e.deltaY * 0.0012));
+      else this.dist = clamp(1 + (this.dist - 1) * Math.exp(e.deltaY * 0.0012), MIN_DIST, this.maxDist);
+      if (hold) this._drop(hold, x, y);
       this._touch();
     }, { passive: false });
   }
@@ -156,12 +161,13 @@ export class Camera {
   }
 
   // Clip units per map unit: at zoom 1 the whole disc (radius 2) fits the smaller side.
-  _mapScale() { return 0.47 * Math.min(1, (this.canvas.clientWidth || 1) / (this.canvas.clientHeight || 1)) * this.map.zoom; }
-  _zoomMap(z) { this.map.zoom = Math.min(24, Math.max(0.8, z)); }
+  _fit() { return 0.47 * Math.min(1, (this.canvas.clientWidth || 1) / (this.canvas.clientHeight || 1)); }
+  _mapScale() { return this._fit() * this.map.zoom; }
+  _zoomMap(z) { this.map.zoom = Math.min((MAX_ZOOM * 0.47) / this._fit(), Math.max(0.8, z)); }
   _panMap(x, y) { const r = Math.hypot(x, y), s = r > 2 ? 2 / r : 1; this.map.x = x * s; this.map.y = y * s; }
 
   // Switch between the globe (false) and the flat ocean map (true).
-  setFlat(on) { this.map = on ? { x: 0, y: 0, zoom: 1 } : null; this.fly = null; this.vLat = this.vLon = 0; }
+  setFlat(on) { this.map = on ? { x: 0, y: 0, zoom: 1 } : null; this.fly = this.goal = null; this.vLat = this.vLon = 0; }
 
   // Distance at which the globe fills `fill` of the smaller viewport dimension, or of `size`
   // (a share of the viewport height).
@@ -170,7 +176,33 @@ export class Camera {
     return 1 / Math.sin(half * fill);
   }
 
-  _touch() { this.lastInput = performance.now(); this.fly = null; }
+  _touch() { this.lastInput = performance.now(); this.fly = this.goal = null; this.hands++; }
+
+  // Height above the surface in globe radii, or what shows as much sea on the flat map.
+  get height() { return this.map ? 1 / (TAN * this._mapScale()) : this.dist - 1; }
+
+  // Move until all of `points` ([lat, lon] pairs) lie within `share` of the screen height around
+  // the globe's centre. soft: adjust a view already on its way. least: never closer than this.
+  frame(points, share, { soft = false, least = MIN_DIST } = {}) {
+    const lon0 = points[0][1];
+    const box = (v) => [Math.min(...v), Math.max(...v)], mid = ([a, b]) => (a + b) / 2;
+    if (this.map) {
+      const p = points.map((q) => forward(q[0], q[1])).filter(Boolean);
+      if (!p.length) return;
+      const x = box(p.map((q) => q[0])), y = box(p.map((q) => q[1])), fit = this._fit();
+      this._panMap(mid(x), mid(y));
+      this._zoomMap(Math.min(share / (fit * Math.max(1e-6, (x[1] - x[0]) / 2, (y[1] - y[0]) / 2)), 1 / (TAN * fit * (least - 1))));
+      this.lastInput = performance.now();
+      return;
+    }
+    const lat = mid(box(points.map((q) => q[0]))), lon = lon0 + mid(box(points.map((q) => ((q[1] - lon0 + 540) % 360) - 180)));
+    const c = latLonToXyz(clamp(lat, -85, 85), lon);
+    let far = 0;
+    for (const q of points) { const p = latLonToXyz(q[0], q[1]); far = Math.max(far, Math.acos(clamp(c[0] * p[0] + c[1] * p[1] + c[2] * p[2], -1, 1))); }
+    far = Math.min(far, 1.2);
+    const dist = clamp(Math.cos(far) + Math.sin(far) / (share * TAN), least, this.maxDist);
+    if (soft) { this.goal = [clamp(lat, -85, 85), lon, dist]; this.lastInput = performance.now(); } else this.flyTo(clamp(lat, -85, 85), lon, dist, 1.6);
+  }
 
   flyTo(lat, lon, dist = this.dist, seconds = 1.2) {
     if (this.map) {          // zoom so that the view spans about as much sea as on the globe
@@ -179,6 +211,7 @@ export class Camera {
       this.lastInput = performance.now();
       return;
     }
+    this.goal = null; this.vLat = this.vLon = 0;
     this.fly = { from: [this.lat, this.lon, this.dist], to: [lat, lon, dist], t: 0, T: seconds };
     this.lastInput = performance.now();
   }
@@ -187,11 +220,19 @@ export class Camera {
     if (this.fly) {
       const f = this.fly; f.t += dt;
       const x = Math.min(1, f.t / f.T), e = x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2;
-      let dLon = ((f.to[1] - f.from[1] + 540) % 360) - 180;
+      const dLon = ((((f.to[1] - f.from[1] + 180) % 360) + 360) % 360) - 180;
       this.lat = f.from[0] + (f.to[0] - f.from[0]) * e;
       this.lon = f.from[1] + dLon * e;
-      this.dist = f.from[2] + (f.to[2] - f.from[2]) * e;
+      this.dist = 1 + Math.exp(Math.log(f.from[2] - 1) * (1 - e) + Math.log(f.to[2] - 1) * e);   // even zooming at any height
       if (x >= 1) this.fly = null;
+      return;
+    }
+    if (this.goal && !this.map) {
+      const [lat, lon, dist] = this.goal, k = 1 - Math.exp(-dt * 2.2), dLon = ((((lon - this.lon + 180) % 360) + 360) % 360) - 180;
+      this.lat += (lat - this.lat) * k; this.lon += dLon * k;
+      this.dist = 1 + (this.dist - 1) * ((dist - 1) / (this.dist - 1)) ** k;
+      if (Math.abs(Math.log((dist - 1) / (this.dist - 1))) < 1e-3 && Math.abs(lat - this.lat) + Math.abs(dLon) * (1 - k) < 1e-3 * (dist - 1)) this.goal = null;
+      this.lastInput = now;
       return;
     }
     if (this.held || this.map) return;
@@ -201,7 +242,7 @@ export class Camera {
       this.lon += this.vLon * decay * dt * 60; this.lat = Math.max(-85, Math.min(85, this.lat + this.vLat * decay * dt * 60));
       this.vLon *= decay; this.vLat *= decay;
     }
-    if (this.autoRotate && idle > 4000) this.lon += this.autoSpeed * dt;
+    if (this.autoRotate && idle > 4000) this.lon += this.autoSpeed * dt * Math.min(1, (this.dist - 1) / 0.35);   // close in, slower
   }
 
   matrices(aspect) {
@@ -249,8 +290,9 @@ export class Camera {
   }
 
   // The part of the sphere on screen, with a margin: [x, y, z, cos(radius)], or null when that
-  // is about a hemisphere or more. Particles are started there (particles.js, `near`).
-  visibleCap() {
+  // is about a hemisphere or more. Particles are started there (particles.js, `near`). It is at
+  // least `spread` times the visible radius, up to `most` radians, which thins them out.
+  visibleCap(spread = 3.3, most = 20 * D) {
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight, m = this.matrices(w / h), b = this.canvas.getBoundingClientRect();
     const at = (x, y) => this.pick(b.left + x, b.top + y, m.inv, m.eye);
     const mid = this.map ? inverse(this.map.x, this.map.y) : [this.lat, this.lon];
@@ -261,7 +303,7 @@ export class Camera {
       const q = p && latLonToXyz(...p);
       far = Math.max(far, q ? Math.acos(clamp(c[0] * q[0] + c[1] * q[1] + c[2] * q[2], -1, 1)) : limb);
     }
-    far = Math.max(20 * D, far * 1.15 + 5 * D);      // never so small that trails cover the sea
+    far = Math.max(Math.min(most, spread * far), far * 1.15 + Math.min(5 * D, 0.35 * far));
     return far > 1.75 ? null : [...c, Math.cos(far)];
   }
 }

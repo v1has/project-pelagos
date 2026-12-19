@@ -143,7 +143,7 @@ export class Lab {
     if (!l || !this.available(l.mode)) return;
     this.open(l.mode);
     if (l.tH !== null) this.S.t = l.tH;
-    if (l.at && l.mode !== "drifters") this.releaseAt(l.at[0], l.at[1], true);
+    if (l.at && l.mode !== "drifters") this.releaseAt(l.at[0], l.at[1]);
   }
 
   _cancel() { this.ctrl?.abort(); this.ctrl = null; }
@@ -166,7 +166,7 @@ export class Lab {
     if (this.mode === "ocean") {
       for (const [name, lat, lon] of EXAMPLES) {
         const b = el("button", null, name);
-        b.addEventListener("click", () => { this.S.t = Date.parse("2022-01-03T12:00:00Z") / 3.6e6; this.releaseAt(lat, lon, true); });
+        b.addEventListener("click", () => { this.S.t = Date.parse("2022-01-03T12:00:00Z") / 3.6e6; this.releaseAt(lat, lon); });
         items.push(b);
       }
     }
@@ -193,7 +193,16 @@ export class Lab {
     return undefined;
   }
 
-  async releaseAt(lat, lon, fly = false) {
+  // Show the whole movement: fly to the start, then widen or tighten the view as the tracks
+  // grow, unless the visitor has taken over since.
+  _show(tracks, { first = false, least = 1.06 } = {}) {
+    const points = tracks.flatMap((tr) => tr.map((p) => [p.lat, p.lon]));
+    if (!points.length || (!first && this.hands !== this.cam.hands)) return;
+    this.hands = this.cam.hands;
+    this.cam.frame(points, this.share?.() ?? 0.6, { soft: !first, least });
+  }
+
+  async releaseAt(lat, lon) {
     this._cancel();
     const m = MODES[this.mode], ocean = this.mode === "ocean";
     const fa = ocean ? this.src.ocean : this.src.pred, fb = ocean ? this.src.ocean : this.src.ref;
@@ -204,20 +213,23 @@ export class Lab {
     const run = (this.run = { a: [], b: [], ring: [], t0, t1, lat, lon, done: 0, total: t1 - t0, error: null });
     this.S.t = t0; this.S.loop = [t0, t1];
     this._link({ lab: this.mode, at: `${lat.toFixed(2)},${lon.toFixed(2)}`, t: new Date(t0 * 3.6e6).toISOString().slice(0, 13) });
-    if (fly) this.cam.flyTo(lat, lon, Math.min(this.cam.dist, 1.5));
     this.onChange("release");
+    const least = ocean ? 1.2 : 1.8;         // until the tracks are complete
+    this._show([[{ lat, lon }]], { first: true, least });
+    const grow = (k) => { if (k % 12 === 0 && k < run.total) this._show([[{ lat, lon }], run.a, run.b], { least }); };
     this.render();
     const here = () => this.run === run && !ctrl.signal.aborted;
     try {
       const A = releaseTracks(fieldSource(fa), [[lat, lon], ...ring(lat, lon, m.ringKm, NEIGHBOURS)], t0, t1, {
         signal: ctrl.signal,
-        onHour: (tr, k) => { if (!here()) return; run.a = tr[0]; run.ring = tr.slice(1); run.done = k; if (k % 6 === 0 || k === run.total) this._geometry(); },
+        onHour: (tr, k) => { if (!here()) return; run.a = tr[0]; run.ring = tr.slice(1); run.done = k; if (k % 6 === 0 || k === run.total) this._geometry(); grow(k); },
       });
       const B = releaseTracks(fieldSource(fb), [[lat, lon]], t0, t1, {
         signal: ctrl.signal, frozen: ocean, onHour: (tr, k) => { if (here()) { run.b = tr[0]; if (k % 6 === 0) this._geometry(); } } });
       const [a, b] = await Promise.all([A, B]);
       if (!here()) return;
       run.a = a[0]; run.ring = a.slice(1); run.b = b[0]; run.done = run.total;
+      if (run.a.length > 1) this._show([[{ lat, lon }], run.a, run.b]);     // on land there is nothing to go closer for
       if (!run.a.length) run.error = ocean ? "No current here: land, or outside the data." : "No wind data here.";
     } catch (e) {
       if (!here()) return;
@@ -243,8 +255,8 @@ export class Lab {
     const d = this.data.drifters[i];
     this.S.loop = [this.data.t0, this.data.t1];
     this.S.t = this.data.t0;
-    this.cam.flyTo(d.observed[0].lat, d.observed[0].lon, Math.min(this.cam.dist, 1.5));
     this.onChange("release");
+    this._show([d.observed, d.evolving, d.frozen], { first: true });
     this._geometry();
     this.render();
   }

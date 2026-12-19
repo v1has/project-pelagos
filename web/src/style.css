@@ -50,6 +50,7 @@ input[type=checkbox] { accent-color: var(--ink); margin: 0 6px 0 0; }
 
 #lab { position: fixed; left: 18px; top: 132px; width: 300px; max-height: calc(100vh - 270px); overflow-y: auto; border-left: 1px solid var(--hair);
   padding: 4px 10px 6px 12px; background: rgba(4, 6, 10, 0.86); }
+#lab { scrollbar-width: thin; scrollbar-color: var(--faint) transparent; }
 #lab .head span { width: auto; }
 #lab .head button { border: none; color: var(--dim); padding: 0 2px; }
 #lab p { margin: 8px 0; line-height: 1.5; }

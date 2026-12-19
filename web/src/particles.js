@@ -38,6 +38,9 @@ export class ParticleLayer {
     this.emptyVAO = gl.createVertexArray();
   }
 
+  // Seconds of drift a frame at 60 frames/s; below 1 when close in (set by main.js).
+  get drift() { return this.dt * (this.slow ?? 1); }
+
   // field: {f0, f1, w, grid: vec4, dims: [nlat, nlon]}; dtScale multiplies dt (frame-rate compensation)
   step(field, dtScale = 1) {
     const gl = this.gl;
@@ -57,7 +60,7 @@ export class ParticleLayer {
     if (this.int16) gl.uniform2fv(u.uSO, field.so);
     gl.uniform4fv(u.uGrid, field.grid);
     gl.uniform2i(u.uDims, field.dims[0], field.dims[1]);
-    gl.uniform1f(u.uDt, this.dt * dtScale);
+    gl.uniform1f(u.uDt, this.drift * dtScale);
     gl.uniform1f(u.uLifetime, this.lifetime);
     gl.uniform1f(u.uDrop, this.drop);
     gl.uniform1f(u.uFrame, this.frame);

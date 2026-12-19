@@ -154,7 +154,9 @@ uniform vec4 uView;          // flat map: centre x, centre y, scale, aspect
 uniform mat3 uBasis;         // flat map: columns right, up, centre
 vec4 project(vec3 n, float radius, out float fade) {
   if (uProj == 0) {
-    vec3 p = n * radius;
+    // Layers float a little above the surface. Close in that gap shrinks with the height of the
+    // eye, or trails and markers would slide against the coast.
+    vec3 p = n * (1.0 + (radius - 1.0) * min(1.0, (length(uEye) - 1.0) / 0.35));
     fade = dot(n, normalize(uEye - p));
     return uMVP * vec4(p, 1.0);
   }

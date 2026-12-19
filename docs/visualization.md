@@ -174,6 +174,12 @@ error magnitude).
   speed-vs-lead chart for that point.
 * Camera: drag to rotate, wheel/pinch to zoom, inertia, idle auto-rotate, double-click
   to fly to a point.
+* Closest view: about 170 km from top to bottom of the screen, globe or ocean map (the 0.24° currents
+  then have about six cells in view). Closer in, particles start only around the view, drift less per
+  frame, and all layers sink towards the surface so they do not slide against the coast. The legend
+  gives the drift in use and says that detail between grid points is interpolated, not modelled.
+* Release lab: a release flies to the start and then frames both tracks (`Camera.frame`), adjusting as
+  they are computed. Any drag, pinch or wheel ends that. With no data at the point it stays back.
 * Provenance line (top left, one line, small type): model and weights, init time, lead,
   data kinds of each visible layer (`local prediction · reanalysis`), run mode
   (`historical`; `live` only if the manifest says so), and "research visualization — not
