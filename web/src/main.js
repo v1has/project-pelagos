@@ -13,7 +13,7 @@ import { Dial } from "./dial.js";
 import { Hotspots } from "./hotspots.js";
 import { placeOf } from "./places.js";
 import { drawKey } from "./key.js";
-import { corona } from "./corona.js";
+import { corona, equator } from "./corona.js";
 
 const PHONE = matchMedia("(max-width: 820px), (max-height: 520px)"), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const status = (t, bad) => { $("status").textContent = t; $("status").classList.toggle("bad", !!bad); if (bad) $("status").hidden = false; };
@@ -67,7 +67,7 @@ async function main() {
     body.classList.toggle("phone", phone); body.classList.toggle("land", land); body.classList.toggle("tall", phone && !land);
     let room, fill = 1, dial = null;
     // Where the answers would run into the key, the description gives way.
-    body.classList.remove("crowded"); if (!phone && (open || page.voyage)) body.classList.toggle("crowded", Math.max(rect("panel").bottom, rect("voyage").bottom) > rect("foot").top - 8);
+    crowd();
     if (page.section) { room = page.section.room(); fill = 0.94; }
     else if (!phone) {
       const left = open === "lesson" ? 432 : 0;
@@ -91,9 +91,15 @@ async function main() {
     body.classList.toggle("quiet", !!quiet); body.classList.toggle("drawn", !!page.section);
     measure();
   }
+  function crowd() {
+    body.classList.remove("crowded", "cramped"); if (PHONE.matches || page.section || !(page.open || page.voyage)) return;
+    const full = () => Math.max(rect("panel").bottom, rect("voyage").bottom) > rect("foot").top - 8;
+    if (full()) { body.classList.add("crowded"); if (full()) body.classList.add("cramped"); }
+  }
   // What names on the globe must not cover.
   function measure() {
-    walls = ["mast", "head", "panel", "foot", "tools", "try", "voyage", "hint"].filter((id) => $(id).offsetWidth && !$(id).hidden && getComputedStyle($(id)).visibility !== "hidden").map((id) => box(rect(id)));
+    crowd();
+    walls = ["mast", "head", "panel", "foot", "tools", "try", "voyage", "hint", ...(body.classList.contains("tall") ? ["dial"] : [])].filter((id) => $(id).offsetWidth && !$(id).hidden && getComputedStyle($(id)).visibility !== "hidden").map((id) => box(rect(id)));
     right = PHONE.matches ? (innerWidth > innerHeight ? rect("tabs").left - 130 : innerWidth - 6) : arcs.visible ? (arcs.G ? arcs.G.x : innerWidth - 190) - 8 : innerWidth - 20;
   }
 
@@ -148,6 +154,7 @@ async function main() {
   core.on("sound", (l) => { $("sounding").hidden = !l; if (!l) setChildren($("sounding")); layout(); say(); });
   for (const e of ["loaded", "trouble", "cut", "lab", "play", "map"]) core.on(e, say);
   core.on("tick", () => { const l = cam.limb(); body.classList.toggle("close", !PHONE.matches && (!l || l.x - l.r < 250)); drawKey(core, $("key")); measure(); adjust(); });
+  core.on("frame", (dt, ink) => equator(core, ink));
   core.on("frame", (dt, ink) => corona(core, ink, dt, !PHONE.matches && !page.open && !page.section && !page.voyage && !core.cut?.active));
 
   const arrange = () => { spots.measure(); layout(true); say(); layout(true); };

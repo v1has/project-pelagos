@@ -37,7 +37,7 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
 
   const gl = createContext(canvas);
   let lost = false;
-  canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); lost = true; status("The browser reset the graphics context.\nReload the page to continue.", true); });
+  canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); lost = true; canvas.style.setProperty("visibility", "hidden"); status("The browser reset the graphics context.\nReload the page to continue.", true); });      // a browser may paint the dead canvas white
   status("loading basemap");
   const [basemap, cat] = await Promise.all([loadBasemap("assets/basemap.bin"), fetch("artifacts/index.json").then((r) => (r.ok ? r.json() : { artifacts: [] })).catch(() => ({ artifacts: [] }))]);
   const mobile = Math.min(innerWidth, innerHeight) < 600, touch = matchMedia("(pointer: coarse)").matches, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -595,7 +595,7 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
     const { rule } = c, deep = (c.f.depth * EARTH_RADIUS_M) / c.scale, unit = (d) => (rule >= 1000 ? `${n0(d / 1000)} km` : `${n0(d)} m`);
     const [a, b] = [0, -rule].map((d) => c.project(0, d, mats)), gap = Math.hypot(a[0] - b[0], a[1] - b[1]), each = rule * ([1, 2, 5, 10].find((k) => k * gap >= 14) || 10);
     for (let d = each, i = 0; d < deep * 0.98 && i < 12; d += each, i++) { const p = c.project(0, -d, mats); ink.text(unit(d), Math.max(ink.measure(unit(d), 10) + 4, p[0] - 8), p[1], { size: 10, align: "right", color: "#8a95a1" }); }
-    for (const [x, p] of [[0, c.profile[0]], [1, c.profile.at(-1)]]) { const q = c.project(x, 0, mats); ink.text(`${Math.abs(p.lat).toFixed(0)}°${p.lat < 0 ? "S" : "N"} ${Math.abs(p.lon).toFixed(0)}°${p.lon < 0 ? "W" : "E"}`, q[0], q[1] - 16, { size: 10.5, align: x ? "right" : "left" }); }
+    for (const [x, p] of [[0, c.profile[0]], [1, c.profile.at(-1)]]) { const q = c.project(x, 0, mats); ink.text(`${Math.abs(p.lat).toFixed(0)}°${p.lat < 0 ? "S" : "N"} ${Math.abs(p.lon).toFixed(0)}°${p.lon < 0 ? "W" : "E"}`, x && room ? Math.min(q[0], room.x + room.w + 20) : q[0], q[1] - 16, { size: 10.5, align: x ? "right" : "left" }); }
   }
 
   const core = { gl, cam, src, S, W, O, t0, t1, pool, globe, windLayer, oceanLayer, ink, errors, mobile, touch, still, hasData: !!(W || O), catalogEmpty: !pick.wind && !pick.ocean,

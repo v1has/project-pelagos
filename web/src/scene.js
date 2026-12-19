@@ -25,7 +25,7 @@ export const SURFACES = {
   cspeed: { label: "current speed", title: "Current speed", unit: "m s⁻¹", range: [0, 1.5], ramp: ["live", "current"], live: ["ocean", 1], ocean: true, time: "play",
     what: "Speed of the water at the surface." },
   rossby: { label: "spin of the water", title: "Spin of the water, ζ/f", unit: "ζ/f", range: [-0.4, 0.4], ramp: ["live", "rossby"], live: ["ocean", 4], ocean: true, time: "play",
-    what: "How fast the water itself turns, as a share of the Earth's own turning there. Orange: the way the Earth turns, in both hemispheres. Not defined within 5° of the equator." },
+    what: "How fast the water itself turns, as a share of the Earth's own turning there. Orange: the way the Earth turns, in both hemispheres. Not defined within 5° of the equator, where the Earth's own turning under the sea fades to nothing." },
   stretch: { label: "parting water", title: "Where water parts", unit: "per day", range: [0.08, 0.42], ramp: ["earth", "parting"], weight: "parting", layer: ["stretch", 0], ocean: true, time: "window",
     what: (s) => `How fast neighbours are pulled apart over three days. Dye poured on bright threads is drawn out most (rank correlation ${s.stretch.dye_rank_correlation.toFixed(2)} over ${s.stretch.dye_drops} drops). It does not show where water gathers.` },
   height: { label: "sea height", title: "Height of the sea", unit: "m", range: [-1.4, 1.2], ramp: ["earth", "hills"], weight: "hills", layer: ["height", 0], ocean: true, time: "still",

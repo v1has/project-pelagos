@@ -8,6 +8,16 @@ const D = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), LONG 
 // lat0 at a distance of dist globe radii; beyond ±1 it never does.
 export const limbSine = (lat, lat0, dist) => (Math.sin(lat * D) - Math.sin(lat0 * D) / dist) / (Math.sqrt(1 - 1 / (dist * dist)) * Math.cos(lat0 * D));
 let show = 0;
+// The spin of the water is measured against the Earth's own turning, which is nothing at the equator.
+// So it has no value there (shaders.js, pelagos/diagnostics.py). Where it ends is drawn as what it is, a limit:
+// a fade would pass for water that does not turn.
+export function equator(core, ink) {
+  const { cam } = core; if (core.S.scene.surface !== "rossby" || cam.map || core.cut?.active) return;
+  const row = (lat) => { const p = []; for (let d = -88; d <= 88; d += 4) p.push([lat, cam.lon + d]); return p; };
+  for (const lat of [-5, 5]) ink.path(row(lat), { color: "rgba(214,220,226,0.5)", width: 1 });
+  const a = core.locate(5, cam.lon), b = core.locate(-5, cam.lon), m = core.locate(0, cam.lon); if (!a || !b || !m || b[1] - a[1] < 26) return;
+  const size = 13, t = "within 5° of the equator: not defined", w = ink.measure(t, size) / 2; if (m[0] - w > 8 && m[0] + w < innerWidth - 8) ink.text(t, m[0], m[1], { size, align: "center", color: "#c3ccd1" });
+}
 export function corona(core, ink, dt, wanted) {
   const { cam } = core, limb = cam.limb(), key = keyOf(core.S.scene), whole = limb && core.fitted / cam.dist < 1.12, d = key && wanted && whole ? core.zonal(key.id) : null;
   show += ((d ? 1 : 0) - show) * (1 - Math.exp(-dt * 6)); if (!d || show < 0.02) return;

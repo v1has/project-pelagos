@@ -94,7 +94,8 @@ export class Chart {
     const line = (v, y, o = {}) => { g.strokeStyle = o.color || INK; g.lineWidth = o.width || 1.4; g.setLineDash(o.dash || []); g.beginPath(); let open = false; for (let i = i0; i <= i1; i++) { if (!Number.isFinite(v[i])) { open = false; continue; } const p = [X(i), y(v[i])]; open ? g.lineTo(...p) : g.moveTo(...p); open = true; } g.stroke(); g.setLineDash([]); };
     const bars = (v, y, base, id, way = (x) => x) => { const [lo, hi] = SURFACES[id].range, ramp = core.ramp(id); for (let i = i0; i <= i1; i++) if (Number.isFinite(v[i])) { const a = y(v[i]), b = base; g.fillStyle = `rgb(${rampColor(ramp, clamp((way(v[i], i) - lo) / (hi - lo), 0, 1))})`; const [x, wide] = col(i); g.fillRect(x, Math.min(a, b), wide, Math.max(1, Math.abs(a - b))); } };
     const none = (v, r) => { if (!v) return; g.save(); g.beginPath(); for (let i = i0; i <= i1; i++) if (v[i] !== null && !Number.isFinite(v[i])) { const [x, wide] = col(i); g.rect(x, r.y + 1, wide, r.h - 2); } g.clip(); g.strokeStyle = "rgba(150,165,180,0.3)"; g.lineWidth = 1; g.beginPath(); for (let x = -r.h; x < w; x += 6) { g.moveTo(x, r.y + r.h); g.lineTo(x + r.h, r.y); } g.stroke(); g.restore(); };
-    const tick = (r, y, text) => { g.textAlign = "right"; g.textBaseline = "middle"; g.fillStyle = DIM; g.fillText(text, w - 5, clamp(y, r.y + 8, r.y + r.h - 7)); };
+    for (const r of this.rows) r.edge = 0;
+    const tick = (r, y, text) => { if (y < r.y + 30) r.edge = Math.max(r.edge, g.measureText(text).width); g.textAlign = "right"; g.textBaseline = "middle"; g.fillStyle = DIM; g.fillText(text, w - 5, clamp(y, r.y + 8, r.y + r.h - 7)); };
     for (const r of this.rows) {
       const top = r.y + 8, low = r.y + r.h - 6, scale = (a, b) => (v) => low - ((clamp(v, a, b) - a) / (b - a)) * (low - top), on = r.b.colours.includes(s.surface);
       if (on) { g.fillStyle = "rgba(242,85,155,0.06)"; g.fillRect(0, r.y, w, r.h); }
@@ -124,9 +125,15 @@ export class Chart {
 
   // The line: where it hangs, and the value of each trace there.
   hang() {
-    if (!this.phone()) this.level.style.setProperty("--at", `${clamp(this.track.s < 0.55 ? this.track.s * this.w + 130 : this.track.s * this.w - 260, 110, this.w - 140)}px`);      // never under the reading at the line
     if (!this.rows.length) return;
-    const x = this.X(this.track.s), i = this.band(); this.hair.style.setProperty("transform", `translateX(${x.toFixed(1)}px)`); this.hair.classList.toggle("turned", !this.phone() && x > this.w - 190);
+    const x = this.X(this.track.s), i = this.band(); this.hair.style.setProperty("transform", `translateX(${x.toFixed(1)}px)`);
+    const turned = !this.phone() && x > this.w - 250;      // a value gives way to the name of its trace on the left and to the words of its scale on the right
+    this.hair.classList.toggle("turned", turned);
+    this.rows.forEach((r, k) => { r.label ||= this.labels.children[k].offsetWidth; this.hair.children[k + 1].style.setProperty("--by", `${Math.max(8, turned ? x + (r.edge || 0) + 14 - this.w : r.label + 6 - x).toFixed(0)}px`); });
+    if (!this.phone()) {      // the handle of the water level: never under the reading at the line, nor on the words at the edge
+      const px = this.track.s * this.w, label = (this.rows[5]?.label || 0) + 10, after = Math.max(px + 130, label + 115), free = after < this.w - 235;
+      this.level.style.setProperty("--at", `${clamp(this.track.s < 0.55 ? (free || px - 130 < label ? after : px - 130) : px - (turned ? Math.max(8, x + (this.rows[5]?.edge || 0) + 14 - this.w) + 240 : 260), 100, this.w - 140)}px`);
+    }
     const r = this.rows[i], y = this.held ? this.y : r ? r.y + r.h / 2 : 14; this.lead.style.setProperty("top", `${y}px`); this.lead.setAttribute("aria-valuenow", Math.round(100 * this.track.s)); this.lead.setAttribute("aria-valuetext", `${this.hair.firstChild.textContent}, ${r ? SURFACES[this.core.S.scene.surface].label : "no trace"}`);
     this.values();
   }
@@ -146,6 +153,6 @@ export class Chart {
     const s = this.core.S.scene;
     this.labels.querySelectorAll(".colour").forEach((b) => { const on = b.dataset.id === s.surface; b.classList.toggle("on", on); b.setAttribute("aria-pressed", `${on}`); });
     BANDS.forEach((b, i) => { const t = this.labels.children[i].querySelector(".also"); if (t) t.setAttribute("aria-pressed", `${b.move ? s[b.move] : s.shape === b.shape}`); });
-    this.draw(); this.hang();
+    for (const r of this.rows) r.label = 0; this.draw(); this.hang();
   }
 }

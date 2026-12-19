@@ -20,7 +20,7 @@ export function openSection(page, host, o = {}) {
   const { core } = page, { S, cam } = core, restore = core.remember(), tape = () => page.phone() && innerHeight > innerWidth, land = () => page.phone() && innerWidth > innerHeight, off = [];
   const on = (name, f) => { const g = (...a) => { if (page.section === me) f(...a); }; core.on(name, g); off.push(g); };
   let now = null, fly = 0, way = 1, sinking = null, seenT = null, full = false;
-  page.leaveAll(); core.washDye(); core.setPicked(null); S.turn = false; S.reading = true;
+  page.leaveAll(); core.washDye(); core.setPicked(null); const turn = S.turn; S.turn = false; core.turning(); S.reading = true;      // the Earth holds still under the line
 
   // ---------------------------------------------------------------- the paper
   const title = el("h2"), note = el("p", { class: "s-note" }), length = el("span", { class: "s-length" }), box = el("div", { id: "chart" }), tall = el("div", { class: "s-adjust" });
@@ -30,9 +30,11 @@ export function openSection(page, host, o = {}) {
   const csv = button("copy as CSV", (e) => { const b = e.currentTarget, t = "copy as CSV"; navigator.clipboard.writeText(track.csv()).then(() => setText(b, "copied"), () => setText(b, "the browser refused")); setTimeout(() => setText(b, t), 1600); });
   const cut = button("cut the Earth open here", () => (core.cut?.active ? core.closeCut() : core.openCut(track.from, track.to))), scale = button("true scale", () => core.cut.toScale(core.cut.goal === 1 ? core.cut.most : 1), { hidden: "" });
   const draw = () => { page.sheet?.(false); askLine(core, "Pull a new line across the Earth, or press where it begins and where it ends.", (a, b) => { now = null; lay(a, b); chart.resize(); }); words(); };
+  const to = el("span"), nextB = button("", () => choose(following()), { class: "s-next" }); setChildren(nextB, "next", to);
+  const following = () => SECTIONS[(SECTIONS.indexOf(now) + 1) % SECTIONS.length];      // after one's own line: the first
   const grip = el("div", { class: "s-grip", role: "slider", tabindex: "0", "aria-label": "how much of the window the globe has", "aria-valuemin": "34", "aria-valuemax": "66" }, el("i"));
   const leaveB = button("back to the globe", () => leave(), { class: "s-leave" });
-  setChildren(host, grip, el("header", null, el("div", { class: "s-top" }, title, leaveB), el("div", { class: "s-row" }, pick, length), note, list), box, el("footer", null, tall, el("div", { class: "s-acts" }, button("draw your own line", draw), cut, scale, csv)));
+  setChildren(host, grip, el("header", null, el("div", { class: "s-top" }, title, leaveB), el("div", { class: "s-row" }, pick, length, nextB), note, list), box, el("footer", null, tall, el("div", { class: "s-acts" }, button("draw your own line", draw), cut, scale, csv)));
   const track = new Track(core), chart = new Chart(core, box, track, { phone: tape, onMove: () => { if (tape()) follow = 1; if (core.cut?.active) core.cut.probe = track.s; } });
   let follow = 0;
 
@@ -70,15 +72,16 @@ export function openSection(page, host, o = {}) {
     if (way < 0 && fly <= 0) { done(); return; }
     if (follow > 0 && !cam.fly && !cam.pose) { const p = track.here(), k = 1 - Math.exp(-dt * 6); cam.lat += (p[0] - cam.lat) * k; cam.lon += (((p[1] - cam.lon + 540) % 360) - 180) * k; follow -= dt; }
     const c = box.getBoundingClientRect(), y0 = c.top, g = ink._on(), open = core.cut?.active;
+    g.save(); g.beginPath(); if (tape()) g.rect(0, 0, innerWidth, host.getBoundingClientRect().top); else g.rect(0, 0, edge(), innerHeight); g.clip();      // what belongs to the globe ends where the paper begins
     if (!open) { ink.path(track.at, { color: MAGENTA, width: 2 }); for (const q of [track.from, track.to]) ink.dot(...q, { r: 5.5, fill: "#04060a", ring: MAGENTA, width: 2 }); }
+    const at = open ? null : ink.dot(...track.here(), { r: 5, fill: "#fff", ring: "#04060a", width: 1.5 }); g.restore();
     g.setLineDash([]); g.strokeStyle = MAGENTA; g.lineWidth = 1.6;
     if (fly < 1) {                // each point goes its own way, one after the other, from its place on the Earth to its place on the paper
       const n = 60; g.beginPath(); let was = false;
       for (let i = 0; i <= n; i++) { const s = i / n, p = core.locate(...track.here(s)), e = smooth(fly * 1.7 - 0.7 * s); if (!p) { was = false; continue; } const q = [c.left + clamp(chart.X(s), -20, c.width + 20), y0], x = p[0] + (q[0] - p[0]) * e, y = p[1] + (q[1] - p[1]) * e - 60 * Math.sin(e * Math.PI) * (1 - fly); was ? g.lineTo(x, y) : g.moveTo(x, y); was = true; }
       g.stroke();
     } else { g.beginPath(); g.moveTo(c.left + Math.max(0, chart.X(0)), y0); g.lineTo(c.left + Math.min(c.width, chart.X(1)), y0); g.stroke(); }
-    const at = open ? null : ink.dot(...track.here(), { r: 5, fill: "#fff", ring: "#04060a", width: 1.5 });
-    if (at && fly === 1 && !page.phone() && !core.S.picked && !core.guest) {       // the sounding line, from its place on the Earth to the chart
+    if (at && at[0] < edge() && fly === 1 && !page.phone() && !core.S.picked && !core.guest) {       // the sounding line, from its place on the Earth to the chart
       const x = c.left + chart.X(track.s), y = y0 - 4;
       const tag = page.section.chart.hair.firstChild.getBoundingClientRect(), [ex, ey] = tag.width ? [tag.left, tag.top + tag.height / 2] : [x, y];      // it ends at the words, not across them
       for (const [color, width] of [["rgba(4,6,10,0.55)", 3], ["rgba(255,255,255,0.75)", 1]]) { g.strokeStyle = color; g.lineWidth = width; g.beginPath(); g.moveTo(...at); g.bezierCurveTo(at[0] + (ex - at[0]) * 0.35, ey, ex - 50, ey, ex, ey); g.stroke(); }
@@ -89,7 +92,7 @@ export function openSection(page, host, o = {}) {
   function words() {
     const s = S.scene, t = SHAPES[s.shape].tall;
     setText(title, now ? now.name : "Your own line"); setText(note, now ? now.note : "Lead the line along the chart, or along the globe. Its two ends can be dragged to any other place.");
-    setText(length, `${n0(track.km)} km, ${fmtLat(track.from[0])} ${fmtLon(track.from[1])} to ${fmtLat(track.to[0])} ${fmtLon(track.to[1])}`); pick.value = now ? now.id : "own";
+    setText(length, `${n0(track.km)} km, ${fmtLat(track.from[0])} ${fmtLon(track.from[1])} to ${fmtLat(track.to[0])} ${fmtLon(track.to[1])}`); pick.value = now ? now.id : "own"; setText(to, `: ${following().name}`); nextB.setAttribute("aria-label", `next section: ${following().name}`);
     names.forEach((b, i) => b.setAttribute("aria-pressed", `${SECTIONS[i] === now}`)); setText(cut, core.cut?.active && !core.cut.closing ? "close the cut" : "cut the Earth open here"); scale.hidden = !core.cut?.active; if (core.cut?.active) setText(scale, core.cut.goal === 1 ? "tall again" : "true scale");
     const said = remarks(s).filter((r) => !r.startsWith("These are surface")).join(" "); if (tall || said) setText(tall, said); else setText(tall, "");
   }
@@ -108,7 +111,7 @@ export function openSection(page, host, o = {}) {
   }
   function done() {
     cam.onPress = press; S.reading = false; size.disconnect(); page.section = null; host.hidden = true; setChildren(host);
-    const here = page.here; if (me.back !== false) { restore(); page.here = here; } else { S.turn = true; core.turning(); }
+    const here = page.here; if (me.back !== false) { restore(); page.here = here; } else { S.turn = turn; core.turning(); }
     page.layout(); page.say();
   }
   const me = { leave, room, track, chart, choose, lay, get now() { return now; }, divide, get fly() { return fly; } };

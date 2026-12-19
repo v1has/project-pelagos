@@ -7,7 +7,7 @@ import { el, setChildren } from "./ui.js";
 import { DIM, YOURS } from "./hand.js";
 import { FLOOR, STEPS } from "./route.js";
 import { button, setText, hint } from "./parts.js";
-import { DRAINED } from "./scene.js";
+import { DRAINED, clockOf } from "./scene.js";
 import { n0 } from "./stops.js";
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ASK = "#f3f6f7", km = (x) => `${n0(Math.round(x / 10) * 10)} km`, ms = (v) => `${v.toFixed(1)} m/s`;
@@ -43,7 +43,7 @@ export const STATIONS = [
     enter(v) {
       const { core } = v; v.probes = []; v.worst = null; v.told = false;
       if (!core.src.ref || !core.src.pred) { v.show({ say: "The wind could not be loaded, so this station has to wait. The others work without it.", acts: [] }); return; }
-      core.setScene({ wind: true }, { fresh: true }); core.setWind("both"); core.go(core.src.pred.times[0] + 168); core.travel([50, -35], { dist: 1.95 });
+      core.setScene({ wind: true }, { fresh: true }); core.setWind("both"); v.clock ||= { t: core.S.t, playing: core.S.playing }; core.go(core.src.pred.times[0] + 168); core.travel([50, -35], { dist: 1.95 });
       v.show({ say: `Left of the line: the wind as it was forecast a week ahead. Right of it: the reference, worked out afterwards with the observations. Drag the line across the storms, then ${v.press.toLowerCase()} where you think the two differ most.`, acts: [["show the differences", () => this.reveal(v)]] });
     },
     box: [32, 66, -70, 0], err: (v) => (a, b) => v.core.value("werror", a, b, false),
@@ -150,34 +150,38 @@ class Way {
 export function startVoyage(page, host, at) {
   if (page.voyage) { page.voyage.go(Number.isInteger(at) ? at : page.voyage.i); return page.voyage; }
   const { core } = page, kept = readProgress(location.hash), done = new Set(kept.done), body = document.body; let guest = null, age = 0;
-  if (page.section) page.section.leave(false); core.lesson?.leave(false); page.leaveAll();
+  if (page.section) page.section.leave(false); core.lesson?.leave(false); page.leaveAll(); const turn = core.S.turn; core.S.turn = false; core.turning();      // a station stays where it is while one reads
   const title = el("h2"), name = el("span"), say = el("p", { class: "v-say" }), tool = el("div", { class: "l-tool" }), now = el("p", { class: "l-now", role: "status" }), acts = el("div", { class: "l-acts" });
   const marks = STATIONS.map((s, i) => button(`${i + 1}`, () => v.go(i), { title: s.name, "aria-label": `station ${i + 1}: ${s.name}` }));
   const way = new Way(marks, (i) => done.has(STATIONS[i].id), core.still);
-  const again = button("start over", () => v.go(v.i), { class: "l-back" }), next = button("skip", () => (v.i === STATIONS.length - 1 ? v.finish() : v.go(v.i + 1)), { class: "l-skip" });
+  const again = button("start over", () => v.go(v.i), { class: "l-back" }), next = button("skip", () => { const k = STATIONS.findIndex((s, j) => j > v.i && !done.has(s.id)); if (k < 0) v.finish(); else v.go(k); }, { class: "l-skip" });
+  // The next station not seen yet, onwards from i and then from the beginning; -1 when all are.
+  const open = (i) => { for (let k = 1; k < STATIONS.length; k++) { const j = (i + k) % STATIONS.length; if (!done.has(STATIONS[j].id)) return j; } return -1; };
   setChildren(host, el("div", { class: "l-head" }, name, button("look around freely", () => v.leave(), { class: "l-leave" })), way.box, title, say, tool, now, el("div", { class: "l-foot" }, acts, again, next));
   const v = {
     page, core, i: 0, probes: [], press: core.touch ? "Tap" : "Press", get station() { return STATIONS[v.i]; },
     show({ say: s, tool: t, now: n, acts: a }) { if (s !== undefined) setText(say, s); if (t !== undefined) setChildren(tool, t); if (n !== undefined) setText(now, n); if (a !== undefined) setChildren(acts, a.map(([label, fn, main]) => button(label, fn, main ? { class: "main" } : null))); },
     // The station has shown what it has to show. One may stay as long as one likes.
-    seen(text, more = []) { done.add(v.station.id); keep(); v.show({ now: text, acts: [[v.i === STATIONS.length - 1 ? "arrive" : `sail on: ${STATIONS[v.i + 1].name}`, () => (v.i === STATIONS.length - 1 ? v.finish() : v.go(v.i + 1)), true], ...more] }); next.hidden = true; },
+    seen(text, more = []) { done.add(v.station.id); keep(); const k = open(v.i); v.show({ now: text, acts: [[k < 0 ? "arrive" : `sail on: ${STATIONS[k].name}`, () => (k < 0 ? v.finish() : v.go(k)), true], ...more] }); next.hidden = true; },
     ring(pen, ll) { const t = (age / 1.6) % 1; pen.dot(...ll, { r: 11, fill: null, ring: ASK, width: 1.8 }); pen.dot(...ll, { r: 11 + 16 * t, fill: null, ring: `rgba(243,246,247,${0.7 * (1 - t)})` }); },
     free() { if (guest && core.guest === guest) core.setGuest(null); guest = null; },          // the globe answers as usual again
+    // A station that stops the clock gives it back: the sea must not stand still at the next one.
+    resume(back) { const c = v.clock; v.clock = null; if (!c) return; if (clockOf(core.S.scene) !== "play") { if (!back) return; core.setScene({ current: true }, { fresh: true }); } if (back) { core.S.t = c.t; core.jump(); } core.setPlaying(c.playing); },
     enter() {
-      const s = v.station; v.free(); Object.assign(v, { probes: [], told: false, worst: null, lowest: null, start: null, guess: null, went: null, was: null, drain: false });
+      const s = v.station; v.free(); v.resume(true); Object.assign(v, { probes: [], told: false, worst: null, lowest: null, start: null, guess: null, went: null, was: null, drain: false });
       v.show({ say: "", tool: [], now: "", acts: [] }); document.body.dataset.station = s.id; setText(title, s.ask); setText(name, `Station ${v.i + 1}: ${s.name}`); marks.forEach((b, i) => { b.setAttribute("aria-current", i === v.i ? "step" : "false"); b.classList.toggle("done", done.has(STATIONS[i].id)); });
-      next.hidden = false; setText(next, "skip this one"); page.here = null; core.setPicked(null); core.washDye(); if (core.S.windSrc !== "pred") core.setWind("pred"); page.leaveAll();
+      next.hidden = again.hidden = false; setText(next, "skip this one"); page.here = null; core.setPicked(null); core.washDye(); if (core.S.windSrc !== "pred") core.setWind("pred"); page.leaveAll();
       if (s.lesson) { core.setScene(s.scene, { fresh: true }); core.travel(s.at, { dist: s.far }); v.show({ say: s.say, acts: [["begin the experiment", () => page.begin(s.lesson), true]] }); }
       else { if (s.tap) core.setGuest((guest = { tap: (ll) => { if (ll) s.tap(v, ll); return true; } })); s.enter(v); }
       page.say();
     },
     go(i) { v.i = clamp(i, 0, STATIONS.length - 1); if (page.section) page.section.leave(false); core.lesson?.leave(false); keep(); v.enter(); },
     finish() {
-      v.free(); hint(null); const all = done.size === STATIONS.length; setText(name, "Arrived"); setText(title, all ? "Once around the Earth" : "The end of the line"); marks.forEach((b, i) => { b.setAttribute("aria-current", "false"); b.classList.toggle("done", done.has(STATIONS[i].id)); }); next.hidden = true; v.over = true;
+      v.free(); v.resume(true); hint(null); const all = done.size === STATIONS.length; setText(name, "Arrived"); setText(title, all ? "Once around the Earth" : "The end of the line"); marks.forEach((b, i) => { b.setAttribute("aria-current", "false"); b.classList.toggle("done", done.has(STATIONS[i].id)); }); next.hidden = again.hidden = true; v.over = true;
       core.setScene({ current: true }, { fresh: true }); core.untilt(); core.home();
-      v.show({ say: `${all ? "You have used every instrument there is here." : `${done.size} of ${STATIONS.length} stations seen; the others stay open.`} What you did at each station works at any other place on Earth: colour, shape and movement can be mixed, and any line can be a section.`, tool: [], now: "", acts: [["now freely", () => v.leave(), true], ["begin again", () => { done.clear(); v.go(0); }]] });
+      v.show({ say: `${all ? "You have used every instrument there is here." : `${done.size} of ${STATIONS.length} stations seen; the others stay open.`} What you did at each station works at any other place on Earth: colour, shape and movement can be mixed, and any line can be a section.`, tool: [], now: "", acts: [!all && [`go to ${STATIONS[open(v.i)]?.name ?? v.station.name}`, () => v.go(Math.max(open(v.i), 0)), true], ["now freely", () => v.leave(), all], ["begin again", () => { done.clear(); v.go(0); }]].filter(Boolean) });
     },
-    leave() { v.free(); hint(null); keep(); page.voyage = null; host.hidden = true; body.classList.remove("sailing"); delete body.dataset.station; if (core.S.windSrc === "both") core.setWind("pred"); page.layout(); page.say(); },
+    leave() { v.free(); v.resume(false); core.S.turn = turn; core.turning(); hint(null); keep(); page.voyage = null; host.hidden = true; body.classList.remove("sailing"); delete body.dataset.station; if (core.S.windSrc === "both") core.setWind("pred"); page.layout(); page.say(); },
   };
   const keep = () => { history.replaceState(null, "", location.pathname + location.search + writeProgress({ done: [...done], at: v.i })); page.nameVoyage(done.size); marks.forEach((b, i) => b.classList.toggle("done", done.has(STATIONS[i].id))); };
   const mine = () => page.voyage === v;
@@ -194,7 +198,7 @@ export function startVoyage(page, host, at) {
   };
   const enter = v.enter; v.enter = () => { v.over = false; enter(); };
   page.voyage = v; host.hidden = false; body.classList.add("sailing");
-  const first = STATIONS.findIndex((s) => !done.has(s.id)); if (first < 0) done.clear();
-  v.go(Number.isInteger(at) ? at : first < 0 ? 0 : done.has(STATIONS[kept.at]?.id) || !STATIONS[kept.at] ? first : kept.at); page.layout();
+  const all = done.size === STATIONS.length; if (all) done.clear();      // on from where one was, not from the first gap
+  v.go(Number.isInteger(at) ? at : all ? 0 : done.has(STATIONS[kept.at].id) ? open(kept.at) : kept.at); page.layout();
   return v;
 }
