@@ -41,6 +41,25 @@ error (Spearman 0.20). Spread shows sensitivity to the start point. It misses mo
 a track wrong, such as errors in the currents themselves. So the viewer does not call it
 uncertainty, and a "predictability atlas" made from it alone would mislead. That idea is on hold.
 
+## Sampling every 3 hours changes nothing
+
+This is a follow-up, with its method [fixed before it ran](drifters-plan.md) but after the results
+above were known. At 72 h, tracks from 3-hourly and 6-hourly currents end a median 0.6 km apart. Their
+errors against the drifters differ by a median of −0.01 km (−0.07 to 0.03; 512 cases), where a positive
+number would favour 3-hourly data.
+
+| 72 h, km | Gain over frozen | Gain over staying put |
+|---|---|---|
+| 3-hourly | 8.5 (6.8 to 10.5) | 3.1 (−0.2 to 6.1) |
+| 6-hourly, same extraction | 8.7 (6.9 to 10.5) | 2.9 (−0.1 to 6.2) |
+| 6-hourly, as published above | 8.6 (6.7 to 10.6) | 2.3 (−0.9 to 5.2) |
+
+One departure from the plan: it said both extractions use the same grid points. They have the same
+0.24° spacing, but the global one starts at a different latitude and longitude, so its points lie
+between the others. The 3-hourly and 6-hourly rows still share every point. Agreement with the
+published row shows that the result does not hinge on which points were sampled.
+[Numbers](drifters-results-sampling.json).
+
 ## Drifters
 
 Of 1,474 drifters in the window, 530 passed the checks and 171 of those started inside the
@@ -52,8 +71,7 @@ position error above 0.05°.
 * One 10-day window, one winter, one ocean basin.
 * HYCOM assimilates ocean observations, so this is a hindcast with analysed currents. It does
   not measure forecast skill.
-* 0.24° samples every 6 h of a 0.08° model weaken eddies and inertial motion. The full grid could
-  do better; this was not tested.
+* 0.24° samples of a 0.08° model weaken eddies. The full grid could do better; this was not tested.
 * Drogued drifters still slip slightly with the wind.
 * Cases from one drifter are related, which the bootstrap handles. Nearby drifters may be
   related too, which it does not, so the true intervals may be wider.
@@ -64,6 +82,12 @@ position error above 0.05°.
 python scripts/fetch_hycom.py --start 2022-01-01T06 --end 2022-01-11T06 --depth 15 --region 15 65 -85 -1 --rows-per-tile 14 --every 6 --artifact-id hycom-gofs31-15m-natl-2022-01-01-6h
 python scripts/compare_drifters.py artifacts/hycom-gofs31-15m-natl-2022-01-01-6h --web web/data/drifters.json
 python scripts/compare_drifters.py artifacts/hycom-gofs31-surface-2022-01-01-41steps --region 17 63 -83 -3
+```
+
+The sampling check uses the `hycom-15m-3hourly` artifact from GitHub Actions:
+
+```
+python scripts/drifter_sampling.py artifacts/hycom-gofs31-15m-2022-01-01-81steps --region 17 63 -83 -3
 ```
 
 Drifters: Lumpkin and Centurioni (2019), doi:10.25921/7ntx-z961, CC BY 4.0. Currents: HYCOM
