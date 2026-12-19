@@ -193,34 +193,29 @@ error magnitude).
 
 ## Visual identity
 
-Near-black background (#05070a range) with no gradients; one thin hairline accent; small
-monospaced technical type (11–12 px, tabular figures); coordinate ticks and graticule at
-low contrast; panels are text and hairlines, not cards. The Earth is shaded only lightly
-(land a hair lighter than sea), so the data colours dominate. No marketing headline, no
-badges.
+Near-black background without decoration, so that the data's own colours are the only ones; one ink, magenta, for
+what the visitor chose, moved or put. Water is written sloping, solid ground upright; what can be pressed is a piece
+of graduated scale. The rules and their reasons are in [design/language.md](design/language.md). The Earth is shaded
+only lightly (land a hair lighter than sea).
 
 ## Phones
 
-A separate layout, not a smaller desktop. It applies to windows up to 760 px wide and to phones on
-their side; the condition is written once in `style.css` and once in `sheets.js`, and a test compares
-them. Wider touch screens keep the desktop layout but get the same touch handling and drawing.
+A separate layout, not a smaller desktop. It applies to windows up to 820 px wide and to phones on
+their side (`PHONE` in `main.js`, which sets the classes `phone`, `tall` and `land`). Wider touch screens keep the desktop layout but get the same touch handling and drawing.
 
-* **The globe has the screen.** The line runs down the right edge; a title, a sentence and the time are at
-  the bottom. The globe is centred and sized in the space they leave, and moves when a sheet covers part of
-  it (`Camera.shift`, an off-centre projection, so picking and drawing stay exact).
-* **Sheets** (`sheets.js`) hold notes, release lab and the values of a place, one at a time. They are as
-  tall as their content, up to half the space, and can be pulled to full height or away. During a
-  release the lab shrinks to the tracks and their separation. On its side the phone shows them beside
-  the globe.
-* **Honest labels stay on screen:** data sources and "not live". Scales, full provenance, the
-  interpolation state and the skill curve are in *notes*.
-* **Names get out of the way.** The stops' names show while the line moves; hidden ones take no touches.
-  The answer beside a place has a fixed width, or it would jump about as the value changes.
+* **The globe has the screen.** Upright, the choices are a ring around its lower edge, under the thumb (`dial.js`):
+  turn it and what comes to rest in the middle is taken, or tap any other. On its side, the ring is the right edge. The globe is
+  centred and sized in the space that is left, and moves when a sheet covers part of it (`Camera.shift`, an off-centre
+  projection, so picking and drawing stay exact).
+* **Sheets** hold the values of a place, the lab, a cut, an experiment or a station of the voyage, one at a time, from
+  below or from the side. At normal text size a station of the voyage fits without scrolling. In an experiment the way on stays in sight.
+* **Honest labels stay on screen:** data sources and "not live", and the key of the colours.
+* **Names get out of the way.** They never catch a touch; a tap that lands on one goes there.
 
 | Question | Finding | What was done |
 |---|---|---|
 | Viewport | `100vh` is the height without the browser's address bar, so with the bar showing, the centre and bottom were off | fixed elements sized from the visible area; bar and header heights measured; safe-area insets |
-| Text size | Sizes in px ignore the phone's setting. Chrome may also enlarge single paragraphs. | rem sizes, `text-size-adjust: 100%`, and `<meta name="text-scale">`, which so far only newer Chrome on Android reads. Bar and header stop growing at 4.4% of the shorter side; sheets grow fully. |
+| Text size | Sizes in px ignore the phone's setting. Chrome may also enlarge single paragraphs. | rem sizes, `text-size-adjust: 100%`, and `<meta name="text-scale">`, which so far only newer Chrome on Android reads. Tabs, ring and figures stop growing where they would no longer fit; sheets grow fully, and from 130 % on they set one thing per row. |
 | Pixel ratio | WebGL lines are one device pixel wide: a third to a half of a CSS pixel on a phone | trails drawn as quads 1.2 CSS px wide; release tracks and markers scaled too. At most 2 device pixels per CSS pixel, stepping down to 1.5, 1.2 and 1 if frames stay slower than 25 per second. |
 | Particles | 12,500 wind and 16,400 current particles cover the whole Earth, so close up few were in view | new particles start in the visible part of the globe. Density on screen therefore says nothing about the data; it never did. |
 | Memory | Dragging a finger counted as hovering and fetched 4 MB full-resolution slices | touch does not hover |
@@ -232,8 +227,10 @@ treats a quick swipe as a fling and drops the next tap, so the globe and the she
 their touches. The mouse behaves as before.
 
 `scripts/check_phone.py` sends real touch events in Chrome's phone emulation at nine sizes from
-320×568 to 932 px tall, upright and on the side, and with text at 150% and 200%. It needs the real
-artifacts, so it does not run in CI; `web/tests/touch-tests.js` does. The
+320×568 to 932 px tall, upright and on the side, and with text at 150% and 200%. It walks through the ring, the
+names, every station of the voyage, every scene of both experiments, the section, dye, a cut, the comparison and the
+lab. `scripts/check_desktop.py` does the same with mouse and keyboard in three windows. Both need the real
+artifacts, so they do not run in CI; `web/tests/touch-tests.js` does. The
 thicker trails take 1.6 ms a frame instead of 0.9 on an Intel Iris Xe, and the first view in phone
 emulation (median of 5) takes 2.42 s against 2.38 s before. No physical phone has been tested: GPU speed, browser bars and notches are not emulated.
 

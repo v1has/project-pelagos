@@ -37,8 +37,8 @@ warning, and the wind and ocean fields come from separate models, not a coupled 
 | Streamed web delivery: per-step checksummed chunks, worker decoding, int16 textures, fixed memory budgets | **implemented and benchmarked** ([M5](docs/milestones/m5-infrastructure.md)): first view at 50 Mbit/s 20.4 → 1.4 s, texture memory 183 → 56 MB |
 | Release lab: ocean, wind and real-buoy experiments | **implemented**; tracks match the Python reference ([v0.1](docs/milestones/v0.1.md)) |
 | Vorticity overlay, equal-area ocean map, forecast/reference comparison | **implemented and tested** ([definitions](docs/visualization.md)) |
-| Phone layout: globe first, bottom sheets, exact touch rotation and pinch | **implemented**; checked at nine emulated screen sizes, [not yet on a physical phone](docs/visualization.md#phones) |
-| The sounding line: one control from the wind to the shape of gravity, with dye, cuts through the Earth and a guided journey | **implemented and tested, not yet on the public site** ([how it works](docs/design/interaction.md), [what each view can and cannot say](docs/instruments.md)) |
+| Phone layout: a ring of choices under the thumb, sheets, exact touch rotation and pinch | **implemented**; checked at nine emulated screen sizes and with text up to 200 %, [not yet on a physical phone](docs/visualization.md#phones) |
+| The observatory: any colour, shape and movement combined; named places; sections beside the globe; dye, cuts, the sounding line; two experiments; a voyage in eight stations | **implemented and tested, not yet on the public site** ([design](docs/design/unified-2026-12.md), [what each view can and cannot say](docs/instruments.md), [roadmap](docs/roadmap.md)) |
 | Publishing pipeline, public/admin separation, [threat model](docs/threat-model.md) | implemented; [the public site](https://v1has.github.io/project-pelagos/) is static |
 | Wind-conditioning ocean experiment | draft plan only (M6) |
 | Cinematic export | pending (M7; low-res preview first) |

@@ -128,28 +128,30 @@ systems, colour ramps and trail lengths so they cannot be confused.
 
 ## The page in parts
 
-`main.js` holds the state and the frame loop. Everything optional is fetched when first used, so opening
-the page costs no more than before:
+`core.js` is the engine: state, frame loop, sources, camera, scenes. `main.js` composes the page around it. Everything
+optional is fetched when first used, so opening the page costs no more than before:
 
 | Part | Loaded when | Files |
 |---|---|---|
-| globe, trails, camera, the line, words, notes | at start | `globe`, `particles`, `camera`, `line`, `stops`, `notes` |
-| shaped Earth and its layers | one goes to a stop that needs them | `earth`, `layers`, `data/layers/*.bin.gz` |
+| globe, trails, camera, arcs, ring, names, key | at start | `core`, `scene`, `globe`, `particles`, `camera`, `tilt`, `arcs`, `dial`, `hotspots`, `places`, `corona`, `key` |
+| shaped Earth and its layers | a scene needs them | `earth`, `layers`, `coverage`, `data/layers/*.bin.gz` |
 | dye | it is poured | `dye`, `release` |
-| cut and earthquakes | a thread is pulled | `cut`, `data/layers/quakes.json` |
+| cut and earthquakes | a line is pulled | `cut`, `data/layers/quakes.json` |
 | release lab | it is opened | `lab`, `tracks`, `drifters` |
-| journeys | one starts | `journey`, `data/journeys/*.json` |
+| section | it is opened | `section`, `track`, `chart` |
+| experiments | one begins | `lessons`, `stage`, `diagram`, `lesson-balance`, `lesson-rafts`, `balance` |
+| voyage | it starts | `voyage` |
 
 Four files carry the structure:
 
-* **`stops.js`**: the stops as data (name, words, layers needed, how time behaves) and `lookAt(s)`, which
-  turns a position on the line into weights, heights and the level of the water.
+* **`scene.js`**: what can be combined (a colour, a shape, what moves, the level of the sea), the named views, and
+  what has to be said about a combination. `sceneLook` turns a scene into weights and heights for the shaders.
 * **`layers.js`** with `pelagos/layers.py`: static layers of two int16 channels on a regular grid, listed in
   one index. Python and the browser apply the same rules, tested against 32 malformed indexes.
-* **`earth.js`**: one shader that blends neighbouring stops and displaces the surface. Trails, lines and dye
-  use the same displacement (`EARTH_SHAPE`), and the CPU mirrors it so that marks sit on the surface.
-* **the stage** (`main.js`): `line, look, time, pour, cut, scale, clear, say`. A journey can do these things and
-  nothing else, and they are what a visitor can do by hand.
+* **`earth.js`**: one shader that blends surfaces and displaces them. Trails, lines and dye use the same
+  displacement (`EARTH_SHAPE`), and the CPU mirrors it so that marks sit on the surface.
+* **`core.setGuest`**: a section, an experiment or a station of the voyage may take the globe for a while: `{tap, press, grip,
+  frame, ink, end}`. `core.remember()` gives back a function that restores what was there before.
 
 ## Where the next things fit
 
@@ -157,15 +159,15 @@ None of these exist yet unless marked. This says where each would attach, so tha
 
 | Next | Attaches to | What is missing |
 |---|---|---|
-| **Guided education** (*one journey exists*) | a JSON file in `web/data/journeys/`, checked by `journey.js`. Kind `guide`. | a list to choose from, translations |
-| **Case files of past events** | the same format, kind `case`, which the checker already accepts | artifacts for other dates; a step that names its artifact; a track as a layer |
+| **More stations and experiments** | an entry in `STATIONS` (`voyage.js`); a class with `STEPS`, `go`, `frame`, `ink`, `press` (`lessons.js`) | translations |
+| **Case files of past events** | an entry in `places.js` and a station | artifacts for other dates; a scene that names its artifact; a track as a layer |
 | **Counterfactual Earth** | a second artifact with the same grid and times, shown with the divider that now compares forecast and reference | a provenance kind `counterfactual`, so the page can never show one as a forecast; the model runs, which need compute and approval |
 | **Depth-resolved ocean** | currents at other depths are more fields of the HYCOM artifact, streamed as now. The wall of the cut reads `read(lat, lon)` along its profile and can be given values by depth. | a vertical axis in the web format; the download (Colab). Until then the wall says that it knows nothing about the water. |
 | **Observations that are updated** | a layer is a file with a checksum in an index. A scheduled job can rebuild one and propose the new index as a commit. | the job; a rule for how old a layer may be before the page says so |
 
 Two rules hold for all of them. Data stay pinned by hash and are published by a person, as described in
-[publishing.md](publishing.md). And a new view is an entry in `stops.js` or an instrument that belongs to a
-place, not another panel ([interaction.md](design/interaction.md)).
+[publishing.md](publishing.md). And a new view is an entry in `scene.js` or an instrument that belongs to a
+place, not another panel ([design](design/unified-2026-12.md)). Ideas further out are in the [roadmap](roadmap.md).
 
 ## Not a coupled model
 

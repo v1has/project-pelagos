@@ -1,5 +1,8 @@
 # Interaction: the sounding line
 
+> This describes an earlier page, kept on `feat/sounding`. The sounding line lives on as one instrument of the
+> observatory described in [unified-2026-12.md](unified-2026-12.md).
+
 The page before this had a panel on each side, a bar of buttons, a legend, three dropdowns and a
 provenance block, and each new layer would have added to them. This is what replaced it, and why.
 

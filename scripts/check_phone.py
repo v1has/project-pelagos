@@ -45,7 +45,7 @@ HELPERS = """(() => {
         const r = n.getBoundingClientRect(); if (!r.width || !r.height) continue;
         if (r.left < -1 || r.right > W + 1) out.push(`${name(n)} spans ${r.left.toFixed(0)}..${r.right.toFixed(0)} of ${W}`);
         if (n.matches('button, select, input') && !n.matches('.d-item')) {                // the finger may land on the invisible margin too
-          const a = getComputedStyle(n, '::after'), more = (p, q) => (a.position === 'absolute' && a.content !== 'none' ? -(parseFloat(a[p]) || 0) - (parseFloat(a[q]) || 0) : 0);
+          const a = getComputedStyle(n, '::after'), side = (p) => (a.position === 'absolute' && a.content !== 'none' ? Math.max(0, -(parseFloat(a[p]) || 0)) : 0), more = (p, q) => side(p) + side(q);
           const w = r.width + more('left', 'right'), h = r.height + more('top', 'bottom'); if (h < 33.5 || w < 33.5) out.push(`${name(n)} is ${w.toFixed(0)}x${h.toFixed(0)}`);
         }
         if (n.matches('button, b, h1, h2') && n.scrollWidth > n.clientWidth + 1 && n.clientWidth && getComputedStyle(n).overflow !== 'visible') out.push(`${name(n)} text is cut`);

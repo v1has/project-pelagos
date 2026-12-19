@@ -100,23 +100,6 @@ They live in `web/data/layers/`, written by `scripts/build_layers.py` and read b
 Kinds are `observed`, `reanalysis`, `analysis`, `compilation` (many surveys in one) and `derived` (computed by
 Pelagos). Both readers refuse unknown keys, names that are paths, wrong sizes or checksums, and files over 8 MB.
 
-## Journeys
-
-`web/data/journeys/<id>.json`: format `pelagos-journey`, version 1, kind `guide` or `case`, with a title,
-sources and 2 to 24 steps. A step has a `title` and something to `say`, and may have:
-
-| Key | Does |
-|---|---|
-| `stop` or `line` | lowers the line to a stop, or to a position such as 4.06 (−120 m) |
-| `look` | turns the globe: `[lat, lon, distance]` in Earth radii |
-| `t` | sets the clock |
-| `pour` | `{"at": [lat, lon], "km": radius}` |
-| `cut` | `[[lat, lon], [lat, lon]]` |
-| `scale` | `"true"` or `"tall"`, for a cut |
-
-Every step is complete in itself, so that going back works. Only `scale` may build on the cut of the step
-before. Text is shown as text: there is no markup and there are no links.
-
 ## Reading in a browser
 
 ```js
