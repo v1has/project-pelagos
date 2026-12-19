@@ -38,7 +38,7 @@ warning, and the wind and ocean fields come from separate models, not a coupled 
 | Release lab: ocean, wind and real-buoy experiments | **implemented**; tracks match the Python reference ([v0.1](docs/milestones/v0.1.md)) |
 | Vorticity overlay, equal-area ocean map, forecast/reference comparison | **implemented and tested** ([definitions](docs/visualization.md)) |
 | Phone layout: a ring of choices under the thumb, sheets, exact touch rotation and pinch | **implemented**; checked at nine emulated screen sizes and with text up to 200 %, [not yet on a physical phone](docs/visualization.md#phones) |
-| The observatory: any colour, shape and movement combined; named places; sections beside the globe; dye, cuts, the sounding line; two experiments; a voyage in eight stations | **implemented and tested, not yet on the public site** ([design](docs/design/unified-2026-12.md), [what each view can and cannot say](docs/instruments.md), [roadmap](docs/roadmap.md)) |
+| The observatory: any colour, shape and movement combined; named places; sections beside the globe; dye, cuts, the sounding line; two experiments; a voyage in eight stations | **implemented, tested and on the public site** ([design](docs/design/unified-2026-12.md), [what each view can and cannot say](docs/instruments.md), [roadmap](docs/roadmap.md)) |
 | Publishing pipeline, public/admin separation, [threat model](docs/threat-model.md) | implemented; [the public site](https://v1has.github.io/project-pelagos/) is static |
 | Wind-conditioning ocean experiment | draft plan only (M6) |
 | Cinematic export | pending (M7; low-res preview first) |

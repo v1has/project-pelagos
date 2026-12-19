@@ -55,7 +55,9 @@ holds the release, so a link repeats it.
 **Vorticity** (`rossby()` in `shaders.js`, `pelagos/diagnostics.py`). Relative vorticity over
 the Coriolis parameter, ζ/f, from centred differences over two grid cells. f keeps its sign,
 so positive is cyclonic in both hemispheres. It is not drawn within 5° of the equator, where f
-goes to zero, or beside a missing cell. The 0.24° samples weaken sharp fronts.
+goes to zero and the ratio grows without limit, or beside a missing cell. The two edges are drawn as lines
+and the band is named; they are not faded, because dark already means water that does not turn. 5° is this
+project's choice, not a standard. The 0.24° samples weaken sharp fronts.
 
 **Ocean map** (`projection.js`). An oblique Lambert azimuthal equal-area projection, centred at
 49.56°S 66.95°E. That is the centre of the Spilhaus map, and its opposite point is inland in

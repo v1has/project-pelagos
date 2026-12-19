@@ -120,7 +120,7 @@ def main() -> int:
         case("no artifacts: says how to get one", empty, [f"{status}.includes('No forecast artifacts')"])
 
         case("a lost graphics context is reported", good,
-             [ready, "(__pelagos.gl.getExtension('WEBGL_lose_context').loseContext(), true)", f"{status}.includes('Reload')"])
+             [ready, "(__pelagos.gl.getExtension('WEBGL_lose_context').loseContext(), true)", f"{status}.includes('Reload') && getComputedStyle(document.getElementById('globe')).visibility === 'hidden'"])
 
         sid = c.call("Page.addScriptToEvaluateOnNewDocument", source=NO_WEBGL2)["identifier"]
         case("no WebGL2: says so", good, [f"{status}.includes('WebGL2 is not available')"])

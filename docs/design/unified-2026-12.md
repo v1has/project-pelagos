@@ -41,7 +41,8 @@ movement. A new goal on the way is taken without a stop; a touch ends any flight
 shader moves the same vertices. Sea level falls, heights rise and the geoid swells in the same way. Nothing is
 swapped for a picture of itself.
 
-**Section as a mode.** The transect leaves the globe, straightens and becomes the upper edge of the chart, and goes
+**Section as a mode.** "next" goes through the curated lines one after the other, and the Earth does not turn on its own
+while a section is open. The transect leaves the globe, straightens and becomes the upper edge of the chart, and goes
 back on leaving. The divider moves between 34 and 66 %. The crosshair can be led from the chart or from the globe. What was
 shown before, including the hour and the slant, comes back exactly.
 
@@ -53,7 +54,9 @@ belongs to the guess.
 The three rafts offered were chosen by letting 412 rafts go: the one in the fastest water travels 304 km
 and is 25 km wide after three days, a slower one is drawn out to 264 km.
 
-**The voyage watches the globe, not a button.** Eight stations, each with something to find, guess or do, with
+**The voyage watches the globe, not a button.** It goes on where one left it; "sail on" leads to the next station not seen
+yet, and after the last one to those left out. The Earth stays put at a station, and a station that stops the clock
+(North Atlantic) gives it back. Eight stations, each with something to find, guess or do, with
 the real instruments. A station is seen when the thing has happened. One can leave and come back.
 
 ## Not done, and why

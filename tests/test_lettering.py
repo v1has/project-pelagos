@@ -2,6 +2,8 @@
 
 import importlib.util
 import re
+import struct
+import zlib
 from pathlib import Path
 
 import pytest
@@ -16,8 +18,20 @@ def load(name):
     return m
 
 
+def tables(woff):
+    """Its tables, unpacked: two versions of zlib may pack the same font differently."""
+    out = {}
+    for i in range(struct.unpack(">H", woff[12:14])[0]):
+        name, at, packed, size, _ = struct.unpack(">4sIIII", woff[44 + 20 * i:64 + 20 * i])
+        data = woff[at:at + packed]
+        out[name] = data if packed == size else zlib.decompress(data)
+    return out
+
+
 def test_the_lettering_is_the_one_the_script_draws():
-    assert load("build_lettering").build() == (ROOT / "web" / "fonts" / "pelagos.woff").read_bytes()
+    made, kept = tables(load("build_lettering").build()), tables((ROOT / "web" / "fonts" / "pelagos.woff").read_bytes())
+    assert len(kept) > 8 and made.keys() == kept.keys()
+    assert [k for k in kept if made[k] != kept[k]] == []
 
 
 def test_every_character_of_the_page_has_been_drawn():

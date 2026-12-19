@@ -247,6 +247,8 @@ def run(c: Chrome, url: str, screen, shots: str | None, bad: list[str]) -> None:
     s0, (x, y) = c.eval("__page.section.track.s"), c.eval("T.centre('#chart')")
     p.drag((x, y), (x - 90, y))
     soon(f"Math.abs(__page.section.track.s - {s0}) > 0.02", "the chart does not follow the finger")
+    press(".s-next")
+    soon("__page.section.now?.id === 'africa'", "next does not lead to the next section")
     press(".s-leave")
     soon("!__page.section", "the section did not close")
     c.eval("T.still()")
