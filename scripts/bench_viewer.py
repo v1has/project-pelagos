@@ -30,6 +30,8 @@ PROFILES = {
     "phone emulation, 20 Mbit/s": dict(mbps=20, ms=60, view=(390, 844, 3, True), cpu=4),
 }
 
+VIEWS = ("wind", "error", "push", "currents", "eddies", "parting", "hills", "over", "floor", "level")      # scene.js
+
 INSTRUMENT = r"""
 (() => {
   const B = window.__bench = { first: null, native: null, frames: [], tex: 0, texPeak: 0, t0: performance.now() };
@@ -94,7 +96,7 @@ def quantile(x, q):
     return x[min(len(x) - 1, int(q * len(x)))] if x else None
 
 
-def run(profile: dict, web: Path, art: Path) -> dict:
+def run(profile: dict, web: Path, art: Path, every: bool = True) -> dict:
     H = type("H", (Throttled,), dict(rate=profile["mbps"] and profile["mbps"] * 1e6 / 8, latency=profile["ms"] / 1000,
                                      lock=threading.Lock()))
     srv = Server(("127.0.0.1", 0), partial(H, web=web, art=art))
@@ -144,6 +146,8 @@ def run(profile: dict, web: Path, art: Path) -> dict:
             c.eval(f"__pelagos.S.speed={speed}; __pelagos.S.playing=true; __bench.frames=[]; __bench.record=true")
             time.sleep(seconds)
             return c.eval("__bench.record=false, __bench.frames")
+        if c.eval("!!__pelagos.setView"):      # every page is measured on the same picture
+            c.eval("__pelagos.setView('currents', { fly: false })")
         f6 = play(6, 8)
         f24 = play(24, 12)     # more than one full pass over the 10 days
         tex_opening, stops = c.eval("__bench.texPeak"), {}
@@ -154,6 +158,12 @@ def run(profile: dict, web: Path, art: Path) -> dict:
                 c.wait(f"__pelagos.line.s === {i} && !document.getElementById('c-live').textContent.includes('fetching')", 180)
                 time.sleep(1)                  # shaders of the first use, uploads
                 f = play(6, 3) if name not in ("hills", "seafloor", "level") else (c.eval("__bench.frames=[]; __bench.record=true"), time.sleep(3), c.eval("__bench.record=false, __bench.frames"))[2]
+                stops[name] = {"p50": quantile(f, .5), "p95": quantile(f, .95)}
+        elif every and c.eval("!!__pelagos.setView"):       # every named view, once it is fully drawn
+            for name in VIEWS:
+                c.eval(f"__pelagos.setView('{name}')")
+                c.wait("(() => { const p=__pelagos, l=p.look, s=p.S.scene; return !p.cam.fly && (s.surface==='none' || l.live>.99 || Math.max(...Object.values(l.weights))>.99); })()", 180)
+                f = play(6, 3)
                 stops[name] = {"p50": quantile(f, .5), "p95": quantile(f, .95)}
         c.eval("__pelagos.S.playing=false")
         time.sleep(1)
@@ -183,7 +193,7 @@ def main() -> None:
     a = ap.parse_args()
     out = json.loads(a.out.read_text()) if a.out.exists() else {}
     for name, p in PROFILES.items():
-        rows = [run(p, a.web.resolve(), a.artifacts.resolve()) for _ in range(a.runs)]
+        rows = [run(p, a.web.resolve(), a.artifacts.resolve(), every=i == 0) for i in range(a.runs)]
         rows.sort(key=lambda r: r["first_view_s"])
         out.setdefault(a.label, {})[name] = {"median": rows[len(rows) // 2], "all": rows}
         m = rows[len(rows) // 2]
@@ -191,6 +201,7 @@ def main() -> None:
               f"net {m['bytes_by_first_view'] / 1e6:.1f}/{m['bytes_by_full_detail'] / 1e6:.1f}/{m['bytes_total'] / 1e6:.1f} MB | "
               f"tex {m['texture_peak'] / 1e6:.0f} MB | renderer {m['renderer_private_peak'] / 1e6:.0f} MB gpu {m['gpu_process_private_peak'] / 1e6:.0f} MB | "
               f"ms/frame 6h {m['frame_ms_6h']['p50']:.1f}/{m['frame_ms_6h']['p95']:.1f} 24h {m['frame_ms_24h']['p50']:.1f}/{m['frame_ms_24h']['p95']:.1f} | L{m['final_level']} err {m['gl_error']}", flush=True)
+        m = next((r for r in rows if r["frame_ms_stops"]), m)
         if m["frame_ms_stops"]:
             print("    ms/frame p50/p95 at " + " · ".join(f"{k} {v['p50']:.1f}/{v['p95']:.1f}" for k, v in m["frame_ms_stops"].items()) + f" | tex with every layer {m['texture_peak_all_stops'] / 1e6:.0f} MB", flush=True)
     a.out.parent.mkdir(exist_ok=True)

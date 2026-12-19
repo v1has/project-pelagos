@@ -362,6 +362,9 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
     if (!fitted || Math.abs(cam.dist - fitted) < 1e-6) cam.dist = fit;
     fitted = fit;
   }
+  // A page that shows the globe through an opening says so, and nothing is drawn outside it (CSS px).
+  let opening = null;
+  const setOpening = (r) => (opening = r);
   const home = (lat = cam.lat, lon = cam.lon) => flyTo(lat, lon, fitted || cam.fitDistance(0.82));
   // dist in globe radii for a whole screen; a smaller room stands further back.
   function flyTo(lat, lon, dist = cam.dist, seconds = 2.4) {
@@ -516,7 +519,11 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
       gl.scissor(0, 0, x, canvas.height); scene(windLayer, wb);
       gl.scissor(x, 0, canvas.width - x, canvas.height); scene(refLayer, rb);
       gl.disable(gl.SCISSOR_TEST);
-    } else scene(windLayer, wb);
+    } else {
+      if (opening) { const y = canvas.clientHeight - opening.y - opening.h; gl.enable(gl.SCISSOR_TEST); gl.scissor(...[opening.x, y, opening.w, opening.h].map((v) => Math.round(v * px))); }
+      scene(windLayer, wb);
+      gl.disable(gl.SCISSOR_TEST);
+    }
     if (dye?.run && !cut?.active) dye.draw(mats, dyeTime(), canvas.height / (2 * Math.tan(FOV / 2) * cam.height), px);
     lab?.draw(mats, canvas.width, canvas.height);
     if (thread) globe.drawPath(mats, thread, [1, 0.93, 0.8, 0.9]);
@@ -541,7 +548,7 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
 
   const core = { gl, cam, src, S, W, O, t0, t1, pool, globe, windLayer, oceanLayer, ink, errors, mobile, touch, still, hasData: !!(W || O), catalogEmpty: !pick.wind && !pick.ocean,
     on, emit, setScene, setView, prepare, loadLayers, loadEarth, span, timed, setPlaying, go, setWind, startSound, endSound, onLand, uv, value, stateOf, readings, distribution, zonal, ramp, credits, inkFor, pourable, pour, washDye, dyeFacts,
-    tiltTo, untilt, openCut, closeCut, cellKm, openLab, makeLab, setRoom, home, flyTo, setMap, turning, setPicked, locate, pickAt, setGuest, toLoad, month, offset,
+    tiltTo, untilt, openCut, closeCut, cellKm, openLab, makeLab, setRoom, setOpening, home, flyTo, setMap, turning, setPicked, locate, pickAt, setGuest, toLoad, month, offset,
     setSplit: (x) => (split = clamp(x, 0.02, 0.98)), setTall: (k, v) => { S.tall[k] = clamp(v, 1, SHAPES[k].tall[1]); emit("scene", S.scene); },
     jump: () => (jumped = true), stepWeights: () => timeWeights(src.ocean.times, S.t), start: () => { clock(); prepare(S.scene); turning(); requestAnimationFrame(frame); } };
   for (const [k, get] of Object.entries({ layers: () => layers, earth: () => earth, lab: () => lab, dye: () => dye, cut: () => cut, mats: () => mats, look: () => look, guest: () => guest, sound: () => sound, quakes: () => quakes, refLayer: () => refLayer, fitted: () => fitted, room: () => room, split: () => split }))
