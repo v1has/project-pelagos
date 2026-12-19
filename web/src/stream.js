@@ -229,6 +229,18 @@ export class StreamedField {
     }
     return null;
   }
+  // From whatever level is already in memory, the finest first; asks for nothing. null: no
+  // level is here yet. NaN: nothing at that level, which near a coast is not yet proof of no data.
+  sampleResident(tH, lat, lon) {
+    const [i0, i1, w] = timeWeights(this.times, tH), ends = w === 0 || i0 === i1 ? [i0] : [i0, i1];
+    for (const l of this.levels) {
+      const d = ends.map((t) => this.cpu.get(this.key(l, t)));
+      if (d.some((x) => !x)) continue;
+      const a = this._at(d[0], l, lat, lon), b = d[1] ? this._at(d[1], l, lat, lon) : a;
+      return [a[0] * (1 - w) + b[0] * w, a[1] * (1 - w) + b[1] * w];
+    }
+    return null;
+  }
   stopSampling() { if (this.needNative) { this.needNative = null; this._dirty = true; } }
 
   // Resolve when the native slices for these steps are resident (experiments, export).

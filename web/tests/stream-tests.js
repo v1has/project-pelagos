@@ -226,6 +226,7 @@ export function registerStreamTests(test, assert, fx) {
     const F = field(ctx(), P);
     F.update(8);
     assert(F.sampleCoarser(8, 10, 20) === null, "nothing has arrived");
+    assert(F.sampleResident(8, 10, 20) === null, "nothing resident");
     P.release((k) => k === "2:1"); await tick(5);
     assert(F.sampleCoarser(8, 10, 20) === null, "one end of the blend is not enough");
     P.release((k) => k.startsWith("2:")); await tick(5);
@@ -235,6 +236,7 @@ export function registerStreamTests(test, assert, fx) {
     assert(Math.abs(c.uv[0] - (1 + 1 / 3) * 0.1) < 1e-6, `blend of steps 1 and 2 at 8 h: ${c.uv[0]}`);
     F.cpu.get("2:1").fill(-32768);
     assert(F.sampleCoarser(8, 10, 20) === null, "a missing coarse mean is not evidence of land");
+    assert(Number.isNaN(F.sampleResident(8, 10, 20)[0]), "a level that is here but empty there is not 'still loading'");
     F.dispose();
     const Q = new FakeProvider(); Q.fail = (k) => (k === "1:1" ? Object.assign(new Error("checksum mismatch"), { transient: false }) : null);
     const E = field(ctx(), Q);

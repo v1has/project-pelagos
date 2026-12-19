@@ -183,7 +183,7 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
     return inside;
   }
   // [u, v] of a moving field now, at best the native grid. null: not here yet. NaN: no data there.
-  function uv(f, lat, lon, native = false) { const s = src[f]; return s ? (native && s.sample(S.t, lat, lon)) || s.sampleCoarser(S.t, lat, lon)?.uv || null : null; }
+  function uv(f, lat, lon, native = false) { const s = src[f]; return !s ? null : native ? s.sample(S.t, lat, lon) || s.sampleCoarser(S.t, lat, lon)?.uv || null : s.sampleResident(S.t, lat, lon); }
   const windField = () => (S.windSrc === "ref" ? "ref" : "pred");
   function spin(lat, lon, native) {       // zeta / f, as the shader and pelagos/diagnostics.py
     const g = src.ocean?.gridObj;
@@ -237,7 +237,7 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
   const spreads = new Map();
   function distribution(id, n = 64) {
     const f = SURFACES[id]; if (!f?.range) return null;
-    const l = f.layer && layers?.get(f.layer[0]), key = f.layer ? l : `${Math.round(S.t / 6)}${S.windSrc}`, had = spreads.get(id);
+    const l = f.layer && layers?.get(f.layer[0]), key = f.layer ? l : `${Math.round(S.t / (mobile ? 24 : 6))}${S.windSrc}`, had = spreads.get(id);
     if (f.layer && !l) return null;
     if (had && had.key === key) return had.d;
     const bins = new Float32Array(n), [lo, hi] = f.range, step = f.layer ? 1.5 : 3;
@@ -257,7 +257,7 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
   const zonals = new Map();
   function zonal(id) {
     const f = SURFACES[id]; if (!f?.range) return null;
-    const l = f.layer && layers?.get(f.layer[0]), key = f.layer ? l : `${Math.round(S.t / 6)}${S.windSrc}`, had = zonals.get(id);
+    const l = f.layer && layers?.get(f.layer[0]), key = f.layer ? l : `${Math.round(S.t / (mobile ? 24 : 6))}${S.windSrc}`, had = zonals.get(id);
     if (f.layer && !l) return null;
     if (had && had.key === key) return had.d;
     const d = [];
