@@ -26,11 +26,24 @@ displays data from the works below. Their terms apply to those parts.
   Contains modified Copernicus Climate Change Service information. Accessed through the
   GraphCast example dataset.
 * **HYCOM** — HYCOM consortium, GOFS 3.1 (GLBy0.08/expt_93.0), https://www.hycom.org;
-  "Approved for public release. Distribution unlimited."
+  "Approved for public release. Distribution unlimited." `web/data/layers` holds its
+  sea-surface height at one time, and two quantities Pelagos computed from its currents.
 * **NOAA Global Drifter Program** — 6-hourly interpolated drifter positions and drogue
   records, Lumpkin, R. and Centurioni, L. (2019), NOAA National Centers for Environmental
   Information, doi:10.25921/7ntx-z961. CC BY 4.0. `web/data/drifters.json` holds a subset:
   positions of quality-controlled drifters in January 2022, beside Pelagos model tracks.
+* **SRTM15+ v2.7** (seafloor and land) — Tozer, B. et al. (2019), *Global Bathymetry and
+  Topography at 15 Arc Sec: SRTM15+*, Earth and Space Science 6, 1847–1864,
+  doi:10.1029/2019EA000658. https://topex.ucsd.edu/WWW_html/srtm15_plus.html. Pelagos ships a
+  0.2° average. OpenTopography lists version 2.5.5 under CC BY 4.0; for 2.7 we found no
+  separate licence statement and follow the same terms.
+* **EGM2008** (geoid) — Pavlis, N. K. et al. (2012), J. Geophys. Res. 117, B04406,
+  doi:10.1029/2011JB008916; U.S. National Geospatial-Intelligence Agency. Both grids were
+  taken from the data server of the Generic Mapping Tools,
+  https://www.generic-mapping-tools.org/remote-datasets/, where no licence is stated for them.
+* **USGS earthquakes** — U.S. Geological Survey, ANSS Comprehensive Catalog of Earthquake
+  Events and Products, https://earthquake.usgs.gov/data/comcat/. `web/data/layers/quakes.json`
+  holds one month of it: place, depth and magnitude, 4.5 and above.
 * **Natural Earth** — 1:50m coastline and land, public domain,
   https://www.naturalearthdata.com; taken from github.com/nvkelso/natural-earth-vector at
   commit ca96624a56bd078437bca8184e78163e5039ad19 (blob hashes checked) and packed into

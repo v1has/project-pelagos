@@ -1,5 +1,11 @@
 # Visualization architecture (Milestone 3)
 
+> The page was rebuilt on 2026-12-19 around one control, the sounding line:
+> [design/interaction.md](design/interaction.md) for how it is used, [instruments.md](instruments.md) for
+> what each view means, [architecture.md](architecture.md#the-page-in-parts) for its parts. Below is how the
+> renderer works, with the design notes of Milestone 3. Where those notes describe panels, a layer list or
+> an always visible legend, the rebuilt page replaces them.
+
 Status, 2026-12-18: **first implementation in `web/`**, running on real artifacts
 (GraphCast wind, ERA5 reference, HYCOM currents). Synthetic fields are used only inside
 `web/tests` and are never shipped or shown as forecasts.
@@ -199,15 +205,17 @@ A separate layout, not a smaller desktop. It applies to windows up to 760 px wid
 their side; the condition is written once in `style.css` and once in `sheets.js`, and a test compares
 them. Wider touch screens keep the desktop layout but get the same touch handling and drawing.
 
-* **The globe has the screen.** One bar holds play, time, scrubber and three buttons. The globe is
-  centred and sized in the space between header and bar, and moves when a sheet covers part of it
-  (`Camera.shift`, an off-centre projection, so picking and drawing stay exact).
-* **Sheets** (`sheets.js`) hold layers, release lab, inspector and sources, one at a time. They are as
+* **The globe has the screen.** The line runs down the right edge; a title, a sentence and the time are at
+  the bottom. The globe is centred and sized in the space they leave, and moves when a sheet covers part of
+  it (`Camera.shift`, an off-centre projection, so picking and drawing stay exact).
+* **Sheets** (`sheets.js`) hold notes, release lab and the values of a place, one at a time. They are as
   tall as their content, up to half the space, and can be pulled to full height or away. During a
   release the lab shrinks to the tracks and their separation. On its side the phone shows them beside
   the globe.
-* **Honest labels stay on screen:** data sources, "historical, not live", "not a coupled simulation"
-  and the colour scales. Full provenance, the interpolation state and the skill curve are in *sources*.
+* **Honest labels stay on screen:** data sources and "not live". Scales, full provenance, the
+  interpolation state and the skill curve are in *notes*.
+* **Names get out of the way.** The stops' names show while the line moves; hidden ones take no touches.
+  The answer beside a place has a fixed width, or it would jump about as the value changes.
 
 | Question | Finding | What was done |
 |---|---|---|
@@ -228,6 +236,19 @@ their touches. The mouse behaves as before.
 artifacts, so it does not run in CI; `web/tests/touch-tests.js` does. The
 thicker trails take 1.6 ms a frame instead of 0.9 on an Intel Iris Xe, and the first view in phone
 emulation (median of 5) takes 2.42 s against 2.38 s before. No physical phone has been tested: GPU speed, browser bars and notches are not emulated.
+
+## What the rebuilt page costs
+
+`scripts/bench_viewer.py`, medians of three runs on an Intel Iris Xe, 2026-12-19, v0.1 against commit `5d13241`:
+
+| | First view | Texture memory at start | With every layer opened |
+|---|---|---|---|
+| Desktop, 50 Mbit/s | 1.40 → 1.33 s | 56 → 54 MB | 71 MB |
+| Phone emulation, 20 Mbit/s | 2.68 → 2.43 s | 20 → 18 MB | 31 MB |
+
+Differences in first view this small are within the spread between runs. Every stop holds the screen's 60 frames a
+second (95 % of frames within 17 ms). The page draws no faster than the screen, so this shows no frames are
+lost, not how much room is left. Phone rows emulate the screen and a slower processor, not a phone's graphics.
 
 ## Cinematic export
 

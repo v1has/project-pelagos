@@ -83,6 +83,40 @@ research file stays the reference; the derivative can be rebuilt from it at any 
 `scripts/compare_drifters.py --web`: 6-hourly positions of each buoy and its two model
 tracks, with the summary they support. `web/src/drifters.js` lists the checks on it.
 
+## Static layers
+
+Seafloor, geoid, sea height, wind power and stretching are not forecasts and do not change with the clock.
+They live in `web/data/layers/`, written by `scripts/build_layers.py` and read by `pelagos/layers.py` and
+`web/src/layers.js`.
+
+* `index.json`: format `pelagos-layers`, version 1. Each layer has a name, kind, title, source, **note on its
+  limits** (required), the times it holds for, two named channels with units and scale, a few numbers used in
+  the text, and its files with size and SHA-256.
+* `<name>.L<factor>.bin.gz`: two int16 channels on a regular grid, packed like the steps of the web
+  derivative. `L1` is the full grid. A coarser level is what phones use and what others see first.
+* `quakes.json`: format `pelagos-quakes`, version 1: `[lat, lon, depth km, magnitude]`, with the period and
+  source.
+
+Kinds are `observed`, `reanalysis`, `analysis`, `compilation` (many surveys in one) and `derived` (computed by
+Pelagos). Both readers refuse unknown keys, names that are paths, wrong sizes or checksums, and files over 8 MB.
+
+## Journeys
+
+`web/data/journeys/<id>.json`: format `pelagos-journey`, version 1, kind `guide` or `case`, with a title,
+sources and 2 to 24 steps. A step has a `title` and something to `say`, and may have:
+
+| Key | Does |
+|---|---|
+| `stop` or `line` | lowers the line to a stop, or to a position such as 4.06 (−120 m) |
+| `look` | turns the globe: `[lat, lon, distance]` in Earth radii |
+| `t` | sets the clock |
+| `pour` | `{"at": [lat, lon], "km": radius}` |
+| `cut` | `[[lat, lon], [lat, lon]]` |
+| `scale` | `"true"` or `"tall"`, for a cut |
+
+Every step is complete in itself, so that going back works. Only `scale` may build on the cut of the step
+before. Text is shown as text: there is no markup and there are no links.
+
 ## Reading in a browser
 
 ```js

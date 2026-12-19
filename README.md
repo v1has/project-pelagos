@@ -38,6 +38,7 @@ warning, and the wind and ocean fields come from separate models, not a coupled 
 | Release lab: ocean, wind and real-buoy experiments | **implemented**; tracks match the Python reference ([v0.1](docs/milestones/v0.1.md)) |
 | Vorticity overlay, equal-area ocean map, forecast/reference comparison | **implemented and tested** ([definitions](docs/visualization.md)) |
 | Phone layout: globe first, bottom sheets, exact touch rotation and pinch | **implemented**; checked at nine emulated screen sizes, [not yet on a physical phone](docs/visualization.md#phones) |
+| The sounding line: one control from the wind to the shape of gravity, with dye, cuts through the Earth and a guided journey | **implemented and tested, not yet on the public site** ([how it works](docs/design/interaction.md), [what each view can and cannot say](docs/instruments.md)) |
 | Publishing pipeline, public/admin separation, [threat model](docs/threat-model.md) | implemented; [the public site](https://v1has.github.io/project-pelagos/) is static |
 | Wind-conditioning ocean experiment | draft plan only (M6) |
 | Cinematic export | pending (M7; low-res preview first) |
@@ -78,6 +79,9 @@ docs/               architecture, data format, ocean options, research plan, set
 * [Architecture](docs/architecture.md)
 * [Artifact format](docs/data-format.md)
 * [Ocean data and model options](docs/ocean-options.md)
+* [Interaction: the sounding line](docs/design/interaction.md)
+* [What each view shows, and what it cannot](docs/instruments.md)
+* [Audit of the `pelagos-futures` experiments](docs/experiments/futures-audit.md)
 * [Visualization design](docs/visualization.md)
 * [Research plan](docs/research-plan.md)
 * [Milestone 1 log](docs/milestones/m1-feasibility.md)
