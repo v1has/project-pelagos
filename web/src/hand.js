@@ -1,6 +1,6 @@
 // The hand of the page: how it writes, and how it answers the hand of the visitor. Three rules, all from
 // the practice of nautical charts (docs/design/language.md):
-//   what is water is written sloping, what is solid upright, what is air thin;
+//   the name of a water is written sloping, what is solid upright, what is air thin;
 //   what can be pressed or moved is a piece of graduated scale;
 //   magenta is the ink of whoever works on the chart: it marks only what the visitor chose, moved or put.
 // The lettering is a variable font of our own (scripts/build_lettering.py). Its slope and its line can
@@ -24,11 +24,12 @@ export function style(kind, speed = NaN) {
   const x = clamp((Number.isFinite(speed) ? speed : 0.3) / (kind === "air" ? 20 : 1.4), 0, 1);
   return { slope: kind === "air" ? 0 : Math.round(5 + 16 * x), weight: Math.round((kind === "air" ? 200 : 320) / 20 + 13 * x) * 20 };
 }
-export const TITLE = { water: { slope: 13, weight: 270 }, air: { slope: 0, weight: 170 }, earth: { slope: 0, weight: 400 } };
-// New words are cut in, line by line: they begin as a hair and, if they speak of water, tip over into their slope.
-export function write(node, { slope, weight }, still) {
-  node.style.setProperty("--slope", `${slope}deg`); node.style.setProperty("--weight", `${weight}`);
-  if (!still) node.animate([{ fontWeight: 100, fontStyle: "oblique 0deg", opacity: 0.25 }, { fontWeight: weight, fontStyle: `oblique ${slope}deg`, opacity: 1 }], { duration: 620, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" });
+// Titles stand upright, water too: a whole sentence at this size looks fallen over when it slopes. Air stays thin.
+export const TITLE = { water: 360, air: 240, earth: 400 };
+// New words are cut in: they begin as a hair and grow to their weight.
+export function write(node, weight, still) {
+  node.style.setProperty("--weight", `${weight}`);
+  if (!still) node.animate([{ fontWeight: 100, opacity: 0.25 }, { fontWeight: weight, opacity: 1 }], { duration: 620, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" });
 }
 // The bar under a word fills from the very point where the hand came to it.
 export function answer(root) {

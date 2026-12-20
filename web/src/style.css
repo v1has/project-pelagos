@@ -14,7 +14,7 @@ canvas#ink { z-index: 4; }
 #side > * > * { pointer-events: auto; }
 #head { display: grid; gap: 7px; transition: opacity 0.35s; } #head > * { pointer-events: none; }
 #kicker { color: var(--yours); }
-#title { font-size: 3.1rem; line-height: 1.04; letter-spacing: -0.005em; font-style: oblique var(--slope, 0deg); font-weight: var(--weight, 300); color: var(--bone); text-wrap: balance; width: 320px; max-width: 24vw; text-shadow: 0 0 18px var(--bg), 0 0 6px var(--bg); }
+#title { font-size: 2.6rem; line-height: 1.06; letter-spacing: -0.01em; font-kerning: none; font-style: normal; font-weight: var(--weight, 360); color: var(--bone); text-wrap: balance; width: 320px; max-width: 24vw; text-shadow: 0 0 18px var(--bg), 0 0 6px var(--bg); }
 #text { color: var(--ink); line-height: 1.5; max-width: 262px; text-shadow: 0 0 8px var(--bg), 0 0 3px var(--bg); } #remark { color: var(--ink); max-width: 250px; line-height: 1.45; text-shadow: 0 0 8px var(--bg), 0 0 3px var(--bg); } #head p:empty { display: none; }
 
 /* Where the Earth reaches under the words, they get a darker ground. */
@@ -62,8 +62,8 @@ body[data-panel=cut] #panel .panel { width: 290px; } #cut h2 { font-size: 2.3rem
 body[data-panel=lesson] :is(#foot, #tools, #try, #names) { opacity: 0; visibility: hidden; } body.quiet #try { opacity: 0; visibility: hidden; }
 body.drawn :is(#tools, #try, #names, #head, #voyage, #mast) { opacity: 0; visibility: hidden; }
 
-@media (max-width: 1180px) { #title { font-size: 2.4rem; } #side { width: 220px; } #text, #remark { max-width: 206px; } #panel .panel { width: 214px; } #foot { width: 232px; } #now select { display: none; } #try { gap: 14px; } #try button { width: 108px; } #tools button { padding-right: 13px; } }
-@media (max-height: 760px) { #title { font-size: 2.4rem; } #key { height: 62px; } #side { top: 52px; gap: 10px; } #foot { gap: 5px; bottom: 12px; } }
+@media (max-width: 1180px) { #title { font-size: 2.2rem; } #side { width: 220px; } #text, #remark { max-width: 206px; } #panel .panel { width: 214px; } #foot { width: 232px; } #now select { display: none; } #try { gap: 14px; } #try button { width: 108px; } #tools button { padding-right: 13px; } }
+@media (max-height: 760px) { #title { font-size: 2.2rem; } #key { height: 62px; } #side { top: 52px; gap: 10px; } #foot { gap: 5px; bottom: 12px; } }
 @media (max-height: 640px) { #remark, body[data-panel=place] #text { display: none; } }
 
 /* ---------------------------------------------------------------- a phone */
@@ -178,8 +178,9 @@ body.drawn:not(.phone) #hint { left: 23vw; top: 22px; bottom: auto; max-width: 3
 .tight .also { display: none; } .tight .level span { white-space: nowrap; } .land #scrub { min-width: 44px; }
 @media (max-width: 379px) and (orientation: portrait) { .phone .l-foot .l-back { display: none; } .phone #voyage .l-foot .l-back { display: inline-block; } .phone .l-foot .l-acts button { padding-left: 9px; padding-right: 9px; } .phone #voyage .l-foot { gap: 4px 12px; } }      /* the bars above lead back as well */
 .phone .seg { flex-wrap: wrap; } .phone #foot { min-width: 0; grid-template-columns: minmax(0, 1fr); } .phone #place .row button { min-width: 36px; }
-.land #hint { left: calc(12px + env(safe-area-inset-left)); right: auto; transform: none; width: min(46vw, 400px); } .land #dial .d-item { font-size: 1rem; width: 106px; } .land #dial .d-item.mid { font-size: 1.15rem; }
+.land #hint { top: 84px; left: calc(12px + env(safe-area-inset-left)); right: auto; transform: none; width: min(46vw, 400px); } .land #dial .d-item { font-size: 1rem; width: 106px; } .land #dial .d-item.mid { font-size: 1.15rem; }
 .land .l-foot { bottom: -10px; margin-bottom: -10px; } @media (max-width: 620px) { .land .l-head > span { visibility: hidden; } }
 @media (min-width: 14.01em) and (min-height: 17.01em) { .phone .l-foot { position: sticky !important; } .phone #voyage .l-foot { position: static !important; } }      /* below this size the sheet is read from top to bottom */
 body.crowded :is(#text, #remark) { display: none; } body.cramped #adjust, body.cramped #voyage:has(.l-now:not(:empty)) .v-say { display: none; } body.crowded #panel .panel { gap: 4px; } body.crowded #place .row { padding: 0; } body.crowded #place .row i { display: none; } body.crowded #place button { padding-top: 3px; padding-bottom: 3px; }
 body.close:not(.phone) #try::before { content: ""; position: absolute; z-index: -1; inset: -34px -40px -40px -70px; background: linear-gradient(to top, rgba(4, 6, 10, 0.86) 55%, transparent), linear-gradient(to right, transparent, rgba(4, 6, 10, 0.5) 22%); mask-image: linear-gradient(to right, transparent, #000 16%); }
+@media (max-height: 360px) { .land #title { font-size: 1.25rem; } .land #hint { top: 62px; font-size: 13px; padding: 8px 12px; } }

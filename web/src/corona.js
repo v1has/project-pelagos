@@ -18,7 +18,8 @@ export function equator(core, ink) {
   const a = core.locate(5, cam.lon), b = core.locate(-5, cam.lon), m = core.locate(0, cam.lon); if (!a || !b || !m || b[1] - a[1] < 26) return;
   const size = 13, t = "within 5° of the equator: not defined", w = ink.measure(t, size) / 2; if (m[0] - w > 8 && m[0] + w < innerWidth - 8) ink.text(t, m[0], m[1], { size, align: "center", color: "#c3ccd1" });
 }
-export function corona(core, ink, dt, wanted) {
+// walls: boxes of text the figure's number must not touch; it is left out there, the bars remain.
+export function corona(core, ink, dt, wanted, walls = []) {
   const { cam } = core, limb = cam.limb(), key = keyOf(core.S.scene), whole = limb && core.fitted / cam.dist < 1.12, d = key && wanted && whole ? core.zonal(key.id) : null;
   show += ((d ? 1 : 0) - show) * (1 - Math.exp(-dt * 6)); if (!d || show < 0.02) return;
   const f = SURFACES[key.id], ramp = core.ramp(key.id), most = Math.max(...d.map((x) => (Number.isFinite(x[1]) ? Math.abs(x[1]) : 0))) || 1, g = ink._on(), here = core.S.hover; let top = null;
@@ -30,7 +31,10 @@ export function corona(core, ink, dt, wanted) {
     g.beginPath(); g.moveTo(...at(9)); g.lineTo(...at(9 + long)); g.stroke(); if (!top || Math.abs(m) > Math.abs(top.m)) top = { m, p: at(15 + long), lat };
     if (lit) ink.text(`${formatValue(key.id, m)}`, ...at(16 + long), { size: 13, align: "right", color: "#fff" });
   }
-  g.globalAlpha = show; if (top && !here) { ink.text(`${formatValue(key.id, top.m)} ${f.unit}`, ...top.p, { slope: 14, size: 13, align: "right", color: "#c3ccd1" }); }
+  g.globalAlpha = show; if (top && !here) {
+    const t = `${formatValue(key.id, top.m)} ${f.unit}`, [x, y] = top.p, w = ink.measure(t, 13);
+    if (!walls.some((q) => x > q[0] && x - w < q[2] + 4 && y + 9 > q[1] && y - 9 < q[3])) ink.text(t, x, y, { slope: 14, size: 13, align: "right", color: "#c3ccd1" });
+  }
   for (const lat of [60, 30, 0, -30, -60]) { const s = limbSine(lat, cam.lat, cam.dist); if (Math.abs(s) > 0.66) continue; const c = Math.sqrt(1 - s * s); ink.text(lat ? `${Math.abs(lat)}°` : "0°", limb.x - c * (limb.r - 6), limb.y - s * (limb.r - 6), { size: 11, align: "left", color: "rgba(214,220,226,0.75)" }); }
   g.globalAlpha = 1;
 }

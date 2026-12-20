@@ -11,7 +11,7 @@ the science did not change.
 
 | Rule | Where it comes from | In Pelagos |
 |---|---|---|
-| Water slopes, solid ground stands upright | lettering on nautical charts | sea views have a sloping title, the seafloor an upright one, wind a thin upright one |
+| Water slopes, solid ground stands upright | lettering on nautical charts | names of waters slope on the globe; titles are sentences and all stand upright, thin for wind |
 | A name follows its water | ours | the faster the current at a place, the further its name leans and the heavier its line; the speed stands beneath it |
 | What can be pressed is a piece of scale | the scale bar in the margin | a word on a small divided bar. Hollow: can be taken. Filled: is taken. White: the way on |
 | Magenta is the visitor's ink | chart corrections and tracks are printed or drawn in magenta | choices, transects, guesses, needles of the arcs; nothing that Pelagos says by itself |
@@ -31,7 +31,7 @@ line down to the bottom. The legs are drawn equally long; in truth they measure 
 **The clock is a scale too.** One part is one day.
 
 **Answers start at the hand.** A bar fills from the point where the pointer met it. A new title is cut in: it starts as
-a hair and, if it speaks of water, tips over into its slope. With reduced motion both are simply there.
+a hair and grows to its weight. With reduced motion both are simply there.
 
 ## The lettering
 

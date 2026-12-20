@@ -155,7 +155,7 @@ async function main() {
   for (const e of ["loaded", "trouble", "cut", "lab", "play", "map"]) core.on(e, say);
   core.on("tick", () => { const l = cam.limb(); body.classList.toggle("close", !PHONE.matches && (!l || l.x - l.r < 250)); drawKey(core, $("key")); measure(); adjust(); });
   core.on("frame", (dt, ink) => equator(core, ink));
-  core.on("frame", (dt, ink) => corona(core, ink, dt, !PHONE.matches && !page.open && !page.section && !page.voyage && !core.cut?.active));
+  core.on("frame", (dt, ink) => corona(core, ink, dt, !PHONE.matches && !page.open && !page.section && !page.voyage && !core.cut?.active, walls));
 
   const arrange = () => { spots.measure(); layout(true); say(); layout(true); };
   addEventListener("resize", arrange); new ResizeObserver(() => layout()).observe($("foot"));
