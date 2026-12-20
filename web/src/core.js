@@ -556,12 +556,17 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
     const solid = !cam.map && earth?.ready && (look.body || cut?.active), px = canvas.width / (canvas.clientWidth || 1);
     if (solid) mats.earth = earth.shape(look, cut?.active ? cut.notch : null, cut?.active ? cut.flat : 0);
     const colour = liveColour(wb, ob), bare = solid ? look.weights.floor * (1 - look.clear) : 0;
+    // Where the sea is raised, the land stands as a block with steep sides, and coast and grid would lie in torn pieces on it.
+    // The edge of the colour shows the coast there. Without colour the lines stay, until one looks across.
+    // The hatching of water without data goes with them in a lesson; elsewhere it stays in the view from above.
+    const raised = solid ? clamp((look.disp[2] * 6371000) / 30000, 0, 1) : 0, across = raised * (tilt ? tilt.pose.mix : 0);
+    const lines = 1 - Math.max(across, raised * Math.min(1, look.live + Object.values(look.weights).reduce((a, b) => a + b, 0)));
     const scene = (wl, wf) => {
       const live = colour && look.live > 0.01;
       if (solid) earth.draw(mats, look.weights, { diff: S.scene.surface === "pushback" ? 1 : 0, px, clear: look.clear, shade: look.shade, live: live ? { ...colour, alpha: 0.92 * look.live } : null });
       else globe.draw(mats, live ? { ...colour, alpha: 0.85 * look.live } : null);
-      globe.drawLines(mats, live && !solid ? { coast: 0.7, graticule: 0.05 } : { coast: tilt ? 0.12 : 0.5 - 0.25 * bare, graticule: 0.06 * (1 - bare) });
-      if (needsOcean(S.scene)) coverage?.draw(mats, layers?.get("coverage"), 1 - bare, px);
+      globe.drawLines(mats, live && !solid ? { coast: 0.7, graticule: 0.05 } : { coast: lines * (tilt ? 0.12 : 0.5 - 0.25 * bare), graticule: lines * 0.06 * (1 - bare) });
+      if (needsOcean(S.scene)) coverage?.draw(mats, layers?.get("coverage"), (guest ? lines : 1 - across) * (1 - bare), px);
       if (ob && oceanOn) oceanLayer.draw(mats, 0.9 * look.ocean * back * S.trail);
       if (wf && windOn) wl.draw(mats, 0.9 * look.wind * back * S.trail);
     };

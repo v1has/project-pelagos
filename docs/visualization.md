@@ -35,6 +35,11 @@ Status, 2026-12-18: **first implementation in `web/`**, running on real artifact
   `scripts/make_js_fixtures.py`; CI runs the page in headless Chrome (SwiftShader).
 * Not yet built: scripted camera paths and cinematic export.
 
+* Lines on the raised sea: the sea height has no values on land, so the raised surface breaks off at the coast. The globe's
+  mesh has a point every 0.5°, coastlines have far more and were raised point by point, so near the shore they left the
+  surface by up to 75 km at 120 000 times and lay in pieces on the land. Where the sea is raised and coloured, coast and
+  grid are not drawn (`core.js`); the edge of the colour shows the coast.
+
 ## Release lab, vorticity, ocean map, comparison (v0.1)
 
 These are closed or off by default, and controls appear only where they act.
