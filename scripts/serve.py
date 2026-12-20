@@ -25,7 +25,7 @@ from pelagos.artifact import ArtifactError, parse_manifest_bytes  # noqa: E402
 # Windows can map .js to text/plain through the registry, which breaks ES modules.
 TYPES = {".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json",
          ".html": "text/html", ".bin": "application/octet-stream", ".gz": "application/octet-stream",
-         ".svg": "image/svg+xml", ".png": "image/png", ".woff": "font/woff"}
+         ".svg": "image/svg+xml", ".png": "image/png", ".woff": "font/woff", ".woff2": "font/woff2"}
 
 
 def catalog(art_dir: Path) -> dict:

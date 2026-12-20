@@ -3,12 +3,12 @@
 //   the name of a water is written sloping, what is solid upright, what is air thin;
 //   what can be pressed or moved is a piece of graduated scale;
 //   magenta is the ink of whoever works on the chart: it marks only what the visitor chose, moved or put.
-// The lettering is a variable font of our own (scripts/build_lettering.py). Its slope and its line can
+// The lettering is a variable font of our own (scripts/build_lettering.py); headings are set in Geologica (base.css). Its slope and its line can
 // follow a measured speed, and neither changes how much room a word takes.
 export const FACE = "Pelagos, system-ui, sans-serif", YOURS = "#f2559b", SAID = "#f3f6f7", DIM = "#93a0a8";
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 export const letters = (size, { slope = 0, weight = 400 } = {}) => `oblique ${slope}deg ${weight} ${size}px ${FACE}`;      // for a canvas
-export const lettering = document.fonts.load(letters(14)).catch(() => {});
+export const lettering = Promise.all([letters(14), "340 32px Geologica"].map((f) => document.fonts.load(f))).catch(() => {});
 
 const WATER = new Set(["cspeed", "rossby", "stretch", "height", "push", "pushback"]), AIR = new Set(["wspeed", "werror"]);
 // What a scene shows: water, air or earth.
@@ -25,7 +25,7 @@ export function style(kind, speed = NaN) {
   return { slope: kind === "air" ? 0 : Math.round(5 + 16 * x), weight: Math.round((kind === "air" ? 200 : 320) / 20 + 13 * x) * 20 };
 }
 // Titles stand upright, water too: a whole sentence at this size looks fallen over when it slopes. Air stays thin.
-export const TITLE = { water: 360, air: 240, earth: 400 };
+export const TITLE = { water: 360, air: 270, earth: 400 };
 // New words are cut in: they begin as a hair and grow to their weight.
 export function write(node, weight, still) {
   node.style.setProperty("--weight", `${weight}`);

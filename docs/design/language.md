@@ -40,6 +40,10 @@ lean like waves, 169 characters, 43 kB, no outside source. It has two axes, weig
 24°), and neither changes how much room a word takes. So a name can lean further as the current grows without pushing
 at its neighbours. `web/src/hand.js` turns speeds into slope and weight.
 
+Headings are not set in it. Its round line ends look soft when large, so headings use Geologica at its sharpest cut
+(`web/fonts/geologica-latin.woff2`, 46 kB, SIL Open Font License 1.1), upright. Names on the globe, values and running
+text stay in our own lettering.
+
 ## What was tried and left
 
 * *Words held between two points of a pair of dividers.* Handsome, but one could not tell a chosen thing from a

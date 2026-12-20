@@ -48,6 +48,9 @@ displays data from the works below. Their terms apply to those parts.
   https://www.naturalearthdata.com; taken from github.com/nvkelso/natural-earth-vector at
   commit ca96624a56bd078437bca8184e78163e5039ad19 (blob hashes checked) and packed into
   `web/assets/basemap.bin` by `scripts/build_basemap.py`.
+* **Geologica** — typeface of the headings, copyright 2020 The Geologisk Project Authors
+  (https://github.com/monokromskriftforlag/geologisk), SIL Open Font License 1.1; the licence
+  stands beside the file in `web/fonts/geologica-OFL.txt`. Latin part as served by Google Fonts (v5), unchanged.
 * **Copernicus Marine** (planned) — E.U. Copernicus Marine Service Information,
   product DOIs recorded per artifact.
 

@@ -1,8 +1,10 @@
 /* What every page around the engine shares: reset, the globe, panels, experiments, the lab. */
 @font-face { font-family: Pelagos; src: url("../fonts/pelagos.woff") format("woff"); font-weight: 100 700; font-style: oblique 0deg 24deg; font-display: block; }
+/* Headings only: cut, not round. Geologica, SIL Open Font License 1.1 (fonts/geologica-OFL.txt). */
+@font-face { font-family: Geologica; src: url("../fonts/geologica-latin.woff2") format("woff2"); font-weight: 100 900; font-style: oblique 0deg 12deg; font-display: block; }
 /* --yours: the ink of the visitor, for what was chosen, moved or put, and for nothing else (hand.js). */
 :root { --bg: #04060a; --ink: #d9e0e4; --bone: #f3f6f7; --dim: #93a0a8; --faint: #39424c; --hair: rgba(147, 160, 168, 0.26); --rule: rgba(160, 174, 182, 0.72); --yours: #f2559b; --panel: rgba(5, 8, 13, 0.88);
-  --font: Pelagos, system-ui, sans-serif; --voice: var(--font); }
+  --font: Pelagos, system-ui, sans-serif; --voice: var(--font); --head: Geologica, var(--font); }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: var(--font); line-height: 1.5; letter-spacing: 0.012em; font-synthesis: none; overflow: hidden; -webkit-font-smoothing: antialiased; overscroll-behavior: none; }
@@ -25,12 +27,13 @@ button:disabled { opacity: 0.4; cursor: default; } select { background: var(--bg
 :where(.panel .head, .rows .row, .band, .l-steps, .v-way, .s-names, .a-cat, #names, #dial, .sounding, #now, #hint) button { padding: 0; display: inline-block; } :where(.panel .head, .rows .row, .band, .l-steps, .v-way, .s-names, .a-cat, #names, #dial, .sounding, #now) button::after, #hint button:last-child::after { content: none; }
 :focus-visible { outline: 2px solid var(--yours); outline-offset: 3px; }
 h1, h2, p, dl, dd { margin: 0; font-weight: 400; }
+h1, h2, .s-pick { font-family: var(--head); font-variation-settings: "SHRP" 100; font-weight: 340; letter-spacing: -0.022em; }
 #status { position: fixed; left: 24px; bottom: 24px; white-space: pre-line; color: var(--dim); } #status.bad { color: #fff; }
 
 .panel { display: flex; flex-direction: column; gap: 10px; }
 .panel .head { display: flex; justify-content: space-between; align-items: center; color: var(--dim); gap: 12px; }
 .panel .head button { padding: 2px 8px; margin: -2px -8px -2px 0; font-size: 1.35em; line-height: 1; color: var(--dim); }
-.panel h2 { font-size: 1.9em; line-height: 1.12; font-weight: 300; color: var(--bone); letter-spacing: 0; }
+.panel h2 { font-size: 1.65em; line-height: 1.14; color: var(--bone); }
 .panel p { color: var(--ink); }
 .acts { display: flex; flex-wrap: wrap; gap: 8px 20px; } .acts:empty { display: none; }
 .rows .row { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; padding: 3px 0; align-items: baseline; }
