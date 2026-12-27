@@ -31,3 +31,6 @@ Thumbs.db
 
 # Local editor/app settings
 .claude/
+
+# Built by research/geography/pack_coast.py for the unpublished prototype
+web/prototypes/coast.bin.gz
