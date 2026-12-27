@@ -3,6 +3,7 @@
 /* Headings only: cut, not round. Geologica, SIL Open Font License 1.1 (fonts/geologica-OFL.txt). */
 @font-face { font-family: Geologica; src: url("../fonts/geologica-latin.woff2") format("woff2"); font-weight: 100 900; font-style: oblique 0deg 12deg; font-display: block; }
 /* --yours: the ink of the visitor, for what was chosen, moved or put, and for nothing else (hand.js). */
+* { scrollbar-width: thin; scrollbar-color: #46515c transparent; }
 :root { --bg: #04060a; --ink: #d9e0e4; --bone: #f3f6f7; --dim: #93a0a8; --faint: #39424c; --hair: rgba(147, 160, 168, 0.26); --rule: rgba(160, 174, 182, 0.72); --yours: #f2559b; --panel: rgba(5, 8, 13, 0.88);
   --font: Pelagos, system-ui, sans-serif; --voice: var(--font); --head: Geologica, var(--font); }
 * { box-sizing: border-box; }
