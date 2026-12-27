@@ -261,13 +261,22 @@ void main() {
 // few hundred milliseconds that a visitor who never opens an overlay should not wait for.
 // kind: "PLAIN" (no field), "FIELD_MODES" (modes 1-3) or "VORTICITY" (mode 4).
 export const globeFS = (kind) => GLOBE_FS.replace(HEADER, () => HEADER + `#define ${kind}\n`);
-const GLOBE_FS = HEADER + COMMON + `
+// The fine coast around one place (coast.js): 1 on land, 0 on water, -1 outside the window, soft across its edge.
+const NEAR = `
+uniform sampler2D uNear; uniform vec3 uBox;      // west, south, size in degrees
+vec2 nearLand(vec2 ll) {
+  vec2 w = vec2(mod(ll.y - uBox.x, 360.0), ll.x - uBox.y) / uBox.z, e = min(w, 1.0 - w);
+  return vec2(texture(uNear, w).r, uBox.x > 900.0 ? 0.0 : smoothstep(0.0, 0.01, min(e.x, e.y)));
+}
+`;
+const GLOBE_FS = HEADER + COMMON + NEAR + `
 in vec3 vPos;
 uniform vec3 uEye;
 uniform int uProj;
 uniform mat3 uBasis;
 uniform sampler2D uLand;
 #ifndef PLAIN
+uniform float uOnLand;      // how strongly the field shows over land
 uniform sampler2D uRamp;
 uniform FIELD uA0; uniform FIELD uA1;   // primary field (t0, t1)
 uniform FIELD uB0; uniform FIELD uB1;   // reference field for error mode
@@ -289,6 +298,8 @@ void main() {
   }
   vec2 ll = xyzToLatLon(n);
   float land = texture(uLand, vec2((ll.y + 180.0) / 360.0, (90.0 - ll.x) / 180.0)).r;
+  vec2 near = nearLand(ll);
+  land = mix(land, near.x, near.y);
   vec3 ocean = vec3(0.012, 0.020, 0.031);
   vec3 ground = vec3(0.066, 0.071, 0.077);
   vec3 col = mix(ocean, ground, land);
@@ -317,7 +328,7 @@ void main() {
     vec3 c = texture(uRamp, vec2(x, 0.5)).rgb;
     // One encoding only: colour carries the value (the ramp's low end is near the
     // background), opacity is constant, slightly lower over land so land stays legible.
-    float alpha = uOverlayAlpha * ok * mix(1.0, 0.8, land);
+    float alpha = uOverlayAlpha * ok * mix(1.0, uOnLand, land);
     col = mix(col, c * 0.8, alpha);
   }
 #endif
@@ -471,7 +482,7 @@ void main() { frag = texelFetch(uSrc, ivec2(gl_FragCoord.xy), 0); }
 // Two forms. GL_LINES are one device pixel wide whatever the screen, which on a phone with two
 // or three device pixels per CSS pixel is a third as wide as intended. WIDE draws each segment
 // as a quad of uWidth device pixels instead: an instance per segment, four corners each.
-export const TRAIL_VS = HEADER + COMMON + PROJECT + `
+export const TRAIL_VS = HEADER + COMMON + PROJECT + NEAR + `
 uniform sampler2DArray uHist;
 uniform int uSide;          // particles per texture side
 uniform int uK;             // history length
@@ -505,6 +516,10 @@ void main() {
   vec4 so = texelFetch(uHist, ivec3(ij, layerOlder), 0);
   // A segment is drawn only if both ends belong to the same particle life.
   bool contiguous = abs(sn.z - so.z - 1.0) < 0.01 && sn.w >= 0.0 && so.w >= 0.0;
+#ifdef SHORE
+  // Water does not run over the land that is drawn: the model's coast is coarser than it.
+  if (contiguous) { vec2 a = nearLand(sn.xy), b = nearLand(so.xy); contiguous = max(a.x * a.y, b.x * b.y) < 0.5; }
+#endif
   float facing;
 #ifdef WIDE
   vec3 near = latLonToXyz(s.x, s.y), other = j == seg ? latLonToXyz(so.x, so.y) : latLonToXyz(sn.x, sn.y);

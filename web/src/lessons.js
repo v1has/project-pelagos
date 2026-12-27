@@ -11,8 +11,8 @@ import { Adrift } from "./lesson-adrift.js";
 
 const MAKE = { adrift: Adrift, balance: Balance, rafts: Rafts };
 // Begin an experiment. root: an element the page lays out. Returns {id, leave()}. What was on the globe
-// before is put back, unless the caller of leave says that something else follows (leave(false)).
-export function startLesson(core, id, root, page = null, onEnd = () => {}) {
+// before is put back (from: what an experiment is to begin with, if one comes from somewhere), unless the caller of leave says that something else follows (leave(false)).
+export function startLesson(core, id, root, page = null, onEnd = () => {}, from = null) {
   core.lesson?.leave(false);
   const about = LESSONS.find((l) => l.id === id); if (!about) return null;
   const restore = core.remember(), here = page?.here || null;
@@ -23,7 +23,7 @@ export function startLesson(core, id, root, page = null, onEnd = () => {}) {
     core.lesson = null; run.over = true; run.end(); core.setGuest(null); root.hidden = true; setChildren(root); core.S.trail = 1;
     if (back !== false) { restore(); if (page) page.here = here; } core.emit("lesson", null); page?.say(); onEnd();
   } };
-  const stage = new Stage(root, about.title, MAKE[id].STEPS, { go: (s) => run.go(s), leave: () => handle.leave() }), run = new MAKE[id](core, stage, handle);
+  const stage = new Stage(root, about.title, MAKE[id].STEPS, { go: (s) => run.go(s), leave: () => handle.leave() }), run = new MAKE[id](core, stage, handle, from);
   core.lesson = handle; handle.run = run; handle.stage = stage; root.hidden = false; core.setGuest(run); core.emit("lesson", handle);
   Promise.resolve(run.begin()).catch((e) => { console.warn(e); stage.show({ ask: "This experiment could not be loaded.", say: e.message, tool: [], acts: [["back to the globe", () => handle.leave(), true]] }); });
   return handle;

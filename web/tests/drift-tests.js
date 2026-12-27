@@ -1,6 +1,9 @@
 // The drift engine and the shore in the browser against pelagos/drift.py and pelagos/shore.py (drift-fixtures.json).
 import { uniform, fill, Film, drift, disc, crowd, THINGS, DOUBT, DEG_M } from "../src/drift-engine.js";
 import { loadShore, validateShore } from "../src/shore.js";
+import { ashore } from "../src/drift-engine.js";
+import { loadCoast, cells, corner, landIn, validateCoast, readCoast } from "../src/coast.js";
+import { sha256Hex } from "../src/artifact.js";
 
 export function registerDriftTests(test, { fx, assert, close }) {
   const g = fx.grid, D = Math.PI / 180, num = (a) => Float64Array.from(a, (x) => (x === null ? NaN : x));
@@ -42,5 +45,18 @@ export function registerDriftTests(test, { fx, assert, close }) {
     for (const p of fx.shore.places) { assert(s.land(...p.at) === p.land, `land at ${p.at}`); assert(s.name(...p.at) === p.name, `name at ${p.at}: ${s.name(...p.at)}, expected ${p.name}`); }
     let n = 0; for (const b of s.bits) for (let x = b; x; x &= x - 1) n++; assert(n === fx.shore.land, "land cells"); assert(s.region.filter((x) => x).length === fx.shore.coast, "named coast cells");
     assert(s.near(37.8, -122.4, 60).some((t) => t[0] === "San Francisco"), "towns"); let bad = 0; try { validateShore({ ...s.head, sha256: "x" }); } catch { bad = 1; } assert(bad, "a wrong checksum is refused"); return `${Math.round(ms)} ms to fetch and read`;
+  });
+  let coarse = null, shapes = null;
+  for (const c of fx.coasts) test(`coast: ${c.name}, every cell and every landing as in Python`, async () => {
+    coarse ||= await loadShore("../data/shore"); const file = await loadCoast("../data/shore"); shapes ||= await file.shapes(); const began = performance.now(), w = cells(shapes, ...corner(...c.at)), ms = performance.now() - began;
+    assert(w.r0 === c.corner[0] && w.c0 === c.corner[1], "the same window"); assert(w.a.reduce((s, x) => s + x, 0) === c.land, "cells of land"); const bits = new Uint8Array(Math.ceil(w.a.length / 8)); w.a.forEach((x, i) => { bits[i >> 3] |= x << (i & 7); });
+    assert((await sha256Hex(bits.buffer)) === c.sha256, "every cell"); assert(file.near(...c.at), "said to have a coast"); const land = landIn(w, coarse.land); let n = 0;
+    c.ways.forEach((x, i) => { assert(land(x[0], x[1]) === !c.wet[i], `beginning ${i}`); const p = ashore(land, ...x), q = c.end[i]; assert(!!p === c.hit[i], `landing ${i}`); if (p) { n++; assert(Math.abs(p[0] - q[0]) < 1e-9 && Math.abs(p[1] - q[1]) < 1e-9, `place of landing ${i}`); } });
+    return `${c.land} cells, ${n} of ${c.ways.length} ways land, ${Math.round(ms)} ms`;
+  });
+  test("coast: the open ocean has none, and a damaged file is refused", async () => {
+    const f = await loadCoast("../data/shore"); assert(!f.near(-40, -120) && !f.near(25, -50), "open ocean"); let bad = 0;
+    for (const x of [{ sha256: "x" }, { tiles: "00" }, { points: -1 }, { bytes: 9e9 }, { cell: 0.02 }, { raw_bytes: 5 }]) try { validateCoast({ ...f.head, ...x }); } catch { bad++; } assert(bad === 6, `${bad} of 6 refused`);
+    try { readCoast({ rings: 1, points: 2 }, new Uint8Array(15)); bad = 0; } catch { bad = 1; } assert(bad, "rings that do not add up");
   });
 }

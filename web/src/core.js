@@ -23,7 +23,7 @@ const lazy = (load) => { let p = null; return () => (p ||= load().catch((e) => {
 // Parts fetched when first needed.
 export const PARTS = {
   earth: lazy(() => import("./earth.js")), layers: lazy(() => import("./layers.js")), coverage: lazy(() => import("./coverage.js")), dye: lazy(() => import("./dye.js")),
-  cut: lazy(() => import("./cut.js")), lab: lazy(() => import("./lab.js")),
+  cut: lazy(() => import("./cut.js")), lab: lazy(() => import("./lab.js")), coast: lazy(() => import("./coast.js")), afloat: lazy(() => import("./afloat.js")),
 };
 const ROSE = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
 export const rose = (deg) => ROSE[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
@@ -292,7 +292,20 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
   }
   const inGap = (lat, lon) => !!layers?.get("coverage") && layers.sample("coverage", lat, lon)?.[0] > 0.5;       // no water data there at all
   const pourable = (lat, lon) => { const ink = !cut?.active && !cam.map && !guest && inkFor(lat, lon); return !!ink && (ink === "air" || !inGap(lat, lon)); };
-  let dyeClock = 0, linger = 0, pouring = null;
+  // The fine coast (coast.js): what the globe shows near a place and what things there land on. It is fetched when one first
+  // comes close to a coast. A run keeps the window it began in; otherwise the window follows the view.
+  let near = null, nearing = null, nearAt = 0;
+  async function coastAt(lat, lon, beyond) {
+    try { const C = await PARTS.coast(); near ||= new C.NearCoast(globe); const w = await near.at(lat, lon); if (errors.delete("the fine coast")) emit("trouble"); return w && C.landIn(w, beyond); }
+    catch (e) { console.warn(e); wrong("the fine coast", "could not be loaded; the coarse one stays"); return null; }
+  }
+  function followCoast(now) {
+    const ran = guest?.coastPlace ?? (dye?.run ? [dye.run.lat, dye.run.lon] : null), at = ran && R_KM * angleBetween(ran, [cam.lat, cam.lon]) < 1100 ? ran : [cam.lat, cam.lon], close = !cam.map && Math.min(tilt ? tilt.far : 9, cam.dist - 1) < 0.42;
+    oceanLayer.shore = close && near?.w ? globe : null;
+    if (!close || nearing || cam.fly || now < nearAt || near?.holds(...at)) return;
+    nearing = coastAt(...at).finally(() => { nearing = null; nearAt = performance.now() + (near?.s ? 250 : 4000); });
+  }
+  let dyeClock = 0, linger = 0, pouring = null, afloat = null;
   const dyeTime = () => (dye.run.frozen ? dye.run.t0 + dyeClock : S.t);
   async function pour(lat, lon, km) {
     const kind = inkFor(lat, lon);
@@ -305,11 +318,16 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
     if (hours < 1) return;
     dyeClock = linger = 0;
     if (!frozen) { S.t = begin; S.loop = [begin, begin + hours]; setPlaying(true); jumped = true; }
-    const run = dye.pour({ field, lat, lon, km, t0: begin, hours, frozen, ink: kind }), close = 1 + Math.max(0.28, (km / R_KM) * 26) * (mobile ? 1.6 : 1);
+    const run = dye.pour({ field, lat, lon, km, t0: begin, hours, frozen, ink: kind, shore: kind === "water" ? coastAt(lat, lon) : null }), close = 1 + Math.max(0.28, (km / R_KM) * 26) * (mobile ? 1.6 : 1);
     if (cam.dist > 1.15 * close) flyTo(lat, lon, close, 2.4);
     turning(); emit("dye"); await run;
   }
-  function washDye() { if (!dye?.run) return; dye.clear(); if (clockOf(S.scene) === "play") S.loop = null; turning(); emit("dye"); }
+  function washDye() { if (!dye?.run) return; afloat?.clear(); dye.clear(); if (clockOf(S.scene) === "play") S.loop = null; turning(); emit("dye"); }
+  // The story of the dye from its beginning; hours: only so much of it, for what else is let go there (afloat.js).
+  function replay(hours = dye.run.hours) { const r = dye?.run; if (!r) return; linger = dyeClock = 0; r.shown = hours; jumped = true; if (!r.frozen) { S.t = r.t0; S.loop = [r.t0, r.t0 + hours]; } if (!still) setPlaying(true); else if (!r.frozen) S.t = r.t0 + hours; else dyeClock = hours; }
+  async function letGo(thing, hours) {
+    const A = await toLoad(PARTS.afloat); if (!A || !dye?.run || !src.ref) return null; afloat ||= new A.Afloat(core); return afloat.letGo(thing, hours);
+  }
   // Where the dye is and what became of it, or null.
   function dyeFacts() {
     const r = dye?.run; if (!r) return null;
@@ -450,7 +468,7 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
     navigator.vibrate?.(12);
     if (!pourable(...at)) { setPicked(at); return pull(at); }
     pouring = { at, began: performance.now(), air: inkFor(...at) === "air" };
-    PARTS.dye().catch(() => {});
+    PARTS.dye().catch(() => {}); if (!pouring.air) coastAt(...at);
     return { move: (px, py) => { pouring.at = pickAt(px, py) || pouring.at; }, end: (px, py, cancelled) => { const p = pouring, r = pourKm(); pouring = null; if (!cancelled) pour(...p.at, r); } };
   };
   canvas.addEventListener("pointermove", (e) => {
@@ -488,7 +506,7 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   }
   function tick(dt) {
-    if (dye?.run?.frozen) { dyeClock += S.speed * dt; if (dye.run.done >= dye.run.hours && dyeClock > dye.run.hours + 8) dyeClock = 0; }
+    if (dye?.run?.frozen) { const long = dye.run.shown ?? dye.run.hours; dyeClock += S.speed * dt; if (dye.run.done >= long && dyeClock > long + 8) dyeClock = 0; }
     if (!S.playing) return;
     const [a, b] = span(), run = dye?.run && !dye.run.frozen && !dye.run.error ? dye.run : null;
     if (run && run.done < run.hours && S.t >= run.t0 + run.done - 0.5) return;        // not faster than the specks are computed
@@ -501,7 +519,7 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
   function liveColour(wb, ob) {
     const id = S.scene.surface, f = SURFACES[id];
     if (!f.live) return null;
-    const o = { mode: f.live[1], ramp: ramps[f.ramp[1]], max: f.range[1] };
+    const o = { mode: f.live[1], ramp: ramps[f.ramp[1]], max: f.range[1], sea: f.live[0] === "ocean" };
     if (f.live[0] === "ocean") return ob && field(ob, o);
     if (id === "wspeed") return wb && field(wb, o);
     const a = src.pred?.bind(S.t), b = src.ref?.bind(S.t);
@@ -581,7 +599,7 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
       scene(windLayer, wb);
       gl.disable(gl.SCISSOR_TEST);
     }
-    if (dye?.run && !cut?.active) dye.draw(mats, dyeTime(), canvas.height / (2 * Math.tan(FOV / 2) * cam.height), px);
+    if (dye?.run && !cut?.active) { const scale = canvas.height / (2 * Math.tan(FOV / 2) * cam.height); dye.draw(mats, dyeTime(), scale, px); afloat?.draw(mats, scale, px); }
     guest?.draw?.(mats, canvas.height / (2 * Math.tan(FOV / 2) * cam.height), px);
     lab?.draw(mats, canvas.width, canvas.height);
     if (thread) globe.drawPath(mats, thread, [1, 0.93, 0.8, 0.9]);
@@ -590,9 +608,10 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
     ink.begin();
     if (cut?.active) cutMarks();
     if (S.picked && !cut?.active) ink.dot(...S.picked, { r: 11, fill: null, ring: "#f1ead9", width: 1.3 });
+    if (dye?.run && !cut?.active) afloat?.ink(ink);
     guest?.ink?.(ink);
     emit("frame", dt, ink);
-    if (now - lastUI > 120) { lastUI = now; emit("tick", now); }
+    if (now - lastUI > 120) { lastUI = now; followCoast(now); emit("tick", now); }
     requestAnimationFrame(frame);
   }
   // Depths beside the wall and the places of its ends. Numbers only where there is room for them.
@@ -605,11 +624,11 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
   }
 
   const core = { gl, cam, src, S, W, O, t0, t1, pool, globe, windLayer, oceanLayer, ink, errors, mobile, touch, still, hasData: !!(W || O), catalogEmpty: !pick.wind && !pick.ocean,
-    on, emit, setScene, setView, prepare, loadLayers, loadEarth, span, timed, setPlaying, go, setWind, startSound, endSound, onLand, uv, value, stateOf, readings, distribution, zonal, ramp, credits, inkFor, pourable, pour, washDye, dyeFacts,
+    on, emit, setScene, setView, prepare, loadLayers, loadEarth, span, timed, setPlaying, go, setWind, startSound, endSound, onLand, uv, value, stateOf, readings, distribution, zonal, ramp, credits, inkFor, pourable, pour, washDye, dyeFacts, letGo, replay, coastAt, dyeTime: () => (dye?.run ? dyeTime() : S.t),
     travel, remember, tiltTo, untilt, openCut, closeCut, cellKm, openLab, makeLab, setRoom, setOpening, home, flyTo, setMap, turning, setPicked, locate, pickAt, setGuest, pull, kmBetween: (a, b) => R_KM * angleBetween(a, b), toLoad, month, offset,
     setSplit: (x) => (split = clamp(x, 0.02, 0.98)), setTall: (k, v) => { S.tall[k] = clamp(v, 1, SHAPES[k].tall[1]); emit("scene", S.scene); },
     jump: () => (jumped = true), stepWeights: () => timeWeights(src.ocean.times, S.t), start: () => { clock(); prepare(S.scene); turning(); requestAnimationFrame(frame); } };
-  for (const [k, get] of Object.entries({ layers: () => layers, earth: () => earth, lab: () => lab, dye: () => dye, cut: () => cut, mats: () => mats, look: () => look, guest: () => guest, sound: () => sound, quakes: () => quakes, refLayer: () => refLayer, fitted: () => fitted, tilt: () => tilt, room: () => room, split: () => split }))
+  for (const [k, get] of Object.entries({ layers: () => layers, earth: () => earth, lab: () => lab, dye: () => dye, near: () => near, afloat: () => afloat, cut: () => cut, mats: () => mats, look: () => look, guest: () => guest, sound: () => sound, quakes: () => quakes, refLayer: () => refLayer, fitted: () => fitted, tilt: () => tilt, room: () => room, split: () => split }))
     Object.defineProperty(core, k, { get, enumerable: true });
   return core;
 }

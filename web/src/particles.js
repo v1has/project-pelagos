@@ -106,9 +106,9 @@ export class ParticleLayer {
   draw(view, opacity) {
     if (opacity <= 0) return;
     const gl = this.gl, quads = this.width > 0;
-    const form = shaped(view), dress = (s) => (form ? define(s, form) : s);
+    const form = shaped(view), dress = (s) => { const t = this.shore ? define(s, "SHORE") : s; return form ? define(t, form) : t; };       // shore: the globe whose fine coast ends the trails
     const make = form ? programLater : (...a) => { const made = program(...a); return () => made; };
-    const ready = (this._draw[`${quads}${form}`] ||= make(gl, dress(quads ? define(TRAIL_VS, "WIDE") : TRAIL_VS), quads ? define(TRAIL_FS, "WIDE") : TRAIL_FS))();
+    const ready = (this._draw[`${quads}${form}${!!this.shore}`] ||= make(gl, dress(quads ? define(TRAIL_VS, "WIDE") : TRAIL_VS), quads ? define(TRAIL_FS, "WIDE") : TRAIL_FS))();
     if (!ready) return;                                  // over a shaped Earth: compiling in the background
     const { p, u } = ready;
     gl.useProgram(p);
@@ -117,7 +117,7 @@ export class ParticleLayer {
     gl.uniform1i(u.uSide, this.side);
     gl.uniform1i(u.uK, this.trail);
     gl.uniform1i(u.uHead, this.head);
-    setView(gl, u, view);
+    setView(gl, u, view); this.shore?.bindNear(u);
     gl.uniform1f(u.uRadius, this.radius);
     gl.uniform1f(u.uSpeedMax, this.speedMax);
     gl.uniform1f(u.uOpacity, opacity);

@@ -47,8 +47,9 @@ export class Film {
     const i0 = Math.max(0, i1 - 1), w = i1 === i0 ? 0 : (t - h[i0]) / (h[i1] - h[i0]);
     const one = (f) => { if (w === 0) return f[i0]; const a = f[i0], b = f[i1], o = new Float64Array(a.length); for (let i = 0; i < o.length; i++) o[i] = a[i] * (1 - w) + b[i] * w; return o; };
     const got = { u: one(this.u), v: one(this.v) };
-    if (this.held.size > 160) this.held.clear(); this.held.set(t, got); return got;
+    if (this.held.size * got.u.length > 1.6e6) this.held.clear(); this.held.set(t, got); return got;
   }
+  near(lat, lon) { return [...sample(this.grid, { u: this.u[0], v: this.v[0] }, lat, lon)]; }      // the first hour, at a place
   covers(lat, lon) { const g = this.grid, r = (lat - g.lat0) / g.dlat, c = ((((lon - g.lon0) % 360) + 360) % 360) / g.dlon; return r >= 0 && r <= g.nlat - 1 && c <= g.nlon - 1; }
 }
 const V = [0, 0];
@@ -71,6 +72,15 @@ export const THINGS = {
 };
 // Spread of the unknown velocity, fitted on drifting buoys of January 2022: docs/experiments/adrift-results.md.
 export const DOUBT = { still: 0.1, share: 0.45, memory: 24 };
+
+const wrap = (l) => ((((l + 540) % 360) + 360) % 360) - 180;
+// The first place on land on the way from one place to the next, or null. land.step: the size of its cells in degrees; the way
+// is looked at that finely, so that nothing hops over a narrow island within the hour. Without it only the end counts.
+export function ashore(land, la0, lo0, la1, lo1) {
+  const dla = la1 - la0, dlo = ((((lo1 - lo0 + 540) % 360) + 360) % 360) - 180, n = land.step ? Math.max(1, Math.ceil(Math.max(Math.abs(dla), Math.abs(dlo)) / land.step)) : 1;
+  for (let j = 1; j < n; j++) { const la = la0 + (dla * j) / n, lo = wrap(lo0 + (dlo * j) / n); if (land(la, lo)) return [la, lo]; }
+  return land(la1, lo1) ? [la1, lo1] : null;
+}
 
 // Follow particles for `hours` hours from t0. wind may be null, current too. Returns {n, hours, lat, lon, fate, when}:
 // lat and lon hold one row of n per hour; the last place is kept once a particle is ashore or lost.
@@ -105,7 +115,7 @@ export function drift(lat0, lon0, t0, hours, current, wind, what, { doubt = null
         velocity(i, mLat[i], mLon[i]); normals(seed, i, k, 1);
         const la = lat[i] + (sign * W * dt + walk * Z[1]) / DEG_M, l = lon[i] + (sign * U * dt + walk * Z[0]) / (DEG_M * Math.cos(0.5 * (lat[i] + la) * D));
         if (!(Number.isFinite(la) && Number.isFinite(l) && Math.abs(la) < 88)) { fate[i] = LEFT; when[i] = k; }
-        else { lat[i] = la; lon[i] = ((((l + 540) % 360) + 360) % 360) - 180; if (land && land(la, lon[i])) { fate[i] = ASHORE; when[i] = k; } }
+        else { const to = wrap(l), hit = land && ashore(land, lat[i], lon[i], la, to); if (hit) { fate[i] = ASHORE; when[i] = k; } lat[i] = hit ? hit[0] : la; lon[i] = hit ? hit[1] : to; }
       }
       if (doubt) { normals(seed, i, k, 0); zu[i] = keep * zu[i] + rest * Z[0]; zv[i] = keep * zv[i] + rest * Z[1]; }
     }

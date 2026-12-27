@@ -21,19 +21,21 @@ const of100 = (x) => { const n = Math.round(100 * x); return x > 0 && n < 1 ? "f
 const MODEL = ["model", "Currents (HYCOM) and wind (ERA5) of January 2022. An experiment, not a forecast."];
 // Places to begin with, for whom does not want to look for one.
 const SEAS = [["off South Africa", [-34, 26.5], 96], ["off Cornwall", [49.6, -7], 0], ["off Vancouver Island", [48.5, -126.5], 0], ["off Mauritius", [-20.9, 57.9], 48]];      // [name, place, hours after the data begin]
-const FAST = 0.22;            // m/s at the start: the fastest third of the buoys in the test (docs/experiments/adrift-buoys.json)
+const FAST = 0.236;            // m/s at the start: the fastest third of the buoys in the test (docs/experiments/adrift-buoys.json)
 const NAMES = { oil: "oil", person: "a person", raft: "a life raft" };
 
 export class Adrift {
   static STEPS = [["where", "the sea"], ["drift", "three days"], ["buoys", "real buoys"], ["spill", "a real spill"]];
-  constructor(core, stage, handle) { Object.assign(this, { core, stage, handle, step: null, how: { ...PLAIN }, start: 0, h: 0, playing: false, turn: 0, t: 0, idle: 0, mine: null, pin: null, at: null }); }
+  // from: {at, t0, thing, still} when one comes from the dye and asks how sure this is.
+  constructor(core, stage, handle, from = null) { Object.assign(this, { core, stage, handle, from, step: null, how: { ...PLAIN }, start: 0, h: 0, playing: false, turn: 0, t: 0, idle: 0, mine: null, pin: null, at: null }); }
   async begin() {
     const { core } = this; core.setScene({ current: true }, { fresh: true }); core.S.trail = 0.6; core.home(24, -28);
     this.stage.show({ step: "where", kind: MODEL, ask: "Where would the oil go?", say: "Fetching the coasts…", tool: [], facts: [], acts: [] });
     if (!core.src.ocean || !core.src.ref) throw new Error("It needs the currents and the reference wind, and they are not here.");
     const [shore] = await Promise.all([loadShore(), core.loadLayers(["reach"])]); if (this.over) return;
     this.shore = shore; this.force = new Forcing(core.src.ocean, core.src.ref); this.first = this.force.first; this.latest = this.force.last - HOURS - this.first;
-    const n = core.mobile ? 700 : 1500; this.n = [n, core.mobile ? 260 : 400]; this.specks = new Dye(core.gl, { n }); this._glow(); this.ready = true; this.go("where");
+    const n = core.mobile ? 700 : 1500; this.n = [n, core.mobile ? 260 : 400]; this.specks = new Dye(core.gl, { n }); this._glow(); this.ready = true;
+    const { from } = this; if (from) { this.at = from.at; this.start = clamp(6 * Math.round((from.t0 - this.first) / 6), 0, this.latest); this.how = { ...PLAIN, thing: from.thing, still: !!from.still }; } this.go(from ? "drift" : "where");
   }
   // The sea from which land is within three days' reach: one speck per half degree, brighter where more paths touch land.
   _glow() {
@@ -51,9 +53,13 @@ export class Adrift {
     } else if (step === "drift") { core.setScene({ surface: "none", current: true, wind: false }); core.S.trail = 0.85; if (!this.at) [, this.at, this.start] = SEAS[0]; this._room(); this._near(); this._run(true); }
     else { const P = step === "buoys" ? Buoys : Spill; this.proof = new P(this); this.proof.begin(); }
   }
+  // The coast on which things land: the fine one that is drawn, else the coarse one.
+  async _coast() { const at = this.at, land = await this.core.coastAt(...at, this.shore.land); if (!this.over) this.land = land || this.shore.land; }
+  get coastPlace() { return this.step === "drift" ? this.at : null; }
   _near() { const { core } = this, d = core.mobile ? 1.115 : 1.14; core.flyTo(...this.at, d, 1.8); }
-  _wet(ll) { return !this.shore.land(...ll) && Number.isFinite(this.core.value("cspeed", ...ll, false) ?? 0); }
-  release(ll) { if (!this._wet(ll)) { const s = this.core.stateOf(NaN, ...ll).text; this.stage.show({ now: this.shore.land(...ll) ? "That is land. Try the water." : `${s ? `${s[0].toUpperCase()}${s.slice(1)}. ` : ""}Try the open water.` }); return; } this.at = ll; this.pin = this.mine = null; if (this.step === "drift") this._run(true); else this.go("drift"); }
+  _wet(ll) { return !this._dry(...ll) && Number.isFinite(this.core.value("cspeed", ...ll, false) ?? 0); }
+  _dry(lat, lon) { const { near } = this.core; return near?.holds(lat, lon) ? !!near.w.a[Math.floor(lat * 100 - near.w.r0) * near.w.n + Math.floor((((lon * 100 - near.w.c0) % 36000) + 36000) % 36000)] : this.shore.land(lat, lon); }
+  release(ll) { if (!this._wet(ll)) { const s = this.core.stateOf(NaN, ...ll).text; this.stage.show({ now: this._dry(...ll) ? "That is land. Try the water." : `${s ? `${s[0].toUpperCase()}${s.slice(1)}. ` : ""}Try the open water.` }); return; } this.at = ll; this.pin = this.mine = null; if (this.step === "drift") this._run(true); else this.go("drift"); }
 
   // ---------------------------------------------------------------- the experiment
   _room() {
@@ -72,10 +78,10 @@ export class Adrift {
   // Work out what was set. again: from the first hour; otherwise the clock stays and the picture changes under it.
   async _run(again) {
     const { core } = this, turn = ++this.turn, how = this._settings(); const fresh = again;
-    try { let said = false; await this.force.load(how.t0, how.t0 + HOURS, (x) => { if (turn !== this.turn || this.over || x > 0.98) return; said = true; this.stage.show({ now: `Fetching the sea of these days: ${Math.round(100 * x)} %` }); }); if (turn !== this.turn || this.over) return; if (said) this.stage.show({ now: "" }); }
+    try { let said = false; await this.force.load(how.t0, how.t0 + HOURS, (x) => { if (turn !== this.turn || this.over || x > 0.98) return; said = true; this.stage.show({ now: `Fetching the sea of these days: ${Math.round(100 * x)} %` }); }, this.at); await this._coast(); if (turn !== this.turn || this.over) return; if (said) this.stage.show({ now: "" }); }
     catch (e) { console.warn(e); if (turn === this.turn && !this.over) this.stage.show({ now: "The currents of these days could not be loaded. Try again, or leave." }); return; }
     const films = this.force.films(...this.at, how.t0, how.t0 + HOURS); if (!films[0] || !films[1]) { this.stage.show({ now: "There is no data here. Try another sea." }); return; }
-    this.films = films; this.mine = follow(this.at, films, how, this.shore, { n: this.n }); this.specks.show({ ...this.mine.specks(), ink: "yours" });
+    this.films = films; this.mine = follow(this.at, films, how, this.shore, { n: this.n, land: this.land }); this.specks.show({ ...this.mine.specks(), ink: "yours" });
     if (!this.pin) this.pin = this.mine;
     if (this.mine.lost > 0.95 && this.mine.best.when.every((w) => w < 1)) { this.stage.show({ now: "The model has no water here. Try a little further out." }); }
     core.S.loop = null; if (fresh) { if (core.still) this._stand(HOURS); else { this._stand(0); this.playing = true; core.S.speed = 9; } } else this._stand(this.h || HOURS);
@@ -91,7 +97,7 @@ export class Adrift {
     const other = this.changed() && this.pin, b = other && other.path.at(-1), gap = b && p ? this.core.kmBetween(p, b) : 0;
     this.stage.show({ ask,
       say: [other ? `The thin line is how it was before your change. The middle now ends ${km(gap)} from there${Math.round(100 * m.ashore) === Math.round(100 * other.ashore) ? "" : `, and ${of100(m.ashore)} of 100 paths reach land, not ${of100(other.ashore)}`}.` : `The middle of ${it} moves ${km(m.moved)} ${way}. Drag the starting point, and the three days are worked out anew.`,
-        `The dashed line allows for what the model does not know. Of 100 real buoys, 84 ended inside such a line${this._speed() > FAST ? ", and only 81 in water as fast as this" : ""}.${person ? " For people and rafts it has not been tested." : ""}`],
+        `The dashed line allows for what the model does not know. Of 100 real buoys, 85 ended inside such a line${this._speed() > FAST ? ", and only 83 in water as fast as this" : ""}.${person ? " For people and rafts it has not been tested." : ""}`],
       facts: [...m.coasts.filter((c) => c.share >= 0.02).slice(0, 3).map((c) => [HIT, short(c.name), `${of100(c.share)} of 100, from hour ${c.first}`]), !m.ashore && [null, "paths that touch land", "none"], m.lost > 0.03 && [null, "left the data", `${Math.round(100 * m.lost)} %`]].filter(Boolean),
       acts: [["is this true?", () => this.go("buoys"), true], other && ["compare with this instead", () => { this.pin = this.mine; this.told = null; this._told(); }], other && ["as it was", () => { const { t0, ...h } = other.how; this.how = { ...h }; this.start = t0 - this.first; this.day.put(this.start); this.share.put(this.how.wind ?? 0.025); this._changed(); }]] });
   }
@@ -104,9 +110,9 @@ export class Adrift {
     return {
       move: (a, b) => {
         const ll = this.core.pickAt(a, b); if (!ll) return; if (!moved) { moved = true; this.turn++; this.playing = false; this.stage.show({ now: "" }); if (this.h < 6) this._stand(HOURS); }
-        if (this.shore.land(...ll)) return; this.at = ll; this.pin = null; const how = this._settings();
+        if (this._dry(...ll)) return; this.at = ll; this.pin = null; const how = this._settings();
         if (Math.abs(ll[0] - home[0]) > 2.5 || Math.abs(((ll[1] - home[1] + 540) % 360) - 180) * Math.cos((ll[0] * Math.PI) / 180) > 2.5) { try { films = this.force.films(...ll, how.t0, how.t0 + HOURS); home = ll; } catch { return; } }
-        if (!films?.[0] || !films[1]) return; this.films = films; this.mine = follow(ll, films, how, this.shore, { n: this.core.mobile ? [260, 60] : [600, 120] }); this.specks.show({ ...this.mine.specks(), ink: "yours" });       // a quick draft under the hand
+        if (!films?.[0] || !films[1]) return; this.films = films; this.mine = follow(ll, films, how, this.shore, { n: this.core.mobile ? [260, 60] : [600, 120], land: this.land }); this.specks.show({ ...this.mine.specks(), ink: "yours" });       // a quick draft under the hand
       },
       end: () => { if (!moved) return; if (this.mine?.best.when.every((w) => w < 1)) this.at = was; this.pin = null; this._run(true); },
     };
@@ -127,13 +133,13 @@ export class Adrift {
 
   ink(pen) {
     if (!this.ready) return; if (this.proof) { this.proof.ink(pen); return; } const m = this.mine, { core } = this, { h } = this;
-    if (this.step === "where") { const ll = core.touch ? null : core.S.hover; if (ll && !this.shore.land(...ll)) pen.dot(...ll, { r: 7, fill: null, ring: HUE.you, width: 1.6 }); return; }
+    if (this.step === "where") { const ll = core.touch ? null : core.S.hover; if (ll && !this._dry(...ll)) pen.dot(...ll, { r: 7, fill: null, ring: HUE.you, width: 1.6 }); return; }
     if (!m) return; const other = this.changed() ? this.pin : null;
     if (other) { const o = other.outline(h || 3); if (h > 1) for (const l of o.lines) pen.path(l, { color: PALE, width: 1.1 }); }
     if (h > 1) for (const l of m.outline(h).lines) pen.path(l, { color: HUE.you, width: 1.5, dash: [6, 5] });
     const q = [0, 0.05].map((d) => core.locate(this.at[0] + d, this.at[1])), big = q[0] && q[1] ? clamp(0.55 * Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1]), 1.4, 9) : 2;
     if (this.isles?.at !== this.at) this.isles = { at: this.at, list: this.playing || !this.isles || core.kmBetween(this.at, this.isles.from) > 150 ? this.shore.islets(...this.at, 4) : this.isles.list, from: this.at };
-    for (const ll of this.isles.list) pen.dot(...ll, { r: big * 0.8, fill: "#3a3f45" });
+    if (!core.near?.holds(...this.at)) for (const ll of this.isles.list) pen.dot(...ll, { r: big * 0.8, fill: "#3a3f45" });
     for (const c of m.cells) { let k = 0; while (k < c.hours.length && c.hours[k] <= h) k++; if (k) pen.dot(...c.at, { r: big * (0.55 + 0.9 * Math.min(1, Math.sqrt(k / (0.02 * m.doubt.n)))), fill: HIT }); }
     const way = m.path.slice(0, Math.floor(h) + 1), here = m.middle(h); if (here) { pen.path([...way, here], { color: HUE.you, width: 1.4, fade: true }); }
     pen.dot(...this.at, { r: 6, fill: "#04060a", ring: HUE.you, width: 2 });

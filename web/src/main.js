@@ -50,7 +50,7 @@ async function main() {
     core.setPicked(pick && !PHONE.matches ? p.at : null); choosing = false; say();
   }
   function view(id) { page.here = null; core.setPicked(null); core.setView(id); }
-  async function begin(id) { if (page.section) page.section.leave(false); await beginLesson(core, id, panels, page); }
+  async function begin(id, from) { if (page.section) page.section.leave(false); await beginLesson(core, id, panels, page, from); }
   let opening = false;
   async function startSection(o = {}) {
     if (page.section || opening) return;
@@ -138,7 +138,7 @@ async function main() {
   const voyageButton = button("", () => startVoyage(), { class: "go" }); page.voyageButton = voyageButton;
   page.nameVoyage = (n) => { voyageButton.style.setProperty("--n", `${12.5 * n}%`); setChildren(voyageButton, el("small", null, n ? `${n} of 8 stations seen` : "a voyage in 8 stations"), el("b", null, n >= 8 ? "Sail again" : n ? "Go on with the voyage" : "Sail around the Earth")); }; page.nameVoyage(new Set(/^#voyage=([1-8]{0,8})\.[1-8]$/.exec(location.hash)?.[1] || "").size);
   setChildren($("try"), LESSONS.map((l) => { const b = button("", () => begin(l.id), { title: l.hint, class: "q" }); setChildren(b, el("small", null, "try it"), el("b", null, l.ask)); return b; }), voyageButton);
-  const panels = mountPanels(core, $("panel"), { onChange: (k) => { page.open = k; layout(); say(); }, place: (ll) => {
+  const panels = mountPanels(core, $("panel"), { onChange: (k) => { page.open = k; layout(); say(); }, sure: (run, thing) => begin("adrift", { at: [run.lat, run.lon], t0: run.t0, thing, still: run.frozen }), place: (ll) => {
     const at = page.here && ll === page.here.at ? page.here : null;
     return [at?.lesson && ["try it yourself", () => begin(at.lesson), true], ["section through here", () => startSection(at?.section ? { id: at.section } : { through: ll }), !at?.lesson]];
   } }); page.panels = panels;

@@ -66,3 +66,5 @@ input[type=range]::-moz-range-thumb { width: 3px; height: 24px; border: none; bo
 .sounding .knot::after { content: ""; position: static; border: none; width: 5px; height: 1px; background: var(--dim); } .sounding .knot.on { color: #fff; }
 @media (pointer: coarse) { button, select { min-height: 44px; } .panel .head button, .rows .row button, #lesson .l-leave, #lab-examples button { min-height: 40px; min-width: 40px; } input[type=range] { height: 44px; } input[type=range]::-webkit-slider-thumb { width: 4px; height: 30px; border-image-width: calc(50% - 2px) 100vw; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+/* what else can be let go, in the dye's own box */
+.what { display: grid; gap: 8px; } .what[hidden] { display: none; } .voice { color: var(--dim); font-size: 0.95rem; line-height: 1.4; } .voice:empty, .more:not(:has(> :not([hidden]))) { display: none; } .acts button.busy { opacity: 0.6; }

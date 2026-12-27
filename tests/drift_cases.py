@@ -6,6 +6,7 @@ from dataclasses import asdict
 
 import numpy as np
 
+import coast_cases
 from pelagos import shore
 from pelagos.drift import DOUBT, THINGS, Film, disc, drift, fill, normals, rank_in, uniform
 from pelagos.geo import RegularGrid
@@ -55,4 +56,5 @@ def fixture() -> dict:
     out["crowd"] = {"lat": r.lat[-1].tolist(), "lon": r.lon[-1].tolist(), "at": at, "rank": [rank_in(r.lat[-1], r.lon[-1], p) for p in at]}
     s = shore.read(); places = [[50.0, -5.3], [25.8, -80.15], [19.7, -155.05], [-15.95, -5.7], [35.6, 139.8], [0.0, 0.0], [-20.3, 57.5], [71.2, 179.9], [71.2, -179.6], [30.0, -40.0]]
     out["shore"] = {"places": [{"at": p, "land": bool(s(np.array(p[0]), np.array(p[1]))), "name": s.name(*p)} for p in places], "land": int(s.land.sum()), "coast": int((s.region > 0).sum())}
+    out["coasts"] = coast_cases.fixture()
     return out

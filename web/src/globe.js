@@ -68,7 +68,8 @@ function coastSegments(bm) {
   const out = [];
   for (let l = 0; l < bm.lineOff.length - 1; l++)
     for (let k = bm.lineOff[l]; k < bm.lineOff[l + 1] - 1; k++)
-      out.push(bm.lineXY[2 * k + 1] / 100, bm.lineXY[2 * k] / 100,
+      // the source cuts the land at the date line: that edge is no coast
+      if (!(bm.lineXY[2 * k] === bm.lineXY[2 * k + 2] && Math.abs(bm.lineXY[2 * k]) === 18000)) out.push(bm.lineXY[2 * k + 1] / 100, bm.lineXY[2 * k] / 100,
                bm.lineXY[2 * k + 3] / 100, bm.lineXY[2 * k + 2] / 100);
   return new Float32Array(out);
 }
@@ -104,8 +105,32 @@ export class Globe {
     gl.bindVertexArray(null);
     this.landTex = rgbaTexture(gl, landCanvas(basemap, ...landSize), { repeatS: true, red: true });
     this.grat = this._lineVAO(graticule());
-    this.coast = this._lineVAO(coastSegments(basemap));
+    this.wide = coastSegments(basemap);
+    this.coast = this._lineVAO(this.wide);
+    this.nearTex = gl.createTexture();                       // the fine coast around one place (coast.js)
+    this._nearTexture(new Uint8Array(1), 1);
+    this.box = [999, 999, 1];                                // its west, south and size in degrees: none yet
   }
+
+  _nearTexture(px, n) {
+    const gl = this.gl; bindTex(gl, 7, this.nearTex);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, n, n, 0, gl.RED, gl.UNSIGNED_BYTE, px);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR);
+    for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+  }
+  // w: a window of cells (coast.js). Inside it the land and the lines are its own; outside they stay as they are.
+  setNear(w) {
+    const px = new Uint8Array(w.n * w.n); for (let i = 0; i < px.length; i++) px[i] = w.a[i] ? 255 : 0;
+    this._nearTexture(px, w.n); this.box = [w.lon0, w.lat0, w.size];
+    const f = this.wide, out = [], within = (la, lo) => { const x = (((lo - w.lon0) % 360) + 360) % 360; return la > w.lat0 && la < w.lat0 + w.size && x < w.size; };
+    for (let i = 0; i < f.length; i += 4) if (!within(f[i], f[i + 1])) out.push(f[i], f[i + 1], f[i + 2], f[i + 3]);
+    const all = new Float32Array(out.length + w.lines.length); all.set(out); all.set(w.lines, out.length);
+    const old = this.coast; this.coast = this._lineVAO(all); this.gl.deleteBuffer(old.buf); this.gl.deleteVertexArray(old.vao);
+  }
+  // Give a program the fine coast, on a unit nothing else uses.
+  bindNear(u) { const gl = this.gl; gl.uniform1i(u.uNear, bindTex(gl, 7, this.nearTex)); gl.uniform3fv(u.uBox, this.box); }
 
   _lineVAO(data) {
     const gl = this.gl;
@@ -153,6 +178,7 @@ export class Globe {
     gl.useProgram(p);
     setView(gl, u, view);
     gl.uniform1i(u.uLand, bindTex(gl, 0, this.landTex));
+    this.bindNear(u);
     const o = overlay;
     if (o) {
       gl.uniform1i(u.uMode, o.mode);
@@ -167,6 +193,7 @@ export class Globe {
       gl.uniform2i(u.uDims, o.dims[0], o.dims[1]);
       gl.uniform1f(u.uRangeMax, o.max);
       gl.uniform1f(u.uOverlayAlpha, o.alpha);
+      gl.uniform1f(u.uOnLand, o.sea ? 0 : 0.8);              // a field of the sea has nothing to say on land
     }
     // The globe owns its culling state: only front (outward-facing) triangles are drawn,
     // so the near surface is what the depth buffer keeps.

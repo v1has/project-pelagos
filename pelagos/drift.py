@@ -15,7 +15,8 @@ Two crowds of particles are followed, and must not be mixed up:
 Neither is an amount of oil per area.
 
 The shore. The current is carried on a few cells into the model's land (`fill`), because the model's coast is
-coarser than the real one. A particle that enters a land cell of the shore mask (pelagos/shore.py) stays there. Oil can
+coarser than the real one. A particle that meets land stays there: the fine cells around the place of the release
+(pelagos/coast.py), or the coarse grid of the Earth (pelagos/shore.py). Oil can
 float off again and people can swim: neither is modelled, so times are those of the first contact.
 
 The browser runs the same scheme (web/src/drift-engine.js). The noise is a hash of particle, step and channel, not a
@@ -172,6 +173,21 @@ class Run:
         return np.where(self.when <= h, self.fate, AFLOAT)
 
 
+def ashore(land, la0, lo0, la1, lo1):
+    """Where the way from one place to the next first meets land: (hit, lat, lon), the end of the way if it does not.
+
+    land.step, if there is one, is the size of its cells in degrees: the way is looked at that finely, so that nothing hops
+    over a narrow island within the hour. Without it only the end counts.
+    """
+    la, lo = la1.copy(), lo1.copy(); hit = np.asarray(land(la1, lo1)).copy(); step = getattr(land, "step", None)
+    if step:
+        dla, dlo = la1 - la0, (lo1 - lo0 + 540.0) % 360.0 - 180.0; n = np.maximum(1, np.ceil(np.maximum(np.abs(dla), np.abs(dlo)) / step)); n = np.where(np.isfinite(n), n, 1).astype(int)
+        for j in range(int(n.max(initial=1)) - 1, 0, -1):              # backwards: the first place met is written last
+            k = np.flatnonzero(n > j); a, b = la0[k] + dla[k] * j / n[k], (lo0[k] + dlo[k] * j / n[k] + 540.0) % 360.0 - 180.0
+            on = np.asarray(land(a, b)); la[k[on]], lo[k[on]], hit[k[on]] = a[on], b[on], True
+    return hit, la, lo
+
+
 def drift(lat, lon, t0_h: float, hours: int, current: Film | None, wind: Film | None, thing: Thing, *,
           doubt: Doubt | None = None, land=None, frozen: bool = False, delay_h=0.0, steps_per_hour: int = 1,
           seed: int = 1, windage=None, back: bool = False) -> Run:
@@ -235,9 +251,10 @@ def drift(lat, lon, t0_h: float, hours: int, current: Film | None, wind: Film | 
             lost = go & ~(np.isfinite(la) & np.isfinite(lo_) & (np.abs(la) < 88.0))
             fate[lost], when[lost] = LEFT, since + dt / 3600.0
             go = go & ~lost
-            lat, lon = np.where(go, la, lat), np.where(go, (lo_ + 540.0) % 360.0 - 180.0, lon)
+            lo_ = (lo_ + 540.0) % 360.0 - 180.0
             if land is not None:
-                hit = go & np.asarray(land(lat, lon)); fate[hit], when[hit] = ASHORE, since + dt / 3600.0
+                on, la, lo_ = ashore(land, lat, lon, la, lo_); hit = go & on; fate[hit], when[hit] = ASHORE, since + dt / 3600.0
+            lat, lon = np.where(go, la, lat), np.where(go, lo_, lon)
             if doubt:
                 e = normals(seed, i, k, 0); r = np.sqrt(1.0 - keep * keep)
                 z = keep * z[0] + r * e[0], keep * z[1] + r * e[1]

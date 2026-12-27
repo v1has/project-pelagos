@@ -66,7 +66,7 @@ export class Buoys {
       if (performance.now() - began > room) { this.stage.show({ facts: [[TRUE, "ended inside the line", `${n0(held)} of ${n0(n)}`]] }); const left = performance.now(); await new Promise((ok) => requestAnimationFrame(ok)); if (job !== this.job || run.over) return; began = performance.now(); room = Math.min(120, Math.max(16, began - left)); }          // on a slow screen, work as long as a picture takes
     }
     this.tested = { n, held }; this.stage.show({ ask: `${Math.round((100 * held) / n)} of 100 ended inside`, facts: this._score(), acts: this._acts(),
-      say: ["The line is meant to hold 90. Its width was fitted on these very buoys, so this alone proves little.", "The test was on 825 others, in July 2022, which nothing had been fitted on: 84 of 100. A little too sure of itself, and we say so."] });
+      say: ["The line is meant to hold 90. Its width was fitted on these very buoys, so this alone proves little.", "The test was on 825 others, in July 2022, which nothing had been fitted on: 85 of 100. A little too sure of itself, and we say so."] });
   }
   toggle() { if (this.sel < 0) return; if (this.playing) this.playing = false; else { if (this.h >= HOURS) this.h = 0; this.playing = true; } }
   _under(x, y, reach) { let best = -1, d = reach; this.list.forEach((b, i) => { const p = this.core.locate(...b.way[0]), l = p ? Math.hypot(p[0] - x, p[1] - y) : 1e9; if (l < d) { d = l; best = i; } }); return best; }

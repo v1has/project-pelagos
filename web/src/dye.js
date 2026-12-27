@@ -9,6 +9,8 @@ import { latLonToXyz, xyzToLatLon, tangents, EARTH_RADIUS_M } from "./geo.js";
 import { releaseTracks, fieldSource } from "./release.js";
 import { HEADER, COMMON, PROJECT, define } from "./shaders.js";
 import { setView, shaped } from "./projection-view.js";
+import { ashore } from "./drift-engine.js";
+import { toTheCoast } from "./drift-data.js";
 
 const R_KM = EARTH_RADIUS_M / 1000;
 
@@ -69,7 +71,8 @@ void main() {
 `;
 export const DYE_SOURCES = [VS, FS];
 export const INKS = { water: [[1.0, 0.93, 0.78], [1.0, 0.36, 0.30]], air: [[1, 1, 1], [0.62, 0.66, 0.98]],
-  yours: [[1.0, 0.82, 0.92], [0.95, 0.33, 0.61]], reach: [[0.36, 0.2, 0.22], [1.0, 0.56, 0.4]], plain: [[0.96, 0.94, 0.88], [0.96, 0.94, 0.88]] };
+  yours: [[1.0, 0.82, 0.92], [0.95, 0.33, 0.61]], reach: [[0.36, 0.2, 0.22], [1.0, 0.56, 0.4]], plain: [[0.96, 0.94, 0.88], [0.96, 0.94, 0.88]],
+  oil: [[1.0, 0.78, 0.28], [0.80, 0.42, 0.06]], person: [[1, 1, 1], [0.72, 0.82, 1]], raft: [[0.62, 1, 0.76], [0.20, 0.74, 0.48]] };
 
 export class Dye {
   constructor(gl, { n = 1500 } = {}) {
@@ -82,11 +85,12 @@ export class Dye {
 
   _prog(form) { return (this.progs[form] ||= programLater(this.gl, form ? define(VS, form) : VS, FS))(); }
 
-  // field: StreamedField. frozen: the currents stand still at t0, the dye does not.
-  async pour({ field, lat, lon, km, t0, hours = 72, frozen = false, ink = "water" }) {
+  // field: StreamedField. frozen: the currents stand still at t0, the dye does not. shore: promise of the land that is drawn
+  // there (coast.js), or of null; it is finer than the model's, so the water is carried on to it and a speck ends where it meets it.
+  async pour({ field, lat, lon, km, t0, hours = 72, frozen = false, ink = "water", shore = null }) {
     this.clear();
     const ctrl = (this.ctrl = new AbortController()), n = this.n, start = disc(lat, lon, km, n), gl = this.gl;
-    const run = (this.run = { lat, lon, km, t0, hours, done: 0, frozen, ink, error: null, pos: new Float32Array(3 * n * (hours + 1)) });
+    const run = (this.run = { lat, lon, km, t0, hours, done: 0, frozen, ink, error: null, land: null, gone: new Uint8Array(n), dry: new Uint8Array(n), pos: new Float32Array(3 * n * (hours + 1)) });
     start.forEach(([la, lo], i) => run.pos.set(latLonToXyz(la, lo), 3 * i));
     gl.bindBuffer(gl.ARRAY_BUFFER, this.qBuf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(start.map((s) => s[2])), gl.STATIC_DRAW);
@@ -96,22 +100,33 @@ export class Dye {
       const part = run.pos.subarray(3 * n * k, 3 * n * (k + 1));
       part.fill(0);
       tracks.forEach((tr, i) => { if (tr.length === k + 1) part.set(latLonToXyz(tr[k].lat, tr[k].lon), 3 * i); });
+      if (run.land) this._trim(run, k);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
       gl.bufferSubData(gl.ARRAY_BUFFER, 12 * n * k, part);
       run.done = k;
     };
-    let began = performance.now();
     try {
-      const tracks = await releaseTracks(fieldSource(field), start, t0, t0 + hours, { frozen, dtS: 1800, signal: ctrl.signal, onHour: (tr, k) => {
+      run.land = await shore; if (this.run !== run) return run; let source = fieldSource(field); if (run.land) source = toTheCoast(field, lat, lon, source);
+      let began = performance.now(); const tracks = await releaseTracks(source, start, t0, t0 + hours, { frozen, dtS: 1800, signal: ctrl.signal, onHour: (tr, k) => {
         if (this.run !== run) return undefined;
         if (k === 1) put(0, tr.map((t) => t.slice(0, 1)));       // specks that began on land are gone
         put(k, tr);
         if (performance.now() - began < 7) return undefined;     // leave the rest of each frame to drawing
         return new Promise((ok) => requestAnimationFrame(() => { began = performance.now(); ok(); }));
       } });
-      if (this.run === run && tracks.every((t) => !t.length)) run.error = "land";
+      if (this.run === run && tracks.every((t, i) => !t.length || run.dry[i])) run.error = "land";
     } catch (e) { if (this.run === run) run.error = e.message; }
     return run;
+  }
+
+  _trim(run, k) {
+    const { pos, gone, land } = run, n = this.n, row = 3 * n * k;
+    for (let i = 0; i < n; i++) {
+      const j = row + 3 * i; if (!gone[i] && (pos[j] || pos[j + 1] || pos[j + 2])) {
+        const [la, lo] = xyzToLatLon(pos[j], pos[j + 1], pos[j + 2]), b = j - 3 * n; if (k ? ashore(land, ...xyzToLatLon(pos[b], pos[b + 1], pos[b + 2]), la, lo) : land(la, lo)) { gone[i] = 1; if (!k) run.dry[i] = 1; }
+      }
+      if (gone[i]) pos[j] = pos[j + 1] = pos[j + 2] = 0;
+    }
   }
 
   // Specks worked out elsewhere (lesson-adrift.js). pos: one row of unit vectors per hour, 0 0 0 = gone; q: 0..1 for each,

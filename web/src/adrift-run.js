@@ -9,8 +9,8 @@ export const HOURS = 72, SLICK_KM = 5;
 export const PLAIN = { thing: "oil", wind: null, noWind: false, noCurrent: false, still: false };
 
 // films: [currents, wind] around the place. how: as PLAIN, with t0 in hours. n: members of the best guess and of the doubt.
-export function follow(at, films, how, shore, { n = [1200, 400], hours = HOURS, seed = 1 } = {}) {
-  const [cur, wind] = films, what = THINGS[how.thing], o = { land: shore?.land ?? null, frozen: how.still, windage: how.thing === "oil" ? how.wind : null, seed }, wet = how.noCurrent ? null : cur, air = how.noWind ? null : wind;
+export function follow(at, films, how, shore, { n = [1200, 400], hours = HOURS, seed = 1, land = shore?.land ?? null } = {}) {
+  const [cur, wind] = films, what = THINGS[how.thing], o = { land, frozen: how.still, windage: how.thing === "oil" ? how.wind : null, seed }, wet = how.noCurrent ? null : cur, air = how.noWind ? null : wind;
   const go = (m, doubt) => { const [la, lo] = disc(...at, SLICK_KM, m); return drift(la, lo, how.t0, hours, wet, air, what, { ...o, doubt }); };
   const best = n[0] ? go(n[0], null) : null, doubt = n[1] ? go(n[1], DOUBT) : null;
   return new Outcome(at, how, hours, best, doubt, shore);
@@ -24,13 +24,13 @@ export class Outcome {
     this.lost = r.fate.reduce((s, f) => s + (f === LEFT), 0) / r.n;
     if (doubt) this._land();
   }
-  // Paths of the doubt that touch land: per coast cell, per region, and their number hour by hour.
+  // Paths of the doubt that touch land: per stretch of coast of about 4 km, per region, and their number hour by hour.
   _land() {
     const d = this.doubt, N = this.hours * d.n, by = new Map(), cells = new Map(); this.count = new Float64Array(this.hours + 1); this.first = Infinity; let all = 0;
     for (let i = 0; i < d.n; i++) {
-      if (d.fate[i] !== ASHORE) continue; const la = d.lat[N + i], lo = d.lon[N + i], h = d.when[i], id = this.shore.regionAt(la, lo), [r, c] = this.shore.cell(la, lo), k = r * this.shore.nlon + c; all++; this.first = Math.min(this.first, h); this.count[h]++;
+      if (d.fate[i] !== ASHORE) continue; const la = d.lat[N + i], lo = d.lon[N + i], h = d.when[i], id = this.shore.regionAt(la, lo), k = `${Math.round(la * 25)},${Math.round(lo * 25)}`; all++; this.first = Math.min(this.first, h); this.count[h]++;
       const q = by.get(id) || { id, name: this.shore.names[id] || "a coast without a name", n: 0, hours: [], lat: 0, lon: lo, dl: 0 }; q.n++; q.hours.push(h); q.lat += la; q.dl += ((lo - q.lon + 540) % 360) - 180; by.set(id, q);
-      const e = cells.get(k) || { at: this.shore.middle(k), hours: [] }; e.hours.push(h); cells.set(k, e);
+      const e = cells.get(k) || { at: [la, lo], hours: [] }; e.hours.push(h); cells.set(k, e);
     }
     for (let h = 1; h <= this.hours; h++) this.count[h] += this.count[h - 1]; for (let h = 0; h <= this.hours; h++) this.count[h] /= d.n;
     this.ashore = all / d.n; this.cells = [...cells.values()]; for (const e of this.cells) e.hours.sort((a, b) => a - b);

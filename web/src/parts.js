@@ -16,8 +16,8 @@ export const setText = (n, t) => { if (n.textContent !== t) n.textContent = t; }
 
 // The one panel that comes when something is asked for. The most particular thing is shown:
 // an experiment, the lab, a cut, dye, a place. onChange(name or null) when that changes.
-// place(ll): what else the page can do at a place, [[label, fn, main?], ...].
-export function mountPanels(core, host, { onChange = () => {}, place: also = () => [] } = {}) {
+// place(ll): what else the page can do at a place, [[label, fn, main?], ...]. sure(run, thing): asked how sure the way of a thing is.
+export function mountPanels(core, host, { onChange = () => {}, place: also = () => [], sure: sureOf = () => {} } = {}) {
   const box = (id, label) => el("section", { id, class: "panel", "aria-label": label, hidden: "" });
   const place = box("place", "Values at this place"), dye = box("dye", "Dye"), cut = box("cut", "Cut through the Earth"), lab = box("lab", "Release lab"), lesson = box("lesson", "Experiment");
   setChildren(lab, el("div", { class: "head" }, el("span", null, "release lab"), el("button", { id: "lab-close", "aria-label": "close the release lab" }, "×")), el("div", { class: "seg", id: "lab-modes", role: "group", "aria-label": "experiment" }),
@@ -47,14 +47,23 @@ export function mountPanels(core, host, { onChange = () => {}, place: also = () 
     }
   }
 
-  // ---- dye
-  const dyeWords = el("p");
-  setChildren(dye, el("div", { class: "head" }, el("span", null, "dye"), button("×", () => core.washDye(), { "aria-label": "wash the dye away" })), dyeWords);
+  // ---- dye, and what else can be let go in its place (afloat.js). The names are written out here: that part comes when it is asked for.
+  const dyeWords = el("p"), floatWords = el("p", { "aria-live": "polite" }), things = [["oil", "oil"], ["person", "a person"], ["raft", "a raft"]].map(([id, name]) => { const b = button(name, () => core.letGo(id), { "data-thing": id }); return b; });
+  const sure = button("how sure?", () => sureOf(core.dye.run, core.afloat.thing)), longer = button("on to three days", () => core.letGo(core.afloat.thing, 72)), voice = el("p", { class: "voice" }), what = el("div", { class: "what" }, floatWords, el("div", { class: "acts" }, things), el("div", { class: "acts more" }, longer, sure), voice), dyeName = el("span", null, "dye");
+  setChildren(dye, el("div", { class: "head" }, dyeName, button("×", () => core.washDye(), { "aria-label": "wash the dye away" })), dyeWords, what);
   function renderDye() {
     const d = core.dyeFacts(); if (!d) return;
-    const lost = d.lost > 0.03 ? ` ${Math.round(100 * d.lost)} % met land or the edge of the data.` : "";
+    const lost = d.lost > 0.03 ? ` ${Math.round(100 * d.lost)} % met land or the edge of the data.` : "", a = core.afloat, f = a?.facts(), can = !d.air && d.error !== "land" && !!core.src.ref;
+    setText(dyeName, d.air ? "smoke" : "dye");
     setText(dyeWords, d.error === "land" ? (d.air ? "No wind data here." : "Land, or no data: nothing to pour into.") : d.error ? `Stopped: ${d.error}` : d.long === undefined ? "…"
       : `${Math.round(d.hours)} hours. ${km(d.start)} across at first, now ${km(d.long)} by ${km(d.wide)}.${d.frozen ? " The current is held still." : ""}${lost}`);
+    what.hidden = !can; if (!can) return;
+    for (const b of things) { const id = b.dataset.thing, on = a?.busy ? a.busy === id : a?.thing === id; b.setAttribute("aria-pressed", `${on}`); b.classList.toggle("busy", a?.busy === id); }
+    // A name never tells how sure one can be; the way to that is beside it.
+    setText(floatWords, a?.error || (a?.busy ? "Fetching the wind of these days…" : !f ? "What if it were not water?" : f.hours < 1 ? `Both begin at the same place. The wind pushes only the ${f.thing}.`
+      : `${{ oil: "The oil", person: "The person", raft: "The raft" }[f.thing]}${f.km === null ? "" : ` is ${km(f.km)} from the dye: that is the wind.`}${f.land > 0.005 ? ` ${f.land < 0.01 ? "Fewer than 1" : Math.round(100 * f.land)} of 100 specks met land.` : ""}`));
+    longer.hidden = !(f?.thing === "oil" && a.hours < Math.min(72, core.dye.run.hours)); sure.hidden = !f;
+    setText(voice, !f ? "" : f.thing === "oil" ? "Computed, not a forecast: currents and wind of January 2022. Oil also ages and mixes in, and that is left out." : "Computed, not a forecast: currents and wind of January 2022.");
   }
 
   // ---- a cut
@@ -93,9 +102,9 @@ export function mountPanels(core, host, { onChange = () => {}, place: also = () 
   return { get current() { return was; }, lesson };
 }
 
-export async function beginLesson(core, id, panels, page = null) {
+export async function beginLesson(core, id, panels, page = null, from = null) {
   const L = await core.toLoad(() => import("./lessons.js"));
-  return L ? L.startLesson(core, id, panels.lesson, page) : null;
+  return L ? L.startLesson(core, id, panels.lesson, page, undefined, from) : null;
 }
 // A line of advice at the foot of the page. acts: [[label, fn], ...]. hint(null) takes it away.
 // hint.cancel: set while something waits for the visitor; Escape calls it.

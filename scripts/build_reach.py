@@ -4,7 +4,7 @@
     python scripts/build_reach.py                               # about two minutes
 
 From every 0.5 degree cell of sea within 450 km of a coast, 256 paths of oil are followed for 72 hours: 32 on each of eight
-days, 1 to 8 January 2022, with the doubt fitted on buoys. The layer holds the share that touches land and the median hour at
+days, 1 to 8 January 2022, with the doubt fitted on buoys. The currents are those of the page, 0.24 degrees. The layer holds the share that touches land and the median hour at
 which those do.
 """
 
@@ -40,7 +40,7 @@ def job(a):
 
 def main() -> None:
     global CUR, WIND, LAND, CELLS
-    LAND = shore.read(); CUR, WIND = web_film(SITE, "hycom", "external", T0, 2), web_film(SITE, "graphcast", "reference", T0, cells=0)
+    LAND = shore.read(); CUR, WIND = web_film(SITE, "hycom", "external", T0, 1), web_film(SITE, "graphcast", "reference", T0, cells=0)
     g = RegularGrid(-90 + STEP / 2, STEP, 360, -180 + STEP / 2, STEP, 720); la, lo = np.meshgrid(g.lats, g.lons, indexing="ij")
     share = LAND.land.reshape(360, 10, 720, 10).mean((1, 3)); u = CUR.at(0.0)(la, lo)[0]
     # distance to a coast, near enough: each band of latitude stretched to its own width
@@ -59,10 +59,10 @@ def main() -> None:
     a, b = np.full(la.shape, np.nan), np.full(la.shape, np.nan); a[sea], b[sea] = 100 * chance, np.where(np.isfinite(chance), hours, np.nan)
     ok = np.isfinite(a); area = np.cos(np.radians(la)) * (STEP * DEG_M / 1000) ** 2
     stats = {"paths": EACH * len(STARTS), "hours": float(HOURS), "days": float(len(STARTS)), "cells": int(ok.sum()), "area_even_chance_km2": round(float(area[ok & (a >= 50)].sum()), -3), "within_km": 450.0}
-    e = layers.write_layer(OUT, "reach", g, a, b, (0.5, 0.25), kind="derived", title="Where oil let go at sea touches land within three days",
+    e = layers.write_layer(OUT, "reach", g, a, b, (0.5, 0.25), kind="derived", title="Paths of this model in January 2022 that touch land within three days",
         source="computed by Pelagos from HYCOM GOFS 3.1 currents, ERA5 wind and the Natural Earth coast",
         note="Of 256 paths from each half degree of sea, 32 on each of eight days in January 2022, the share that touches land within 72 hours. Another season has other winds. "
-             "Paths of single drops, not amounts of oil; the engine was tested on drifting buoys, and did not beat a standstill for the oil of 2010.",
+             "Paths of single drops, not amounts of oil and not a map of risk; the engine was tested on drifting buoys. For the oil of 2010 neither it nor NOAA's forecasts could be shown to beat an outline that stays put.",
         valid=["2022-01-01T06:00:00Z", "2022-01-11T06:00:00Z"], names=("chance", "hours"), units=("percent", "h"), stats=stats)
     ix = json.loads((OUT / "index.json").read_text(encoding="utf-8")); ix["layers"] = [x for x in ix["layers"] if x["name"] != "reach"] + [e]
     layers.validate_index(ix); (OUT / "index.json").write_text(json.dumps(ix, separators=(",", ":")), encoding="utf-8", newline="\n"); print(stats, [(v["factor"], v["bytes"]) for v in e["levels"]])
