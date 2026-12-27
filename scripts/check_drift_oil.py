@@ -21,7 +21,7 @@ import shapefile
 import shapely
 from pyproj import CRS, Transformer
 from shapely.geometry import shape
-from shapely.ops import transform, unary_union
+from shapely.ops import unary_union
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -60,7 +60,7 @@ def outlines() -> dict:
         part = lambda e: io.BytesIO(z.read(next(x for x in z.namelist() if x.lower() == (base + e).lower())))      # noqa: E731
         try:
             r = shapefile.Reader(shp=part(".shp"), dbf=part(".dbf"), shx=part(".shx")); T = Transformer.from_crs(CRS.from_wkt(part(".prj").read().decode()), 4326, always_xy=True)
-            out[day] = unary_union([transform(T.transform, shape(s.__geo_interface__)).buffer(0) for s in r.shapes() if s.shapeType])
+            out[day] = unary_union([shapely.transform(shape(s.__geo_interface__), T.transform, interleaved=False).buffer(0) for s in r.shapes() if s.shapeType])
         except Exception as e:
             print(day, "cannot be read:", type(e).__name__)
     return out

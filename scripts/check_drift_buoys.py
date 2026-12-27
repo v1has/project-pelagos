@@ -75,9 +75,14 @@ def window(which: str, factor: int = 1):
         return web_film("hycom", "external", o, factor), web_film("graphcast", "reference", o, cells=0), undrogued("2022-01-01", o)
     o = np.datetime64("2022-07-01T06", "s"); a = ROOT / "artifacts" / "hycom-gofs31-surface-2022-07-01-41steps"
     m = read_manifest(a); u, v = read_vector_field(a, m["fields"][0])
+    g0 = RegularGrid.from_dict(m["grid"])
+    if factor > 1:                                         # the coarser level of the page, made the same way
+        q = np.where(np.isfinite(u) & np.isfinite(v), np.rint(np.stack([u, v]) * 1000), webpack.MISSING).astype(np.int16)
+        b = np.stack([webpack.block_mean(q[:, t], factor) for t in range(q.shape[1])], 1)
+        u, v = (np.where(x == webpack.MISSING, np.nan, x / 1000).astype(np.float32) for x in b); g0 = webpack.coarse_grid(g0, factor)
     w = np.load(ROOT / "data" / "era5_2022-07.npz")
     g = RegularGrid(float(w["lat"][0]), 1.0, len(w["lat"]), 0.0, 1.0, len(w["lon"]))
-    return as_film(m["valid_times"], o, RegularGrid.from_dict(m["grid"]), u, v), as_film(w["time"], o, g, w["u"], w["v"], 0), undrogued("2022-07-01", o)
+    return as_film(m["valid_times"], o, g0, u, v), as_film(w["time"], o, g, w["u"], w["v"], 0), undrogued("2022-07-01", o)
 
 
 def cases(cur: Film, buoys: dict) -> list[dict]:
@@ -136,6 +141,8 @@ def _share(job):
 def fit() -> None:
     global CUR, WIND, SOME
     CUR, WIND, buoys = window("january"); cs = cases(CUR, buoys); print(buoys["count"], len(cs), "cases", flush=True)
+    # the page can also run on currents averaged over 2 x 2 or 4 x 4 cells
+    levels = {f"{0.24 * k:.2f}": float(np.nanmedian(errors(web_film("hycom", "external", np.datetime64("2022-01-01T06", "s"), k), WIND, cs, 0.01))) for k in (1, 2, 4)}
     shares = np.arange(0, 0.0401, 0.0025); e = np.stack([errors(CUR, WIND, cs, a) for a in shares])
     ok = np.isfinite(e).all(0); med = np.median(e[:, ok], 1); a = float(shares[np.argmin(med)])
     print("median distance at 72 h by share of the wind:", {f"{100 * x:.2f}%": round(float(m), 1) for x, m in zip(shares, med)}, flush=True)
@@ -149,14 +156,14 @@ def fit() -> None:
             if best is None or miss < best[0]:
                 best = (miss, d, got)
     out = {"window": "2022-01-01T06Z to 2022-01-11T06Z", "drifters": buoys["count"], "cases": len(cs), "windage": a,
-           "median_km_72h_by_windage": {f"{x:.4f}": float(m) for x, m in zip(shares, med)}, "doubt": asdict(best[1]),
+           "median_km_72h_by_windage": {f"{x:.4f}": float(m) for x, m in zip(shares, med)}, "doubt": asdict(best[1]), "median_km_72h_by_cell_of_the_currents": levels,
            "shares_50_at_24_48_72_then_90": best[2]}
     write("fit", out)
 
 
-def test() -> None:
+def test(factor: int) -> None:
     f = json.loads(OUT.read_text())["fit"]; a, doubt = f["windage"], Doubt(**f["doubt"])
-    cur, wind, buoys = window("july"); cs = cases(cur, buoys); print(buoys["count"], len(cs), "cases", flush=True)
+    cur, wind, buoys = window("july", factor); cs = cases(cur, buoys); print(buoys["count"], len(cs), "cases", flush=True)
     speed = np.array([c["speed"] for c in cs]); cut = np.quantile(speed, (1 / 3, 2 / 3)); third = np.digitize(speed, cut)
     r = ranks(cur, wind, cs, a, doubt)
     inside = {f"{int(100 * q)}% region, {L} h": by_drifter(cs, np.where(np.isfinite(r[:, j]), r[:, j] < q, np.nan), np.mean)
@@ -169,7 +176,7 @@ def test() -> None:
         stay = np.where(np.isfinite(e), distance_km(np.array([c["lat"] for c in cs]), np.array([c["lon"] for c in cs]), to[:, 0], to[:, 1]), np.nan)
         far[f"{L} h"] = {"model": by_drifter(cs, e, np.median), "currents alone": by_drifter(cs, dry, np.median), "staying put": by_drifter(cs, stay, np.median),
                          "currents alone minus model": by_drifter(cs, dry - e, np.median), "staying put minus model": by_drifter(cs, stay - e, np.median)}
-    write("test", {"window": "2022-07-01T06Z to 2022-07-11T06Z", "drifters": buoys["count"], "cases": len(cs), "left the data": int(np.isnan(r[:, 2]).sum()),
+    write("test" if factor == 2 else "test at 0.24 deg", {"currents": f"{0.24 * factor:.2f} deg", "window": "2022-07-01T06Z to 2022-07-11T06Z", "drifters": buoys["count"], "cases": len(cs), "left the data": int(np.isnan(r[:, 2]).sum()),
                    "inside": inside, "inside the 90% region at 72 h by speed of the current": thirds, "speed_cuts_m_s": cut.tolist(), "median_km": far})
 
 
@@ -183,4 +190,4 @@ def write(key, value) -> None:
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("what", choices=("fit", "test")); arg = ap.parse_args()
-    fit() if arg.what == "fit" else test()
+    fit() if arg.what == "fit" else (test(2), test(1))

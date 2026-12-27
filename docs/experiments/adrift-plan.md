@@ -36,6 +36,10 @@ that the 50 % and 90 % regions hold 50 % and 90 % of the drifters at 24, 48 and 
 Added on 2026-12-27 after the fit and before July: the grid searched is `s0` 0.06–0.12 m/s, `b` 0.3–0.75, `T` 12–48 h. A first,
 smaller grid had its best at an edge; the wider one chose the same values (0.10 m/s, 0.45, 24 h) and `a` = 1 %.
 
+Also added before July: on the January drifters the currents averaged over 2 × 2 cells (0.48°), which the site already
+ships, are no worse than the full 0.24° (median distance after 72 h 28.4 against 29.9 km) and a quarter of the download.
+The page will use 0.48°, so the primary result is for 0.48°. 0.24° is reported beside it.
+
 **Primary result, July.** The share of drifters inside the 90 % region after 72 h, with a 95 % interval from 10 000
 resamples of drifters. The regions may be called *calibrated* on the page only if that share is between 85 and 95 %.
 Otherwise the page has to state the share it really is.
