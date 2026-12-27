@@ -2,6 +2,16 @@
 
 27 December 2026. Numbers in [geography.json](geography.json); tools in [research/geography](../../research/geography). Nothing on the site was changed.
 
+## What was built (December 2026)
+
+One set of shapes now serves the picture and the landing: `scripts/build_coast.py` packs Natural Earth 1:10m into `web/data/shore/coast.bin.gz` (0.6 MB, fetched
+only near a coast). `pelagos/coast.py` and `web/src/coast.js` turn it into the same land cells of about 1 km around the place one looks at; the globe draws them,
+and dye, oil, people and rafts stop at them. In all six hard places every cell and every landing is the same in Python and the browser (`tests/test_coast.py`,
+`web/tests/drift-tests.js`). Trails of the currents are cut at the same coast.
+
+Still so: far away the globe shows the 1:50m coast; the glow along the coasts uses the 0.05° grid; there are no borders; inlets narrower than about 1 km are closed;
+and the sea data themselves end some 10 to 25 km before many coasts, where the nearest current is carried on. The rest of this page is the audit as it was written before.
+
 ## In short
 
 * You were right. The globe draws one coast (Natural Earth 1:50m) and lands oil on another (1:10m, 0.05° cells). In the Aegean alone 3100 km² are drawn as land where oil floats, and 5800 km² are drawn as sea where oil lands.

@@ -2,6 +2,10 @@
 
 27 December 2026. Numbers in `dye-*.json`. Prototype: `web/prototypes/let-go.html`, not published.
 
+> **Built since.** The gesture is on the real page (`web/src/afloat.js`, `parts.js`), on the 0.24° currents and the shared coast. Dye and oil without wind now end
+> within 0.03 to 0.05 km of each other (median; the largest of three places was 0.52 km). This page is the audit that led there; its prototype (`web/prototypes/let-go.html`,
+> `research/dye/measure.cjs`) is kept as a record and is no longer kept in step. The rehearsal of today's page is `research/showcase/rehearse.cjs`.
+
 ## In short
 
 **They are the same experiment, with and without wind.** Without wind, on the same currents, the two engines end 0.03 km apart after three days in eight seas. They already share the drawing. Only the gesture and the panels are separate, and that is where the visitor meets them.

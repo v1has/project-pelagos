@@ -18,9 +18,12 @@ warning, and the wind and ocean fields come from separate models, not a coupled 
 > [plan fixed beforehand](docs/experiments/drifters-plan.md).
 
 > **Where would the oil go?** Let oil, a person or a life raft go on any sea of January 2022, follow 72 hours of drift, and
-> see which coasts are touched. An experiment, not a forecast: of 825 buoys it had not seen, 84 of 100 ended inside the line
-> meant to hold 90, and for the oil of 2010 the model did *worse* than an outline that stays put on 34 of 48 days:
+> see which coasts are touched. An experiment, not a forecast: of 825 buoys, 85 of 100 ended inside the line meant to hold 90:
 > [results](docs/experiments/adrift-results.md), [plan fixed beforehand](docs/experiments/adrift-plan.md).
+>
+> **What happened in 2010?** The oil of the Deepwater Horizon: what satellites saw, where people found it on the shore, what NOAA forecast then,
+> what three models say now. None of it could be shown to beat an outline that stays put: [how it was made](docs/events.md),
+> [the audit](docs/experiments/audit-results.md).
 >
 > The oil of 2010 was also given to NOAA's PyGNOME and to OpenOil: [four models compared](docs/experiments/oil-models-results.md).
 
@@ -46,7 +49,7 @@ warning, and the wind and ocean fields come from separate models, not a coupled 
 | Vorticity overlay, equal-area ocean map, forecast/reference comparison | **implemented and tested** ([definitions](docs/visualization.md)) |
 | Phone layout: a ring of choices under the thumb, sheets, exact touch rotation and pinch | **implemented**; checked at nine emulated screen sizes and with text up to 200 %, [not yet on a physical phone](docs/visualization.md#phones) |
 | The observatory: any colour, shape and movement combined; named places; sections beside the globe; dye, cuts, the sounding line; two experiments; a voyage in eight stations | **implemented, tested and on the public site** ([design](docs/design/unified-2026-12.md), [what each view can and cannot say](docs/instruments.md), [roadmap](docs/roadmap.md)) |
-| Adrift: 72 h of drift with wind, doubt and coasts; checked on buoys and on a real spill (`pelagos/drift.py`, `web/src/drift-engine.js`) | **implemented and tested on an experimental branch**; browser and Python agree; not on the public site |
+| One gesture for dye, oil, a person and a raft; 72 h of drift with doubt, on one shared coast; the oil of 2010 as a past event (`pelagos/drift.py`, `pelagos/coast.py`, `pelagos/events.py`) | **implemented and tested on an experimental branch**; browser and Python agree; not on the public site |
 | Publishing pipeline, public/admin separation, [threat model](docs/threat-model.md) | implemented; [the public site](https://v1has.github.io/project-pelagos/) is static |
 | Wind-conditioning ocean experiment | draft plan only (M6) |
 | Cinematic export | pending (M7; low-res preview first) |

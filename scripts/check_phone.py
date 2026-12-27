@@ -213,9 +213,9 @@ def run(c: Chrome, url: str, screen, shots: str | None, bad: list[str]) -> None:
     soon("__page.voyage?.i === 4", "the voyage did not go on where it was left")
     c.eval("__page.voyage.leave()")
     # 8. the experiments, scene by scene
-    for which, steps in (("balance", ("where", "guess", "try", "sea", "buoys")), ("rafts", ("where", "place", "float", "map", "hunt")), ("adrift", ("where", "drift", "buoys", "spill"))):
+    for which, steps in (("balance", ("where", "guess", "try", "sea", "buoys")), ("rafts", ("where", "place", "float", "map", "hunt")), ("adrift", ("where", "drift", "buoys")), ("dwh-2010", ("summer", "days", "if"))):
         c.eval(f"__page.begin('{which}')")
-        c.wait(f"__pelagos.lesson?.id === '{which}' && __pelagos.lesson.run.ready")
+        c.wait(f"__pelagos.lesson?.id === '{which}' && (__pelagos.lesson.run.ready || __pelagos.lesson.run.scene)")
         for s in steps:
             c.eval(f"__pelagos.lesson.run.go('{s}')")
             c.eval("T.still()")
@@ -224,8 +224,11 @@ def run(c: Chrome, url: str, screen, shots: str | None, bad: list[str]) -> None:
             if s == "drift":
                 c.wait("!!__pelagos.lesson.run.mine")
                 c.eval("(() => { const r = __pelagos.lesson.run; r.playing = false; r._stand(72); })()")
-            if which == "adrift" and s in ("buoys", "spill"):
-                c.wait("(({ list, o }) => list ? list.length > 800 : !!o)(__pelagos.lesson.run.proof)")
+            if s in ("days", "if"):
+                c.eval("(() => { const x = __pelagos.lesson.run.scene; x._start?.(null); x.playing = false; x.h = 72; })()")
+                c.eval("T.still()")
+            if which == "adrift" and s == "buoys":
+                c.wait("__pelagos.lesson.run.proof.list.length > 800")
                 c.eval("T.still()")
             faults(f"{which}, {s}")
             foot = box("#lesson .l-foot")

@@ -8,6 +8,22 @@ Results of [adrift-plan.md](adrift-plan.md). Numbers: [adrift-buoys.json](adrift
 For the oil of the Deepwater Horizon: **not better than an outline that stays where it was.** So the page shows an
 experiment on past seas. It is not a forecast, and nobody should plan a response with it.
 
+## December 2026: finer currents and a finer coast
+
+The page now moves things with the same 0.24° currents as the dye, and lands them on the coast it draws (Natural Earth 1:10m, cells of about 1 km).
+Everything below this section was measured on 0.48° currents and is kept as it was. What changed:
+
+| | 0.48° | 0.24° |
+|---|---|---|
+| buoys of July 2022 inside the 90 % line, 72 h (825 buoys, nothing fitted) | 84 of 100 | **85 of 100** |
+| the same, fastest third of the water | 81 of 100 | 83 of 100 |
+| off South Africa (34.0° S, 26.5° E, 5 January): paths that touch land | 41 of 100 | **31 of 100** |
+| some 60 km further out (34.5° S, 26.8° E) | about 7 of 100 | 6 of 100 |
+| off Cornwall (49.6° N, 7° W, 1 January), with wind / without | 48 / 3 of 100 | **30 / 1 of 100** |
+
+Both the currents and the coast changed, so the last three rows cannot be put down to one of them. The size of the fitted doubt was not fitted again.
+July was looked at twice, so the 85 is a check and no longer a test on unseen data. The numbers are in `adrift-buoys.json` under `test at 0.24 deg`.
+
 ## The model
 
     dx/dt = u(x, t) + a W(x, t) + u'

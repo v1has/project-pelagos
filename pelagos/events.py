@@ -32,6 +32,7 @@ import numpy as np
 DIR = Path(__file__).resolve().parents[1] / "web" / "data" / "events"
 VOICES, SCENES = ("seen", "forecast", "computed", "field"), ("observe", "reconstruct", "experiment")
 KINDS = {"shapes": ("rings", "points"), "marks": ("points", "days"), "paths": ("points", "alive"), "film": ("values",), "stations": ()}
+KNOB = ("label", "min", "max", "step", "real", "times", "digits", "unit")
 MOST, TIME = 8_000_000, re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ")
 
 
@@ -67,7 +68,7 @@ def validate(d: dict) -> dict:
         need(y["voice"] != "computed" or y.get("model"), f"{i}: computed, but by what?")
         for t in [x.get("t") for x in y.get("items", []) if y["kind"] == "shapes"] + [y[k] for k in ("start", "since") if k in y]:
             need(isinstance(t, str) and TIME.fullmatch(t), f"{i}: a time that is none")
-        need(y["voice"] != "forecast" or all(TIME.fullmatch(x.get("made", "")) for x in y["items"]), f"{i}: a forecast says when it was made")
+        need(y["voice"] != "forecast" or y.get("by") and all(TIME.fullmatch(x.get("made", "")) for x in y["items"]), f"{i}: a forecast says who made it and when")
     for s in d["scenes"]:
         need(s.get("type") in SCENES and s.get("id") and s.get("name"), "a scene of no known type")
         for name in [*s.get("layers", []), *(v for c in s.get("cases", []) for k, v in c.items() if k in ("current", "wind")), *(m["layer"] for c in s.get("cases", []) for m in c.get("models", []) if "layer" in m)]:
@@ -76,6 +77,7 @@ def validate(d: dict) -> dict:
             for k in ("begin", "after"):
                 need(ids.get(c[k][0], {}).get("voice") == "seen" and c[k][1] < len(ids[c[k][0]]["items"]), f"{s['id']}: {k} must be something seen")
         need(s["type"] != "reconstruct" or s.get("verdict"), f"{s['id']}: a reconstruction says how good it is")
+        need(s.get("press") and (s["type"] != "reconstruct" or s.get("thing")) and (s["type"] != "experiment" or (s.get("outside") and all(k in s.get("knob", {}) for k in KNOB))), f"{s['id']}: words the page needs are missing")
     for h in d.get("harm", []):
         need(h.get("what") and h.get("value") and str(h.get("url", "")).startswith("https://"), "harm without a source")
     need(d.get("limits"), "an event says what is not known"); return d

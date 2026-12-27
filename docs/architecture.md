@@ -160,9 +160,9 @@ None of these exist yet unless marked. This says where each would attach, so tha
 | Next | Attaches to | What is missing |
 |---|---|---|
 | **More stations and experiments** | an entry in `STATIONS` (`voyage.js`); a class with `STEPS`, `go`, `frame`, `ink`, `press` (`lessons.js`) | translations |
-| **More things adrift** (a container, a drifting net, sargassum) | one entry in `THINGS` of `pelagos/drift.py` and `drift-engine.js` with a source for its share of the wind, one name in `lesson-adrift.js`, `make_js_fixtures.py --drift` | a test against tracks of such things |
-| **Other seas and dates for adrift** | anything that gives `Film`s (`drift-data.js` does it for the site's artifacts, `adrift-proof.js` for a file of its own) | the data |
-| **Case files of past events** | an entry in `places.js` and a station | artifacts for other dates; a scene that names its artifact; a track as a layer |
+| **More things adrift** (a container, a drifting net, sargassum) | one entry in `THINGS` of `pelagos/drift.py` and `drift-engine.js` with a source for its share of the wind, one name in `lesson-adrift.js` and `afloat.js`, `make_js_fixtures.py --drift` | a test against tracks of such things |
+| **Other seas and dates for adrift** | anything that gives `Film`s (`drift-data.js` does it for the site's artifacts, `event-data.js` for an event) | the data |
+| **More past events** | a folder in `web/data/events/` and an entry in `lesson-list.js`; the player stays as it is ([events.md](events.md)). **The oil of 2010 exists.** | the data; for a tsunami a layer for the wave front |
 | **Counterfactual Earth** | a second artifact with the same grid and times, shown with the divider that now compares forecast and reference | a provenance kind `counterfactual`, so the page can never show one as a forecast; the model runs, which need compute and approval |
 | **Depth-resolved ocean** | currents at other depths are more fields of the HYCOM artifact, streamed as now. The wall of the cut reads `read(lat, lon)` along its profile and can be given values by depth. | a vertical axis in the web format; the download (Colab). Until then the wall says that it knows nothing about the water. |
 | **Observations that are updated** | a layer is a file with a checksum in an index. A scheduled job can rebuild one and propose the new index as a commit. | the job; a rule for how old a layer may be before the page says so |

@@ -104,9 +104,9 @@ def main():
     pick = starts.days(); starts.image.days = oil.outlines(); arrays, layers, cases = {}, [], []; im = images(); arrays |= im.arrays("images")
     layers.append({"id": "images", "kind": "shapes", "voice": "seen", "title": "oil on the water", "what": "Oil", "items": im.items, "source": "Outlines drawn from single satellite images by NOAA/NESDIS (NCEI accession 0163807)", "url": IMAGES})
     at, days, since, n = surveys(); arrays |= {"coast/points": at, "coast/days": days}
-    layers.append({"id": "coast", "kind": "marks", "voice": "seen", "title": "oil on the shore", "what": "Oil", "since": since, "levels": ["walked, no oil found", "very light, or tar balls", "light", "moderate", "heavy"], "surveys": n,
+    layers.append({"id": "coast", "kind": "marks", "voice": "seen", "title": "oil on the shore", "what": "Oil", "found": "shore where oil was found", "since": since, "levels": ["walked, no oil found", "very light, or tar balls", "light", "moderate", "heavy"], "surveys": n,
                    "source": "Shoreline surveys on foot, Louisiana to Florida (SCAT; NCEI accession 0163818)", "url": SURVEYS})
-    fc = forecasts(pick); arrays |= fc.arrays("noaa"); layers.append({"id": "noaa", "kind": "shapes", "voice": "forecast", "title": "NOAA's forecast of 2010", "items": fc.items, "source": "72 hour trajectory maps, NOAA Office of Response and Restoration, read from the published PDF files", "url": MAPS})
+    fc = forecasts(pick); arrays |= fc.arrays("noaa"); layers.append({"id": "noaa", "kind": "shapes", "voice": "forecast", "title": "NOAA's forecast of 2010", "by": "NOAA", "items": fc.items, "source": "72 hour trajectory maps, NOAA Office of Response and Restoration, read from the published PDF files", "url": MAPS})
     cur, wind = oil.films(); when = [x["t"] for x in im.items]
     for i, d in enumerate(pick):
         a, b = starts.image(d), starts.image(d + np.timedelta64(3, "D")); t0 = np.datetime64(f"{d}T16"); first = (d.astype("M8[s]") - oil.T0) / H + 12; hours = [first + 6 * k for k in range(15)]
@@ -120,16 +120,17 @@ def main():
                       "models": [{"id": "ours", "engine": "drift", "model": "Pelagos"}, {"id": "gnome", "layer": f"gnome-{i}"}, {"id": "openoil", "layer": f"openoil-{i}"}]})
     head = {"id": "dwh-2010", "title": "The oil of 2010", "event": "Deepwater Horizon, Gulf of Mexico", "at": {"lat": 28.9, "lon": -88.3, "far": 0.17}, "origin": ORIGIN, "source": {"lat": oil.WELL[0], "lon": oil.WELL[1], "name": "the well"}, "layers": layers,
             "scenes": [
-                {"id": "summer", "name": "the summer", "type": "observe", "ask": "What happened?", "from": "2010-04-20T12:00:00Z", "to": "2010-08-05T00:00:00Z", "layers": ["images", "coast"], "days_per_second": 3.2,
+                {"id": "summer", "name": "the summer", "type": "observe", "ask": "What happened?", "press": "any place to ask how often oil was seen there.", "from": "2010-04-20T12:00:00Z", "to": "2010-08-05T00:00:00Z", "layers": ["images", "coast"], "days_per_second": 3.2,
                  "words": [{"t": "2010-04-20T12:00:00Z", "say": "On 20 April 2010 a drilling rig exploded in the Gulf of Mexico. Eleven people died. From the broken well, 1,500 metres down, oil began to run into the sea."},
                            {"t": "2010-05-02T00:00:00Z", "say": "White: oil on the water, as single satellite images showed it. Every image has its hour and its edge. Where no image looked, nothing is known."},
                            {"t": "2010-05-08T00:00:00Z", "say": "Orange: shore on which people walking it found oil. A place stays marked once oil was found there."},
                            {"t": "2010-07-15T00:00:00Z", "say": "On 15 July the well is closed. It had run for 87 days."}],
                  "end": "What it left", "after": "Counted, or estimated by the Trustees of the assessment from what was counted. Most animals were never found, so their numbers are ranges."},
-                {"id": "days", "name": "three days", "type": "reconstruct", "ask": "Where will it be in three days?", "cases": cases,
+                {"id": "days", "name": "three days", "type": "reconstruct", "ask": "Where will it be in three days?", "thing": "the oil", "press": "where you think its middle will be after three days. Then see what the models said.", "cases": cases,
                  "why": "These two starts were chosen because both ends of the three days are single images at a known hour. Not because a model did well.",
                  "verdict": ["Over the summer neither our model nor NOAA's forecasts could be shown to beat an outline that stays put. The satellite outlines are too patchy to say why."], "score": [["overlap with what was seen, over 46 days: NOAA", "26 %"], ["an outline that stays put", "24 %"], ["our model", "19 %"]], "record": "https://github.com/v1has/project-pelagos/blob/main/docs/experiments/audit-results.md"},
-                {"id": "if", "name": "what if", "type": "experiment", "ask": "What if the wind had been another?", "engine": "drift", "cases": cases, "real": 0.03,
+                {"id": "if", "name": "what if", "type": "experiment", "ask": "What if the wind had been another?", "engine": "drift", "cases": cases, "press": "the sea to let oil go there instead.", "outside": "The sea of 2010 we have here ends before that. Try nearer to the well.",
+                 "knob": {"label": "The wind's hold on the oil", "min": 0, "max": 0.06, "step": 0.005, "real": 0.03, "times": 100, "digits": 1, "unit": "% of its speed"},
                  "say": "Magenta did not happen. It is our model with something changed by you: the sea, never the people."}],
             "harm": [{"what": "people killed on the rig", "value": "11", "source": "US Chemical Safety Board", "url": "https://www.csb.gov/macondo-blowout-and-explosion/"},
                      {"what": "birds killed", "value": "51,600 to 84,500", "source": "Trustees' final assessment, chapter 4", "url": HARM}, {"what": "young sea turtles killed", "value": "55,000 to 160,000", "source": "Trustees' final assessment, chapter 4", "url": HARM},

@@ -57,7 +57,7 @@ class Observe extends Scene {
   }
   // When somebody looked: a line for every image, as long as what it showed.
   _ticks() {
-    const l = this.layers.find((y) => y.kind === "shapes"), c = figure(336, 26, "The days on which satellite images were taken; tall lines show much oil", "l-fig l-ticks"), g = c.pen(); if (!l) return null; const size = (x) => x.rings.reduce((m, r) => m + r.length, 0), top = Math.max(...l.items.map(size));
+    const l = this.layers.find((y) => y.kind === "shapes"), c = figure(336, 26, "The days on which satellite images were taken; the taller a line, the more was seen", "l-fig l-ticks"), g = c.pen(); if (!l) return null; const size = (x) => x.rings.reduce((m, r) => m + r.length, 0), top = Math.max(...l.items.map(size));
     for (const x of l.items) { const at = 1 + ((x.h - this.a) / (this.b - this.a)) * (c.W - 2), h = 3 + 21 * Math.sqrt(size(x) / top); g.fillStyle = "rgba(244,239,226,0.55)"; g.fillRect(at, c.H - h, 1, h); } return c;
   }
   _stand(t) { this.t = clamp(t, this.a, this.b); this.date.put(Math.round((this.t - this.a) / 3) * 3); }
@@ -66,7 +66,7 @@ class Observe extends Scene {
   _say() {
     const end = this.t >= this.b, w = this.words.filter((x) => x.h <= this.t).at(-1), key = `${end}|${w?.h}`; if (key !== this._told) {
       this._told = key; const more = this.next(), on = more && [more.name, () => this.run.go(more.id), true];
-      if (end) this.stage.show({ ask: this.s.end || this.s.ask, say: [this.s.after, `${this.core.touch ? "Tap" : "Press"} any place to ask how often oil was seen there.`], acts: [["watch again", () => this.toggle()], on].filter(Boolean), facts: (this.e.harm || []).map((h) => [null, h.what, h.value]) });
+      if (end) this.stage.show({ ask: this.s.end || this.s.ask, say: [this.s.after, `${this.core.touch ? "Tap" : "Press"} ${this.s.press}`], acts: [["watch again", () => this.toggle()], on].filter(Boolean), facts: (this.e.harm || []).map((h) => [null, h.what, h.value]) });
       else this.stage.show({ ask: this.s.ask, say: w?.say, acts: this.core.still || !this.playing ? [["let it run", () => { this.playing = true; this._told = null; }]] : [] });
     }
     if (!end) this.stage.fact(this.facts || []);
@@ -76,8 +76,8 @@ class Observe extends Scene {
     for (const y of [...this.layers].reverse()) if ((says = ASK[y.kind]?.(y, ll, near, o))) break; this.stage.show({ now: says || "Nothing in our records about this place." });
   }
   ink(pen) {
-    let last = null, m = null; for (const y of this.layers) { const r = DRAW[y.kind]?.(pen, y, { t: this.t, start: this.a }); if (y.kind === "shapes") last = r; if (y.kind === "marks") m = r; }
-    this.facts = [last && [INK.seen, "newest image", `${stamp(last.h)}${last.by ? `, ${last.by}` : ""}`], m?.walked && [INK.found, "shore where oil was found", `${n0(m.found)} of ${n0(m.walked)} places walked`]].filter(Boolean);
+    let last = null, m = null; for (const y of this.layers) { const r = DRAW[y.kind]?.(pen, y, { t: this.t, start: this.a }); if (y.kind === "shapes") last = r; if (y.kind === "marks") m = r && { ...r, y }; }
+    this.facts = [last && [INK.seen, "newest image", `${stamp(last.h)}${last.by ? `, ${last.by}` : ""}`], m?.walked && [INK.found, m.y.found, `${n0(m.found)} of ${n0(m.walked)} places walked`]].filter(Boolean);
     this.run.date(pen, dayOf(this.t, true)); if (this.spot) pen.dot(...this.spot, { r: 7, fill: null, ring: INK.whatif, width: 1.6 });
   }
 }
@@ -85,35 +85,36 @@ class Observe extends Scene {
 // What a case needs, once: outlines, and specks of every model that has been asked for.
 class Case {
   constructor(run, c) { const get = ([id, i]) => run.e.layers[id].items[i]; Object.assign(this, { run, c, h: hourOf(c.start), begin: get(c.begin), after: get(c.after), forecast: c.forecast && get(c.forecast), held: {} }); }
-  engine(id, change = {}) { const { run, c } = this, l = run.e.layers; return ENGINES[id]({ begin: this.begin.rings, well: run.e.source, t0: this.h, hours: c.hours, current: l[c.current].film, wind: l[c.wind].film, land: run.land, n: run.core.mobile ? 1600 : 3000, ...change }); }
+  engine(id, change = {}) { const { run, c } = this, l = run.e.layers; return ENGINES[id]({ begin: this.begin.rings, from: run.e.source, t0: this.h, hours: c.hours, current: l[c.current].film, wind: l[c.wind].film, land: run.land, n: run.core.mobile ? 1600 : 3000, ...change }); }
   specks(m) { return (this.held[m.id] ||= m.engine ? this.engine(m.engine) : specksOf(this.run.e.layers[m.layer], this.c.hours)); }
 }
 
 class Reconstruct extends Scene {
   begin() { const { s } = this; this.cases = s.cases.map((c) => new Case(this.run, c)); this.models = s.cases[0].models; this.who = null; this._case(0, true); this.stage.show({ step: s.id }); }
+  _by() { return this.e.layers[this.k.c.forecast[0]].by; }
   _name(m) { return m.engine ? "ours" : this.e.layers[m.layer].model.split(" ")[0]; }
   _case(i, guess) {
     this.i = i; this.k = this.cases[i]; this.h = 0; this.guess = null; this.phase = guess ? "guess" : "run"; this.playing = !guess; this.who ||= "ours"; this._choose(this.who); this._told = null;
-    const list = [this.k.forecast && ["noaa", "NOAA"], ...this.models.map((m) => [m.id, this._name(m)]), ["stay", "unmoved"]].filter(Boolean);
-    this.stage.show({ facts: [], now: "", tool: [picks(list, (k) => this.who === k, (k) => { this._choose(k); this._told = null; }, "who says where the oil goes"), sources([this.e.layers[this.k.c.begin[0]], this.k.c.forecast && this.e.layers[this.k.c.forecast[0]], ...this.models.filter((m) => m.layer).map((m) => this.e.layers[m.layer]), this.s.record && { url: this.s.record, source: "How these models were tested, and what came of it" }, ...[this.k.c.current, this.k.c.wind].map((x) => this.e.layers[x])].filter(Boolean))] });
+    const list = [this.k.forecast && ["theirs", this._by()], ...this.models.map((m) => [m.id, this._name(m)]), ["stay", "unmoved"]].filter(Boolean);
+    this.stage.show({ facts: [], now: "", tool: [picks(list, (k) => this.who === k, (k) => { this._choose(k); this._told = null; }, "who says"), sources([this.e.layers[this.k.c.begin[0]], this.k.c.forecast && this.e.layers[this.k.c.forecast[0]], ...this.models.filter((m) => m.layer).map((m) => this.e.layers[m.layer]), this.s.record && { url: this.s.record, source: "How these models were tested, and what came of it" }, ...[this.k.c.current, this.k.c.wind].map((x) => this.e.layers[x])].filter(Boolean))] });
   }
   _choose(who) { this.who = who; const m = this.models.find((x) => x.id === who); if (m) { try { this.run.dye("model", this.k.specks(m), "computed"); } catch (e) { console.warn(e); this.stage.show({ now: "This model could not be shown." }); } } else this.run.dyes.model?.clear(); }
   toggle() { if (this.phase === "guess") { this._start(null); return; } if (this.h >= this.k.c.hours) { this.h = 0; this.phase = "run"; this._told = null; this.playing = true; } else this.playing = !this.playing; }
   _start(guess) { this.guess = guess; this.phase = "run"; this.h = this.core.still ? this.k.c.hours : 0; this.playing = !this.core.still; this._told = null; }
   tap(ll) { if (this.phase === "guess") this._start(ll); else this.toggle(); }
   frame(dt) { if (this.playing && this.phase === "run") { this.h = Math.min(this.k.c.hours, this.h + 12 * dt); } if (this.phase === "run" && this.h >= this.k.c.hours) { this.phase = "end"; this.playing = false; } this._say(); }
-  _voice() { const { who, k } = this, l = k.c.forecast && this.e.layers[k.c.forecast[0]]; return who === "noaa" ? ["forecast", `Violet: ${l.title}, made ${stamp(hourOf(k.forecast.made))}, for ${stamp(k.forecast.h)}.`] : who === "stay" ? ["seen", "The first outline, left where it was."] : ["computed", `Green: ${who === "ours" ? "our model" : this.e.layers[this.models.find((m) => m.id === who).layer].title}, worked out in 2026 with what is known of the wind and sea of those days.`]; }
+  _voice() { const { who, k } = this, l = k.c.forecast && this.e.layers[k.c.forecast[0]]; return who === "theirs" ? ["forecast", `Violet: ${l.title}, made ${stamp(hourOf(k.forecast.made))}, for ${stamp(k.forecast.h)}.`] : who === "stay" ? ["seen", "The first outline, left where it was."] : ["computed", `Green: ${who === "ours" ? "our model" : this.e.layers[this.models.find((m) => m.id === who).layer].title}, worked out in 2026 with what is known of the wind and sea of those days.`]; }
   _say() {
-    const key = `${this.phase}|${this.who}|${this.i}`; if (key === this._told) return; this._told = key; const { s, k } = this, more = this.next(), other = this.cases.length > 1 ? (this.i + 1) % this.cases.length : null, start = `White: the oil on ${stamp(k.begin.h)}${k.begin.by ? ` (${k.begin.by})` : ""}, from one satellite image.`;
-    if (this.phase === "guess") this.stage.show({ kind: "seen", ask: s.ask, say: [start, `${this.core.touch ? "Tap" : "Press"} where you think its middle will be after three days. Then see what the models said.`], acts: [["just show me", () => this._start(null)]] });
-    else if (this.phase === "run") this.stage.show({ kind: this._voice(), ask: this.who === "noaa" ? "What NOAA said in 2010" : s.ask, say: [start], acts: [], facts: [] });
-    else this.stage.show({ kind: this._voice(), ask: "What came", say: [`White: the oil on ${stamp(k.after.h)}${k.after.by ? ` (${k.after.by})` : ""}. ${k.forecast && this.who !== "noaa" ? ` Violet line: what NOAA forecast in 2010 for ${stamp(k.forecast.h)}.` : ""}${this.guess ? " Magenta: your guess." : ""}`, ...s.verdict], facts: (s.score || []).map(([name, x]) => [null, name, x]), acts: [other !== null && [`start on ${s.cases[other].name}`, () => this._case(other, true)], ["watch again", () => this.toggle()], more && [more.name, () => this.run.go(more.id), true]] });
+    const key = `${this.phase}|${this.who}|${this.i}`; if (key === this._told) return; this._told = key; const { s, k } = this, more = this.next(), other = this.cases.length > 1 ? (this.i + 1) % this.cases.length : null, start = `White: ${s.thing} on ${stamp(k.begin.h)}${k.begin.by ? ` (${k.begin.by})` : ""}, from one satellite image.`;
+    if (this.phase === "guess") this.stage.show({ kind: "seen", ask: s.ask, say: [start, `${this.core.touch ? "Tap" : "Press"} ${s.press}`], acts: [["just show me", () => this._start(null)]] });
+    else if (this.phase === "run") this.stage.show({ kind: this._voice(), ask: this.who === "theirs" ? `What ${this._by()} said in ${dayOf(k.h, true).slice(-4)}` : s.ask, say: [start], acts: [], facts: [] });
+    else this.stage.show({ kind: this._voice(), ask: "What came", say: [`White: ${s.thing} on ${stamp(k.after.h)}${k.after.by ? ` (${k.after.by})` : ""}. ${k.forecast && this.who !== "theirs" ? ` Violet line: what ${this._by()} forecast then for ${stamp(k.forecast.h)}.` : ""}${this.guess ? " Magenta: your guess." : ""}`, ...s.verdict], facts: (s.score || []).map(([name, x]) => [null, name, x]), acts: [other !== null && [`start on ${s.cases[other].name}`, () => this._case(other, true)], ["watch again", () => this.toggle()], more && [more.name, () => this.run.go(more.id), true]] });
   }
-  draw(view, scale, px) { if (this.phase !== "guess" && this.who !== "noaa" && this.who !== "stay") this.run.dyes.model?.draw(view, this.h, scale, px); }
+  draw(view, scale, px) { if (this.phase !== "guess" && this.who !== "theirs" && this.who !== "stay") this.run.dyes.model?.draw(view, this.h, scale, px); }
   ink(pen) {
-    const { k } = this, end = this.phase === "end", shapes = DRAW.shapes; if (end) { shapes(pen, { voice: "seen" }, { item: k.begin, fill: 0, width: 0.8, color: INK.pale }); shapes(pen, { voice: "seen" }, { item: k.after, fill: this.who === "stay" || this.who === "noaa" ? 0.2 : 0.1, width: 2 }); if (k.forecast && this.who !== "noaa") shapes(pen, { voice: "forecast" }, { item: k.forecast, fill: 0, width: 1.3 }); if (this.who === "stay") shapes(pen, { voice: "seen" }, { item: k.begin, fill: 0.28, width: 1.4, color: INK.pale }); }
+    const { k } = this, end = this.phase === "end", shapes = DRAW.shapes; if (end) { shapes(pen, { voice: "seen" }, { item: k.begin, fill: 0, width: 0.8, color: INK.pale }); shapes(pen, { voice: "seen" }, { item: k.after, fill: this.who === "stay" || this.who === "theirs" ? 0.2 : 0.1, width: 2 }); if (k.forecast && this.who !== "theirs") shapes(pen, { voice: "forecast" }, { item: k.forecast, fill: 0, width: 1.3 }); if (this.who === "stay") shapes(pen, { voice: "seen" }, { item: k.begin, fill: 0.28, width: 1.4, color: INK.pale }); }
     else shapes(pen, { voice: "seen" }, { item: k.begin, fill: this.phase === "guess" ? 0.24 : 0.05, width: 1.4 });
-    if (this.who === "noaa" && (end || this.phase === "run")) shapes(pen, { voice: "forecast" }, { item: k.forecast, fill: 0.2, width: 1.6 }); if (this.guess) { const p = pen.dot(...this.guess, { r: 7, fill: null, ring: INK.whatif, width: 2 }); if (p) pen.text("you", p[0] + 11, p[1], { size: 13, color: "#f6c1dc" }); }
+    if (this.who === "theirs" && (end || this.phase === "run")) shapes(pen, { voice: "forecast" }, { item: k.forecast, fill: 0.2, width: 1.6 }); if (this.guess) { const p = pen.dot(...this.guess, { r: 7, fill: null, ring: INK.whatif, width: 2 }); if (p) pen.text("you", p[0] + 11, p[1], { size: 13, color: "#f6c1dc" }); }
     this.run.date(pen, stamp(k.h + this.h).replace(/:\d\d UTC/, ":00 UTC"));
   }
 }
@@ -121,18 +122,18 @@ class Reconstruct extends Scene {
 class Experiment extends Scene {
   begin() {
     const { s, run } = this; this.cases = s.cases.map((c) => new Case(run, c)); this.i = 0; this.h = 0; this.change = {}; this.own = null; const set = (x) => { Object.assign(this.change, x); this._later(); };
-    this.share = slider("The wind's hold on the oil", { min: 0, max: 0.06, step: 0.005, value: s.real, real: s.real, say: (x) => `${(100 * x).toFixed(1)} % of its speed`, set: (x) => set({ share: x, noWind: false }) });
-    this.stage.show({ step: s.id, kind: "whatif", ask: s.ask, say: [s.say, `${this.core.touch ? "Tap" : "Press"} the sea to let oil go there instead.`], facts: [], now: "", acts: this._acts(), tool: [picks([["noWind", "no wind"], ["noCurrent", "no current"]], (k) => !!this.change[k], (k) => { const on = !this.change[k]; this.change.noWind = this.change.noCurrent = false; set({ [k]: on }); }, "what if there were"), this.share, sources([...new Set(s.cases.flatMap((c) => [c.current, c.wind]))].map((x) => this.e.layers[x]))] }); this._work(true);
+    this.share = slider(s.knob.label, { min: s.knob.min, max: s.knob.max, step: s.knob.step, value: s.knob.real, real: s.knob.real, say: (x) => `${(x * s.knob.times).toFixed(s.knob.digits)} ${s.knob.unit}`, set: (x) => set({ share: x, noWind: false }) });
+    this.stage.show({ step: s.id, kind: "whatif", ask: s.ask, say: [s.say, `${this.core.touch ? "Tap" : "Press"} ${s.press}`], facts: [], now: "", acts: this._acts(), tool: [picks([["noWind", "no wind"], ["noCurrent", "no current"]], (k) => !!this.change[k], (k) => { const on = !this.change[k]; this.change.noWind = this.change.noCurrent = false; set({ [k]: on }); }, "what if there were"), this.share, sources([...new Set(s.cases.flatMap((c) => [c.current, c.wind]))].map((x) => this.e.layers[x]))] }); this._work(true);
   }
-  _acts() { const { s } = this; return [this.own && ["the slick again", () => { this.own = null; this._work(true); }], this.cases.length > 1 && [`start on ${s.cases[(this.i + 1) % this.cases.length].name}`, () => { this.i = (this.i + 1) % this.cases.length; this._work(true); }], ["as it was", () => { this.change = {}; this.own = null; this.run.go(s.id); }]]; }
-  changed() { const { share, noWind, noCurrent } = this.change; return !!(noWind || noCurrent || this.own || (share !== undefined && Math.abs(share - this.s.real) > 1e-9)); }
+  _acts() { const { s } = this; return [this.own && ["as first seen", () => { this.own = null; this._work(true); }], this.cases.length > 1 && [`start on ${s.cases[(this.i + 1) % this.cases.length].name}`, () => { this.i = (this.i + 1) % this.cases.length; this._work(true); }], ["as it was", () => { this.change = {}; this.own = null; this.run.go(s.id); }]]; }
+  changed() { const { share, noWind, noCurrent } = this.change; return !!(noWind || noCurrent || this.own || (share !== undefined && Math.abs(share - this.s.knob.real) > 1e-9)); }
   _later() { clearTimeout(this.wait); this.wait = setTimeout(() => this._work(false), 40); }
   _work(again) {
-    if (this.over) return; const k = this.cases[this.i], begin = this.own ? { at: this.own, km: 25 } : k.begin.rings; try { this.was = k.held[`w${this.own}`] ||= k.engine(this.s.engine, { begin, share: this.s.real }); this.is = this.changed() && (!this.own || this.change.noWind || this.change.noCurrent || this.change.share !== undefined) ? k.engine(this.s.engine, { begin, share: this.s.real, ...this.change }) : null; }
+    if (this.over) return; const k = this.cases[this.i], begin = this.own ? { at: this.own, km: 25 } : k.begin.rings; try { this.was = k.held[`w${this.own}`] ||= k.engine(this.s.engine, { begin, share: this.s.knob.real }); this.is = this.changed() && (!this.own || this.change.noWind || this.change.noCurrent || this.change.share !== undefined) ? k.engine(this.s.engine, { begin, share: this.s.knob.real, ...this.change }) : null; }
     catch (e) { console.warn(e); this.stage.show({ now: "This could not be worked out. Try another change." }); return; }
     this.run.dye("was", this.was, this.own ? "yours" : "computed"); if (this.is) this.run.dye("is", this.is, "yours"); else this.run.dyes.is?.clear(); if (again) { this.h = this.core.still ? k.c.hours : 0; this.playing = !this.core.still; } else if (this.h < 1) this.h = k.c.hours; this.stage.show({ acts: this._acts() }); this._told = null;
   }
-  tap(ll) { if (this.run.land?.(...ll)) { this.stage.show({ now: "That is land. Try the water." }); return; } const g = this.e.layers[this.cases[0].c.current].grid; if (ll[0] < g.lat0 + 0.5 || ll[0] > g.lat0 + g.dlat * g.nlat - 0.5 || ll[1] < g.lon0 + 0.5 || ll[1] > g.lon0 + g.dlon * g.nlon - 0.5) { this.stage.show({ now: "The sea of 2010 we have here ends before that. Try nearer to the well." }); return; } this.own = ll; this.stage.show({ now: "" }); this._work(true); }
+  tap(ll) { if (this.run.land?.(...ll)) { this.stage.show({ now: "That is land. Try the water." }); return; } const g = this.e.layers[this.cases[0].c.current].grid; if (ll[0] < g.lat0 + 0.5 || ll[0] > g.lat0 + g.dlat * g.nlat - 0.5 || ll[1] < g.lon0 + 0.5 || ll[1] > g.lon0 + g.dlon * g.nlon - 0.5) { this.stage.show({ now: this.s.outside }); return; } this.own = ll; this.stage.show({ now: "" }); this._work(true); }
   toggle() { const H = this.cases[this.i].c.hours; if (this.h >= H) this.h = 0; this.playing = !this.playing; }
   _middle(o) { const n = o.q.length; return patch(o.pos.subarray(3 * n * o.hours, 3 * n * (o.hours + 1)))?.at; }
   frame(dt) {

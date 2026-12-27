@@ -34,11 +34,17 @@ displays data from the works below. Their terms apply to those parts.
   positions of quality-controlled drifters in January 2022, beside Pelagos model tracks.
 * **Drifters without a drogue** — the same NOAA record. `web/data/adrift/buoys.json`: 852 of them, 1–11 January 2022.
 * **Oil of the Deepwater Horizon** — NOAA/NESDIS Satellite Analysis Branch, daily composite outlines, May–August 2010,
-  https://satepsanone.nesdis.noaa.gov. A work of the US government. `web/data/adrift/spill.json` holds three starts, simplified.
-* **HYCOM Gulf of Mexico reanalysis** — GOMu0.04/expt_50.1, https://www.hycom.org. `web/data/adrift/spill.bin.gz` holds nine days of it
-  (three overlapping starts), with ERA5 wind (Copernicus, as above).
+  archived as NCEI accession 0163807, https://accession.nodc.noaa.gov/0163807. A work of the US government.
+  `web/data/events/dwh-2010` holds the outlines of 229 single images, simplified.
+* **Shoreline surveys (SCAT) of the Deepwater Horizon** — NOAA, NCEI accession 0163818, https://accession.nodc.noaa.gov/0163818. A work of the US government. Same folder, gathered by cells.
+* **NOAA's trajectory maps of 2010** — NOAA Office of Response and Restoration, https://response.restoration.noaa.gov/node/817. Two of them, traced from the published files. Same folder.
+* **PyGNOME** 1.1.23 (NOAA, public domain) and **OpenDrift/OpenOil** 1.14 (Dagestad, K.-F. et al. 2018, Geosci. Model Dev. 11, 1405–1420; GPL-2.0) — two runs of each by us.
+  Only the paths they gave are shipped, none of their code. NOAA and MET Norway have not looked at them.
+* **What the spill did to people and animals** — Deepwater Horizon Natural Resource Damage Assessment Trustees (2016), final assessment, chapter 4; US Chemical Safety Board.
+* **HYCOM Gulf of Mexico reanalysis** — GOMu0.04/expt_50.1, https://www.hycom.org. `web/data/events/dwh-2010` holds
+  six days of it, with ERA5 wind (Copernicus, as above).
 * **Natural Earth** 1:10m land, small islands, states and provinces, populated places — public domain, https://www.naturalearthdata.com.
-  `web/data/shore` holds a 0.05° mask and names made from them.
+  `web/data/shore` holds the shapes of land and lakes (`coast.bin.gz`), a 0.05° mask and names made from them.
 * **Windage and leeway** — oil: NOAA GNOME technical notes. Person and life raft: Allen, A. A. (2005), *Leeway Divergence*, US Coast Guard
   CG-D-05-05, values as tabulated in OpenDrift (`OBJECTPROP.DAT`); the report itself was not consulted. No code was taken.
 * **SRTM15+ v2.7** (seafloor and land) — Tozer, B. et al. (2019), *Global Bathymetry and

@@ -14,9 +14,9 @@ export function scatter(rings, n) {
 }
 export const ENGINES = {
   // Oil on the surface: the drift engine of the page. begin: rings of an outline, or {at, km} for a patch of one's own.
-  // well: goes on leaking for the three days, three tenths of the first patch (check_drift_oil.py).
-  drift({ begin, well, t0, hours, current, wind, land, share = 0.03, noWind = false, noCurrent = false, n = 3000 }) {
-    const own = !Array.isArray(begin), m = own || !well ? 0 : Math.round(0.3 * n), [a, b] = own ? disc(...begin.at, begin.km, n) : scatter(begin, n), la = new Float64Array(n + m), lo = new Float64Array(n + m), delay = new Float64Array(n + m); la.set(a); lo.set(b); if (m) { la.fill(well.lat, n); lo.fill(well.lon, n); } for (let i = 0; i < m; i++) delay[n + i] = (hours * (i + 0.5)) / m;
+  // from: the place it comes out of; goes on leaking for the three days, three tenths of the first patch (check_drift_oil.py).
+  drift({ begin, from, t0, hours, current, wind, land, share = 0.03, noWind = false, noCurrent = false, n = 3000 }) {
+    const own = !Array.isArray(begin), m = own || !from ? 0 : Math.round(0.3 * n), [a, b] = own ? disc(...begin.at, begin.km, n) : scatter(begin, n), la = new Float64Array(n + m), lo = new Float64Array(n + m), delay = new Float64Array(n + m); la.set(a); lo.set(b); if (m) { la.fill(from.lat, n); lo.fill(from.lon, n); } for (let i = 0; i < m; i++) delay[n + i] = (hours * (i + 0.5)) / m;
     const r = drift(la, lo, t0, hours, noCurrent ? null : current, noWind ? null : wind, THINGS.oil, { windage: share, land, delay, seed: 5 }), N = n + m, pos = new Float32Array(3 * N * (hours + 1)); let ashore = 0;
     for (let h = 0; h <= hours; h++) for (let i = 0; i < N; i++) if (delay[i] <= h && !(r.fate[i] === LEFT && r.when[i] <= h)) pos.set(latLonToXyz(r.lat[h * N + i], r.lon[h * N + i]), 3 * (h * N + i)); for (let i = 0; i < N; i++) if (r.fate[i] === ASHORE && r.when[i] > delay[i]) ashore++;
     return { pos, q: new Float32Array(N).fill(0.7), hours, r, ashore: ashore / N };

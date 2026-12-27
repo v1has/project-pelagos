@@ -24,7 +24,7 @@ def wave():
     head = {"id": "wave-test", "title": "A wave", "event": "invented", "at": {"lat": 32.0, "lon": 142.0, "far": 0.4}, "origin": [32.0, 142.0], "source": {"lat": 32.0, "lon": 143.0, "name": "where it began"},
             "layers": [{"id": "gauges", "kind": "stations", "voice": "seen", "title": "gauges", **src, "items": [{"name": "A", "lat": 31.0, "lon": 141.0, "seen": 1.5, "computed": 1.4}, {"name": "B", "lat": 33.0, "lon": 144.0, "seen": None, "computed": 0.7}]},
                        {"id": "flow", "kind": "film", "voice": "field", "title": "flow", "start": "2011-03-11T05:46:00Z", "step_h": 1, "scale": 0.001, "grid": grid, **src}],
-            "scenes": [{"id": "day", "name": "the day", "type": "observe", "ask": "How far did it reach?", "from": "2011-03-11T05:46:00Z", "to": "2011-03-11T09:46:00Z", "days_per_second": 0.02, "layers": ["gauges"], "words": [{"t": "2011-03-11T05:46:00Z", "say": "Invented."}], "after": "Invented."}],
+            "scenes": [{"id": "day", "name": "the day", "type": "observe", "ask": "How far did it reach?", "press": "a gauge.", "from": "2011-03-11T05:46:00Z", "to": "2011-03-11T09:46:00Z", "days_per_second": 0.02, "layers": ["gauges"], "words": [{"t": "2011-03-11T05:46:00Z", "say": "Invented."}], "after": "Invented."}],
             "harm": [], "limits": ["Everything in it is invented."]}
     return head, {"flow/values": np.arange(3 * 2 * 4 * 5).reshape(3, 2, 4, 5)}
 
@@ -66,7 +66,7 @@ def test_an_event_of_another_sort_needs_no_change(tmp_path):
 
 
 BAD = [(("format_version",), 2), (("file", "sha256"), "x"), (("layers", 0, "source"), ""), (("layers", 0, "url"), "http://example.org"), (("layers", 0, "voice"), "true"), (("layers", 0, "kind"), "smoke"), (("layers", 2, "items", 0, "made"), "yesterday"),
-       (("layers", 0, "items", 3, "t"), "2010-05-31"), (("scenes", 1, "verdict"), None), (("scenes", 1, "cases", 0, "after"), ["noaa", 0]), (("scenes", 0, "layers"), ["smoke"]), (("harm", 0, "url"), None), (("limits",), []), (("layers", 5, "model"), None)]
+       (("layers", 0, "items", 3, "t"), "2010-05-31"), (("scenes", 1, "verdict"), None), (("scenes", 1, "cases", 0, "after"), ["noaa", 0]), (("scenes", 0, "layers"), ["smoke"]), (("harm", 0, "url"), None), (("limits",), []), (("scenes", 0, "press"), ""), (("scenes", 2, "knob"), {}), (("layers", 2, "by"), None), (("layers", 5, "model"), None)]
 
 
 @pytest.mark.parametrize("path, value", BAD, ids=[".".join(map(str, p)) for p, _ in BAD])
@@ -92,3 +92,9 @@ def test_the_list_of_the_page_names_the_scenes_of_the_event(E):
     for m in re.finditer(r'event: "([a-z0-9-]+)", steps: (\[\[.*?\]\])', js):
         d = json.loads((events.DIR / m[1] / "event.json").read_text(encoding="utf-8")); assert json.loads(m[2]) == [[s["id"], s["name"]] for s in d["scenes"]]
     assert 'event: "dwh-2010"' in js
+
+
+def test_the_player_knows_no_event_in_particular():
+    for f in ("event.js", "event-draw.js", "event-data.js"):
+        code = "\n".join(x for x in (ROOT / "web" / "src" / f).read_text(encoding="utf-8").splitlines() if not x.lstrip().startswith("//"))
+        assert not re.search(r"\b(oil|slick|NOAA|2010|well|Gulf|tsunami)\b", code, re.I), f

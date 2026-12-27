@@ -106,6 +106,12 @@ def main() -> int:
              [ready, "(__pelagos.setView('floor'), true)", f"{note}.includes('ground')", "!__pelagos.layers.get('ground')",
               "(__pelagos.setView('currents'), true)", "__pelagos.S.scene.current === true", running,
               "(__page.begin('balance'), true)", "!!__pelagos.lesson && !!document.querySelector('#lesson h2').textContent", "(__pelagos.lesson.leave(), !__pelagos.lesson)"], web)
+        flip(web / "data" / "shore" / "coast.bin.gz")
+        case("a tampered fine coast is refused and named; the coarse one stays and dye can still be poured", good,
+             [ready, "(__pelagos.flyTo(29, -89, 1.3, 0.1), true)", f"{note}.includes('the fine coast')", "__pelagos.gl.getError() === 0", running], web)
+        flip(web / "data" / "events" / "dwh-2010" / "event.bin.gz")
+        case("a tampered event is refused, says so and shows nothing in its place; one can leave", good,
+             [ready, "(__page.begin('dwh-2010'), true)", "document.body.textContent.includes('Nothing is shown in their place')", "!__pelagos.lesson.run.scene", "(__pelagos.lesson?.leave(), !__pelagos.lesson)", running], web)
         flip(web / "data" / "shore" / "shore.bin.gz")
         case("a tampered coast is refused; the experiment that needs it says so, and the page keeps running", good,
              [ready, "(__page.begin('adrift'), true)", "document.body.textContent.includes('shore') || /could not/.test(document.body.textContent)", "(__pelagos.lesson?.leave(), !__pelagos.lesson)", running], web)

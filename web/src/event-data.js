@@ -17,11 +17,12 @@ export function validateEvent(d) {
   for (const y of d.layers) {
     need(text(y?.id) && !ids[y.id], "a layer without a name of its own"); ids[y.id] = y; need(KINDS[y.kind] && VOICES.includes(y.voice) && (y.kind === "film") === (y.voice === "field"), `${y.id}: kind or voice`); need(text(y.title) && text(y.source) && https(y.url), `${y.id}: says not where it comes from`);
     need(KINDS[y.kind].every((a) => f.arrays[`${y.id}/${a}`]), `${y.id}: an array is missing`); need(y.voice !== "computed" || text(y.model), `${y.id}: computed, but by what?`); need(!y.items || Array.isArray(y.items), `${y.id}: items`);
-    for (const t of [...(y.kind === "shapes" ? y.items.map((x) => x.t) : []), ...["start", "since"].filter((k) => k in y).map((k) => y[k])]) need(TIME.test(t), `${y.id}: a time that is none`); need(y.voice !== "forecast" || y.items.every((x) => TIME.test(x.made)), `${y.id}: a forecast says when it was made`);
+    for (const t of [...(y.kind === "shapes" ? y.items.map((x) => x.t) : []), ...["start", "since"].filter((k) => k in y).map((k) => y[k])]) need(TIME.test(t), `${y.id}: a time that is none`); need(y.voice !== "forecast" || text(y.by) && y.items.every((x) => TIME.test(x.made)), `${y.id}: a forecast says when it was made`);
   }
   for (const s of d.scenes) {
     need(SCENES.includes(s?.type) && text(s.id) && text(s.name), "a scene of no known type"); const cases = s.cases || []; for (const name of [...(s.layers || []), ...cases.flatMap((c) => ["current", "wind"].filter((k) => k in c).map((k) => c[k])), ...cases.flatMap((c) => c.models || []).filter((m) => "layer" in m).map((m) => m.layer)]) need(ids[name], `${s.id}: no layer ${name}`);
     for (const c of cases) for (const k of ["begin", "after"]) need(ids[c[k]?.[0]]?.voice === "seen" && ids[c[k][0]].items[c[k][1]], `${s.id}: ${k} must be something seen`); need(s.type !== "reconstruct" || s.verdict?.length, `${s.id}: a reconstruction says how good it is`);
+    need(text(s.press) && (s.type !== "reconstruct" || text(s.thing)) && (s.type !== "experiment" || (text(s.outside) && s.knob && ["label", "min", "max", "step", "real", "times", "digits", "unit"].every((k) => k in s.knob))), `${s.id}: words the page needs are missing`);
   }
   for (const h of d.harm || []) need(text(h?.what) && text(h.value) && https(h.url), "harm without a source"); need(d.limits?.length, "an event says what is not known"); return d;
 }
