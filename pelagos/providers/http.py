@@ -20,6 +20,7 @@ ALLOWED_HOSTS = frozenset({
     "nomads.ncep.noaa.gov", "noaa-gfs-bdp-pds.s3.amazonaws.com",
     "gibs.earthdata.nasa.gov",
     "www.nhc.noaa.gov", "www.ncei.noaa.gov",
+    "satepsanone.nesdis.noaa.gov",            # NOAA/NESDIS satellite outlines of oil at sea
     "storage.googleapis.com",                 # dm_graphcast public bucket
     "github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com",
 })
