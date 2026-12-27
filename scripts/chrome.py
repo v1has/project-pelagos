@@ -122,7 +122,13 @@ class Chrome:
                 if "error" in m:
                     raise RuntimeError(f"{method}: {m['error']}")
                 return m["result"]
-            self.events.append(m)
+            if "method" in m:
+                self.events.append(m)
+
+    def post(self, method: str, **params) -> None:
+        """As call, but without waiting for the answer: a finger does not wait for the page either. The next call reads past it."""
+        self.n += 1
+        self.ws.send(json.dumps({"id": self.n, "method": method, "params": params}))
 
     def eval(self, js: str):
         """Evaluate (promises awaited) and return the JSON value."""

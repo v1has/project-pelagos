@@ -255,6 +255,16 @@ export function registerSoundingTests(test, { fx, assert, close }) {
     } finally { c.remove(); }
   });
 
+  test("hands: on a slow page a drag does not pass for a hold, nor a tap get lost", async () => {
+    const c = document.createElement("canvas"); c.style.cssText = "position:fixed;left:0;top:0;width:400px;height:600px;opacity:0"; document.body.append(c);
+    try {
+      const cam = new Camera(c), log = [], ev = (t, x) => new PointerEvent(t, { pointerId: 1, pointerType: "touch", clientX: x, clientY: 300, bubbles: true }), busy = (ms) => { const t = performance.now(); while (performance.now() - t < ms); }, wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      cam.autoRotate = false; cam.onTap = () => log.push("tap"); cam.onHold = () => { log.push("hold"); return { move() {}, end() {} }; };
+      c.dispatchEvent(ev("pointerdown", 200)); const lon = cam.lon, move = ev("pointermove", 260); requestAnimationFrame(() => c.dispatchEvent(move)); busy(500); await wait(300); c.dispatchEvent(ev("pointerup", 260)); assert(!log.length && cam.lon !== lon, `drag: ${log}`);
+      c.dispatchEvent(ev("pointerdown", 200)); const up = ev("pointerup", 200); busy(700); c.dispatchEvent(up); await wait(100); assert(log.join() === "tap", `tap: ${log}`);
+    } finally { c.remove(); }
+  });
+
   test("hands: on a raised surface the place picked is the place drawn", () => {
     const c = document.createElement("canvas"); c.style.cssText = "position:fixed;left:0;top:0;width:600px;height:500px;opacity:0"; document.body.append(c);
     try {

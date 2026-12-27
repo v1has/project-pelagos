@@ -98,6 +98,7 @@ def run(c: Chrome, url: str, screen, shots: str | None, bad: list[str]) -> None:
 
     def faults(where):
         bad.extend(f"{where}: {f}" for f in c.eval("T.faults()"))
+        check(c.eval("__pelagos.gl.getError()") == 0, f"{where}: a WebGL error")
 
     def press(root, words, what=None):
         at = c.eval(f"T.button({root!r}, {words!r})")

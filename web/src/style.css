@@ -54,7 +54,7 @@ body:not(.phone)::before { content: ""; position: fixed; left: 0; top: 0; bottom
 body[data-panel=place] #remark { display: none; } body:is([data-panel=lab], [data-panel=cut], [data-panel=lesson]) #head { display: none; } body[data-panel=dye] #remark { display: none; }
 body[data-panel=lab] #key { display: none; } #lab.panel { width: 300px; }
 body[data-panel=cut] #panel .panel { width: 290px; } #cut h2 { font-size: 2.05rem; }
-#hint { position: fixed; left: 44%; bottom: 100px; transform: translateX(-50%); display: flex; align-items: center; gap: 18px; width: max-content; max-width: min(92vw, 37vw); padding: 12px 14px 12px 20px; background: rgba(4, 6, 10, 0.88); z-index: 8; color: #fff; font-size: 1.1rem; line-height: 1.4; } #hint button:not(:last-child) { padding: 3px 0 10px; } #hint button:last-child { font-size: 1.3em; line-height: 1; color: var(--dim); }
+#hint { position: fixed; left: 44%; bottom: 118px; transform: translateX(-50%); display: flex; align-items: center; gap: 18px; width: max-content; max-width: min(92vw, 37vw); padding: 12px 14px 12px 20px; background: rgba(4, 6, 10, 0.88); z-index: 8; color: #fff; font-size: 1.1rem; line-height: 1.4; } #hint button:not(:last-child) { padding: 3px 0 10px; } #hint button:last-child { font-size: 1.3em; line-height: 1; color: var(--dim); }
 #sounding { right: auto; left: calc(100% - var(--x, 120px)); top: 110px; bottom: 150px; z-index: 6; } .sounding .knot { font-size: 1.1rem; }
 #split { z-index: 3; } #split span { font-size: 1.3rem; top: 46%; text-shadow: 0 0 6px var(--bg); }
 

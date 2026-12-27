@@ -74,7 +74,7 @@ export class Camera {
 
   _bind() {
     const c = this.canvas, ptrs = new Map();
-    let tap = null, hold = null, tool = null, timer = 0;
+    let tap = null, press = null, hold = null, tool = null, timer = 0;
     const drop = (x, y, cancelled) => { const t = tool; tool = null; t.end(x, y, cancelled); };
     // What the fingers now on the globe hold on to. Taken again whenever one lands or lifts,
     // so nothing jumps between one finger and two.
@@ -114,15 +114,19 @@ export class Camera {
       if (ptrs.size === 1 && e.button <= 0) {
         tool = this.onPress?.(e.clientX, e.clientY, touch) || null;
         if (tool) { tap = null; this.held = true; this.vLon = this.vLat = 0; this._touch(); return; }
-        timer = setTimeout(() => {
-          if (!tap || tap.far >= (touch ? 10 : 4) || ptrs.size !== 1) return;
+        // Where frames are slow the moves of the finger still wait in line when the time is up, and a drag would pass for a hold.
+        // So let a frame go by, which brings them, and look then whether it has rested.
+        const held = () => {
+          if (!tap || tap !== press || tap.far >= (touch ? 10 : 4) || ptrs.size !== 1) return;
           const [x, y] = [...ptrs.values()][0];
           tool = this.onHold?.(x, y, touch) || null;
           if (tool) tap = null;
-        }, HOLD);
+        };
+        timer = setTimeout(() => requestAnimationFrame(() => (timer = setTimeout(held))), HOLD);
       }
       this.held = true; this.vLon = 0; this.vLat = 0;
-      tap = ptrs.size === 1 ? { x: e.clientX, y: e.clientY, at: performance.now(), far: 0, touch } : null;   // two fingers are never a tap
+      tap = ptrs.size === 1 ? { x: e.clientX, y: e.clientY, at: e.timeStamp, far: 0, touch } : null;   // two fingers are never a tap
+      press = tap;
       if (touch) take();
       this._touch();
     });
@@ -140,7 +144,7 @@ export class Camera {
         this._touch();
         return;
       }
-      if (e.pointerType === "touch") { drag(performance.now()); return; }
+      if (e.pointerType === "touch") { drag(e.timeStamp); return; }
       const dx = e.clientX - prev[0], dy = e.clientY - prev[1];
       if (this.map) {
         const k = 2 / (c.clientHeight * this._mapScale());
@@ -151,7 +155,7 @@ export class Camera {
       const k = (0.18 * (this.dist - 1)) / Math.max(1, c.clientHeight / 700);
       this.vLon = -dx * k; this.vLat = dy * k;
       this.lon -= dx * k; this.lat = Math.max(-85, Math.min(85, this.lat + dy * k));
-      this.lastMove = performance.now();
+      this.lastMove = e.timeStamp;
       this._touch();
     });
     const up = (e) => {
@@ -161,10 +165,10 @@ export class Camera {
       this.held = ptrs.size > 0;
       if (this.held && e.pointerType === "touch") take();
       const still = tap && e.type === "pointerup" &&
-        (tap.touch ? tap.far < 10 && performance.now() - tap.at < 600 : Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 4);
+        (tap.touch ? tap.far < 10 && e.timeStamp - tap.at < 600 : Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 4);
       tap = null;
       // Fling only if the pointer was still moving at release; a pause means "stop here".
-      if (still || performance.now() - this.lastMove > 80) { this.vLon = 0; this.vLat = 0; }
+      if (still || e.timeStamp - this.lastMove > 80) { this.vLon = 0; this.vLat = 0; }
       this._touch();
       if (still) this.onTap?.(e.clientX, e.clientY);      // last: it may set the camera moving
     };

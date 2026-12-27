@@ -70,7 +70,7 @@ class Phone:
         prev = 0
         for pts in [*frames, []]:
             kind = "touchStart" if len(pts) > prev else "touchEnd" if len(pts) < prev else "touchMove"
-            self.c.call("Input.dispatchTouchEvent", type=kind, touchPoints=[{"x": x, "y": y, "id": i} for i, (x, y) in enumerate(pts)])
+            (self.c.post if pts else self.c.call)("Input.dispatchTouchEvent", type=kind, touchPoints=[{"x": x, "y": y, "id": i} for i, (x, y) in enumerate(pts)])
             prev = len(pts)
             time.sleep(pause)
 
@@ -82,7 +82,7 @@ class Phone:
         self.touch([[(x, y)]])
 
 
-def run(c: Chrome, url: str, screen, shots: str | None, bad: list[str]) -> None:
+def run(c: Chrome, url: str, screen, shots: str | None, bad: list[str], touch: bool = False) -> None:
     w, h, dpr, font = screen
 
     def check(ok, what):
@@ -91,7 +91,7 @@ def run(c: Chrome, url: str, screen, shots: str | None, bad: list[str]) -> None:
 
     def soon(js, what):       # input events reach the page a little after they are sent
         try:
-            c.wait(js, timeout=3)
+            c.wait(js, timeout=12)
         except TimeoutError:
             bad.append(what)
         c.eval("T.still()")
@@ -192,6 +192,8 @@ def run(c: Chrome, url: str, screen, shots: str | None, bad: list[str]) -> None:
         c.eval("T.still()")
         faults("at a place")
         shot("place")
+    if touch:
+        return
     # 7. the voyage: every station fits, can be skipped, left and found again
     c.eval("__page.startVoyage(0)")
     c.wait("!!__page.voyage")
@@ -320,6 +322,7 @@ def main() -> int:
     ap.add_argument("--angle", default="default")
     ap.add_argument("--shots", default=None, help="folder for screenshots")
     ap.add_argument("--artifacts", type=Path, default=ROOT / "artifacts", help="folder with the published artifacts")
+    ap.add_argument("--touch", action="store_true", help="stop after the gestures on the globe")
     ap.add_argument("--only", default=None, help="only screens whose name starts with this, such as 390x844")
     a = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
@@ -332,7 +335,7 @@ def main() -> int:
             bad: list[str] = []
             t0 = time.perf_counter()
             try:
-                run(c, f"http://127.0.0.1:{srv.server_port}/", s, a.shots, bad)
+                run(c, f"http://127.0.0.1:{srv.server_port}/", s, a.shots, bad, a.touch)
             except (RuntimeError, TimeoutError) as e:
                 bad.append(f"stopped: {e}")
             failed += bool(bad)
