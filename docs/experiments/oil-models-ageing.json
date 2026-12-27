@@ -1,0 +1,35 @@
+{
+ "table bytes, compressed": 1959,
+ "histories": 48,
+ "wind m/s, middle and largest": [
+  5.9,
+  26.4
+ ],
+ "share still afloat, error in points of 100": {
+  "24 h": {
+   "mean": -0.69,
+   "typical (median size)": 0.76,
+   "largest": 23.53
+  },
+  "48 h": {
+   "mean": 0.33,
+   "typical (median size)": 1.39,
+   "largest": 36.29
+  },
+  "72 h": {
+   "mean": -0.3,
+   "typical (median size)": 1.62,
+   "largest": 34.35
+  }
+ },
+ "the same at 72 h by oil, largest": {
+  "lls": 5.57,
+  "diesel": 34.35,
+  "medium": 3.29,
+  "heavy": 2.3
+ },
+ "afloat after 72 h by PyGNOME, smallest and largest": [
+  0.004,
+  0.919
+ ]
+}

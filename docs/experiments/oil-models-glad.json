@@ -1,0 +1,81 @@
+{
+ "cases": 4738,
+ "left out, a model has no place for them": 0,
+ "starts": 20,
+ "drifters": 294,
+ "median km": {
+  "stay": {
+   "24 h": 18.1,
+   "48 h": 32.9,
+   "72 h": 47.4
+  },
+  "adrift-current-coarse": {
+   "24 h": 18.9,
+   "48 h": 35.7,
+   "72 h": 50.7
+  },
+  "adrift-stokes-coarse": {
+   "24 h": 19.1,
+   "48 h": 35.8,
+   "72 h": 50.7
+  },
+  "adrift-wind1-coarse": {
+   "24 h": 18.9,
+   "48 h": 35.2,
+   "72 h": 50.8
+  },
+  "gnome-wind1-coarse": {
+   "24 h": 18.8,
+   "48 h": 35.2,
+   "72 h": 51.0
+  },
+  "opendrift-wind1-coarse": {
+   "24 h": 18.9,
+   "48 h": 35.3,
+   "72 h": 50.9
+  }
+ },
+ "median km at 72 h, without the starts of 24-31 August (Isaac)": {
+  "stay": 43.7,
+  "adrift-current-coarse": 49.2,
+  "adrift-stokes-coarse": 49.2,
+  "adrift-wind1-coarse": 49.5,
+  "gnome-wind1-coarse": 49.7,
+  "opendrift-wind1-coarse": 49.8
+ },
+ "and only those": {
+  "stay": 78.7,
+  "adrift-current-coarse": 63.6,
+  "adrift-stokes-coarse": 59.4,
+  "adrift-wind1-coarse": 62.8,
+  "gnome-wind1-coarse": 63.5,
+  "opendrift-wind1-coarse": 63.4
+ },
+ "difference of medians at 72 h, km, 95 %": {
+  "adrift-wind1-coarse minus stay": [
+   3.41,
+   -6.91,
+   11.67
+  ],
+  "adrift-stokes-coarse minus adrift-current-coarse": [
+   0.03,
+   -2.93,
+   1.66
+  ],
+  "adrift-wind1-coarse minus adrift-current-coarse": [
+   0.1,
+   -1.6,
+   1.67
+  ]
+ },
+ "same drifter in two engines, km at 72 h [50, 95 %]": {
+  "adrift-wind1-coarse - gnome-wind1-coarse": [
+   0.45,
+   1.96
+  ],
+  "adrift-wind1-coarse - opendrift-wind1-coarse": [
+   0.48,
+   1.77
+  ]
+ }
+}

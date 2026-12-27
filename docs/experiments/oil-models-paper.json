@@ -1,0 +1,246 @@
+{
+ "May20": [
+  {
+   "day": "2010-05-21",
+   "hours": 30,
+   "stay": {
+    "iou": 0.267,
+    "fss": 0.53,
+    "km": 95.1
+   },
+   "published OpenOil": {
+    "iou": 0.272,
+    "fss": 0.559,
+    "km": 96.5
+   },
+   "Adrift": {
+    "iou": 0.28,
+    "fss": 0.617,
+    "km": 90.5
+   },
+   "cover": 1.0
+  },
+  {
+   "day": "2010-05-22",
+   "hours": 54,
+   "stay": {
+    "iou": 0.469,
+    "fss": 0.802,
+    "km": 24.3
+   },
+   "published OpenOil": {
+    "iou": 0.422,
+    "fss": 0.779,
+    "km": 14.1
+   },
+   "Adrift": {
+    "iou": 0.371,
+    "fss": 0.77,
+    "km": 15.9
+   },
+   "cover": 1.0
+  },
+  {
+   "day": "2010-05-23",
+   "hours": 78,
+   "stay": {
+    "iou": 0.386,
+    "fss": 0.707,
+    "km": 43.1
+   },
+   "published OpenOil": {
+    "iou": 0.392,
+    "fss": 0.756,
+    "km": 33.3
+   },
+   "Adrift": {
+    "iou": 0.337,
+    "fss": 0.747,
+    "km": 39.9
+   },
+   "cover": 1.0
+  },
+  {
+   "day": "2010-05-24",
+   "hours": 102,
+   "stay": {
+    "iou": 0.487,
+    "fss": 0.798,
+    "km": 16.9
+   },
+   "published OpenOil": {
+    "iou": 0.454,
+    "fss": 0.793,
+    "km": 14.5
+   },
+   "Adrift": {
+    "iou": 0.327,
+    "fss": 0.701,
+    "km": 16.6
+   },
+   "cover": 1.0
+  },
+  {
+   "day": "2010-05-25",
+   "hours": 126,
+   "stay": {
+    "iou": 0.455,
+    "fss": 0.769,
+    "km": 3.9
+   },
+   "published OpenOil": {
+    "iou": 0.444,
+    "fss": 0.809,
+    "km": 6.3
+   },
+   "Adrift": {
+    "iou": 0.289,
+    "fss": 0.656,
+    "km": 31.0
+   },
+   "cover": 1.0
+  }
+ ],
+ "July2": [
+  {
+   "day": "2010-07-03",
+   "hours": 30,
+   "stay": {
+    "iou": 0.187,
+    "fss": 0.389,
+    "km": 29.5
+   },
+   "published OpenOil": {
+    "iou": 0.185,
+    "fss": 0.395,
+    "km": 34.8
+   },
+   "Adrift": {
+    "iou": 0.197,
+    "fss": 0.454,
+    "km": 16.7
+   },
+   "cover": 1.0
+  },
+  {
+   "day": "2010-07-04",
+   "hours": 54,
+   "stay": {
+    "iou": 0.105,
+    "fss": 0.223,
+    "km": 60.4
+   },
+   "published OpenOil": {
+    "iou": 0.07,
+    "fss": 0.168,
+    "km": 74.8
+   },
+   "Adrift": {
+    "iou": 0.061,
+    "fss": 0.189,
+    "km": 53.7
+   },
+   "cover": 1.0
+  },
+  {
+   "day": "2010-07-05",
+   "hours": 78,
+   "stay": {
+    "iou": 0.125,
+    "fss": 0.266,
+    "km": 65.7
+   },
+   "published OpenOil": {
+    "iou": 0.08,
+    "fss": 0.204,
+    "km": 107.2
+   },
+   "Adrift": {
+    "iou": 0.065,
+    "fss": 0.2,
+    "km": 74.1
+   },
+   "cover": 1.0
+  },
+  {
+   "day": "2010-07-06",
+   "hours": 102,
+   "stay": {
+    "iou": 0.119,
+    "fss": 0.264,
+    "km": 58.9
+   },
+   "published OpenOil": {
+    "iou": 0.092,
+    "fss": 0.22,
+    "km": 130.9
+   },
+   "Adrift": {
+    "iou": 0.072,
+    "fss": 0.233,
+    "km": 90.7
+   },
+   "cover": 1.0
+  },
+  {
+   "day": "2010-07-07",
+   "hours": 126,
+   "stay": {
+    "iou": 0.109,
+    "fss": 0.248,
+    "km": 54.1
+   },
+   "published OpenOil": {
+    "iou": 0.093,
+    "fss": 0.219,
+    "km": 142.2
+   },
+   "Adrift": {
+    "iou": 0.081,
+    "fss": 0.253,
+    "km": 112.6
+   },
+   "cover": 1.0
+  },
+  {
+   "day": "2010-07-08",
+   "hours": 150,
+   "stay": {
+    "iou": 0.142,
+    "fss": 0.299,
+    "km": 43.1
+   },
+   "published OpenOil": {
+    "iou": 0.105,
+    "fss": 0.263,
+    "km": 119.7
+   },
+   "Adrift": {
+    "iou": 0.075,
+    "fss": 0.268,
+    "km": 90.7
+   },
+   "cover": 1.0
+  },
+  {
+   "day": "2010-07-09",
+   "hours": 174,
+   "stay": {
+    "iou": 0.075,
+    "fss": 0.172,
+    "km": 74.3
+   },
+   "published OpenOil": {
+    "iou": 0.089,
+    "fss": 0.22,
+    "km": 118.0
+   },
+   "Adrift": {
+    "iou": 0.055,
+    "fss": 0.21,
+    "km": 79.3
+   },
+   "cover": 1.0
+  }
+ ]
+}

@@ -14,7 +14,9 @@ Needs also, from scripts/fetch_drift_sources.py: gulf, wind-2010, oil. Every ste
 
 from __future__ import annotations
 
+import http.client
 import json
+import re
 import subprocess
 import sys
 import time
@@ -34,11 +36,19 @@ from pelagos.providers.http import fetch  # noqa: E402
 DATA = ROOT / "data" / "oil"
 TDS = "https://tds.hycom.org/thredds/dodsC"
 q = lambda s: s.replace("[", "%5B").replace("]", "%5D")      # noqa: E731
-get = lambda u: dap2.parse_dods(dap2.fetch(u, attempts=8, timeout=240))      # noqa: E731
 SPAN = {2010: ("2010-05-17", "2010-07-16"), 2012: ("2012-07-25", "2012-09-08")}
 BOX = {2010: (23.8, 30.8, -95.0, -82.4), 2012: (22.8, 30.6, -93.0, -83.0)}
 WAVES = {"us": "u_component_stokes_drift", "vs": "v_component_stokes_drift", "hs": "significant_height_of_combined_wind_waves_and_swell",
          "tp": "peak_wave_period", "tz": "mean_zero_crossing_wave_period", "sst": "sea_surface_temperature"}
+
+
+def get(u):
+    for k in range(6):                                                                    # an answer cut off half way is asked for again
+        try:
+            return dap2.parse_dods(dap2.fetch(u, attempts=8, timeout=240))
+        except (http.client.HTTPException, ConnectionError, TimeoutError):
+            time.sleep(3 * (k + 1))
+    raise SystemExit(f"no whole answer: {u[:120]}")
 
 
 def hours(year, every):
@@ -72,7 +82,8 @@ def fine(year):
 def coarse(year, what, levels, every, name):
     """GOMu0.04 reanalysis 50.1: what = the variables, levels = indices of depth."""
     out = DATA / name; out.mkdir(parents=True, exist_ok=True); base = f"{TDS}/GOMu0.04/expt_50.1/data/netcdf/{year}.dods"
-    nt = 2920 if year % 4 else 2928; ax = get(base + q(f"?time[0:1:{nt - 1}],lat[0:1:345],lon[0:1:540],depth[0:1:39]"))
+    nt = int(re.search(rb"time = (\d+)", dap2.fetch(base.replace(".dods", ".dds")))[1])               # a few steps are missing
+    ax = get(base + q(f"?time[0:1:{nt - 1}],lat[0:1:345],lon[0:1:540],depth[0:1:39]"))
     s, n, w, e = BOX[year]; r = np.flatnonzero((ax["lat"] >= s) & (ax["lat"] <= n)); c = np.flatnonzero((ax["lon"] >= w) & (ax["lon"] <= e))
     have = np.datetime64("2000-01-01", "s") + (ax["time"] * 3600).round().astype("timedelta64[s]"); t = hours(year, every); k = np.searchsorted(have, t)
     good = (k < len(have)) & (have[np.minimum(k, len(have) - 1)] == t); print(name, "missing steps:", [str(x) for x in t[~good]]); t, k = t[good], k[good]
