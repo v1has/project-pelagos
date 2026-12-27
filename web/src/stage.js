@@ -22,14 +22,14 @@ export class Stage {
     setChildren(root, el("div", { class: "l-head" }, el("span", null, title), button("leave", leave, { class: "l-leave" })), el("nav", { class: "l-steps", "aria-label": "scenes of this experiment" }, this.dots), this.ask, this.kind, this.say, this.tool, this.now, this.facts, el("div", { class: "l-foot" }, this.back, this.acts, this.on));
   }
   near(d) { const i = this.steps.findIndex(([id]) => id === this.step); return this.steps[Math.min(this.steps.length - 1, Math.max(0, i + d))][0]; }
-  // say: paragraphs. tool: nodes. acts: [[label, fn, main?], ...]. Only what is given changes.
+  // kind: a name of KINDS, or [name, what it is made of here]. say: paragraphs. tool: nodes. acts: [[label, fn, main?], ...]. Only what is given changes.
   show({ step, kind, ask, say, tool, facts, acts, now }) {
     if (step !== undefined && step !== this.step) {
       this.step = step; const i = this.steps.findIndex(([id]) => id === step);
       this.dots.forEach((b, k) => { if (k === i) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
       this.back.hidden = i === 0; this.on.hidden = i === this.steps.length - 1; this.root.scrollTop = 0; if (now === undefined) now = "";
     }
-    if (kind !== undefined) setChildren(this.kind, el("b", { "data-kind": kind, title: KINDS[kind][1] }, KINDS[kind][0]), el("span", null, ` ${KINDS[kind][1]}`));
+    if (kind !== undefined) { const [k, about = KINDS[k][1]] = [kind].flat(); setChildren(this.kind, el("b", { "data-kind": k, title: about }, KINDS[k][0]), el("span", null, ` ${about}`)); }
     if (ask !== undefined && this.ask.textContent !== ask) this.ask.textContent = ask;
     if (say !== undefined) { const t = [say].flat().filter(Boolean), key = t.join("|"); if (key !== this.said) { this.said = key; setChildren(this.say, t.map((x) => el("p", null, x))); } }
     if (tool !== undefined) setChildren(this.tool, tool);

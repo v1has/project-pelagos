@@ -27,7 +27,8 @@ from pelagos.shore import DIR, NLAT, NLON, STEP, coast_cells, pack  # noqa: E402
 
 SRC, SUB, TILE = ROOT / "data" / "shore", 5, 10          # 5 x 5 samples per cell, tiles of 10 degrees
 # countries whose first level is so fine that its names say little; their `region` is used
-COARSER = {"United Kingdom", "France", "Italy", "Spain", "Slovenia", "Latvia", "Philippines", "Malta", "Ireland"}
+COARSER = {"France", "Italy", "Spain", "Slovenia", "Latvia", "Philippines"}
+WHOLE = {"Malta", "Bermuda"}                             # too small for parts
 
 
 def layer(name: str):
@@ -82,7 +83,7 @@ def main() -> None:
     for s in a.iterShapeRecords():
         d = s.record; own = d["name"] or ""; big = re.sub(r"\s*\(Region.*\)", "", d["region"] or "")
         own = big if d["admin"] in COARSER and big else own
-        text = d["admin"] if not own or own == d["admin"] else f"{own}, {d['admin']}"
+        text = d["admin"] if not own or own == d["admin"] or d["admin"] in WHOLE else f"{own}, {d['admin']}"
         if text not in names:
             names.append(text)
         geoms.append(shapely.make_valid(shape(s.shape.__geo_interface__))); label.append(names.index(text))

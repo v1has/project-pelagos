@@ -29,6 +29,7 @@ import { registerSoundingTests } from "./sounding-tests.js";
 import { registerSceneTests } from "./scene-tests.js";
 import { registerUnifiedTests } from "./unified-tests.js";
 import { registerDriftTests } from "./drift-tests.js";
+import { registerAdriftTests } from "./adrift-tests.js";
 
 const log = document.getElementById("log");
 const results = [];
@@ -143,7 +144,7 @@ registerTouchTests(test, assert);
 registerSoundingTests(test, { fx, assert, close });
 registerSceneTests(test, { fx, assert, close });
 registerUnifiedTests(test, { fx, assert, close });
-registerDriftTests(test, { fx: dfx, assert, close });
+registerDriftTests(test, { fx: dfx, assert, close }); registerAdriftTests(test, { assert, close });
 
 let pass = 0, fail = 0;
 for (const [name, fn] of results) {

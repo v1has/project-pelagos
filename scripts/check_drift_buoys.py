@@ -24,7 +24,8 @@ sys.path.insert(0, str(ROOT))
 
 from pelagos import webpack  # noqa: E402
 from pelagos.artifact import read_manifest, read_vector_field  # noqa: E402
-from pelagos.drift import THINGS, Doubt, Film, Thing, drift, fill, rank_in  # noqa: E402
+from pelagos.drift import Doubt, Film, Thing, drift, rank_in  # noqa: E402
+from pelagos.films import as_film, web_film  # noqa: E402
 from pelagos.geo import RegularGrid  # noqa: E402
 from pelagos.release import distance_km  # noqa: E402
 
@@ -32,25 +33,6 @@ SITE = ROOT / "runs" / "site" / "artifacts"
 OUT = ROOT / "docs" / "experiments" / "adrift-buoys.json"
 STARTS, LEADS = (6, 78, 150), (24, 48, 72)
 CORK = Thing("buoy", walk=0.0)
-
-
-def web_film(name: str, role: str, origin, factor: int = 1, cells: int = 3) -> Film:
-    """A field of the public site as a Film; hours since `origin`."""
-    d = next(SITE.glob(f"{name}*")) / "web"
-    ix = webpack.parse_web_index_bytes((d / "index.json").read_bytes())
-    f = next(x for x in ix["fields"] if x["role"] == role)
-    lv = next(x for x in f["levels"] if x["factor"] == factor)
-    raw = np.stack([webpack.read_chunk(d, ix, f, factor, t) for t in range(len(ix["valid_times"]))])
-    x = np.where(raw == f["missing"], np.nan, raw * f["scale"] + f.get("offset", 0)).astype(np.float32)
-    return as_film(ix["valid_times"], origin, RegularGrid.from_dict(lv["grid"]), x[:, 0], x[:, 1], cells)
-
-
-def as_film(times, origin, grid, u, v, cells=3) -> Film:
-    h = np.array([(np.datetime64(str(t).rstrip("Z"), "s") - origin) / np.timedelta64(1, "h") for t in times], float)
-    if cells:
-        both = [fill(a, b, cells) for a, b in zip(u, v)]
-        u, v = (np.stack([b[k] for b in both]).astype(np.float32) for k in (0, 1))
-    return Film(h, grid, u, v)
 
 
 def undrogued(start: str, origin) -> dict:
@@ -72,7 +54,7 @@ def undrogued(start: str, origin) -> dict:
 def window(which: str, factor: int = 1):
     if which == "january":
         o = np.datetime64("2022-01-01T06", "s")
-        return web_film("hycom", "external", o, factor), web_film("graphcast", "reference", o, cells=0), undrogued("2022-01-01", o)
+        return web_film(SITE, "hycom", "external", o, factor), web_film(SITE, "graphcast", "reference", o, cells=0), undrogued("2022-01-01", o)
     o = np.datetime64("2022-07-01T06", "s"); a = ROOT / "artifacts" / "hycom-gofs31-surface-2022-07-01-41steps"
     m = read_manifest(a); u, v = read_vector_field(a, m["fields"][0])
     g0 = RegularGrid.from_dict(m["grid"])
@@ -142,7 +124,7 @@ def fit() -> None:
     global CUR, WIND, SOME
     CUR, WIND, buoys = window("january"); cs = cases(CUR, buoys); print(buoys["count"], len(cs), "cases", flush=True)
     # the page can also run on currents averaged over 2 x 2 or 4 x 4 cells
-    levels = {f"{0.24 * k:.2f}": float(np.nanmedian(errors(web_film("hycom", "external", np.datetime64("2022-01-01T06", "s"), k), WIND, cs, 0.01))) for k in (1, 2, 4)}
+    levels = {f"{0.24 * k:.2f}": float(np.nanmedian(errors(web_film(SITE, "hycom", "external", np.datetime64("2022-01-01T06", "s"), k), WIND, cs, 0.01))) for k in (1, 2, 4)}
     shares = np.arange(0, 0.0401, 0.0025); e = np.stack([errors(CUR, WIND, cs, a) for a in shares])
     ok = np.isfinite(e).all(0); med = np.median(e[:, ok], 1); a = float(shares[np.argmin(med)])
     print("median distance at 72 h by share of the wind:", {f"{100 * x:.2f}%": round(float(m), 1) for x, m in zip(shares, med)}, flush=True)

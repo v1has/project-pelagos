@@ -57,7 +57,7 @@ def test_invalid_index_is_refused(folder, path, value):
 def test_shipped_layers():
     """The files a visitor gets: complete, small, physically sane, and consistent with their stats."""
     ix = layers.parse_index_bytes((SHIPPED / "index.json").read_bytes())
-    assert [la["name"] for la in ix["layers"]] == ["ground", "height", "push", "stretch", "coverage"]
+    assert [la["name"] for la in ix["layers"]] == ["ground", "height", "push", "stretch", "coverage", "reach"]
     assert sum(lv["bytes"] for la in ix["layers"] for lv in la["levels"]) < 8e6
     z, n, g, e = layers.read_layer(SHIPPED, "ground")
     for lv in e["levels"]:
@@ -76,6 +76,10 @@ def test_shipped_layers():
     assert e["stats"]["relative_tw"] < e["stats"]["still_sea_tw"]
     f, b, _, _ = layers.read_layer(SHIPPED, "stretch")
     assert np.isfinite(f).mean() > 0.4 and np.nanpercentile(f, 50) > 0
+    chance, hours, g, e = layers.read_layer(SHIPPED, "reach")                # scripts/build_reach.py
+    assert e["stats"]["hours"] == 72 and np.nanmin(chance) >= 0 and 90 < np.nanmax(chance) <= 100
+    assert np.nanmax(hours) <= 72 and np.isfinite(chance).sum() == e["stats"]["cells"]
+    assert not at(chance, 30, -40) > 0 and at(chance, 49.75, -6.5) > 10      # mid-Atlantic; next to the Isles of Scilly
 
 
 @pytest.mark.skipif(not (SHIPPED / "quakes.json").exists(), reason="layers not built")

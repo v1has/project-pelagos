@@ -212,8 +212,8 @@ def run(c: Chrome, url: str, screen, shots: str | None, bad: list[str]) -> None:
     c.eval("__page.startVoyage()")
     soon("__page.voyage?.i === 4", "the voyage did not go on where it was left")
     c.eval("__page.voyage.leave()")
-    # 8. both experiments, scene by scene
-    for which, steps in (("balance", ("where", "guess", "try", "sea", "buoys")), ("rafts", ("where", "place", "float", "map", "hunt"))):
+    # 8. the experiments, scene by scene
+    for which, steps in (("balance", ("where", "guess", "try", "sea", "buoys")), ("rafts", ("where", "place", "float", "map", "hunt")), ("adrift", ("where", "drift", "buoys", "spill"))):
         c.eval(f"__page.begin('{which}')")
         c.wait(f"__pelagos.lesson?.id === '{which}' && __pelagos.lesson.run.ready")
         for s in steps:
@@ -221,6 +221,12 @@ def run(c: Chrome, url: str, screen, shots: str | None, bad: list[str]) -> None:
             c.eval("T.still()")
             if s == "float":
                 c.wait("__pelagos.lesson.run.rafts.every((r) => r.tracks)")
+            if s == "drift":
+                c.wait("!!__pelagos.lesson.run.mine")
+                c.eval("(() => { const r = __pelagos.lesson.run; r.playing = false; r._stand(72); })()")
+            if which == "adrift" and s in ("buoys", "spill"):
+                c.wait("(({ list, o }) => list ? list.length > 800 : !!o)(__pelagos.lesson.run.proof)")
+                c.eval("T.still()")
             faults(f"{which}, {s}")
             foot = box("#lesson .l-foot")
             if w < 14 * font or h < 17 * font:      # very large text: the sheet is read downwards, its end must be within reach

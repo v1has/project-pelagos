@@ -43,6 +43,18 @@ export class Shore {
   }
   _id(r, c) { const want = r * this.nlon + c; let lo = this.row[r], hi = this.row[r + 1] - 1; while (lo <= hi) { const m = (lo + hi) >> 1, x = this.cells[m]; if (x === want) return this.region[m]; if (x < want) lo = m + 1; else hi = m - 1; } return 0; }
   name(lat, lon) { return this.names[this.regionAt(lat, lon)]; }
+  // Middles of the cells of islands no larger than `most` cells, within `deg` of a place and with no other land near: a map may leave them out.
+  islets(lat, lon, deg, most = 24) {
+    const [r0, c0] = this.cell(lat, lon), dr = Math.round(deg / 0.05), dc = Math.min(3599, Math.round(dr / Math.max(0.15, Math.cos((lat * Math.PI) / 180)))), N = this.nlon, seen = new Set(), out = [];
+    for (let r = Math.max(1, r0 - dr); r < Math.min(this.nlat - 1, r0 + dr); r++) for (let c = c0 - dc; c <= c0 + dc; c++) {
+      const i = r * N + ((c % N) + N) % N; if (seen.has(i) || !this._bit(r, i % N)) continue; const all = [i], todo = [i]; seen.add(i);
+      while (todo.length && all.length <= most) { const x = todo.pop(), y = Math.floor(x / N), z = x % N; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const k = (y + a) * N + (z + b + N) % N; if (y + a > 0 && y + a < this.nlat && !seen.has(k) && this._bit(y + a, k % N)) { seen.add(k); all.push(k); todo.push(k); } } }
+      if (all.length > most) continue; const own = new Set(all); let alone = true;
+      for (const x of all) { const y = Math.floor(x / N), z = x % N; for (let a = -4; a < 5 && alone; a++) for (let b = -4; b < 5; b++) { const k = (y + a) * N + (z + b + N) % N; if (y + a >= 0 && y + a < this.nlat && !own.has(k) && this._bit(y + a, k % N)) { alone = false; break; } } }
+      if (alone) out.push(...all.map((k) => this.middle(k)));
+    }
+    return out;
+  }
   // Towns within km of a place, the largest first: [[name, lat, lon, people], ...].
   near(lat, lon, km) { const k = Math.cos((lat * Math.PI) / 180); return this.towns.filter((t) => Math.hypot(t[1] - lat, (((t[2] - lon + 540) % 360) - 180) * k) * 111.2 < km); }
 }

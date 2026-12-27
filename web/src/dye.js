@@ -68,7 +68,8 @@ void main() {
 }
 `;
 export const DYE_SOURCES = [VS, FS];
-export const INKS = { water: [[1.0, 0.93, 0.78], [1.0, 0.36, 0.30]], air: [[1, 1, 1], [0.62, 0.66, 0.98]] };
+export const INKS = { water: [[1.0, 0.93, 0.78], [1.0, 0.36, 0.30]], air: [[1, 1, 1], [0.62, 0.66, 0.98]],
+  yours: [[1.0, 0.82, 0.92], [0.95, 0.33, 0.61]], reach: [[0.36, 0.2, 0.22], [1.0, 0.56, 0.4]], plain: [[0.96, 0.94, 0.88], [0.96, 0.94, 0.88]] };
 
 export class Dye {
   constructor(gl, { n = 1500 } = {}) {
@@ -113,6 +114,15 @@ export class Dye {
     return run;
   }
 
+  // Specks worked out elsewhere (lesson-adrift.js). pos: one row of unit vectors per hour, 0 0 0 = gone; q: 0..1 for each,
+  // its place between the two colours of the ink; km: how large the patch is, for the size of a speck, or space: km between them.
+  show({ pos, q, hours, lat = 0, lon = 0, km = 0, space = 0, t0 = 0, ink = "water" }) {
+    const gl = this.gl; this.clear(); this.n = q.length;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.qBuf); gl.bufferData(gl.ARRAY_BUFFER, q, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); gl.bufferData(gl.ARRAY_BUFFER, pos, gl.DYNAMIC_DRAW);
+    return (this.run = { lat, lon, km, space, t0, hours, done: hours, frozen: false, ink, error: null, pos });
+  }
+
   clear() { this.ctrl?.abort(); this.run = null; }
 
   // Hour and share of the next one at time t, never past what has been computed.
@@ -146,7 +156,7 @@ export class Dye {
     const gl = this.gl, { p, u } = prog, [k, w] = this._when(t), step = 12 * this.n;
     gl.useProgram(p);
     setView(gl, u, view);
-    gl.uniform1f(u.uMix, w); const space = (r.km / R_KM) * Math.sqrt(Math.PI / this.n) * pxPerRad, size = Math.min(64, Math.max(2.5 * px, 4 * space));
+    gl.uniform1f(u.uMix, w); const space = (r.space ? r.space / R_KM : (r.km / R_KM) * Math.sqrt(Math.PI / this.n)) * pxPerRad, size = Math.min(64, Math.max(2.5 * px, 4 * space));
     gl.uniform1f(u.uSize, size); gl.uniform1f(u.uInk, Math.min(0.75, Math.max(0.34, (0.5 * space) / px)));
     gl.uniform3fv(u.uIn, INKS[r.ink][0]); gl.uniform3fv(u.uOut, INKS[r.ink][1]);
     gl.bindVertexArray(this.vao);

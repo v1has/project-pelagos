@@ -185,8 +185,8 @@ def main() -> None:
             "stretch": lambda: stretch(uo, vo, go, iso, h), "coverage": lambda: coverage(uo, vo, go)}
     if not set(only) <= set(make):
         ap.error(f"unknown layer; there are {', '.join(make)}")
-    kept = {} if not only else {la["name"]: la for la in json.loads((OUT / "index.json").read_text(encoding="utf-8"))["layers"]}
-    made = [make[n]() if not only or n in only else kept[n] for n in make]
+    kept = {la["name"]: la for la in json.loads((OUT / "index.json").read_text(encoding="utf-8"))["layers"]} if (OUT / "index.json").exists() else {}
+    made = [make[n]() if not only or n in only else kept[n] for n in make] + [la for n, la in kept.items() if n not in make]      # "reach": build_reach.py
     ix = {"format": layers.FORMAT, "format_version": layers.VERSION, "layers": made}
     layers.validate_index(ix)
     (OUT / "index.json").write_text(json.dumps(ix, separators=(",", ":")), encoding="utf-8", newline="\n")

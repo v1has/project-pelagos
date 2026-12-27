@@ -472,7 +472,7 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
       setPicked(was.picked);
     };
   }
-  // A lesson, or a page's own tool, may take the globe: {tap, press, grip, frame(dt), ink(pen), sample}
+  // A lesson, or a page's own tool, may take the globe: {tap, press, grip, frame(dt), draw(view, pxPerRad, px), ink(pen), sample}
   const setGuest = (g) => { guest = g; turning(); emit("guest", g); };
 
   // ------------------------------------------------------------------ frame loop
@@ -582,6 +582,7 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
       gl.disable(gl.SCISSOR_TEST);
     }
     if (dye?.run && !cut?.active) dye.draw(mats, dyeTime(), canvas.height / (2 * Math.tan(FOV / 2) * cam.height), px);
+    guest?.draw?.(mats, canvas.height / (2 * Math.tan(FOV / 2) * cam.height), px);
     lab?.draw(mats, canvas.width, canvas.height);
     if (thread) globe.drawPath(mats, thread, [1, 0.93, 0.8, 0.9]);
     if (pouring) globe.drawPath(mats, circle(...pouring.at, pourKm()), [1, 0.6, 0.45, 0.95]);

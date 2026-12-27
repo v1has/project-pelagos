@@ -106,6 +106,9 @@ def main() -> int:
              [ready, "(__pelagos.setView('floor'), true)", f"{note}.includes('ground')", "!__pelagos.layers.get('ground')",
               "(__pelagos.setView('currents'), true)", "__pelagos.S.scene.current === true", running,
               "(__page.begin('balance'), true)", "!!__pelagos.lesson && !!document.querySelector('#lesson h2').textContent", "(__pelagos.lesson.leave(), !__pelagos.lesson)"], web)
+        flip(web / "data" / "shore" / "shore.bin.gz")
+        case("a tampered coast is refused; the experiment that needs it says so, and the page keeps running", good,
+             [ready, "(__page.begin('adrift'), true)", "document.body.textContent.includes('shore') || /could not/.test(document.body.textContent)", "(__pelagos.lesson?.leave(), !__pelagos.lesson)", running], web)
         (web / "src" / "section.js").unlink()
         case("an instrument whose code is missing is named; the page keeps running", good,
              [ready, "(__page.startSection({ id: 'gulf' }), true)", f"{note}.includes('an instrument') && !__page.section", running], web)
