@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
 import time
 import warnings
 from concurrent.futures import ProcessPoolExecutor
@@ -26,6 +27,7 @@ from gnome.spills.spill import Spill  # noqa: E402
 from gnome.utilities.projections import GeoProjection  # noqa: E402
 
 OIL = Path(__file__).resolve().parents[2] / "data" / "oil"; NC = OIL / "nc"
+STARTS, RUNS = Path(os.environ.get("PELAGOS_STARTS", OIL / "starts.npz")), Path(os.environ.get("PELAGOS_RUNS", OIL / "runs"))      # other starts and hours: research/events/dwh_starts.py
 CASES = {"O-A": {"sea": "coarse", "made": False}, "O-A-still": {"sea": "coarse", "made": False, "walk": 0.0}, "O-A-fine": {"sea": "fine", "made": False}, "O-B": {"sea": "coarse", "made": True}, "O-C": {"sea": "fine", "made": True},
          "O-A-quarter": {"sea": "coarse", "made": False, "step": 900}, "O-C-quarter": {"sea": "fine", "made": True, "step": 900}}      # for docs/experiments/audit-plan.md, B
 
@@ -49,10 +51,10 @@ def fields(sea):
 
 
 def one(job):
-    name, i = job; c = CASES[name]; S = np.load(OIL / "starts.npz"); day = S["day"][i]; f = OIL / "runs" / f"gnome-{name}" / f"{day}.npz"
+    name, i = job; c = CASES[name]; S = np.load(STARTS); day = S["day"][i]; f = RUNS / f"gnome-{name}" / f"{day}.npz"
     if f.exists():
         return None
-    logging.disable(logging.CRITICAL); t0 = time.time(); np.random.seed(5); cur, wind = fields(c["sea"]); start = datetime.fromisoformat(str(day)) + timedelta(hours=18); made = c["made"]
+    logging.disable(logging.CRITICAL); t0 = time.time(); np.random.seed(5); cur, wind = fields(c["sea"]); start = datetime.fromisoformat(str(day)) + timedelta(hours=int(S["hour"][i]) if "hour" in S else 18); made = c["made"]
     m = gs.Model(start_time=start, duration=timedelta(hours=72), time_step=c.get("step", 3600), map=coast(1.0 if made else -1.0), uncertain=False)
     water = Water(temperature=301.0, salinity=34.0); windage = dict(windage_range=(0.01, 0.04), windage_persist=900) if made else dict(windage_range=(0.03, 0.03), windage_persist=-1)
     sub = lambda: GnomeOil(filename=str(OIL / "lls.json"), water=water, **windage) if made else NonWeatheringSubstance(**windage)      # noqa: E731
@@ -65,7 +67,7 @@ def one(job):
     out, afloat = {}, oil_status.in_water
     for n in range(72 * 3600 // c.get("step", 3600) + 1):
         got = m.step(); step = n * c.get("step", 3600) / 3600
-        if step in (24, 48, 72):
+        if step in (24, 48, 72) or ("hour" in S and step % 3 == 0):
             x = m.get_spill_property("positions"); s = m.get_spill_property("status_codes"); w = m.get_spill_property("mass")
             out |= {f"lat{step:.0f}": x[:, 1].copy(), f"lon{step:.0f}": x[:, 0].copy(), f"z{step:.0f}": -x[:, 2], f"mass{step:.0f}": w.copy(), f"on{step:.0f}": s == afloat, f"status{step:.0f}": s.copy()}
     bal = {k: float(v) for k, v in m.mass_balance.items() if np.isscalar(v)} if hasattr(m, "mass_balance") else {}
@@ -75,7 +77,7 @@ def one(job):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(); p.add_argument("cases", nargs="+"); p.add_argument("--days", type=int); p.add_argument("--procs", type=int, default=4); a = p.parse_args()
-    m = len(np.load(OIL / "starts.npz")["day"]); pick = range(m) if not a.days else np.linspace(2, m - 4, a.days).astype(int)
+    m = len(np.load(STARTS)["day"]); pick = range(m) if not a.days else np.linspace(2, m - 4, a.days).astype(int)
     with ProcessPoolExecutor(a.procs) as pool:
         for r in pool.map(one, [(c, int(i)) for c in a.cases for i in pick]):
             print(r, flush=True) if r else None

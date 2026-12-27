@@ -8,6 +8,7 @@ import { Stage } from "./stage.js";
 import { Balance } from "./lesson-balance.js";
 import { Rafts } from "./lesson-rafts.js";
 import { Adrift } from "./lesson-adrift.js";
+import { Event } from "./event.js";
 
 const MAKE = { adrift: Adrift, balance: Balance, rafts: Rafts };
 // Begin an experiment. root: an element the page lays out. Returns {id, leave()}. What was on the globe
@@ -18,12 +19,12 @@ export function startLesson(core, id, root, page = null, onEnd = () => {}, from 
   const restore = core.remember(), here = page?.here || null;
   if (core.lab?.active) core.lab.close(); if (core.cam.map) core.setMap(false);
   core.closeCut(); core.washDye(); core.endSound(); core.setPicked(null);
-  const handle = { id, about, leave: (back = true) => {
+  const what = about.event ? Event : MAKE[id], handle = { id, about, to: (other) => { handle.leave(); return startLesson(core, other, root, page, onEnd); }, leave: (back = true) => {
     if (core.lesson !== handle) return;
     core.lesson = null; run.over = true; run.end(); core.setGuest(null); root.hidden = true; setChildren(root); core.S.trail = 1;
     if (back !== false) { restore(); if (page) page.here = here; } core.emit("lesson", null); page?.say(); onEnd();
   } };
-  const stage = new Stage(root, about.title, MAKE[id].STEPS, { go: (s) => run.go(s), leave: () => handle.leave() }), run = new MAKE[id](core, stage, handle, from);
+  const stage = new Stage(root, about.title, about.steps || what.STEPS, { go: (s) => run.go(s), leave: () => handle.leave() }), run = new what(core, stage, handle, from);
   core.lesson = handle; handle.run = run; handle.stage = stage; root.hidden = false; core.setGuest(run); core.emit("lesson", handle);
   Promise.resolve(run.begin()).catch((e) => { console.warn(e); stage.show({ ask: "This experiment could not be loaded.", say: e.message, tool: [], acts: [["back to the globe", () => handle.leave(), true]] }); });
   return handle;

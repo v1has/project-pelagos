@@ -62,6 +62,13 @@ export class Ink {
     g.globalAlpha = 1; g.setLineDash([]);
   }
 
+  // An area of rings, even-odd. A ring that goes behind the Earth is left out of the filling but not of its edge.
+  shape(rings, { fill = null, color = null, width = 1.4 } = {}) {
+    const g = this._on(); g.setLineDash([]); g.lineJoin = "round"; g.beginPath(); const back = [];
+    for (const r of rings) { const p = r.map((x) => this.locate(x[0], x[1])); if (p.some((x) => !x)) { back.push(r); continue; } p.forEach((x, i) => (i ? g.lineTo(x[0], x[1]) : g.moveTo(x[0], x[1]))); g.closePath(); }
+    if (fill) { g.fillStyle = fill; g.fill("evenodd"); } if (color) { g.strokeStyle = color; g.lineWidth = width; g.stroke(); for (const r of back) this.path([...r, r[0]], { color, width, halo: false }); }
+  }
+
   // An arrow on the screen from p by v pixels.
   arrow(p, v, { color = "#fff", width = 2, head = 8, label = null, dash = [], size } = {}) {
     const l = Math.hypot(...v); if (!p || l < 1) return;

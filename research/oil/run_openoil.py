@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
 import sys
 import time
 import warnings
@@ -25,6 +26,7 @@ from opendrift.readers import reader_netCDF_CF_generic  # noqa: E402
 from opendrift.readers.basereader.continuous import ContinuousReader  # noqa: E402
 
 OIL = Path(__file__).resolve().parents[2] / "data" / "oil"; NC = OIL / "nc"
+STARTS, RUNS = Path(os.environ.get("PELAGOS_STARTS", OIL / "starts.npz")), Path(os.environ.get("PELAGOS_RUNS", OIL / "runs"))      # other starts and hours: research/events/dwh_starts.py
 LLS, HEAVY = "LIGHT LOUISIANNA SWEET, BP", "IFO 300"
 SAME = {"wind": 0.03, "stokes": False, "mixing": False, "weather": False, "walk": 10.0, "scheme": "runge-kutta", "doubt": False, "deep": False}
 MADE = {"wind": 0.02, "stokes": True, "mixing": True, "weather": True, "walk": 0.0, "scheme": "euler", "doubt": True, "deep": True}
@@ -103,7 +105,7 @@ def readers(c):
 
 
 def one(job):
-    name, i = job; c = CASES[name]; S = np.load(OIL / "starts.npz"); day = S["day"][i]; f = OIL / "runs" / f"openoil-{name}" / f"{day}.npz"
+    name, i = job; c = CASES[name]; S = np.load(STARTS); day = S["day"][i]; f = RUNS / f"openoil-{name}" / f"{day}.npz"
     if f.exists():
         return None
     logging.disable(logging.CRITICAL); np.random.seed(5); t0 = time.time()
@@ -117,18 +119,18 @@ def one(job):
         put("drift:current_uncertainty", 0.0); put("drift:wind_uncertainty", 0.0)
     if c["mixing"]:
         put("vertical_mixing:timestep", 60.0)
-    start = datetime.fromisoformat(str(day)) + timedelta(hours=18); wait = S["wait"]; keep = np.ones(len(wait), bool) if c.get("well", 1.0) else wait == 0
+    start = datetime.fromisoformat(str(day)) + timedelta(hours=int(S["hour"][i]) if "hour" in S else 18); wait = S["wait"]; keep = np.ones(len(wait), bool) if c.get("well", 1.0) else wait == 0
     lat, lon, wait = S["lat"][i][keep], S["lon"][i][keep], wait[keep]; n = len(lat)
     oil = HEAVY if c.get("oil") else LLS
     when = np.array([start + timedelta(hours=float(np.ceil(w))) for w in wait])
     for w in np.unique(when):                                                             # released on the hour, as the step is one hour
-        k = when == w; o.seed_elements(lon=lon[k], lat=lat[k], z=0.0, time=w, number=int(k.sum()), wind_drift_factor=c["wind"], oil_type=oil, m3_per_hour=float(k.sum()) * 48730 / 4000 * (1.0 if w == start else c.get("well", 1.0)), radius=0)
+        k = when == w; o.seed_elements(lon=lon[k], lat=lat[k], z=0.0, time=w, number=int(k.sum()), wind_drift_factor=c["wind"], oil_type=oil, m3_per_hour=float(k.sum()) * 48730 / int((S["wait"] == 0).sum()) * (1.0 if w == start else c.get("well", 1.0)), radius=0)
     o.run(time_step=3600, time_step_output=3600, end_time=start + timedelta(hours=72), export_variables=["mass_oil", "z", "mass_evaporated", "mass_dispersed"])
     r = o.result; out = {}
     n = r.sizes["trajectory"]; st = r.status.values; names = o.status_categories
-    for L in (24, 48, 72):
+    for L in (24, 48, 72) if "hour" not in S else range(0, 73, 3):
         la, lo, z, m, s = (np.asarray(r[k].values, float)[:, L] for k in ("lat", "lon", "z", "mass_oil", "status")); a = np.isfinite(la)
-        out |= {f"lat{L}": la, f"lon{L}": lo, f"z{L}": z, f"mass{L}": m, f"on{L}": a & (s == names.index("active"))}
+        out |= {f"lat{L}": la, f"lon{L}": lo, f"z{L}": z, f"mass{L}" if L else "mass_at_start": m, f"on{L}": a & (s == names.index("active"))}
     end = [np.flatnonzero(np.isfinite(r.lat.values[j])) for j in range(n)]; last = np.array([e[-1] if len(e) else 0 for e in end]); j = np.arange(n); g = lambda k: np.asarray(r[k].values, float)[j, last]      # noqa: E731
     fate = np.array([names[int(x)] if np.isfinite(x) else "never" for x in st[j, last]])
     f.parent.mkdir(parents=True, exist_ok=True); np.savez_compressed(f, **out, who=np.asarray(r.trajectory.values, int), fate=fate, last=last, mass0=np.nanmax(np.asarray(r.mass_oil.values, float), 1), left=g("mass_oil"), evap=g("mass_evaporated"), disp=g("mass_dispersed"), elat=g("lat"), elon=g("lon"), seconds=time.time() - t0)
@@ -137,7 +139,7 @@ def one(job):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(); p.add_argument("cases", nargs="+"); p.add_argument("--days", type=int); p.add_argument("--procs", type=int, default=4); a = p.parse_args()
-    m = len(np.load(OIL / "starts.npz")["day"]); pick = range(m) if not a.days else np.linspace(2, m - 4, a.days).astype(int)
+    m = len(np.load(STARTS)["day"]); pick = range(m) if not a.days else np.linspace(2, m - 4, a.days).astype(int)
     with ProcessPoolExecutor(a.procs) as pool:
         for r in pool.map(one, [(c, int(i)) for c in a.cases for i in pick]):
             print(r, flush=True) if r else None

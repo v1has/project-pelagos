@@ -9,6 +9,10 @@ export const KINDS = {
   thought: ["thought experiment", "One float and a few rules, on the model's sea surface. No forecast and no observation."],
   model: ["model", "HYCOM, an ocean model corrected with observations, January 2022."],
   measured: ["measured", "Positions of real drifting buoys (NOAA), January 2022."],
+  seen: ["seen", "Satellite images and surveys, with their hour and date."],
+  computed: ["computed", "Worked out afterwards by a model. Not what happened."],
+  forecast: ["forecast", "Made at the time, before it was known what would come."],
+  whatif: ["what if", "This did not happen. Our model, with something changed by you."],
 };
 
 export class Stage {
@@ -29,7 +33,7 @@ export class Stage {
       this.dots.forEach((b, k) => { if (k === i) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
       this.back.hidden = i === 0; this.on.hidden = i === this.steps.length - 1; this.root.scrollTop = 0; if (now === undefined) now = "";
     }
-    if (kind !== undefined) { const [k, about = KINDS[k][1]] = [kind].flat(); setChildren(this.kind, el("b", { "data-kind": k, title: about }, KINDS[k][0]), el("span", null, ` ${about}`)); }
+    if (kind !== undefined) { const [k, about = KINDS[k][1]] = [kind].flat(); setChildren(this.kind, el("b", { "data-kind": k, title: typeof about === "string" ? about : null }, KINDS[k][0]), el("span", null, ` ${about}`)); }
     if (ask !== undefined && this.ask.textContent !== ask) this.ask.textContent = ask;
     if (say !== undefined) { const t = [say].flat().filter(Boolean), key = t.join("|"); if (key !== this.said) { this.said = key; setChildren(this.say, t.map((x) => el("p", null, x))); } }
     if (tool !== undefined) setChildren(this.tool, tool);

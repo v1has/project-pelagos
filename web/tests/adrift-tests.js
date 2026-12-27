@@ -1,7 +1,7 @@
 // The experiment "adrift": what is said about a run, and the two proofs (adrift-run.js, adrift-proof.js).
 import { Film, DEG_M } from "../src/drift-engine.js";
 import { follow, PLAIN, HOURS } from "../src/adrift-run.js";
-import { readBuoys, readSpill, cellsOf, overlap, footprint, scatter, follow2010 } from "../src/adrift-proof.js";
+import { readBuoys } from "../src/adrift-proof.js";
 import { loadShore } from "../src/shore.js";
 import { ArtifactError } from "../src/artifact.js";
 
@@ -23,16 +23,6 @@ export function registerAdriftTests(test, { assert, close }) {
   });
   test("adrift: specks are on the unit sphere, or gone", async () => { const at = [0, -30], s = follow(at, steady(at, 0.5, 0), how(), await loadShore(), { n: [50, 20] }).specks(); for (let i = 0; i < s.pos.length; i += 3) { const r = Math.hypot(s.pos[i], s.pos[i + 1], s.pos[i + 2]); assert(r === 0 || Math.abs(r - 1) < 1e-5, `${r}`); } });
 
-  const square = [[[27, -90], [27, -89], [28, -89], [28, -90]]], area = (m) => overlap(m, m);
-  test("spill: cells of an outline, overlap, and a footprint of the same size", () => {
-    const m = cellsOf(square); assert(m.reduce((a, b) => a + b, 0) === 400, "20 by 20 cells"); close(area(m), 1, 0, "itself"); close(overlap(m, new Uint8Array(m.length)), 0, 0, "nothing"); const hole = cellsOf([...square, [[27.25, -89.75], [27.25, -89.25], [27.75, -89.25], [27.75, -89.75]]]); assert(hole.reduce((a, b) => a + b, 0) === 300, "a hole stays empty");
-    const half = cellsOf([[[27, -90], [27, -89.5], [28, -89.5], [28, -90]]]); close(overlap(m, half), 0.5, 1e-9, "half"); const [la, lo] = scatter(m, 4000), km2 = 400 * (0.05 * DEG_M / 1000) ** 2 * Math.cos((27.5 * Math.PI) / 180), f = footprint(la, lo, km2); assert(overlap(m, f) > 0.98, `spread evenly: ${overlap(m, f)}`);
-  });
-  test("spill: the shipped days are read, and the model scores as in Python", async () => {
-    const [d, z] = await Promise.all([fetch("../data/adrift/spill.json").then((r) => r.json()), fetch("../data/adrift/spill.bin.gz").then((r) => r.arrayBuffer())]), s = await readSpill(d, z), sh = await loadShore(); assert(s.cases.length === 3, "three days");
-    for (const c of s.cases) { const q = follow2010(s, c, { n: 4000, share: 0.03, land: sh.land }).score[72]; close(q.stay, c.python.stay, 0.02, `${c.name}: standing still`); close(q.model, c.python.overlap, 0.04, `${c.name}: model`); }
-    const bad = new Uint8Array(z.slice(0)); bad[1000] ^= 1; let e = null; try { await readSpill(d, bad.buffer); } catch (x) { e = x; } assert(e instanceof ArtifactError, "a damaged file is refused");
-  });
   test("buoys: tracks are whole and make sense; a damaged file is refused", async () => {
     const d = await (await fetch("../data/adrift/buoys.json")).json(), { buoys } = readBuoys(d); assert(buoys.length === 852, "852"); for (const b of buoys) { assert(b.length === 41, "41"); assert(b.every(([a, o]) => Math.abs(a) <= 90 && o >= -180 && o < 180), "on Earth"); }
     for (const f of [(x) => (x.format = "x"), (x) => x.buoys[0][0].pop(), (x) => (x.buoys[3][1][2] = 0.5)]) { const x = structuredClone(d); f(x); let e = null; try { readBuoys(x); } catch (y) { e = y; } assert(e instanceof ArtifactError, "refused"); }

@@ -1,7 +1,7 @@
 """Generate web/tests/fixtures.json: expected values from the tested Python reference
 (pelagos.geo / interp / advect / artifact) that the browser tests must reproduce.
 
-    python scripts/make_js_fixtures.py [--drift]       # --drift: only drift-fixtures.json (tests/drift_cases.py)
+    python scripts/make_js_fixtures.py [--drift]       # --drift: only those of the drift engine, the coast and the events
 """
 
 from __future__ import annotations
@@ -234,7 +234,19 @@ def drift_fixtures() -> None:
     p.write_text(json.dumps(drift_cases.fixture(), separators=(",", ":")) + "\n", encoding="utf-8", newline="\n"); print(f"wrote {p} ({p.stat().st_size / 1e6:.2f} MB)")
 
 
+def event_fixture() -> None:
+    """An invented event of another sort, for web/tests/event-tests.js."""
+    import base64
+    import tempfile
+    import test_events
+    from pelagos import events
+    with tempfile.TemporaryDirectory() as tmp:
+        head = events.save(Path(tmp), *test_events.wave()); z = (Path(tmp) / "event.bin.gz").read_bytes()
+    p = ROOT / "web" / "tests" / "event-fixture.json"; p.write_text(json.dumps({"head": head, "bin": base64.b64encode(z).decode(), "bad": [[list(a), b] for a, b in test_events.BAD]}, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n"); print(f"wrote {p}")
+
+
 if __name__ == "__main__":
     if "--drift" not in sys.argv:
         main()
     drift_fixtures()
+    event_fixture()

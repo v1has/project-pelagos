@@ -1,7 +1,7 @@
 // Where would the oil go? One lets something go on the sea of January 2022, sees where three days carry it and which
 // coasts it touches, and then changes one thing at a time: no wind, no current, another day, a person in place of the
 // oil. The outcome before the change stays as a thin line, so that what is seen is the difference.
-// Then the same model has to stand up to things that were measured: buoys, and the oil of 2010 (adrift-proof.js).
+// Then the same model has to stand up to things that were measured: buoys (adrift-proof.js). The oil of 2010 is an event of its own (event.js).
 //
 // Physics: drift-engine.js, as pelagos/drift.py. Outcomes: adrift-run.js. How good it is: docs/experiments/adrift-results.md.
 import { el } from "./ui.js";
@@ -14,7 +14,7 @@ import { loadShore } from "./shore.js";
 import { follow, Outcome, PLAIN, HOURS } from "./adrift-run.js";
 import { THINGS } from "./drift-engine.js";
 import { Landfall, HIT, PALE, button, dateOf } from "./adrift-draw.js";
-import { Buoys, Spill } from "./adrift-proof.js";
+import { Buoys } from "./adrift-proof.js";
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), km = (x) => `${n0(x < 95 ? Math.round(x) : Math.round(x / 10) * 10)}\u00a0km`, ROSE = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
 const of100 = (x) => { const n = Math.round(100 * x); return x > 0 && n < 1 ? "fewer than 1" : `${n}`; }, short = (name) => name.replace("United States of America", "USA").replace("United Kingdom", "UK");
@@ -25,7 +25,7 @@ const FAST = 0.236;            // m/s at the start: the fastest third of the buo
 const NAMES = { oil: "oil", person: "a person", raft: "a life raft" };
 
 export class Adrift {
-  static STEPS = [["where", "the sea"], ["drift", "three days"], ["buoys", "real buoys"], ["spill", "a real spill"]];
+  static STEPS = [["where", "the sea"], ["drift", "three days"], ["buoys", "real buoys"]];
   // from: {at, t0, thing, still} when one comes from the dye and asks how sure this is.
   constructor(core, stage, handle, from = null) { Object.assign(this, { core, stage, handle, from, step: null, how: { ...PLAIN }, start: 0, h: 0, playing: false, turn: 0, t: 0, idle: 0, mine: null, pin: null, at: null }); }
   async begin() {
@@ -51,7 +51,7 @@ export class Adrift {
       stage.show({ step, kind: MODEL, ask: "Where would the oil go?", say: ["The glow is the sea from which oil can reach land within three days. The brighter, the likelier.", `${core.touch ? "Tap" : "Press"} any sea to let oil go there.`], facts: [], now: "",
         tool: [el("div", { class: "l-places" }, SEAS.map(([name, at, start]) => button(name, () => { this.start = start; this.release(at); })))], acts: [] });
     } else if (step === "drift") { core.setScene({ surface: "none", current: true, wind: false }); core.S.trail = 0.85; if (!this.at) [, this.at, this.start] = SEAS[0]; this._room(); this._near(); this._run(true); }
-    else { const P = step === "buoys" ? Buoys : Spill; this.proof = new P(this); this.proof.begin(); }
+    else { this.proof = new Buoys(this); this.proof.begin(); }
   }
   // The coast on which things land: the fine one that is drawn, else the coarse one.
   async _coast() { const at = this.at, land = await this.core.coastAt(...at, this.shore.land); if (!this.over) this.land = land || this.shore.land; }
