@@ -233,10 +233,14 @@ stays up, so twisting two fingers does nothing. A pinch or a drag is never taken
 treats a quick swipe as a fling and drops the next tap, so the globe and the sheet handles claim
 their touches. The mouse behaves as before.
 
+Taps, holds and flings are judged by when they happened (`event.timeStamp`), not by when the page got round to them.
+Otherwise a page busy for a second loses a tap, or does not notice that a finger had rested long enough to pour dye.
+
 `scripts/check_phone.py` sends real touch events in Chrome's phone emulation at nine sizes from
 320×568 to 932 px tall, upright and on the side, and with text at 150% and 200%. It walks through the ring, the
-names, every station of the voyage, every scene of both experiments, the section, dye, a cut, the comparison and the
-lab. `scripts/check_desktop.py` does the same with mouse and keyboard in three windows. Both need the real
+names, every station of the voyage, every scene of the experiments and of 2010, the section, dye, a cut, the comparison and the
+lab. Its finger does not wait for the page, as a real one does not; `--touch` runs the gestures alone.
+`scripts/check_desktop.py` does the same with mouse and keyboard in three windows. Both need the real
 artifacts, so they do not run in CI; `web/tests/touch-tests.js` does. The
 thicker trails take 1.6 ms a frame instead of 0.9 on an Intel Iris Xe, and the first view in phone
 emulation (median of 5) takes 2.42 s against 2.38 s before. No physical phone has been tested: GPU speed, browser bars and notches are not emulated.

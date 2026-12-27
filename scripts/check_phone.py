@@ -56,7 +56,7 @@ HELPERS = """(() => {
     },
     // How far one would have to scroll inside a sheet.
     hidden: (id) => { const n = $(id); return seen(n) ? Math.max(0, n.scrollHeight - n.clientHeight) : 0; },
-    still: () => new Promise((ok) => { let last = '', n = 0; const t0 = performance.now(), f = () => { const c = P.cam, q = [c.lat, c.lon, c.dist, ...c.shift].map((v) => v.toFixed(3)).join() + $('panel').offsetHeight + $('voyage').offsetHeight + !!c.fly; n = q === last ? n + 1 : 0; last = q; if (n > 8 || performance.now() - t0 > 8000) ok(true); else requestAnimationFrame(f); }; f(); }),
+    still: () => new Promise((ok) => { let last = '', n = 0; const t0 = performance.now(), f = () => { const c = P.cam, q = [c.lat, c.lon, c.dist, ...c.shift].map((v) => v.toFixed(3)).join() + $('panel').offsetHeight + $('voyage').offsetHeight + !!c.fly; n = q === last ? n + 1 : 0; last = q; if (n > 8 || performance.now() - t0 > 25000) ok(true); else requestAnimationFrame(f); }; f(); }),
   };
 })()"""
 

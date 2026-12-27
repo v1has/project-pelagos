@@ -110,8 +110,9 @@ def main() -> int:
               "(__pelagos.setView('currents'), true)", "__pelagos.S.scene.current === true", running,
               "(__page.begin('balance'), true)", "!!__pelagos.lesson && !!document.querySelector('#lesson h2').textContent", "(__pelagos.lesson.leave(), !__pelagos.lesson)"], web)
         flip(web / "data" / "shore" / "coast.bin.gz")
+        # Patagonia: the invented sea of this check reaches from 80 to 40 degrees south.
         case("a tampered fine coast is refused and named; the coarse one stays and dye can still be poured", good,
-             [ready, "(__pelagos.flyTo(29, -89, 1.3, 0.1), true)", f"{note}.includes('the fine coast')", "(__pelagos.pour(28, -88.5, 30), true)", "__pelagos.dye?.run?.done >= 6", "__pelagos.gl.getError() === 0", running], web)
+             [ready, "(__pelagos.flyTo(-50, -76, 1.3, 0.1), true)", f"{note}.includes('the fine coast')", "(__pelagos.pour(-50, -76.5, 30), true)", "__pelagos.dye?.run?.done >= 6", "__pelagos.gl.getError() === 0", running], web)
         flip(web / "data" / "events" / "dwh-2010" / "event.bin.gz")
         case("a tampered event is refused, says so and shows nothing in its place; one can leave", good,
              [ready, "(__page.begin('dwh-2010'), true)", "document.body.textContent.includes('Nothing is shown in their place')", "!__pelagos.lesson.run.scene", "(__pelagos.lesson?.leave(), !__pelagos.lesson)", running], web)

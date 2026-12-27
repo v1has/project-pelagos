@@ -44,7 +44,7 @@ HELPERS = """(() => {
       for (let i = 0; i < parts.length; i++) for (const m of parts.slice(i + 1)) { const a = box(parts[i]), b = box(m), x = Math.min(a.right, b.right) - Math.max(a.left, b.left), y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top); if (x > 2 && y > 2) out.push(`${parts[i].id} and ${m.id} overlap by ${x.toFixed(0)}x${y.toFixed(0)}`); }
       return out;
     },
-    still: () => new Promise((ok) => { let last = '', n = 0; const t0 = performance.now(), f = () => { const c = P.cam, q = [c.lat, c.lon, c.dist, ...c.shift].map((v) => v.toFixed(3)).join() + !!c.fly; n = q === last ? n + 1 : 0; last = q; if (n > 8 || performance.now() - t0 > 8000) ok(true); else requestAnimationFrame(f); }; f(); }),
+    still: () => new Promise((ok) => { let last = '', n = 0; const t0 = performance.now(), f = () => { const c = P.cam, q = [c.lat, c.lon, c.dist, ...c.shift].map((v) => v.toFixed(3)).join() + !!c.fly; n = q === last ? n + 1 : 0; last = q; if (n > 8 || performance.now() - t0 > 40000) ok(true); else requestAnimationFrame(f); }; f(); }),
     state: () => JSON.stringify([P.S.scene, P.cam.lat.toFixed(1), P.cam.lon.toFixed(1), P.cam.dist.toFixed(2)]),
   };
 })()"""
@@ -55,7 +55,8 @@ class Mouse:
         self.c = chrome
 
     def send(self, kind, x, y, buttons=0, **more):
-        self.c.call("Input.dispatchMouseEvent", type=kind, x=x, y=y, button="left" if buttons or kind != "mouseMoved" else "none", buttons=buttons, **more)
+        # Only the release waits for the page: a mouse that waited between press and release would hold the button down as long as the page is slow.
+        (self.c.call if kind == "mouseReleased" else self.c.post)("Input.dispatchMouseEvent", type=kind, x=x, y=y, button="left" if buttons or kind != "mouseMoved" else "none", buttons=buttons, **more)
 
     def click(self, x, y):
         self.send("mouseMoved", x, y)
@@ -84,7 +85,7 @@ def run(c: Chrome, url: str, screen, shots: str | None, bad: list[str]) -> None:
         if not ok:
             bad.append(what)
 
-    def soon(js, what, timeout=4):
+    def soon(js, what, timeout=25):
         try:
             c.wait(js, timeout=timeout)
         except TimeoutError:
@@ -167,7 +168,7 @@ def run(c: Chrome, url: str, screen, shots: str | None, bad: list[str]) -> None:
         x, y = c.eval("[innerWidth / 2, innerHeight / 2]")
         m.send("mouseMoved", x, y)
         m.send("mousePressed", x, y, 1, clickCount=1)
-        check(not c.eval("!!__pelagos.cam.fly"), "pressing the globe did not end the flight")
+        soon("!__pelagos.cam.fly && __pelagos.cam.held", "pressing the globe did not end the flight")
         m.send("mouseMoved", x + 30, y, 1)
         m.send("mouseReleased", x + 30, y, clickCount=1)
     else:
@@ -179,7 +180,7 @@ def run(c: Chrome, url: str, screen, shots: str | None, bad: list[str]) -> None:
     c.eval("T.still()")
     was = c.eval("T.state()")
     check(press("#tools", "ection"), "no way to the section")
-    c.wait("__page.section?.fly === 1 && !!__page.section.track.d.height")
+    c.wait("__page.section?.fly === 1 && !!__page.section.track.d.height", timeout=120)
     c.eval("T.still()")
     faults("section")
     shot("section")
@@ -337,17 +338,17 @@ def run(c: Chrome, url: str, screen, shots: str | None, bad: list[str]) -> None:
     m.send("mousePressed", x, y, 1, clickCount=1)
     c.eval("new Promise((ok) => setTimeout(ok, 1200))")
     m.send("mouseReleased", x, y, clickCount=1)
-    soon("__pelagos.dye?.run?.done >= 24", "holding the sea poured no dye", 8)
+    soon("__pelagos.dye?.run?.done >= 24", "holding the sea poured no dye", 40)
     faults("dye")
     c.eval("__pelagos.washDye()")
     # 10. the map and back: the same Earth
     c.eval("__pelagos.setMap(true)")
     soon("!!__pelagos.cam.map", "no map")
-    soon("__pelagos.cam.open > 0.999", "the globe does not unroll", 8)
+    soon("__pelagos.cam.open > 0.999", "the globe does not unroll", 40)
     faults("map")
     shot("map")
     c.eval("__pelagos.setMap(false)")
-    soon("!__pelagos.cam.map", "no way back from the map")
+    soon("!__pelagos.cam.map", "no way back from the map", 40)
 
     check(c.eval("__pelagos.gl.getError()") == 0, "a WebGL error")
     wrong = [e["params"]["exceptionDetails"] for e in c.events if e["method"] == "Runtime.exceptionThrown"]

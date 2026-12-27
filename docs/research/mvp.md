@@ -44,13 +44,23 @@ Measured on 27 December 2026 in a container without a graphics card, unless it s
 | 2 | dye and oil without wind end within 0.1 km (one engine, one field) | after 24 h at three places: median 0.03 to 0.05 km, 95 of 100 specks within 0.09 to 0.18 km, worst 0.52 km | for the typical speck; not for every one |
 | 3 | in the six test places nothing lands on drawn sea and nothing floats on drawn land, but for one cell (1 km) at the edge | 360 ways, all end on a drawn land cell or in drawn water | yes |
 | 4 | Python and browser: the same land cells, every one | the same in all six, by checksum | yes |
-| 5 | press to picture: 2 s on the presenting computer, 4 s on a real phone | see below | **open: needs those devices** |
+| 5 | press to picture: 2 s on the presenting computer, 4 s on a real phone | without a graphics card, small window, second time round: oil 1.5 s, raft 2.0 s, *how sure?* 1.9 s, 2010 0.9 s; the first time 2.5 to 5 s, with data to fetch; a full day of dye 5.5 s after letting go. Emulated phone, first time: oil 6 s, a day of dye 21 s | **open: needs those devices** |
 | 6 | 30 frames a second with four things afloat on the presenting computer | cannot be measured here (about 2 a second, the same on `main`) | **open: needs that computer** |
 | 7 | first load grows by nothing; the fine coast (under 1 MB) comes only near a coast | 12 kB more code before compression (901 to 913 kB); coast 0.6 MB and event 0.9 MB only when needed | nearly |
 | 8 | every number on the page is marked seen, computed or what if; the word "forecast" only for NOAA's of 2010 | in the dye box, Adrift and 2010; the wind view keeps the word for GraphCast's forecast, which is one | yes, in what is new |
 | 9 | the 2010 scene names the hour of its images and shows NOAA's forecast beside ours | yes; all 229 images have their hour, 37 also the satellite | yes |
 | 10 | all present tests pass; no new failure among the browser checks | see below | see below |
-| 11 | the five minutes run twice in a row from a local copy with the network off | see below | see below |
+| 11 | the five minutes run twice in a row from a local copy with the network off | played by a script on the assembled site, every other address blocked: twice on a desktop, once as a phone; no error, nothing asked of others | by script yes; **by a person open** |
+
+Again: `python -m pytest`, `python scripts/run_browser_tests.py`, `python scripts/check_failures.py`, `python scripts/check_desktop.py`,
+`python scripts/check_phone.py`, `node research/showcase/rehearse.cjs`. On a computer with a graphics card leave out `--angle swiftshader`, and they are much faster.
+
+**Found on the way, and repaired**
+
+* The fine coast shared a texture unit with the raised sea. Where both were on screen the browser refused to draw the trails.
+* On a page that stalls, a tap could be lost, and a hold lifted too early was one no longer. Both are now judged by when they happened. The first of these is on the public site too.
+* Pressing a place in the 2010 scene assumed that every event has satellite images. An invented tsunami in the tests showed it.
+* Ten failures of the phone check, on `main` as well, were the check's own: its finger waited for the page after every step.
 
 ## Order of work
 
@@ -58,11 +68,11 @@ Measured on 27 December 2026 in a container without a graphics card, unless it s
 
 **Before the showcase, in this order; stop wherever time ends, each step stands alone**
 
-1. Adrift on the 0.24° currents, like the dye. Small. *It changes the numbers in the talk ("41 of 100"): read them again.*
-2. The gesture: oil, a person, a raft in the dye's own box. Adrift's panel becomes what *how sure?* opens.
-3. One coast: the local window, for picture and landing. Repair the false lines on the date line.
-4. The 2010 scene: hours of the images, NOAA's forecast, the surveyed beaches. The figures on people and animals, checked at the source.
-5. Try it on the presenting computer and on a real phone; ten minutes each with five people. Then freeze.
+1. *Done.* Adrift on the 0.24° currents, like the dye. Small. *It changes the numbers in the talk ("41 of 100"): read them again.*
+2. *Done.* The gesture: oil, a person, a raft in the dye's own box. Adrift's panel becomes what *how sure?* opens.
+3. *Done.* One coast: the local window, for picture and landing. Repair the false lines on the date line.
+4. *Done.* The 2010 scene: hours of the images, NOAA's forecast, the surveyed beaches. The figures on people and animals, checked at the source.
+5. **Next.** Try it on the presenting computer and on a real phone; ten minutes each with five people. Then freeze.
 
 **After**
 
