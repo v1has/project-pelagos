@@ -33,6 +33,9 @@ a position at every step; every position error at most 0.05°; model water at th
 **Fit.** `a`: the value from 0 to 4 % (steps of 0.25) with the smallest median distance at 72 h. `s0`, `b`, `T`: chosen so
 that the 50 % and 90 % regions hold 50 % and 90 % of the drifters at 24, 48 and 72 h, by least squares on these six shares.
 
+Added on 2026-12-27 after the fit and before July: the grid searched is `s0` 0.06–0.12 m/s, `b` 0.3–0.75, `T` 12–48 h. A first,
+smaller grid had its best at an edge; the wider one chose the same values (0.10 m/s, 0.45, 24 h) and `a` = 1 %.
+
 **Primary result, July.** The share of drifters inside the 90 % region after 72 h, with a 95 % interval from 10 000
 resamples of drifters. The regions may be called *calibrated* on the page only if that share is between 85 and 95 %.
 Otherwise the page has to state the share it really is.
@@ -57,6 +60,8 @@ walk of 10 m²/s (GNOME's default for coastal seas).
 24 and 48 h. Start and answer are taken at 18 UTC, the middle of the American day; the outlines are composites of a
 day's images, so this may be wrong by some hours. The well (28.738° N, 88.366° W) goes on leaking: over 72 h, a share
 of the particles as large as three days are of the slick's assumed age of ten days is released there evenly.
+
+Added on 2026-12-27 before the first run: particles that touch land are taken out, since the outlines show oil on the water.
 
 **Forecast footprint.** The cells of 0.05° with the most particles, as many as cover the area of the *starting* outline.
 The later area is not used, because a forecast would not know it.
