@@ -75,7 +75,7 @@ export class Camera {
   _bind() {
     const c = this.canvas, ptrs = new Map();
     let tap = null, press = null, hold = null, tool = null, timer = 0;
-    const drop = (x, y, cancelled) => { const t = tool; tool = null; t.end(x, y, cancelled); };
+    const drop = (x, y, cancelled, when) => { const t = tool; tool = null; t.end(x, y, cancelled, when); };
     // What the fingers now on the globe hold on to. Taken again whenever one lands or lifts,
     // so nothing jumps between one finger and two.
     const take = () => {
@@ -119,7 +119,7 @@ export class Camera {
         const held = () => {
           if (!tap || tap !== press || tap.far >= (touch ? 10 : 4) || ptrs.size !== 1) return;
           const [x, y] = [...ptrs.values()][0];
-          tool = this.onHold?.(x, y, touch) || null;
+          tool = this.onHold?.(x, y, touch, press.at + HOLD) || null;
           if (tool) tap = null;
         };
         timer = setTimeout(() => requestAnimationFrame(() => (timer = setTimeout(held))), HOLD);
@@ -161,7 +161,9 @@ export class Camera {
     const up = (e) => {
       if (!ptrs.delete(e.pointerId)) return;
       clearTimeout(timer);
-      if (tool) { drop(e.clientX, e.clientY, e.type !== "pointerup"); this.held = ptrs.size > 0; this._touch(); return; }
+      // It rested long enough and was lifted before a slow page could look: a hold all the same.
+      if (!tool && tap && tap === press && !ptrs.size && e.type === "pointerup" && tap.far < (tap.touch ? 10 : 4) && e.timeStamp - tap.at >= 600) tool = this.onHold?.(e.clientX, e.clientY, tap.touch, tap.at + HOLD) || null;
+      if (tool) { drop(e.clientX, e.clientY, e.type !== "pointerup", e.timeStamp); this.held = ptrs.size > 0; this._touch(); return; }
       this.held = ptrs.size > 0;
       if (this.held && e.pointerType === "touch") take();
       const still = tap && e.type === "pointerup" &&

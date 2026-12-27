@@ -55,6 +55,13 @@ projections for this century are below that. A slider would have drawn noise as 
 ## Before the day
 
 * Try it on the very computer and projector. It was tested in an emulator and with a software renderer only.
-* **Run it from a local copy** (`python scripts/serve.py`), so that the hall's network does not matter.
+* **Run it from a local copy**, so that the hall's network does not matter. The five minutes fetch about 90 MB of sea and wind. Once, with a network:
+
+      git switch claude/focused-lovelace-fn3xf8
+      pip install -e .
+      python scripts/publish.py site --fetch --out runs/site       # fetches the published data, about 100 MB, and checks it
+      python -m http.server 8000 --bind 127.0.0.1 --directory runs/site
+
+  Then open http://127.0.0.1:8000 and switch the network off to be sure.
 * Record the fallback video.
 * Straight to a place: add `?lesson=adrift` or `?lesson=dwh-2010` to the page's address.

@@ -1,7 +1,8 @@
 // The five minutes of docs/showcase.md, with the hand of a visitor: hold the sea, press the buttons. Nothing but the local copy may answer.
 //   python scripts/serve.py --port 8791 --artifacts <folder> &        node research/showcase/rehearse.cjs [desktop|phone] [times] [width height]
+// LOCAL=http://127.0.0.1:8000 plays it on a site assembled by publish.py.
 // Prints how long a press takes until its picture, what was fetched, what was asked of other addresses, and every error.
-const { chromium, devices } = require("playwright"), [, , which = "desktop", times = "2", W = "640", H = "420"] = process.argv, LOCAL = "http://127.0.0.1:8791";
+const { chromium, devices } = require("playwright"), [, , which = "desktop", times = "2", W = "640", H = "420"] = process.argv, LOCAL = process.env.LOCAL || "http://127.0.0.1:8791";
 (async () => {
   const phone = which === "phone", b = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] }), ctx = await b.newContext(phone ? devices["Pixel 7"] : { viewport: { width: +W, height: +H } }), p = await ctx.newPage(), bad = [], outside = [], T0 = Date.now(); let bytes = 0;
   await ctx.route((u) => u.origin !== LOCAL, (r) => { outside.push(r.request().url()); return r.abort(); }); p.on("pageerror", (e) => bad.push(e.message)); p.on("console", (m) => m.type() === "error" && bad.push(m.text()));

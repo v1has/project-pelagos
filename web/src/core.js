@@ -460,16 +460,16 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
   }
   const nearPin = (x, y, reach) => { const p = S.picked && !cut?.active && !cam.map && !lab?.active ? locate(...S.picked) : null; return !!p && Math.hypot(x - p[0], y - p[1]) < reach; };
   cam.onPress = (x, y, finger) => guest?.press?.(x, y, finger) || (nearPin(x, y, finger ? 30 : 16) ? pull(S.picked) : null);
-  const pourKm = () => (pouring.air ? 3 : 1) * clamp(30 * Math.exp((performance.now() - pouring.began) / 900), 30, 300);
+  const pourKm = (now = performance.now()) => (pouring.air ? 3 : 1) * clamp(30 * Math.exp((now - pouring.began) / 900), 30, 300);
   // Where there is something that carries, a held pointer pours; elsewhere it begins a thread.
-  cam.onHold = (x, y) => {
+  cam.onHold = (x, y, finger, began = performance.now()) => {      // began: when it had rested long enough, by the clock of the events
     const at = pickAt(x, y);
     if (!at || lab?.active || cut?.active || cam.map || guest) return null;
     navigator.vibrate?.(12);
     if (!pourable(...at)) { setPicked(at); return pull(at); }
-    pouring = { at, began: performance.now(), air: inkFor(...at) === "air" };
+    pouring = { at, began, air: inkFor(...at) === "air" };
     PARTS.dye().catch(() => {}); if (!pouring.air) coastAt(...at);
-    return { move: (px, py) => { pouring.at = pickAt(px, py) || pouring.at; }, end: (px, py, cancelled) => { const p = pouring, r = pourKm(); pouring = null; if (!cancelled) pour(...p.at, r); } };
+    return { move: (px, py) => { pouring.at = pickAt(px, py) || pouring.at; }, end: (px, py, cancelled, when) => { const p = pouring, r = pourKm(when); pouring = null; if (!cancelled) pour(...p.at, r); } };
   };
   canvas.addEventListener("pointermove", (e) => {
     if (!mats || e.pointerType === "touch") return;

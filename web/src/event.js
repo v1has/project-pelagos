@@ -39,7 +39,7 @@ export class Event {
   draw(view, scale, px) { this.scene?.draw?.(view, scale, px); }
   ink(pen) { if (!this.scene) return; this.scene.ink(pen); const s = this.e.source, p = s && pen.dot(s.lat, s.lon, { r: 4, fill: "#04060a", ring: "#fff", width: 1.6 }); if (p) pen.text(s.name, p[0] + 9, p[1] + 12, { size: 13 }); }
   // The date, large, over the sea it belongs to.
-  date(pen, text) { const { core } = this, p = core.locate(this.e.at.lat + 2.1 * (core.mobile ? 0.8 : 1), this.e.at.lon + 0.4); if (p) pen.text(text, p[0], p[1], { size: core.mobile ? 17 : 21, color: "#f3f6f7" }); }
+  date(pen, text) { const { core } = this, p = core.locate(this.e.at.lat + 2.1 * (core.mobile ? 0.8 : 1), this.e.at.lon + 0.4); if (!p) return; const size = core.mobile ? 17 : 21, room = pen.w - pen.measure(text, size) - 12; pen.text(text, Math.max(8, Math.min(room, p[0])), Math.max(size + 6, p[1]), { size, color: "#f3f6f7" }); }
   end() { this.scene?.end(); this.clear(); }
 }
 

@@ -67,7 +67,8 @@ outline that stays put, and the outlines are too patchy to say why. This is not 
 **Limits**
 
 * An image shows only the strip it crossed. No oil drawn does not mean no oil.
-* The outlines were drawn by analysts at NOAA. A few images have no satellite named, and the page then shows only the hour.
+* The outlines were drawn by analysts at NOAA. The hour of all 229 comes from the name of the file in the archive. Only 37 of those names
+  tell the satellite; for the others the page shows the hour alone.
 * The shore was walked where people could go. The page keeps a place marked once oil was found, and does not show that it was cleaned.
 * NOAA's map is all the oil it drew (light, medium and heavy) as one outline, read from the published PDF file.
 * Our model lets 0.3 of the first amount leak out over three days. That is an assumption, not a measured rate.

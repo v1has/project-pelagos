@@ -261,7 +261,8 @@ export function registerSoundingTests(test, { fx, assert, close }) {
       const cam = new Camera(c), log = [], ev = (t, x) => new PointerEvent(t, { pointerId: 1, pointerType: "touch", clientX: x, clientY: 300, bubbles: true }), busy = (ms) => { const t = performance.now(); while (performance.now() - t < ms); }, wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
       cam.autoRotate = false; cam.onTap = () => log.push("tap"); cam.onHold = () => { log.push("hold"); return { move() {}, end() {} }; };
       c.dispatchEvent(ev("pointerdown", 200)); const lon = cam.lon, move = ev("pointermove", 260); requestAnimationFrame(() => c.dispatchEvent(move)); busy(500); await wait(300); c.dispatchEvent(ev("pointerup", 260)); assert(!log.length && cam.lon !== lon, `drag: ${log}`);
-      c.dispatchEvent(ev("pointerdown", 200)); const up = ev("pointerup", 200); busy(700); c.dispatchEvent(up); await wait(100); assert(log.join() === "tap", `tap: ${log}`);
+      c.dispatchEvent(ev("pointerdown", 200)); const up = ev("pointerup", 200); busy(700); c.dispatchEvent(up); await wait(100); assert(log.join() === "tap", `tap: ${log}`); log.length = 0;
+      let began = 0, ended = 0; cam.onHold = (x, y, f, t) => { log.push("hold"); began = t; return { move() {}, end: (a, b, off, t1) => { log.push("end"); ended = t1; } }; }; c.dispatchEvent(ev("pointerdown", 200)); busy(1000); c.dispatchEvent(ev("pointerup", 200)); await wait(100); assert(log.join() === "hold,end" && ended - began > 500 && ended - began < 800, `hold: ${log}, ${ended - began} ms`);
     } finally { c.remove(); }
   });
 

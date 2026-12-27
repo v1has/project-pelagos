@@ -36,19 +36,21 @@ One experience with a beginning (play), a middle (compare) and an end (doubt). M
 
 ## Done means
 
-| | Measure | Now |
-|---|---|---|
-| 1 | 8 of 10 people who never saw it pour dye and then oil within a minute, unaided | not tried |
-| 2 | dye and oil without wind end within 0.1 km (one engine, one field) | 0.03 km on the same field; **up to 20 km as shipped** |
-| 3 | in the six test places nothing lands on drawn sea and nothing floats on drawn land, but for one cell (1 km) at the edge | prototype: same cells by construction; site: fails |
-| 4 | Python and browser: the same land cells, every one | prototype: 6 of 6 places |
-| 5 | press to picture: 2 s on the presenting computer, 4 s on a real phone | no graphics card: 2.3 to 2.7 s; emulated phone 2.7 to 3.5 s |
-| 6 | 30 frames a second with four things afloat on the presenting computer | **unknown** |
-| 7 | first load grows by nothing; the fine coast (under 1 MB) comes only near a coast | prototype: 1.4 MB, too much; 0.8 MB measured for a better packing |
-| 8 | every number on the page is marked seen, computed or what if; the word "forecast" only for NOAA's of 2010 | partly |
-| 9 | the 2010 scene names the hour of its images and shows NOAA's forecast beside ours | not yet |
-| 10 | all present tests pass; no new failure among the browser checks | yes, on this branch |
-| 11 | the five minutes run twice in a row from a local copy with the network off | not tried |
+Measured on 27 December 2026 in a container without a graphics card, unless it says otherwise. The last column is honest about who still has to look.
+
+| | Measure | Result | Met? |
+|---|---|---|---|
+| 1 | 8 of 10 people who never saw it pour dye and then oil within a minute, unaided | nobody has tried | **open: needs people** |
+| 2 | dye and oil without wind end within 0.1 km (one engine, one field) | after 24 h at three places: median 0.03 to 0.05 km, 95 of 100 specks within 0.09 to 0.18 km, worst 0.52 km | for the typical speck; not for every one |
+| 3 | in the six test places nothing lands on drawn sea and nothing floats on drawn land, but for one cell (1 km) at the edge | 360 ways, all end on a drawn land cell or in drawn water | yes |
+| 4 | Python and browser: the same land cells, every one | the same in all six, by checksum | yes |
+| 5 | press to picture: 2 s on the presenting computer, 4 s on a real phone | see below | **open: needs those devices** |
+| 6 | 30 frames a second with four things afloat on the presenting computer | cannot be measured here (about 2 a second, the same on `main`) | **open: needs that computer** |
+| 7 | first load grows by nothing; the fine coast (under 1 MB) comes only near a coast | 12 kB more code before compression (901 to 913 kB); coast 0.6 MB and event 0.9 MB only when needed | nearly |
+| 8 | every number on the page is marked seen, computed or what if; the word "forecast" only for NOAA's of 2010 | in the dye box, Adrift and 2010; the wind view keeps the word for GraphCast's forecast, which is one | yes, in what is new |
+| 9 | the 2010 scene names the hour of its images and shows NOAA's forecast beside ours | yes; all 229 images have their hour, 37 also the satellite | yes |
+| 10 | all present tests pass; no new failure among the browser checks | see below | see below |
+| 11 | the five minutes run twice in a row from a local copy with the network off | see below | see below |
 
 ## Order of work
 
