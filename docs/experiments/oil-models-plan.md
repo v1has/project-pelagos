@@ -74,3 +74,15 @@ All GLAD drifters with a full 72 h, started every second day at 00 UTC, 28 July 
 A model that is not measurably better than Adrift is not recommended *for its drift*. It can still be recommended for what Adrift does not do at all: how much oil is
 left, evaporated or in the water. Those numbers cannot be checked against observations here, and would have to be called model results.
 Cost, licence, and what a static page can carry are weighed separately.
+
+## Added on 27 December 2026, after test G and before fetching any data of 2016
+
+A look after test G (`research/oil/thin.py`) suggested something not planned: the 1/100° currents averaged to 0.48°, the grid the page already uses, did *better* on GLAD
+(38.8 km at 72 h) than in full (44.1 km), than the 1/25° currents (50.8 km) and than staying put (47.3 km). A look at one set cannot show that. So a new test:
+
+**Test L.** Drifters of the LASER experiment, January to March 2016, same waters, another season, never looked at. Those with their drogue on, if the data say so; otherwise all.
+Starts every second day at 00 UTC over the first 40 days that have at least 100 drifters; full 72 h; 1 % wind; Adrift.
+
+* **Question L1:** is the median distance after 72 h with the 1/100° model averaged to 0.48° smaller than staying put?
+* **Question L2:** is it smaller than with the same model at 0.08° (every eighth point)?
+* 97.5 % intervals each (two questions), blocks of three starts, as in test G. "Yes" only if the interval is below zero.

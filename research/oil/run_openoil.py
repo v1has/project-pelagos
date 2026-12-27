@@ -31,7 +31,7 @@ MADE = {"wind": 0.02, "stokes": True, "mixing": True, "weather": True, "walk": 0
 CASES = {"O-A": SAME | {"sea": "coarse"}, "O-A-still": SAME | {"sea": "coarse", "walk": 0.0}, "O-A-fine": SAME | {"sea": "fine"}, "O-B": MADE | {"sea": "coarse"}, "O-C": MADE | {"sea": "fine"}}
 C = CASES["O-C"]
 CASES |= {"D-no-stokes": C | {"stokes": False}, "D-wind3": C | {"stokes": False, "wind": 0.03}, "D-no-mixing": C | {"mixing": False}, "D-no-weather": C | {"weather": False},
-          "D-no-well": C | {"well": 0.0}, "D-heavy": C | {"oil": "heavy"}, "D-walk10": C | {"walk": 10.0}}
+          "D-no-well": C | {"well": 0.0}, "D-more-well": C | {"well": 25380 / 14619}, "D-heavy": C | {"oil": "heavy"}, "D-walk10": C | {"walk": 10.0}}
 
 
 class Even(ContinuousReader):
@@ -119,7 +119,7 @@ def one(job):
     oil = HEAVY if c.get("oil") else LLS
     when = np.array([start + timedelta(hours=float(np.ceil(w))) for w in wait])
     for w in np.unique(when):                                                             # released on the hour, as the step is one hour
-        k = when == w; o.seed_elements(lon=lon[k], lat=lat[k], z=0.0, time=w, number=int(k.sum()), wind_drift_factor=c["wind"], oil_type=oil, m3_per_hour=float(k.sum()) * 48730 / 4000, radius=0)
+        k = when == w; o.seed_elements(lon=lon[k], lat=lat[k], z=0.0, time=w, number=int(k.sum()), wind_drift_factor=c["wind"], oil_type=oil, m3_per_hour=float(k.sum()) * 48730 / 4000 * (1.0 if w == start else c.get("well", 1.0)), radius=0)
     o.run(time_step=3600, time_step_output=3600, end_time=start + timedelta(hours=72), export_variables=["mass_oil", "z", "mass_evaporated", "mass_dispersed"])
     r = o.result; out = {}
     n = r.sizes["trajectory"]; st = r.status.values; names = o.status_categories

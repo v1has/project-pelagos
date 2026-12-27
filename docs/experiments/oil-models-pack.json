@@ -1,0 +1,26 @@
+{
+ "May20, 1200 particles": {
+  "steps": 25,
+  "kB raw": 154,
+  "kB gzip": 70,
+  "largest error north-south, km": 0.056
+ },
+ "May20, 4000 particles": {
+  "steps": 25,
+  "kB raw": 512,
+  "kB gzip": 219,
+  "largest error north-south, km": 0.056
+ },
+ "July2, 1200 particles": {
+  "steps": 25,
+  "kB raw": 154,
+  "kB gzip": 71,
+  "largest error north-south, km": 0.056
+ },
+ "July2, 4000 particles": {
+  "steps": 25,
+  "kB raw": 512,
+  "kB gzip": 222,
+  "largest error north-south, km": 0.056
+ }
+}

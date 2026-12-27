@@ -44,13 +44,17 @@ def main():
         rng = np.random.default_rng(5); k = rng.permutation(len(la))[:4000]; n = len(t); hrs = int((t[-1] - t[0]) / np.timedelta64(1, "h")); well = 400 * hrs // 24
         r = drift(np.append(la[k], np.full(well, c.WELL[0])).astype(float), np.append(lo[k], np.full(well, c.WELL[1])).astype(float), float((t[0] - c.T0) / np.timedelta64(1, "h")), hrs, sea, wind, c.OIL,
                   windage=0.03, land=land, delay_h=np.append(np.zeros(4000), hrs * (np.arange(well) + 0.5) / well), seed=5); wait = np.append(np.zeros(4000), hrs * (np.arange(well) + 0.5) / well); rows = []
+        k = OIL / f"track_{name}.npz"; again = np.load(k) if k.exists() else None
         for j in range(n):
             L = int((t[j] - t[0]) / np.timedelta64(1, "h")); day = t[j].astype("M8[D]")
             if t[j] != day + np.timedelta64(18, "h") or day not in days or day == d0:
                 continue
             o = c.cells(days[day]); on = np.isfinite(x["lat"][:, j]) & (x["status"][:, j] == 0) & (x["z"][:, j] >= -0.01); w = np.nan_to_num(x["mass_oil"][on, j])
             f = print_of(x["lat"][on, j], x["lon"][on, j], w, size); a = (r.fate_at(L) == AFLOAT) & (wait <= L); g = print_of(r.lat[L][a], r.lon[L][a], np.ones(a.sum()), size)
-            rows.append({"day": str(day), "hours": L} | {m: {"iou": round(c.iou(p, o), 3), "fss": round(fss(p, o), 3), "km": round(c.apart(c.middle(p), c.middle(o)), 1)} for m, p in (("stay", was), ("published OpenOil", f), ("Adrift", g))} | {"cover": round(float((c.AREA * f).sum()) / size, 2)})
+            put = [("stay", was), ("published OpenOil", f), ("Adrift", g)]
+            if again is not None:                                                           # OpenOil 1.14 from the same start, with 1/100 deg currents and ERA5 wind and waves
+                q = np.isfinite(again["lat"][:, L]) & (again["status"][:, L] == list(again["names"]).index("active")) & (again["z"][:, L] >= -0.01); put.append(("OpenOil again", print_of(again["lat"][q, L], again["lon"][q, L], np.nan_to_num(again["mass"][q, L]), size)))
+            rows.append({"day": str(day), "hours": L} | {m: {"iou": round(c.iou(p, o), 3), "fss": round(fss(p, o), 3), "km": round(c.apart(c.middle(p), c.middle(o)), 1)} for m, p in put} | {"cover": round(float((c.AREA * f).sum()) / size, 2)})
             print("  ", day, L, "h ", " | ".join(f"{m}: {v['iou']:.3f} {v['fss']:.3f} {v['km']:.0f} km" for m, v in rows[-1].items() if isinstance(v, dict)), rows[-1]["cover"])
         out[name] = rows
     (ROOT / "docs" / "experiments" / "oil-models-paper.json").write_text(json.dumps(out, indent=1))
