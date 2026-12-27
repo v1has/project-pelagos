@@ -28,6 +28,7 @@ import { registerTouchTests } from "./touch-tests.js";
 import { registerSoundingTests } from "./sounding-tests.js";
 import { registerSceneTests } from "./scene-tests.js";
 import { registerUnifiedTests } from "./unified-tests.js";
+import { registerDriftTests } from "./drift-tests.js";
 
 const log = document.getElementById("log");
 const results = [];
@@ -41,7 +42,7 @@ function close(a, b, tol, msg) {
   assert(Math.abs(a - b) <= tol, `${msg}: ${a} vs ${b} (tol ${tol})`);
 }
 
-const fx = await (await fetch("fixtures.json")).json();
+const fx = await (await fetch("fixtures.json")).json(), dfx = await (await fetch("drift-fixtures.json")).json();
 
 test("latLonToXyz matches pelagos.geo", () => {
   for (const c of fx.latlon_to_xyz) {
@@ -142,6 +143,7 @@ registerTouchTests(test, assert);
 registerSoundingTests(test, { fx, assert, close });
 registerSceneTests(test, { fx, assert, close });
 registerUnifiedTests(test, { fx, assert, close });
+registerDriftTests(test, { fx: dfx, assert, close });
 
 let pass = 0, fail = 0;
 for (const [name, fn] of results) {

@@ -1,7 +1,7 @@
 """Generate web/tests/fixtures.json: expected values from the tested Python reference
 (pelagos.geo / interp / advect / artifact) that the browser tests must reproduce.
 
-    python scripts/make_js_fixtures.py
+    python scripts/make_js_fixtures.py [--drift]       # --drift: only drift-fixtures.json (tests/drift_cases.py)
 """
 
 from __future__ import annotations
@@ -227,5 +227,14 @@ def web_fixture() -> dict:
     return {"index": ix, "chunks": chunks, "native0_sha256": hashlib.sha256(inter).hexdigest(), "cases": cases}
 
 
+def drift_fixtures() -> None:
+    sys.path.insert(0, str(ROOT / "tests"))
+    import drift_cases
+    p = ROOT / "web" / "tests" / "drift-fixtures.json"
+    p.write_text(json.dumps(drift_cases.fixture(), separators=(",", ":")) + "\n", encoding="utf-8", newline="\n"); print(f"wrote {p} ({p.stat().st_size / 1e6:.2f} MB)")
+
+
 if __name__ == "__main__":
-    main()
+    if "--drift" not in sys.argv:
+        main()
+    drift_fixtures()
