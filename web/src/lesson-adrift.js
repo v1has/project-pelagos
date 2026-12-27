@@ -66,7 +66,7 @@ export class Adrift {
     this.stage.show({ step: "drift", kind: MODEL, ask: "Three days at sea", say: "", facts: [], now: "", acts: [["is this true?", () => this.go("buoys"), true]],
       tool: [el("div", { class: "seg", role: "group", "aria-label": "what is adrift" }, this.things), el("div", { class: "l-if" }, el("span", null, "What if there were"), el("div", { class: "l-picks" }, this.ifs)), this.chart.cv, this.day, this.share] }); this._marks();
   }
-  _marks() { for (const b of [...this.things, ...this.ifs]) b.setAttribute("aria-pressed", `${b.on()}`); this.share.hidden = this.how.thing !== "oil"; }
+  _marks() { for (const b of [...this.things, ...this.ifs]) b.setAttribute("aria-pressed", `${b.on()}`); this.share.hidden = this.how.thing !== "oil" || this.how.noWind; }
   _settings() { return { ...this.how, t0: this.first + this.start }; }
   _changed() { this._marks(); this._run(!this.mine || this.h < 1); }
   // Work out what was set. again: from the first hour; otherwise the clock stays and the picture changes under it.

@@ -53,7 +53,7 @@ are needed only to rebuild the data.
 | Damaged and missing files (`check_failures.py`) | all 10 cases pass, one of them new |
 | Python against browser | same positions; the oil scores within 0.02 and 0.04 |
 | January fit run again after the last change | same numbers |
-| Desktop 1440 × 860, phone 390 × 844 (`check_desktop.py`, `check_phone.py`) | @@CHECKS@@ |
+| Desktop 1440 × 860, phone 390 × 844 (`check_desktop.py`, `check_phone.py`) | **not clean here:** 3 desktop and 10 phone checks fail, exactly the same ones on untouched `main`; none is in Adrift. See below |
 
 **Speed**, on a shared 4-core machine without a graphics card:
 
@@ -78,6 +78,8 @@ Frames per second say nothing here, because the pictures were drawn by the proce
 | The bar has room for these four entries. A fifth will not fit at 1180 px | open |
 | `make_js_fixtures.py` gives other last digits on another machine; so the new fixtures are in a file of their own | open |
 | `check_phone.py` and `check_desktop.py` are not part of CI | open |
+| In this container, with a software renderer, `main` and this branch fail the same checks. Desktop: back from the section, dye by holding, unrolling the globe. Phone: one-finger drag, pinch, tap, the ring. Slow drawing explains some of it (a similar failure of an arrow gesture went away with more time); for the phone gestures the cause was not found | open: **try these by hand on a real phone** |
+| Low windows (720 px, as on many projectors): the panel of *three days* is taller than the window | the buttons now stay in sight; the list of coasts has to be scrolled to |
 | In headless Chrome with phone emulation, screenshots miss the upper part of the globe; the picture itself is whole | not ours; read the canvas instead |
 
 ## Known limits
