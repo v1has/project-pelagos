@@ -136,7 +136,7 @@
    "1:10m, 0.025 deg": "open",
    "1:10m, 0.01 deg": "open"
   },
-  "Øresund": {
+  "\u00d8resund": {
    "landing 0.05 deg": "open",
    "drawn, desktop texture": "closed",
    "drawn, phone texture": "end on land",
@@ -408,5 +408,53 @@
    2.1,
    15.1
   ]
+ },
+ "borders": {
+  "110m": {
+   "lines": 331,
+   "kinds": {
+    "International boundary (verify)": 300,
+    "Disputed (please verify)": 17,
+    "Line of control (please verify)": 7,
+    "Indefinite (please verify)": 5,
+    "Claim boundary": 1,
+    "Indeterminant frontier": 1
+   },
+   "kB gzip, simplified 0.0 deg": 13.2,
+   "points, 0.0": 3108,
+   "kB gzip, simplified 0.02 deg": 12.8,
+   "points, 0.02": 2921
+  },
+  "50m": {
+   "lines": 390,
+   "kinds": {
+    "Disputed (please verify)": 21,
+    "Indefinite (please verify)": 5,
+    "Line of control (please verify)": 7,
+    "International boundary (verify)": 355,
+    "Indeterminant frontier": 2
+   },
+   "kB gzip, simplified 0.0 deg": 59.0,
+   "points, 0.0": 19859,
+   "kB gzip, simplified 0.02 deg": 30.6,
+   "points, 0.02": 8726
+  },
+  "10m": {
+   "lines": 515,
+   "kinds": {
+    "Indefinite (please verify)": 13,
+    "International boundary (verify)": 439,
+    "Disputed (please verify)": 39,
+    "Line of control (please verify)": 10,
+    "Lease limit": 3,
+    "Unrecognized": 1,
+    "Indeterminant frontier": 4,
+    "Overlay limit": 6
+   },
+   "kB gzip, simplified 0.0 deg": 215.3,
+   "points, 0.0": 77295,
+   "kB gzip, simplified 0.02 deg": 98.1,
+   "points, 0.02": 24099
+  }
  }
 }

@@ -1,7 +1,7 @@
 """Audit A5 and B in OpenDrift's environment: our reader against OpenDrift's own, and 15 minutes against one hour.
 
     python research/audit/reader.py values                 # 2000 places, hours and depths
-    python research/audit/reader.py runs <case> <day no.>  # data/audit/runs/<case>/<day>.npz ; cases: hour, quarter, own
+    python research/audit/reader.py runs <case> <day no.>  # data/audit/runs/<case>/<day>.npz ; cases: hour, quarter, own-hour, own-rk-hour, old-hour (our reader as it was before 27 December), hour-seed (other random numbers: what counts as no difference)
 """
 
 from __future__ import annotations
@@ -61,11 +61,13 @@ def values():
 
 def runs(case, i):
     """As made (O-C) on this one sea. own: with OpenDrift's reader for the current in place of ours. quarter: steps of 15 minutes."""
-    import copy
     logging.disable(logging.CRITICAL); f = AUD / "runs" / f"openoil-{case}" / f"{i}.npz"
     if f.exists():
         return
-    file(); np.random.seed(5); S = np.load(R.OIL / "starts.npz"); c = R.CASES["O-C"]; e = ours(); wind = R.reader_netCDF_CF_generic.Reader(str(R.NC / "wind_2010.nc")); t0 = time.time(); o = R.OpenOil(loglevel=50, weathering_model="noaa")
+    file(); S = np.load(R.OIL / "starts.npz"); c = R.CASES["O-C"]; e = ours()
+    if case.startswith("old"):
+        e.f = {k: (t, a[0] + (a[1] - a[0]) * np.arange(len(a)), o[0] + (o[1] - o[0]) * np.arange(len(o)), v) for k, (t, a, o, v) in e.f.items()}
+    wind = R.reader_netCDF_CF_generic.Reader(str(R.NC / "wind_2010.nc")); t0 = time.time(); o = R.OpenOil(loglevel=50, weathering_model="noaa", seed=6 if "seed" in case else 0)
     if case.startswith("own"):
         o.add_reader([R.reader_netCDF_CF_generic.Reader(str(FILE))])
     o.add_reader([wind, e])

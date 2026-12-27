@@ -1,0 +1,24 @@
+{
+ "coarse": {
+  "cases": 4738,
+  "km off after 72 h, median: before, after": [
+   50.65,
+   50.75
+  ],
+  "same drifter moved by the repair, km, median and 95 %": [
+   0.39,
+   1.18
+  ]
+ },
+ "fine": {
+  "cases": 4733,
+  "km off after 72 h, median: before, after": [
+   44.59,
+   44.57
+  ],
+  "same drifter moved by the repair, km, median and 95 %": [
+   0.15,
+   0.58
+  ]
+ }
+}

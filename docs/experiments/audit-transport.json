@@ -1,0 +1,46 @@
+{
+ "all": {
+  "windows": 129,
+  "drifters": 25,
+  "km off, Adrift": 53.3,
+  "km off, staying put (= how far they went)": 64.1,
+  "staying put minus Adrift, km (95 %, by drifter)": [
+   16.1,
+   3.2,
+   26.7
+  ]
+ },
+ "drogue on": {
+  "windows": 90,
+  "drifters": 19,
+  "km off, Adrift": 53.2,
+  "km off, staying put (= how far they went)": 63.0,
+  "staying put minus Adrift, km (95 %, by drifter)": [
+   10.1,
+   -2.7,
+   31.6
+  ]
+ },
+ "drogue lost": {
+  "windows": 39,
+  "drifters": 8,
+  "km off, Adrift": 55.8,
+  "km off, staying put (= how far they went)": 66.0,
+  "staying put minus Adrift, km (95 %, by drifter)": [
+   18.7,
+   -2.5,
+   30.7
+  ]
+ },
+ "north of 27 N, nearer the spill": {
+  "windows": 51,
+  "drifters": 10,
+  "km off, Adrift": 41.7,
+  "km off, staying put (= how far they went)": 44.9,
+  "staying put minus Adrift, km (95 %, by drifter)": [
+   3.7,
+   -20.1,
+   18.8
+  ]
+ }
+}

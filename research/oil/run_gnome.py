@@ -26,7 +26,8 @@ from gnome.spills.spill import Spill  # noqa: E402
 from gnome.utilities.projections import GeoProjection  # noqa: E402
 
 OIL = Path(__file__).resolve().parents[2] / "data" / "oil"; NC = OIL / "nc"
-CASES = {"O-A": {"sea": "coarse", "made": False}, "O-A-still": {"sea": "coarse", "made": False, "walk": 0.0}, "O-A-fine": {"sea": "fine", "made": False}, "O-B": {"sea": "coarse", "made": True}, "O-C": {"sea": "fine", "made": True}}
+CASES = {"O-A": {"sea": "coarse", "made": False}, "O-A-still": {"sea": "coarse", "made": False, "walk": 0.0}, "O-A-fine": {"sea": "fine", "made": False}, "O-B": {"sea": "coarse", "made": True}, "O-C": {"sea": "fine", "made": True},
+         "O-A-quarter": {"sea": "coarse", "made": False, "step": 900}, "O-C-quarter": {"sea": "fine", "made": True, "step": 900}}      # for docs/experiments/audit-plan.md, B
 
 
 def coast(refloat):
@@ -52,7 +53,7 @@ def one(job):
     if f.exists():
         return None
     logging.disable(logging.CRITICAL); t0 = time.time(); np.random.seed(5); cur, wind = fields(c["sea"]); start = datetime.fromisoformat(str(day)) + timedelta(hours=18); made = c["made"]
-    m = gs.Model(start_time=start, duration=timedelta(hours=72), time_step=3600, map=coast(1.0 if made else -1.0), uncertain=False)
+    m = gs.Model(start_time=start, duration=timedelta(hours=72), time_step=c.get("step", 3600), map=coast(1.0 if made else -1.0), uncertain=False)
     water = Water(temperature=301.0, salinity=34.0); windage = dict(windage_range=(0.01, 0.04), windage_persist=900) if made else dict(windage_range=(0.03, 0.03), windage_persist=-1)
     sub = lambda: GnomeOil(filename=str(OIL / "lls.json"), water=water, **windage) if made else NonWeatheringSubstance(**windage)      # noqa: E731
     first = S["wait"] == 0; spot = np.column_stack([S["lon"][i], S["lat"][i], np.zeros(len(first))]); a, b = int(first.sum()), int((~first).sum())
@@ -62,11 +63,11 @@ def one(job):
     if made:
         m.environment += [water, wind, Waves(wind=wind, water=water)]; m.add_weathering("standard")
     out, afloat = {}, oil_status.in_water
-    for step in range(73):
-        got = m.step()
+    for n in range(72 * 3600 // c.get("step", 3600) + 1):
+        got = m.step(); step = n * c.get("step", 3600) / 3600
         if step in (24, 48, 72):
             x = m.get_spill_property("positions"); s = m.get_spill_property("status_codes"); w = m.get_spill_property("mass")
-            out |= {f"lat{step}": x[:, 1].copy(), f"lon{step}": x[:, 0].copy(), f"z{step}": -x[:, 2], f"mass{step}": w.copy(), f"on{step}": s == afloat, f"status{step}": s.copy()}
+            out |= {f"lat{step:.0f}": x[:, 1].copy(), f"lon{step:.0f}": x[:, 0].copy(), f"z{step:.0f}": -x[:, 2], f"mass{step:.0f}": w.copy(), f"on{step:.0f}": s == afloat, f"status{step:.0f}": s.copy()}
     bal = {k: float(v) for k, v in m.mass_balance.items() if np.isscalar(v)} if hasattr(m, "mass_balance") else {}
     f.parent.mkdir(parents=True, exist_ok=True); np.savez_compressed(f, **out, balance=np.array(list(bal.items()), dtype=object).astype(str), seconds=time.time() - t0)
     return name, str(day), round(time.time() - t0, 1), len(out["lat72"]), dict(zip(*(z.tolist() for z in np.unique(out["status72"], return_counts=True)))), bal

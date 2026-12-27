@@ -75,7 +75,37 @@ def main(h):
         with ProcessPoolExecutor(3) as pool:
             got = list(pool.map(page, ((i.filename.split("/")[-1], z.read(i)) for i in L)))
         pickle.dump(got, open(f, "wb"))
-    got = pickle.load(open(f, "rb")); ok = [g for g in got if g[1]]; print(h, "h:", len(got), "maps,", len(ok), "read; not:", [(a, e) for a, _, e in got if e][:6]); print([(a, str(x["for"]), len(x["rings"]), x["colours"], x["misfit, deg"], x["frame"]) for a, x, _ in ok[::14]])
+    got = pickle.load(open(f, "rb")); ok = [g for g in got if g[1]]; score(h, ok, [(a, e) for a, _, e in got if e])
+
+
+def score(h, ok, bad):
+    import shapely
+    from shapely.ops import unary_union
+    import score as q
+    q.load(); S, DAYS, D, L = q.S, q.DAYS, np.timedelta64(1, "D"), int(h); by = {}
+    for name, x, _ in ok:
+        made = (x["made"] - np.timedelta64(5, "h")).astype("M8[D]"); by[made] = (name, x)                      # one map a day, by the American date: the last
+    rows, off = [], 0
+    for made, (name, x) in sorted(by.items()):
+        d = x["for"].astype("M8[D]"); off += (d - made) / D != L // 24
+        if made not in DAYS or d not in DAYS or made not in S["day"] or (d - made) / D != L // 24:
+            continue
+        g = []
+        for r in x["rings"]:
+            box = shapely.box(*r.min(0), *r.max(0)); p = shapely.make_valid(shapely.Polygon(r))
+            if len(r) <= 6 and p.area > 0.98 * box.area:
+                continue                                                                                       # the key: small boxes
+            g.append(p)
+        i = int(np.flatnonzero(S["day"] == made)[0]); A = q.area(); f = q.inside(unary_union(g)); was, now = q.inside(DAYS[made]), q.inside(DAYS[d]); size = float((A * was).sum())
+        if not f.any():
+            continue
+        k = lambda m: (q.iou(m, now, A), float(np.hypot(*q.km(q.centre(m), q.centre(now)))), float((A * m).sum()) / float((A * now).sum()))      # noqa: E731
+        w = lambda c: (lambda a, b, m: q.densest(q.count(a, b, w=m), size, A))(*q.stored(c, i, L))      # noqa: E731
+        rows.append({"map": name, "NOAA": k(f), "outline": k(was), "Adrift": k(w("Adrift")), "OpenOil O-C": k(w("OpenOil O-C")), "NOAA like the outline it began from": q.iou(f, was, A), "hours": float((x["for"] - x["made"]) / np.timedelta64(1, "h"))})
+    c = lambda m, j: np.array([r[m][j] for r in rows]); out = {"maps read": len(ok), "not read": [a for a, _ in bad], "maps for another day than expected": int(off), "days compared": len(rows), "hours from making to validity, median": float(np.median([r["hours"] for r in rows])), "colours": "light, medium and heavy together"}      # noqa: E731
+    out |= {m: {"overlap": round(float(np.median(c(m, 0))), 3), "km between middles": round(float(np.median(c(m, 1))), 1), "area over area seen": round(float(np.median(c(m, 2))), 2)} for m in ("NOAA", "outline", "Adrift", "OpenOil O-C")}
+    out |= {"overlap": {f"{a} minus {b}": q.boot(c(a, 0) - c(b, 0)) for a, b in (("NOAA", "outline"), ("Adrift", "outline"), ("Adrift", "NOAA"))}, "km between middles": {f"{a} minus {b}": q.boot(c(a, 1) - c(b, 1)) for a, b in (("NOAA", "outline"), ("Adrift", "outline"), ("Adrift", "NOAA"))}, "days NOAA is better than the outline": int((c("NOAA", 0) > c("outline", 0)).sum()), "NOAA against the outline it began from, overlap": round(float(np.median([r["NOAA like the outline it began from"] for r in rows])), 3)}
+    d = json.loads(OUT.read_text()) if OUT.exists() else {}; d[f"{h} h"] = out; OUT.write_text(json.dumps(d, indent=1)); print(json.dumps(out, indent=1))
 
 
 if __name__ == "__main__":

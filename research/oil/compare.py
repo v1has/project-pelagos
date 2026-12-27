@@ -33,7 +33,7 @@ def film(name, a, b):
     with netCDF4.Dataset(OIL / "nc" / f"{name}.nc") as d:
         t, la, lo = (np.asarray(d[k][:], float) for k in ("time", "lat", "lon")); u, v = (np.asarray(d[k][:], np.float32) for k in (a, b))
     t0 = float((c.T0 - np.datetime64("2000-01-01", "s")) / np.timedelta64(1, "s"))
-    return Film((t - t0) / 3600, RegularGrid(float(la[0]), float(la[1] - la[0]), len(la), float(lo[0]), float(lo[1] - lo[0]), len(lo)), u, v)
+    return Film((t - t0) / 3600, RegularGrid(float(la[0]), float((la[-1] - la[0]) / (len(la) - 1)), len(la), float(lo[0]), float((lo[-1] - lo[0]) / (len(lo) - 1)), len(lo)), u, v)      # until 27 Dec 2026: the first gap, stored rounded; see audit-results.md
 
 
 CASES = {"O-A": ("coarse", 10.0), "O-A-still": ("coarse", 0.0), "O-A-fine": ("fine", 10.0)}

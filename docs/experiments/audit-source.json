@@ -1,0 +1,30 @@
+{
+ "May20": {
+  "particles from 1500 m": 59000,
+  "share that reached the surface in the file": 0.98,
+  "hours to the surface, 10 50 90 % (records are 6 h apart)": [
+   6.0,
+   6.0,
+   18.0
+  ],
+  "km from the well when first seen there, 10 50 90 %": [
+   3.6,
+   7.8,
+   20.3
+  ]
+ },
+ "July2": {
+  "particles from 1500 m": 87720,
+  "share that reached the surface in the file": 0.98,
+  "hours to the surface, 10 50 90 % (records are 6 h apart)": [
+   6.0,
+   6.0,
+   36.0
+  ],
+  "km from the well when first seen there, 10 50 90 %": [
+   2.2,
+   6.8,
+   29.8
+  ]
+ }
+}

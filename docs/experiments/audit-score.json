@@ -957,16 +957,16 @@
    "days": 6
   },
   "OpenOil, only other random numbers": {
-   "overlap of the two footprints": 1.0,
+   "overlap of the two footprints": 0.657,
    "km between middles, median and largest": [
-    0.0,
-    0.0
+    2.73,
+    5.68
    ],
    "score, one and the other": [
-    0.18,
+    0.178,
     0.18
    ],
-   "largest change of a score": 0.0,
+   "largest change of a score": 0.014,
    "days": 6
   },
   "OpenOil, Runge-Kutta against Euler": {
@@ -1008,5 +1008,40 @@
    "largest change of a score": 0.018,
    "days": 6
   }
+ },
+ "release": {
+  "cases": 48,
+  "overlap": {
+   "Adrift, well 0.0": 0.178,
+   "Adrift, well 0.3": 0.198,
+   "Adrift, well 0.9": 0.202,
+   "PyGNOME O-C, by mass": 0.194,
+   "PyGNOME O-C, by number": 0.202,
+   "OpenOil O-C, by mass": 0.186,
+   "OpenOil O-C, by number": 0.197
+  },
+  "change": {
+   "no well oil": [
+    -0.008,
+    -0.016,
+    -0.003
+   ],
+   "three times": [
+    0.0,
+    0.0,
+    0.002
+   ],
+   "PyGNOME, number instead of mass": [
+    0.0,
+    -0.0,
+    0.001
+   ],
+   "OpenOil, number instead of mass": [
+    0.0,
+    -0.003,
+    0.001
+   ]
+  },
+  "seconds": 27
  }
 }

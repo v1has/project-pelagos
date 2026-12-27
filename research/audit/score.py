@@ -58,11 +58,11 @@ def km(a, b):
 
 
 # ------------------------------------------------------------------ runs
-def go(i, hours=72, cur="as it was", n=4000, start=None, at=None, per=1, seed=5, walk=10.0, shift=0, windage=0.03, well=True):
+def go(i, hours=72, cur="as it was", n=4000, start=None, at=None, per=1, seed=5, walk=10.0, shift=0, windage=0.03, well=0.3):
     la, lo = (S["lat"][i][:4000], S["lon"][i][:4000]) if at is None else at
     if n != len(la):
         la, lo = c.places(DAYS[S["day"][i]], n, 5) if at is None else (la[:n], lo[:n])
-    w = 3 * n // 10 if well else 0; wait = np.append(np.zeros(len(la)), hours * (np.arange(w) + 0.5) / max(1, w)); la, lo = np.append(la, np.full(w, c.WELL[0])), np.append(lo, np.full(w, c.WELL[1]))
+    w = int(n * well + 1e-9); wait = np.append(np.zeros(len(la)), hours * (np.arange(w) + 0.5) / max(1, w)); la, lo = np.append(la, np.full(w, c.WELL[0])), np.append(lo, np.full(w, c.WELL[1]))
     t = float((S["day"][i] - c.T0.astype("M8[D]")) / np.timedelta64(1, "h")) + 18 if start is None else start; q, a = FILMS[cur]
     r = drift(la, lo, t + shift, hours, q, a, Thing("oil", walk=walk), windage=windage, land=LAND, delay_h=wait, steps_per_hour=per, seed=seed); r.wait = wait; return r
 
@@ -140,6 +140,51 @@ def spoiled(i):
     return out
 
 
+def wrong(i):
+    """D3: a truth made with a current that differs from ours; how far apart particles end, and what the score says."""
+    A = area(); was = inside(DAYS[S["day"][i]]); size = float((A * was).sum()); t = float((S["day"][i] - c.T0.astype("M8[D]")) / np.timedelta64(1, "h")) + 18; q, a = FILMS["as it was"]; far = 240.0 if t < 700 else -240.0; k0, k1 = np.searchsorted(q.hours, [t - 4, t + 80]); k1 = min(k1, len(q.hours) - 1); j = np.clip(np.searchsorted(q.hours, q.hours[k0:k1 + 1] + far), 0, len(q.hours) - 1)
+    mine = go(i, walk=0.0); m = densest(count(*at_(go(i), 72)), size, A); out = {}
+    for s in (0.0, 0.25, 0.5, 1.0):
+        u, v = (np.asarray(x[k0:k1 + 1] + s * (x[j] - x[k0:k1 + 1]), np.float32) for x in (q.u, q.v)); FILMS["wrong"] = (Film(q.hours[k0:k1 + 1], q.grid, u, v), a); w = go(i, cur="wrong", walk=0.0); on = (w.fate == AFLOAT) & (mine.fate == AFLOAT); on[4000:] = False
+        out[f"{s} km"] = float(np.median(np.hypot((w.lat[-1] - mine.lat[-1])[on] * 111.195, (w.lon[-1] - mine.lon[-1])[on] * 97.5))) if on.any() else np.nan; seen = densest(count(*at_(go(i, cur="wrong", seed=99), 72)), size, A); out[f"{s} model"] = iou(m, seen, A); out[f"{s} stay"] = iou(was, seen, A); on2 = w.fate == AFLOAT; out[f"{s} gone"] = float(np.median(np.hypot((w.lat[-1] - w.lat[0])[on2] * 111.195, (w.lon[-1] - w.lon[0])[on2] * 97.5)))
+    return out
+
+
+def release(i):
+    """I: with none, the usual and three times the oil from the well; ranked by mass or by number."""
+    o = later(i)
+    if o is None:
+        return None
+    A = area(); size = float((A * inside(DAYS[S["day"][i]])).sum()); now = inside(o); out = {f"Adrift, well {w}": iou(densest(count(*at_(go(i, well=w), 72)), size, A), now, A) for w in (0.0, 0.3, 0.9)}
+    for k in ("PyGNOME O-C", "OpenOil O-C"):
+        x, y, w = stored(k, i, 72); out[k + ", by mass"] = iou(densest(count(x, y, w=w), size, A), now, A); out[k + ", by number"] = iou(densest(count(x, y), size, A), now, A)
+    return out
+
+
+def shore(i):
+    """A4: the made-up currents along the coast. Nothing carried on (no current there), as used (carried 12 km), the nearest sea value everywhere."""
+    o = later(i)
+    if o is None:
+        return None
+    if "none carried" not in FILMS:
+        ax = sorted((ROOT / "data" / "gulf2010").glob("uv_*.npz")); sea = np.load(ax[0])["u"][0] > -30000; q, a = FILMS["as it was"]; G = lambda n: (lambda f: Film(q.hours, q.grid, f[0], f[1]))([np.nan_to_num(np.where(sea, z, np.nan)) if n == 0 else z for z in (q.u, q.v)])      # noqa: E731
+        FILMS["none carried"] = (G(0), a); near = distance_transform_edt(~sea, return_indices=True)[1]; FILMS["nearest everywhere"] = (Film(q.hours, q.grid, q.u[:, near[0], near[1]], q.v[:, near[0], near[1]]), a)
+    A = area(); size = float((A * inside(DAYS[S["day"][i]])).sum()); now = inside(o); out = {}; b = go(i, walk=0.0)
+    for k in ("as it was", "none carried", "nearest everywhere"):
+        r = go(i, cur=k); out[k] = iou(densest(count(*at_(r, 72)), size, A), now, A); out[k + ", ashore"] = float((r.fate_at(72) == 1).mean()); w = go(i, cur=k, walk=0.0); on = (w.fate == AFLOAT) & (b.fate == AFLOAT); out[k + ", same particle km apart"] = float(np.hypot((w.lat[-1] - b.lat[-1])[on] * 111.195, (w.lon[-1] - b.lon[-1])[on] * 97.5).mean())
+    return out
+
+
+def models():
+    """B and A5 for OpenOil and PyGNOME: six days, footprints and middles, each against a run that differs only by its random numbers."""
+    A = area(); D = (3, 11, 20, 28, 37, 45); P = {"OpenOil, our reader against OpenDrift's own": ("openoil-hour", "openoil-own-hour"), "OpenOil, our reader before and after the repair": ("openoil-old-hour", "openoil-hour"), "OpenOil, 900 s against 3600 s": ("openoil-quarter", "openoil-hour"), "OpenOil, only other random numbers": ("openoil-hour-seed", "openoil-hour"), "OpenOil, Runge-Kutta against Euler": ("openoil-own-rk-hour", "openoil-own-hour"), "PyGNOME O-A, 900 s against 3600 s": ("gnome-O-A-quarter", "gnome-O-A"), "PyGNOME O-C, 900 s against 3600 s": ("gnome-O-C-quarter", "gnome-O-C")}; out = {}
+    def get(n, i):
+        f = ROOT / "data" / "audit" / "runs" / n / f"{i}.npz"; z = np.load(f if f.exists() else OIL / "runs" / n / f"{S['day'][i]}.npz"); k = z["on72"] & np.isfinite(z["lat72"]) & (z["z72"] >= -0.01); size = float((A * inside(DAYS[S["day"][i]])).sum()); return densest(count(z["lat72"][k], z["lon72"][k], w=np.nan_to_num(z["mass72"][k])), size, A)
+    for n, (a, b) in P.items():
+        g = [(get(a, i), get(b, i), i) for i in D]; f = [(iou(x, inside(later(i)), A), iou(y, inside(later(i)), A)) for x, y, i in g if later(i) is not None]; out[n] = {"overlap of the two footprints": round(float(np.median([iou(x, y, A) for x, y, _ in g])), 3), "km between middles, median and largest": [round(float(q([np.hypot(*km(centre(x), centre(y))) for x, y, _ in g])), 2) for q in (np.median, max)], "score, one and the other": [round(float(v), 3) for v in np.median(f, 0)], "largest change of a score": round(float(max(abs(x - y) for x, y in f)), 3), "days": len(f)}
+    return out
+
+
 def parts(i):
     out = {}
     for L in (24, 72):
@@ -191,6 +236,8 @@ def main():
     with ProcessPoolExecutor(2) as pool:
         for part in sys.argv[1:]:
             t0 = time.time(); jobs = todo
+            if part == "models":
+                d = json.loads(OUT.read_text()); d[part] = models(); OUT.write_text(json.dumps(d, indent=1)); print("==", part, json.dumps(d[part], indent=1)); continue
             if part == "hours":
                 seen = {k: v for k, v in json.loads((ROOT / "docs/experiments/audit-seen.json").read_text())["days"].items() if v["explained"] and v["explained"] >= 0.8 and v["first to last, h"] <= 6 and "2010-05-17" <= k <= "2010-07-15"}; at = {np.datetime64(k): v["mean hour UTC, by area"] for k, v in seen.items()}; jobs = []
                 for want, lo, hi in ((72, 60, 84), (24, 18, 36)):
@@ -207,6 +254,12 @@ def main():
                 out |= {k[:-13]: {"right model": round(float(np.median(col(k))), 3), "staying put": round(float(np.median(col(k[:-11] + "staying put"))), 3), "gain": boot(col(k) - col(k[:-11] + "staying put"))} for k in got[0] if k.endswith("right model")}
             elif part == "spoiled":
                 out |= {n: {k: {"overlap": round(float(np.median(col(k + e))), 3), **({"right minus this": boot((col("as it was" + e) - col(k + e)) * (-1 if "km" in e else 1))} if k != "as it was" else {})} for k in ("as it was", *SPOILT)} for n, e in (("real outlines", ""), ("made-up truth", ", made-up truth"), ("real outlines, km between middles, positive: right is nearer", ", km"))}
+            elif part == "shore":
+                out |= {k: {"overlap": round(float(np.median(col(k))), 3), "change": boot(col(k) - col("as it was")), "ashore, mean": round(float(col(k + ", ashore").mean()), 4), "same particle, km apart, mean": round(float(np.nanmean(col(k + ", same particle km apart"))), 2)} for k in ("as it was", "none carried", "nearest everywhere")}
+            elif part == "release":
+                out |= {"overlap": {k: round(float(np.median(col(k))), 3) for k in got[0]}, "change": {n: boot(col(a) - col(b)) for n, a, b in (("no well oil", "Adrift, well 0.0", "Adrift, well 0.3"), ("three times", "Adrift, well 0.9", "Adrift, well 0.3"), ("PyGNOME, number instead of mass", "PyGNOME O-C, by number", "PyGNOME O-C, by mass"), ("OpenOil, number instead of mass", "OpenOil O-C, by number", "OpenOil O-C, by mass"))}}
+            elif part == "wrong":
+                out |= {f"s = {x}": {"same particle, km apart after 72 h": round(float(np.nanmedian(col(f"{x} km"))), 1), "km gone": round(float(np.median(col(f"{x} gone"))), 1), "model": round(float(np.median(col(f"{x} model"))), 3), "staying put": round(float(np.median(col(f"{x} stay"))), 3), "gain": boot(col(f"{x} model") - col(f"{x} stay"))} for x in (0.0, 0.25, 0.5, 1.0)}
             elif part == "converge":
                 b = "3600 s, 4000, 0.05"; out |= {k: {"overlap": round(float(np.median(col(k))), 4), "median change": round(float(np.median(col(k) - col(b))), 4), "largest change": round(float(np.abs(col(k) - col(b)).max()), 3)} for k in got[0]}
             elif part == "parts":
