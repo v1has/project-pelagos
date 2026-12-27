@@ -48,6 +48,7 @@ def flip(path: Path) -> None:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--angle", default="default")
+    ap.add_argument("--only", default="", help="only cases whose name holds this")
     a = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     bad = 0
@@ -64,6 +65,8 @@ def main() -> int:
 
         def case(name, art, steps, web=ROOT / "web"):
             nonlocal bad
+            if a.only not in name:
+                return
             srv = serve(art=art, web=web)
             t0 = time.perf_counter()
             c.events.clear()
@@ -108,7 +111,7 @@ def main() -> int:
               "(__page.begin('balance'), true)", "!!__pelagos.lesson && !!document.querySelector('#lesson h2').textContent", "(__pelagos.lesson.leave(), !__pelagos.lesson)"], web)
         flip(web / "data" / "shore" / "coast.bin.gz")
         case("a tampered fine coast is refused and named; the coarse one stays and dye can still be poured", good,
-             [ready, "(__pelagos.flyTo(29, -89, 1.3, 0.1), true)", f"{note}.includes('the fine coast')", "__pelagos.gl.getError() === 0", running], web)
+             [ready, "(__pelagos.flyTo(29, -89, 1.3, 0.1), true)", f"{note}.includes('the fine coast')", "(__pelagos.pour(28, -88.5, 30), true)", "__pelagos.dye?.run?.done >= 6", "__pelagos.gl.getError() === 0", running], web)
         flip(web / "data" / "events" / "dwh-2010" / "event.bin.gz")
         case("a tampered event is refused, says so and shows nothing in its place; one can leave", good,
              [ready, "(__page.begin('dwh-2010'), true)", "document.body.textContent.includes('Nothing is shown in their place')", "!__pelagos.lesson.run.scene", "(__pelagos.lesson?.leave(), !__pelagos.lesson)", running], web)

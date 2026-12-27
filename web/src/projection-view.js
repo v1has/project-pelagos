@@ -19,7 +19,8 @@ export function setView(gl, u, view) {
 }
 
 // Uniforms of EARTH_SHAPE. view.earth: {ground, height: layers (earth.js), disp, relief, sea, step,
-// cut: null | {m, t, s, half, width}}. Texture units 6 and 7 are kept for the two shapes.
+// cut: null | {m, t, s, half, width}}. Texture units 6 and 7 are kept for the two shapes, 11 for the fine coast (globe.js); earth.js has 0 to 5 and 8 to 10.
+export const NEAR_UNIT = 11;
 export function setEarth(gl, u, { earth: e }) {
   for (const [l, unit, tex, k] of [[e.ground, 6, "uGround", "G"], [e.height, 7, "uHeight", "H"]]) {
     gl.uniform1i(u[tex], bindTex(gl, unit, l.tex));

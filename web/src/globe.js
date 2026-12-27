@@ -1,6 +1,6 @@
 // Sphere, land tint, graticule and coastlines.
 import { program, programLater, rgbaTexture, bindTex } from "./gl.js";
-import { setView, shaped } from "./projection-view.js";
+import { setView, shaped, NEAR_UNIT } from "./projection-view.js";
 import { GLOBE_VS, globeFS, LINE_VS, LINE_FS, int16Fields, define } from "./shaders.js";
 
 // Unit sphere, rows from the south pole northward, columns eastward from 180°W.
@@ -113,7 +113,7 @@ export class Globe {
   }
 
   _nearTexture(px, n) {
-    const gl = this.gl; bindTex(gl, 7, this.nearTex);
+    const gl = this.gl; bindTex(gl, NEAR_UNIT, this.nearTex);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, n, n, 0, gl.RED, gl.UNSIGNED_BYTE, px);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
@@ -130,7 +130,7 @@ export class Globe {
     const old = this.coast; this.coast = this._lineVAO(all); this.gl.deleteBuffer(old.buf); this.gl.deleteVertexArray(old.vao);
   }
   // Give a program the fine coast, on a unit nothing else uses.
-  bindNear(u) { const gl = this.gl; gl.uniform1i(u.uNear, bindTex(gl, 7, this.nearTex)); gl.uniform3fv(u.uBox, this.box); }
+  bindNear(u) { const gl = this.gl; gl.uniform1i(u.uNear, bindTex(gl, NEAR_UNIT, this.nearTex)); gl.uniform3fv(u.uBox, this.box); }
 
   _lineVAO(data) {
     const gl = this.gl;

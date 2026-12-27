@@ -204,6 +204,7 @@ def run(c: Chrome, url: str, screen, shots: str | None, bad: list[str], touch: b
         check(big or h < 600 or c.eval("T.hidden('voyage')") < 4, f"station {i + 1} has to be scrolled")
         shot(f"voyage-{i + 1}")
     c.eval("__page.voyage.go(0)")
+    c.wait("!!__pelagos.cam.limb()")            # out of the leaning view of the last station
     c.eval("T.still()")
     cx, cy, r = c.eval("T.limb()")
     p.tap(*c.eval("T.to([30, -60])"))
@@ -217,7 +218,7 @@ def run(c: Chrome, url: str, screen, shots: str | None, bad: list[str], touch: b
     # 8. the experiments, scene by scene
     for which, steps in (("balance", ("where", "guess", "try", "sea", "buoys")), ("rafts", ("where", "place", "float", "map", "hunt")), ("adrift", ("where", "drift", "buoys")), ("dwh-2010", ("summer", "days", "if"))):
         c.eval(f"__page.begin('{which}')")
-        c.wait(f"__pelagos.lesson?.id === '{which}' && (__pelagos.lesson.run.ready || __pelagos.lesson.run.scene)")
+        c.wait(f"__pelagos.lesson?.id === '{which}' && !!(__pelagos.lesson.run.ready || __pelagos.lesson.run.scene)")
         for s in steps:
             c.eval(f"__pelagos.lesson.run.go('{s}')")
             c.eval("T.still()")

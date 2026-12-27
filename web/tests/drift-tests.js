@@ -4,6 +4,8 @@ import { loadShore, validateShore } from "../src/shore.js";
 import { ashore } from "../src/drift-engine.js";
 import { loadCoast, cells, corner, landIn, validateCoast, readCoast } from "../src/coast.js";
 import { sha256Hex } from "../src/artifact.js";
+import { Globe } from "../src/globe.js";
+import { setEarth } from "../src/projection-view.js";
 
 export function registerDriftTests(test, { fx, assert, close }) {
   const g = fx.grid, D = Math.PI / 180, num = (a) => Float64Array.from(a, (x) => (x === null ? NaN : x));
@@ -53,6 +55,11 @@ export function registerDriftTests(test, { fx, assert, close }) {
     assert((await sha256Hex(bits.buffer)) === c.sha256, "every cell"); assert(file.near(...c.at), "said to have a coast"); const land = landIn(w, coarse.land); let n = 0;
     c.ways.forEach((x, i) => { assert(land(x[0], x[1]) === !c.wet[i], `beginning ${i}`); const p = ashore(land, ...x), q = c.end[i]; assert(!!p === c.hit[i], `landing ${i}`); if (p) { n++; assert(Math.abs(p[0] - q[0]) < 1e-9 && Math.abs(p[1] - q[1]) < 1e-9, `place of landing ${i}`); } });
     return `${c.land} cells, ${n} of ${c.ways.length} ways land, ${Math.round(ms)} ms`;
+  });
+  test("coast: its picture lies on a texture unit no other layer uses, or the trails over a raised sea are not drawn at all", () => {
+    const units = {}, gl = new Proxy({}, { get: (_, k) => (k === "uniform1i" ? (name, v) => (units[name] = v) : /^[A-Z]/.test(k) ? 1 : () => {}) }), u = new Proxy({}, { get: (_, k) => k }), layer = { tex: {}, gridVec: [0, 0, 1, 1], dims: [1, 1], scales: [1, 0] };
+    setEarth(gl, u, { earth: { ground: layer, height: layer, disp: [0, 0, 0], relief: [0, 0, 0], sea: 0, step: 1, cut: null } }); Globe.prototype.bindNear.call({ gl, nearTex: {}, box: [0, 0, 1] }, u);
+    assert(units.uNear > 10 && units.uNear < 16 && new Set([units.uNear, units.uGround, units.uHeight]).size === 3, JSON.stringify(units)); return `unit ${units.uNear}`;
   });
   test("coast: the open ocean has none, and a damaged file is refused", async () => {
     const f = await loadCoast("../data/shore"); assert(!f.near(-40, -120) && !f.near(25, -50), "open ocean"); let bad = 0;
