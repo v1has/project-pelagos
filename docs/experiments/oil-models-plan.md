@@ -86,3 +86,14 @@ Starts every second day at 00 UTC over the first 40 days that have at least 100 
 * **Question L1:** is the median distance after 72 h with the 1/100° model averaged to 0.48° smaller than staying put?
 * **Question L2:** is it smaller than with the same model at 0.08° (every eighth point)?
 * 97.5 % intervals each (two questions), blocks of three starts, as in test G. "Yes" only if the interval is below zero.
+
+## What was changed, and why
+
+Written after the runs. None of these was done to change a score.
+
+* **Under the 1/100° surface** the current goes over in a straight line to the 1/25° model's at 4 m and is that model's from there down to 30 m, because the finer set was fetched for the surface only.
+* **Added cases:** O-A-still (no random walk), to compare the engines alone; O-A-fine (finer currents and nothing else); D-walk10 (the random walk of O-A put back into O-C).
+* **Test P** was also run again with today's OpenOil from the paper's start, but with 1/100° HYCOM-TSIS currents, since the paper's own currents were not fetched. The new oil enters at the surface. It is
+  not a reproduction of the paper.
+* **Test G** has starts every second day as planned; the looks at coarser grids (`thin.py`) and drifters without a drogue (`laser.py`) were not planned and answer nothing by themselves.
+* **Not done:** a scan of release depth and droplet size, the subject of the paper itself.

@@ -63,6 +63,15 @@ displays data from the works below. Their terms apply to those parts.
 * **Copernicus Marine** (planned) — E.U. Copernicus Marine Service Information,
   product DOIs recorded per artifact.
 
+## Used for the comparison of oil models only (`research/oil`, not part of the site)
+
+- OpenDrift/OpenOil 1.14.13, MET Norway, GPL-2.0 (Dagestad et al. 2018, https://doi.org/10.5194/gmd-11-1405-2018). Installed from conda-forge and called; none of its code is in this
+  repository.
+- PyGNOME 1.1.23, NOAA Office of Response and Restoration, Unlicense; ADIOS Oil Database through `adios_db` 1.2.7, CC0.
+- HYCOM-TSIS 1/100° Gulf of Mexico reanalysis, COAPS/FSU, https://www.hycom.org/data/gomb0pt01/gom-reanalysis, doi:10.7266/N7X63JZ5.
+- From GRIIDC (CC0): GLAD drifters, Özgökmen (2013), doi:10.7266/N7VD6WC8; LASER drifters, D'Asaro et al. (2017), doi:10.7266/N7W0940J; output of Hole et al. (2019), doi:10.7266/n7-11g0-cq20.
+- Hole et al. (2019), The DeepWater Horizon Oil Slick, https://doi.org/10.3390/jmse7100329.
+
 ## Python dependencies
 
 Installed from PyPI, not vendored. Versions are those verified on 2026-12-18.

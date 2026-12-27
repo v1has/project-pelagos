@@ -115,7 +115,7 @@ def score():
     out = {"starts": {f"{L} h": len(have[L]) for L in LEADS}, "models": {}, "questions": {}}
     for m in models:
         out["models"][m] = {f"{L} h": {k: round(float(np.median(col(m, L, k))), 4) for k in ("iou", "fss", "km")}
-                            | {f"{k} minus {q}": boot(col(m, L, k) - col(b, L, k)) for q, b in (("stay", "stay"), ("Adrift", "adrift-O-A")) for k in ("iou", "fss", "km") if m != b and b in by}
+                            | {f"{k} minus {q}": boot(col(m, L, k) - col(b, L, k)) for q, b in (("stay", "stay"), ("Adrift", "adrift-O-A")) + ((("full OpenOil", "openoil-O-C"),) if m.startswith("openoil-D") else ()) for k in ("iou", "fss", "km") if m != b and b in by}
                             | {"days better than stay": int((col(m, L, "iou") > col("stay", L, "iou")).sum())} | ({"cover": round(float(np.median(col(m, L, "cover"))), 3)} if m != "stay" else {}) for L in LEADS}
     for q, (a, b) in {"1 OpenOil O-C minus stay": ("openoil-O-C", "stay"), "2 OpenOil O-C minus Adrift O-A": ("openoil-O-C", "adrift-O-A"), "3 PyGNOME O-C minus Adrift O-A": ("gnome-O-C", "adrift-O-A")}.items():
         if a in by:
@@ -153,6 +153,9 @@ def show(out):
     for m, v in out["models"].items():
         v = v["72 h"]; f = lambda k: "{:+.3f} [{:+.3f}, {:+.3f}]".format(*v[k]) if k in v else " " * 24      # noqa: E731
         print(f"{m:24s} {v['iou']:.3f}  {v['fss']:.3f}  {v['km']:5.1f} | {f('iou minus stay'):29s} | {f('iou minus Adrift'):29s} | {v['days better than stay']:3d}  {v.get('cover', '')}")
+    for m, v in out["models"].items():
+        if m.startswith("openoil-D"):
+            print(f"{m:24s} minus full OpenOil:", *(f"{k} {v['72 h'][f'{k} minus full OpenOil']}" for k in ("iou", "fss", "km")))
     print(json.dumps(out["questions"], indent=1)); print(json.dumps(out["apart"], indent=1))
 
 

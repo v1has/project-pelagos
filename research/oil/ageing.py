@@ -5,9 +5,10 @@ warmth of the sea. So PyGNOME is run once for each combination at a steady wind,
 `check` measures what that costs in accuracy, against PyGNOME itself under real changing wind that the table has not seen.
 
     python research/oil/ageing.py table         # PyGNOME's environment; data/oil/ageing.npz
+    python research/oil/ageing.py amounts       # after check; adds to the same file
     python research/oil/ageing.py check         # PyGNOME's environment; docs/experiments/oil-models-ageing.json
 
-One release of 1000 m3 at once. Another amount spreads and ages at another pace; that was not studied here.
+One release of 1000 m3 at once. Another amount spreads and ages at another pace: `amounts` shows by how much.
 """
 
 from __future__ import annotations
@@ -28,7 +29,7 @@ ROOT = Path(__file__).resolve().parents[2]; OIL = ROOT / "data" / "oil"
 OILS = ("lls", "diesel", "medium", "heavy"); WINDS = np.arange(0.0, 21.0, 2.0); WARM = (5.0, 15.0, 25.0); HOURS = 72
 
 
-def age(oil, warm, wind):
+def age(oil, warm, wind, amount=1000):
     """PyGNOME: shares evaporated and dispersed at hours 0..72. wind: one speed per hour, m/s."""
     import gnome.scripting as gs
     from gnome.environment import Water, Waves
@@ -36,13 +37,21 @@ def age(oil, warm, wind):
     logging.disable(logging.CRITICAL); np.random.seed(1); t = datetime(2010, 6, 1); water = Water(temperature=273.15 + warm, salinity=34.0)
     w = gs.wind_from_values([(t + timedelta(hours=k), float(v), 270.0) for k, v in enumerate(wind)], units="m/s") if hasattr(wind, "__len__") else gs.constant_wind(float(wind), 270, "m/s")
     m = gs.Model(start_time=t, duration=timedelta(hours=HOURS), time_step=900, uncertain=False)
-    m.spills += gs.point_line_spill(num_elements=200, start_position=(-88.0, 28.0, 0.0), release_time=t, substance=GnomeOil(filename=str(OIL / "oils" / f"{oil}.json"), water=water), amount=1000, units="m^3")
+    m.spills += gs.point_line_spill(num_elements=200, start_position=(-88.0, 28.0, 0.0), release_time=t, substance=GnomeOil(filename=str(OIL / "oils" / f"{oil}.json"), water=water), amount=amount, units="m^3")
     m.environment += [water, w, Waves(wind=w, water=water)]; m.add_weathering("standard"); out = np.zeros((HOURS + 1, 2))
     for k in range(HOURS * 4 + 1):
         m.step()
         if k % 4 == 0:
             b = [sc for sc in m.spills.items()][0].mass_balance; out[k // 4] = [b.get("evaporated", 0.0) / b["amount_released"], b.get("natural_dispersion", 0.0) / b["amount_released"]]
     return out
+
+
+def amounts():
+    """How much the size of the spill matters, at 25 C and a steady wind: share afloat after 72 h."""
+    jobs = [(o, 25.0, v, a) for o in ("lls", "medium", "heavy") for v in (4.0, 8.0, 12.0) for a in (10, 1000, 100000)]
+    with ProcessPoolExecutor(2) as pool:
+        got = [round(float(1 - x[72].sum()), 3) for x in pool.map(job, jobs)]
+    f = ROOT / "docs" / "experiments" / "oil-models-ageing.json"; d = json.loads(f.read_text()); d["afloat after 72 h for 10, 1000 and 100 000 m3"] = {f"{o}, {v:.0f} m/s": got[3 * k:3 * k + 3] for k, (o, _, v, _) in enumerate(jobs[::3])}; f.write_text(json.dumps(d, indent=1)); print(json.dumps(d, indent=1))
 
 
 def job(a):
@@ -90,4 +99,4 @@ def check():
 
 
 if __name__ == "__main__":
-    {"table": table, "check": check}[sys.argv[1]]()
+    {"table": table, "check": check, "amounts": amounts}[sys.argv[1]]()

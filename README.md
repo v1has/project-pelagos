@@ -21,6 +21,8 @@ warning, and the wind and ocean fields come from separate models, not a coupled 
 > see which coasts are touched. An experiment, not a forecast: of 825 buoys it had not seen, 84 of 100 ended inside the line
 > meant to hold 90, and for the oil of 2010 the model did *worse* than an outline that stays put on 34 of 48 days:
 > [results](docs/experiments/adrift-results.md), [plan fixed beforehand](docs/experiments/adrift-plan.md).
+>
+> The oil of 2010 was also given to NOAA's PyGNOME and to OpenOil: [four models compared](docs/experiments/oil-models-results.md).
 
 > **One 10-day GraphCast_small forecast has been run and verified** (init 2022-01-01
 > 06 UTC, 40 × 6 h, on GitHub Actions CPU). 10 m wind vector RMSE vs ERA5 grows from

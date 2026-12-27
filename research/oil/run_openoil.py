@@ -90,7 +90,7 @@ KEEP = {}
 
 def readers(c):
     """Same conditions: OpenDrift's own NetCDF reader on Pelagos' files. As made: the reader above, which adds depth."""
-    k = (c["sea"], c["deep"], c["stokes"])
+    k = (c["sea"], c["deep"])
     if k not in KEEP:
         own = Even(c["sea"], c["deep"], waves=c["deep"]); wind = reader_netCDF_CF_generic.Reader(str(NC / "wind_2010.nc")); r = [wind, own]
         if not c["deep"]:

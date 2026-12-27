@@ -1,0 +1,47 @@
+{
+ "what": "share after 72 h: median, smallest, largest over the starts",
+ "O-B": {
+  "PyGNOME, left": [
+   0.636,
+   0.619,
+   0.65
+  ],
+  "OpenOil, left": [
+   0.407,
+   0.042,
+   0.53
+  ],
+  "OpenOil, evaporated": [
+   0.465,
+   0.341,
+   0.481
+  ],
+  "OpenOil, mixed in": [
+   0.122,
+   0.001,
+   0.617
+  ]
+ },
+ "O-C": {
+  "PyGNOME, left": [
+   0.637,
+   0.619,
+   0.649
+  ],
+  "OpenOil, left": [
+   0.408,
+   0.039,
+   0.53
+  ],
+  "OpenOil, evaporated": [
+   0.465,
+   0.34,
+   0.482
+  ],
+  "OpenOil, mixed in": [
+   0.14,
+   0.001,
+   0.62
+  ]
+ }
+}
