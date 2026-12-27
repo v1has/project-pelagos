@@ -12,6 +12,7 @@ two things here are measured directly: the earthquakes, and the buoys in the lab
 | parting | HYCOM currents, computed by Pelagos | derived | 3–6 Jan |
 | hills | HYCOM GOFS 3.1 surface elevation | model analysis | 5 Jan, 12 UTC |
 | seafloor | SRTM15+ v2.7 | compiled from soundings and satellite gravity | no date |
+| adrift | HYCOM currents and ERA5 wind, drift computed by Pelagos | experiment; held against buoys (measured) and the oil of 2010 (measured) | 1–11 Jan 2022; June 2010 |
 | level | EGM2008 | gravity model | no date |
 
 ## The views
@@ -60,3 +61,16 @@ profile with its source.
 ([results](experiments/drifters-results.md)).
 
 Checks behind these statements: [audit](experiments/futures-audit.md).
+
+## Adrift
+
+**Where would the oil go?** Oil, a person or a life raft is let go on any sea and followed for 72 hours. Magenta specks: the best guess.
+Dashed line: the area that holds 90 % of the paths once the model's own errors are allowed for. Orange: stretches of coast that paths touch,
+larger where more do. Thin line: how it was before the last change.
+
+* It is an experiment on January 2022 and not a forecast. No tides, no evaporation, no response at sea, no small bays.
+* In a test on 825 buoys that nothing was fitted on, 84 of 100 ended inside the line that is meant to hold 90.
+* For the oil of 2010 the model lost to "the oil stays where it is" on 34 of 48 days. The page shows this.
+* "41 of 100" means 41 of 100 paths of this model, not a chance of 41 % in the world.
+
+All numbers: [experiments/adrift-results.md](experiments/adrift-results.md).

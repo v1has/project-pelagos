@@ -361,10 +361,10 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
     aim = [(2 * (r.x + r.w / 2)) / w - 1, 1 - (2 * (r.y + r.h / 2)) / h];
     if (now) cam.shift = [...aim];
     cam.maxDist = Math.max(12, fit * 1.25); cam.ceiling = fit * 1.12;
-    const whole = !fitted || refit !== null || Math.abs(cam.dist - fitted) < 1e-6;
-    if (cam.fly && fitted && Math.abs(cam.fly.to[2] - fitted) < 1e-6) flyTo(cam.fly.to[0], cam.fly.to[1], fit);
-    else if (whole) { if (now || !fitted || still) { cam.dist = fit; refit = null; } else refit = cam.hands; }
-    fitted = fit;
+    const first = !fitted, whole = first || refit !== null || Math.abs(cam.dist - fitted) < 1e-6;
+    const bound = cam.fly && fitted && Math.abs(cam.fly.to[2] - fitted) < 1e-6; fitted = fit;      // before flyTo, which asks whether this is the whole globe
+    if (bound) flyTo(cam.fly.to[0], cam.fly.to[1], fit);
+    else if (whole) { if (now || first || still) { cam.dist = fit; refit = null; } else refit = cam.hands; }
   }
   // A page that shows the globe through an opening says so, and nothing is drawn outside it (CSS px).
   let opening = null;

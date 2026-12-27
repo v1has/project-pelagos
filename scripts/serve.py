@@ -66,7 +66,8 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         if self.path.split("?", 1)[0] == "/artifacts/index.json":
-            body = json.dumps(catalog(self.art)).encode()
+            own = self.art / "index.json"                                      # a folder as published (runs/site/artifacts) has its own list
+            body = own.read_bytes() if own.is_file() else json.dumps(catalog(self.art)).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(body)))

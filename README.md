@@ -17,6 +17,11 @@ warning, and the wind and ocean fields come from separate models, not a coupled 
 > the buoy stays put: [results](docs/experiments/drifters-results.md),
 > [plan fixed beforehand](docs/experiments/drifters-plan.md).
 
+> **Where would the oil go?** Let oil, a person or a life raft go on any sea of January 2022, follow 72 hours of drift, and
+> see which coasts are touched. An experiment, not a forecast: of 825 buoys it had not seen, 84 of 100 ended inside the line
+> meant to hold 90, and for the oil of 2010 the model did *worse* than an outline that stays put on 34 of 48 days:
+> [results](docs/experiments/adrift-results.md), [plan fixed beforehand](docs/experiments/adrift-plan.md).
+
 > **One 10-day GraphCast_small forecast has been run and verified** (init 2022-01-01
 > 06 UTC, 40 × 6 h, on GitHub Actions CPU). 10 m wind vector RMSE vs ERA5 grows from
 > 0.92 m s⁻¹ at 6 h to 6.26 m s⁻¹ at 10 days, ahead of persistence at every lead
@@ -39,6 +44,7 @@ warning, and the wind and ocean fields come from separate models, not a coupled 
 | Vorticity overlay, equal-area ocean map, forecast/reference comparison | **implemented and tested** ([definitions](docs/visualization.md)) |
 | Phone layout: a ring of choices under the thumb, sheets, exact touch rotation and pinch | **implemented**; checked at nine emulated screen sizes and with text up to 200 %, [not yet on a physical phone](docs/visualization.md#phones) |
 | The observatory: any colour, shape and movement combined; named places; sections beside the globe; dye, cuts, the sounding line; two experiments; a voyage in eight stations | **implemented, tested and on the public site** ([design](docs/design/unified-2026-12.md), [what each view can and cannot say](docs/instruments.md), [roadmap](docs/roadmap.md)) |
+| Adrift: 72 h of drift with wind, doubt and coasts; checked on buoys and on a real spill (`pelagos/drift.py`, `web/src/drift-engine.js`) | **implemented and tested on an experimental branch**; browser and Python agree; not on the public site |
 | Publishing pipeline, public/admin separation, [threat model](docs/threat-model.md) | implemented; [the public site](https://v1has.github.io/project-pelagos/) is static |
 | Wind-conditioning ocean experiment | draft plan only (M6) |
 | Cinematic export | pending (M7; low-res preview first) |

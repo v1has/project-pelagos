@@ -11,11 +11,11 @@ export function registerAdriftTests(test, { assert, close }) {
 
   test("adrift: in a steady current the middle goes as far as it should", async () => {
     const at = [0, -30], o = follow(at, steady(at, 0.5, 0), how({ noWind: true }), await loadShore(), { n: [300, 100] }), want = (0.5 * 3600 * HOURS) / DEG_M;
-    close(o.path.at(-1)[1] - at[1], want, 0.02, "east, degrees"); close(o.path.at(-1)[0], 0, 0.02, "north"); assert(o.ashore === 0 && !o.coasts.length && o.count[HOURS] === 0, "no land in the middle of the Atlantic"); assert(o.outline(72).km2 > o.outline(24).km2, "it spreads");
+    close(o.path.at(-1)[1] - at[1], want, 0.02, "east, degrees"); close(o.path.at(-1)[0], 0, 0.02, "north"); assert(o.ashore === 0 && !o.coasts.length && o.count[HOURS] === 0, "no land in the middle of the Atlantic"); assert(o.outline(72).km2 > o.outline(24).km2, "it spreads"); close(o.wet(72) / o.outline(72).km2, 1, 0.02, "all of it is water");
   });
   test("adrift: driven onto Cornwall, every path is counted once, named, and stays", async () => {
     const at = [50.1, -6.4], o = follow(at, steady(at, 1, 0), how({ noWind: true }), await loadShore(), { n: [200, 200] }); assert(o.ashore > 0.5, `ashore ${o.ashore}`); assert(o.coasts.some((c) => c.name.includes("Cornwall")), o.coasts.map((c) => c.name).join());
-    close(o.coasts.reduce((s, c) => s + c.share, 0), o.ashore, 1e-12, "shares"); close(o.count[HOURS], o.ashore, 1e-12, "count"); assert(o.count.every((x, h) => !h || x >= o.count[h - 1]), "never less"); close(o.cells.reduce((s, c) => s + c.hours.length, 0), o.ashore * 200, 1e-9, "cells"); assert(o.first === Math.min(...o.coasts.map((c) => c.first)), "first");
+    close(o.coasts.reduce((s, c) => s + c.share, 0), o.ashore, 1e-12, "shares"); close(o.count[HOURS], o.ashore, 1e-12, "count"); assert(o.count.every((x, h) => !h || x >= o.count[h - 1]), "never less"); assert(o.wet(72) < 0.95 * o.outline(72).km2, "land is not searched"); close(o.cells.reduce((s, c) => s + c.hours.length, 0), o.ashore * 200, 1e-9, "cells"); assert(o.first === Math.min(...o.coasts.map((c) => c.first)), "first");
   });
   test("adrift: no wind and no current change what they say; a share of the wind is used", async () => {
     const at = [0, -30], f = steady(at, 0.3, 0, 0, 10), sh = await loadShore(), go = (o) => follow(at, f, how(o), sh, { n: [200, 50] }).path.at(-1), d = (3600 * HOURS) / DEG_M;

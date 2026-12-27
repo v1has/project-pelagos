@@ -54,7 +54,7 @@ body:not(.phone)::before { content: ""; position: fixed; left: 0; top: 0; bottom
 body[data-panel=place] #remark { display: none; } body:is([data-panel=lab], [data-panel=cut], [data-panel=lesson]) #head { display: none; } body[data-panel=dye] #remark { display: none; }
 body[data-panel=lab] #key { display: none; } #lab.panel { width: 300px; }
 body[data-panel=cut] #panel .panel { width: 290px; } #cut h2 { font-size: 2.05rem; }
-#hint { position: fixed; left: 44%; bottom: 24px; transform: translateX(-50%); display: flex; align-items: center; gap: 18px; width: max-content; max-width: min(92vw, 37vw); padding: 12px 14px 12px 20px; background: rgba(4, 6, 10, 0.88); z-index: 8; color: #fff; font-size: 1.1rem; line-height: 1.4; } #hint button:not(:last-child) { padding: 3px 0 10px; } #hint button:last-child { font-size: 1.3em; line-height: 1; color: var(--dim); }
+#hint { position: fixed; left: 44%; bottom: 100px; transform: translateX(-50%); display: flex; align-items: center; gap: 18px; width: max-content; max-width: min(92vw, 37vw); padding: 12px 14px 12px 20px; background: rgba(4, 6, 10, 0.88); z-index: 8; color: #fff; font-size: 1.1rem; line-height: 1.4; } #hint button:not(:last-child) { padding: 3px 0 10px; } #hint button:last-child { font-size: 1.3em; line-height: 1; color: var(--dim); }
 #sounding { right: auto; left: calc(100% - var(--x, 120px)); top: 110px; bottom: 150px; z-index: 6; } .sounding .knot { font-size: 1.1rem; }
 #split { z-index: 3; } #split span { font-size: 1.3rem; top: 46%; text-shadow: 0 0 6px var(--bg); }
 
@@ -178,7 +178,7 @@ body.drawn:not(.phone) #hint { left: 23vw; top: 22px; bottom: auto; max-width: 3
 }
 .tight .also { display: none; } .tight .level span { white-space: nowrap; } .land #scrub { min-width: 44px; }
 @media (max-width: 379px) and (orientation: portrait) { .phone .l-foot .l-back { display: none; } .phone #voyage .l-foot .l-back { display: inline-block; } .phone .l-foot .l-acts button { padding-left: 9px; padding-right: 9px; } .phone #voyage .l-foot { gap: 4px 12px; } }      /* the bars above lead back as well */
-.phone .seg { flex-wrap: wrap; } .phone #foot { min-width: 0; grid-template-columns: minmax(0, 1fr); } .phone #place .row button { min-width: 36px; }
+.phone .seg { flex-wrap: wrap; } .phone .seg button { min-width: 44px; } .phone #foot { min-width: 0; grid-template-columns: minmax(0, 1fr); } .phone #place .row button { min-width: 36px; }
 .land #hint { top: 84px; left: calc(12px + env(safe-area-inset-left)); right: auto; transform: none; width: min(46vw, 400px); } .land #dial .d-item { font-size: 1rem; width: 106px; } .land #dial .d-item.mid { font-size: 1.15rem; }
 .land .l-foot { bottom: -10px; margin-bottom: -10px; } @media (max-width: 620px) { .land .l-head > span { visibility: hidden; } }
 @media (min-width: 14.01em) and (min-height: 17.01em) { .phone .l-foot { position: sticky !important; } .phone #voyage .l-foot { position: static !important; } }      /* below this size the sheet is read from top to bottom */

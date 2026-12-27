@@ -38,6 +38,7 @@ graphcast = [
   "typing_extensions",
 ]
 dev = ["pytest>=8"]
+drift = ["shapely>=2.1", "pyshp>=2.3", "pyproj>=3.6"]      # only to rebuild the coast and the oil data (docs/experiments/adrift-results.md)
 
 [tool.setuptools.packages.find]
 include = ["pelagos*"]

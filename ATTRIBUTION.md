@@ -32,6 +32,15 @@ displays data from the works below. Their terms apply to those parts.
   records, Lumpkin, R. and Centurioni, L. (2019), NOAA National Centers for Environmental
   Information, doi:10.25921/7ntx-z961. CC BY 4.0. `web/data/drifters.json` holds a subset:
   positions of quality-controlled drifters in January 2022, beside Pelagos model tracks.
+* **Drifters without a drogue** — the same NOAA record. `web/data/adrift/buoys.json`: 852 of them, 1–11 January 2022.
+* **Oil of the Deepwater Horizon** — NOAA/NESDIS Satellite Analysis Branch, daily composite outlines, May–August 2010,
+  https://satepsanone.nesdis.noaa.gov. A work of the US government. `web/data/adrift/spill.json` holds three starts, simplified.
+* **HYCOM Gulf of Mexico reanalysis** — GOMu0.04/expt_50.1, https://www.hycom.org. `web/data/adrift/spill.bin.gz` holds nine days of it
+  (three overlapping starts), with ERA5 wind (Copernicus, as above).
+* **Natural Earth** 1:10m land, small islands, states and provinces, populated places — public domain, https://www.naturalearthdata.com.
+  `web/data/shore` holds a 0.05° mask and names made from them.
+* **Windage and leeway** — oil: NOAA GNOME technical notes. Person and life raft: Allen, A. A. (2005), *Leeway Divergence*, US Coast Guard
+  CG-D-05-05, values as tabulated in OpenDrift (`OBJECTPROP.DAT`); the report itself was not consulted. No code was taken.
 * **SRTM15+ v2.7** (seafloor and land) — Tozer, B. et al. (2019), *Global Bathymetry and
   Topography at 15 Arc Sec: SRTM15+*, Earth and Space Science 6, 1847–1864,
   doi:10.1029/2019EA000658. https://topex.ucsd.edu/WWW_html/srtm15_plus.html. Pelagos ships a

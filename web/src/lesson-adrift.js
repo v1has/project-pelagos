@@ -20,7 +20,7 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), km = (x) => `${n0(x < 95
 const of100 = (x) => { const n = Math.round(100 * x); return x > 0 && n < 1 ? "fewer than 1" : `${n}`; }, short = (name) => name.replace("United States of America", "USA").replace("United Kingdom", "UK");
 const MODEL = ["model", "Currents (HYCOM) and wind (ERA5) of January 2022. An experiment, not a forecast."];
 // Places to begin with, for whom does not want to look for one.
-const SEAS = [["off Cornwall", [49.6, -7], 0], ["off Vancouver Island", [48.5, -126.5], 0], ["off Mauritius", [-20.9, 57.9], 48], ["off South Africa", [-34, 26.5], 96]];      // [name, place, hours after the data begin]
+const SEAS = [["off South Africa", [-34, 26.5], 96], ["off Cornwall", [49.6, -7], 0], ["off Vancouver Island", [48.5, -126.5], 0], ["off Mauritius", [-20.9, 57.9], 48]];      // [name, place, hours after the data begin]
 const NAMES = { oil: "oil", person: "a person", raft: "a life raft" };
 
 export class Adrift {
@@ -47,7 +47,7 @@ export class Adrift {
       core.setScene({ surface: "none", current: true, wind: false }); core.S.trail = 0.6; core.S.t = this.first + this.start; core.jump(); if (was) core.home(core.cam.lat, core.cam.lon);
       stage.show({ step, kind: MODEL, ask: "Where would the oil go?", say: ["The glow is the sea from which oil can reach land within three days. The brighter, the likelier.", `${core.touch ? "Tap" : "Press"} any sea to let oil go there.`], facts: [], now: "",
         tool: [el("div", { class: "l-places" }, SEAS.map(([name, at, start]) => button(name, () => { this.start = start; this.release(at); })))], acts: [] });
-    } else if (step === "drift") { core.setScene({ surface: "none", current: true, wind: false }); core.S.trail = 0.45; if (!this.at) [, this.at, this.start] = SEAS[0]; this._room(); this._near(); this._run(true); }
+    } else if (step === "drift") { core.setScene({ surface: "none", current: true, wind: false }); core.S.trail = 0.85; if (!this.at) [, this.at, this.start] = SEAS[0]; this._room(); this._near(); this._run(true); }
     else { const P = step === "buoys" ? Buoys : Spill; this.proof = new P(this); this.proof.begin(); }
   }
   _near() { const { core } = this, d = core.mobile ? 1.115 : 1.14; core.flyTo(...this.at, d, 1.8); }
@@ -86,7 +86,7 @@ export class Adrift {
   _told() {
     const m = this.mine; if (!m || this.step !== "drift") return; const end = this.h >= HOURS - 0.01, key = `${end}|${this.turn}`; if (key === this.told) return; this.told = key;
     const o = m.outline(HOURS), top = m.coasts[0], person = m.how.thing !== "oil", it = person ? NAMES[m.how.thing] : "the oil", p = m.path.at(-1), way = p ? ROSE[Math.round((((Math.atan2((((p[1] - this.at[1] + 540) % 360) - 180) * Math.cos((this.at[0] * Math.PI) / 180), p[0] - this.at[0]) * 180) / Math.PI + 360) % 360) / 45) % 8] : "";
-    const ask = person ? `Search ${n0(Math.round(o.km2 / 100) * 100)} km² after three days` : top?.share >= 0.5 ? `Most likely ashore in ${short(top.name)}` : m.ashore >= 0.5 ? `Most likely ashore, perhaps in ${short(top.name)}` : m.ashore >= 0.05 ? `It may reach ${short(top.name)}` : m.ashore > 0 ? "Probably still at sea" : "Still at sea after three days";
+    const ask = person ? `Search ${n0(Math.round(m.wet(HOURS) / 100) * 100)} km² after three days` : top?.share >= 0.5 ? `Most likely ashore in ${short(top.name)}` : m.ashore >= 0.5 ? `Most likely ashore, perhaps in ${short(top.name)}` : m.ashore >= 0.05 ? `It may reach ${short(top.name)}` : m.ashore > 0 ? "Probably still at sea" : "Still at sea after three days";
     const other = this.changed() && this.pin, b = other && other.path.at(-1), gap = b && p ? this.core.kmBetween(p, b) : 0;
     this.stage.show({ ask,
       say: [other ? `The thin line is how it was before your change. The middle now ends ${km(gap)} from there${Math.round(100 * m.ashore) === Math.round(100 * other.ashore) ? "" : `, and ${of100(m.ashore)} of 100 paths reach land, not ${of100(other.ashore)}`}.` : `The middle of ${it} moves ${km(m.moved)} ${way}. Drag the starting point, and the three days are worked out anew.`,
@@ -136,7 +136,8 @@ export class Adrift {
     for (const c of m.cells) { let k = 0; while (k < c.hours.length && c.hours[k] <= h) k++; if (k) pen.dot(...c.at, { r: big * (0.55 + 0.9 * Math.min(1, Math.sqrt(k / (0.02 * m.doubt.n)))), fill: HIT }); }
     const way = m.path.slice(0, Math.floor(h) + 1), here = m.middle(h); if (here) { pen.path([...way, here], { color: HUE.you, width: 1.4, fade: true }); }
     pen.dot(...this.at, { r: 6, fill: "#04060a", ring: HUE.you, width: 2 });
-    for (const d of [24, 48]) if (h > d + 2 && m.path[d]) { const p = pen.dot(...m.path[d], { r: 2.6, fill: HUE.you }); if (p) pen.text(`${d} h`, p[0] + 7, p[1] - 9, { size: 12, color: "#f6c1dc" }); }
+    let last = core.locate(...this.at);
+    for (const d of [24, 48]) if (h > d + 2 && m.path[d]) { const p = pen.dot(...m.path[d], { r: 2.6, fill: HUE.you }), clear = p && last && Math.hypot(p[0] - last[0], p[1] - last[1]) > 34; if (clear) last = p; if (clear) pen.text(`${d} h`, p[0] + 7, p[1] - 9, { size: 12, color: "#f6c1dc" }); }
     const sea = h > 0.5 && m.afloat(h); if (sea) this._pushes(pen, sea, h); this._towns(pen, h);
   }
   // What carries it at this moment, at the middle: the current, and the wind's share.

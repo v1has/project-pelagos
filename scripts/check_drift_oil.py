@@ -150,5 +150,20 @@ def main() -> None:
     OUT.write_text(json.dumps(out, indent=1)); print(json.dumps({k: v for k, v in out.items() if k.endswith(" h")}, indent=1))
 
 
+def look() -> None:
+    """Made after the test and not part of it: does the middle of the oil move the way the model says?"""
+    (cur, wind), days, land = films(), outlines(), read()
+    for L in (24, 72):
+        rows = []
+        for d in days:
+            then = days.get(d + np.timedelta64(L // 24, "D"))
+            if not FIRST <= d <= LAST or then is None:
+                continue
+            start = float((d - T0.astype("datetime64[D]")) / np.timedelta64(1, "h")) + 18; la, lo = places(days[d], 600, 1)
+            r = drift(la, lo, start, L, cur, wind, OIL, windage=0.03, land=land, seed=1); on = r.fate == AFLOAT; a, b = middle(cells(days[d])), middle(cells(then))
+            rows.append([(b[1] - a[1]) * 97.6, (b[0] - a[0]) * 111.2, (r.lon[-1][on].mean() - lo.mean()) * 97.6, (r.lat[-1][on].mean() - la.mean()) * 111.2])
+        x = np.array(rows); print(f"{L} h, {len(x)} starts: correlation of modelled and observed shift, east {np.corrcoef(x[:, 0], x[:, 2])[0, 1]:.2f}, north {np.corrcoef(x[:, 1], x[:, 3])[0, 1]:.2f}")
+
+
 if __name__ == "__main__":
-    main()
+    look() if sys.argv[1:] == ["look"] else main()
