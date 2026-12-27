@@ -664,5 +664,349 @@
    ]
   },
   "seconds": 1
+ },
+ "ways": {
+  "cases": 48,
+  "overlap, median; area over area seen": {
+   "Adrift: any particle": [
+    0.222,
+    1.51
+   ],
+   "Adrift: half the first density": [
+    0.19,
+    0.73
+   ],
+   "PyGNOME O-C: any particle": [
+    0.222,
+    1.54
+   ],
+   "PyGNOME O-C: half the first density": [
+    0.169,
+    0.74
+   ],
+   "OpenOil O-C: any particle": [
+    0.23,
+    1.52
+   ],
+   "OpenOil O-C: half the first density": [
+    0.162,
+    0.66
+   ],
+   "zero: any particle": [
+    0.289,
+    1.69
+   ],
+   "zero: half the first density": [
+    0.246,
+    0.84
+   ],
+   "Adrift: traced back": [
+    0.188,
+    0.84
+   ],
+   "outline": [
+    0.249,
+    1.02
+   ]
+  },
+  "minus outline": {
+   "Adrift: any particle": [
+    -0.027,
+    -0.061,
+    0.005
+   ],
+   "Adrift: half the first density": [
+    -0.068,
+    -0.096,
+    -0.034
+   ],
+   "PyGNOME O-C: any particle": [
+    -0.014,
+    -0.052,
+    0.012
+   ],
+   "PyGNOME O-C: half the first density": [
+    -0.066,
+    -0.102,
+    -0.036
+   ],
+   "OpenOil O-C: any particle": [
+    -0.003,
+    -0.034,
+    0.022
+   ],
+   "OpenOil O-C: half the first density": [
+    -0.075,
+    -0.1,
+    -0.04
+   ],
+   "zero: any particle": [
+    0.008,
+    -0.0,
+    0.024
+   ],
+   "zero: half the first density": [
+    -0.012,
+    -0.033,
+    -0.003
+   ],
+   "Adrift: traced back": [
+    -0.062,
+    -0.087,
+    -0.033
+   ]
+  },
+  "minus zero motion, same way": {
+   "Adrift: any particle": [
+    -0.029,
+    -0.084,
+    -0.009
+   ],
+   "Adrift: half the first density": [
+    -0.043,
+    -0.068,
+    -0.025
+   ],
+   "PyGNOME O-C: any particle": [
+    -0.03,
+    -0.075,
+    -0.005
+   ],
+   "PyGNOME O-C: half the first density": [
+    -0.046,
+    -0.088,
+    -0.027
+   ],
+   "OpenOil O-C: any particle": [
+    -0.028,
+    -0.049,
+    0.001
+   ],
+   "OpenOil O-C: half the first density": [
+    -0.05,
+    -0.088,
+    -0.036
+   ]
+  },
+  "seconds": 76
+ },
+ "wrong": {
+  "cases": 52,
+  "s = 0.0": {
+   "same particle, km apart after 72 h": 0.0,
+   "km gone": 47.1,
+   "model": 0.713,
+   "staying put": 0.217,
+   "gain": [
+    0.492,
+    0.422,
+    0.559
+   ]
+  },
+  "s = 0.25": {
+   "same particle, km apart after 72 h": 10.7,
+   "km gone": 44.0,
+   "model": 0.521,
+   "staying put": 0.224,
+   "gain": [
+    0.281,
+    0.246,
+    0.334
+   ]
+  },
+  "s = 0.5": {
+   "same particle, km apart after 72 h": 21.0,
+   "km gone": 45.2,
+   "model": 0.407,
+   "staying put": 0.225,
+   "gain": [
+    0.166,
+    0.132,
+    0.205
+   ]
+  },
+  "s = 1.0": {
+   "same particle, km apart after 72 h": 40.5,
+   "km gone": 49.1,
+   "model": 0.283,
+   "staying put": 0.209,
+   "gain": [
+    0.037,
+    0.022,
+    0.065
+   ]
+  },
+  "seconds": 110
+ },
+ "converge": {
+  "cases": 12,
+  "3600 s, 4000, 0.05": {
+   "overlap": 0.2074,
+   "median change": 0.0,
+   "largest change": 0.0
+  },
+  "1800 s": {
+   "overlap": 0.2079,
+   "median change": -0.0005,
+   "largest change": 0.015
+  },
+  "900 s": {
+   "overlap": 0.2027,
+   "median change": -0.0018,
+   "largest change": 0.009
+  },
+  "300 s": {
+   "overlap": 0.2092,
+   "median change": 0.0,
+   "largest change": 0.014
+  },
+  "1000 particles": {
+   "overlap": 0.2063,
+   "median change": -0.0246,
+   "largest change": 0.096
+  },
+  "16000 particles": {
+   "overlap": 0.2188,
+   "median change": 0.0071,
+   "largest change": 0.018
+  },
+  "cells 0.025, 16000 particles": {
+   "overlap": 0.2084,
+   "median change": -0.0028,
+   "largest change": 0.016
+  },
+  "cells 0.1, 16000 particles": {
+   "overlap": 0.2198,
+   "median change": 0.0148,
+   "largest change": 0.063
+  },
+  "seconds": 54
+ },
+ "shore": {
+  "cases": 48,
+  "as it was": {
+   "overlap": 0.198,
+   "change": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ashore, mean": 0.0778,
+   "same particle, km apart, mean": 0.0
+  },
+  "none carried": {
+   "overlap": 0.198,
+   "change": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ashore, mean": 0.0772,
+   "same particle, km apart, mean": 0.02
+  },
+  "nearest everywhere": {
+   "overlap": 0.197,
+   "change": [
+    0.0,
+    -0.0,
+    0.0
+   ],
+   "ashore, mean": 0.0779,
+   "same particle, km apart, mean": 0.01
+  },
+  "seconds": 60
+ },
+ "models": {
+  "OpenOil, our reader against OpenDrift's own": {
+   "overlap of the two footprints": 0.869,
+   "km between middles, median and largest": [
+    0.31,
+    2.13
+   ],
+   "score, one and the other": [
+    0.18,
+    0.175
+   ],
+   "largest change of a score": 0.01,
+   "days": 6
+  },
+  "OpenOil, our reader before and after the repair": {
+   "overlap of the two footprints": 0.667,
+   "km between middles, median and largest": [
+    1.69,
+    3.4
+   ],
+   "score, one and the other": [
+    0.177,
+    0.18
+   ],
+   "largest change of a score": 0.012,
+   "days": 6
+  },
+  "OpenOil, 900 s against 3600 s": {
+   "overlap of the two footprints": 0.667,
+   "km between middles, median and largest": [
+    2.34,
+    5.31
+   ],
+   "score, one and the other": [
+    0.18,
+    0.18
+   ],
+   "largest change of a score": 0.015,
+   "days": 6
+  },
+  "OpenOil, only other random numbers": {
+   "overlap of the two footprints": 1.0,
+   "km between middles, median and largest": [
+    0.0,
+    0.0
+   ],
+   "score, one and the other": [
+    0.18,
+    0.18
+   ],
+   "largest change of a score": 0.0,
+   "days": 6
+  },
+  "OpenOil, Runge-Kutta against Euler": {
+   "overlap of the two footprints": 0.635,
+   "km between middles, median and largest": [
+    2.11,
+    4.02
+   ],
+   "score, one and the other": [
+    0.181,
+    0.175
+   ],
+   "largest change of a score": 0.009,
+   "days": 6
+  },
+  "PyGNOME O-A, 900 s against 3600 s": {
+   "overlap of the two footprints": 0.705,
+   "km between middles, median and largest": [
+    1.73,
+    5.95
+   ],
+   "score, one and the other": [
+    0.199,
+    0.197
+   ],
+   "largest change of a score": 0.01,
+   "days": 6
+  },
+  "PyGNOME O-C, 900 s against 3600 s": {
+   "overlap of the two footprints": 0.729,
+   "km between middles, median and largest": [
+    3.72,
+    6.85
+   ],
+   "score, one and the other": [
+    0.196,
+    0.187
+   ],
+   "largest change of a score": 0.018,
+   "days": 6
+  }
  }
 }

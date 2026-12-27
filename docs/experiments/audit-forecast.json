@@ -1,0 +1,143 @@
+{
+ "72 h": {
+  "maps read": 72,
+  "not read": [
+   "N-Shore72_2010-05-10_1300.pdf",
+   "N-Shore72_2010-05-10_1700.pdf",
+   "N-Shore72_2010-05-11_1300.pdf",
+   "N-Shore72_2010-05-11_2000.pdf",
+   "N-Shore72_2010-05-25_2100.pdf",
+   "N-Shore72_2010-06-10_2100.pdf"
+  ],
+  "maps for another day than expected": 0,
+  "days compared": 46,
+  "hours from making to validity, median": 63.0,
+  "colours": "light, medium and heavy together",
+  "NOAA": {
+   "overlap": 0.264,
+   "km between middles": 38.1,
+   "area over area seen": 1.81
+  },
+  "outline": {
+   "overlap": 0.239,
+   "km between middles": 40.9,
+   "area over area seen": 1.02
+  },
+  "Adrift": {
+   "overlap": 0.192,
+   "km between middles": 41.4,
+   "area over area seen": 1.02
+  },
+  "OpenOil O-C": {
+   "overlap": 0.181,
+   "km between middles": 28.4,
+   "area over area seen": 1.02
+  },
+  "overlap": {
+   "NOAA minus outline": [
+    0.036,
+    -0.01,
+    0.093
+   ],
+   "Adrift minus outline": [
+    -0.026,
+    -0.058,
+    -0.011
+   ],
+   "Adrift minus NOAA": [
+    -0.071,
+    -0.131,
+    -0.018
+   ]
+  },
+  "km between middles": {
+   "NOAA minus outline": [
+    2.834,
+    -8.5,
+    16.299
+   ],
+   "Adrift minus outline": [
+    2.792,
+    -11.973,
+    11.758
+   ],
+   "Adrift minus NOAA": [
+    -4.647,
+    -17.235,
+    7.292
+   ]
+  },
+  "days NOAA is better than the outline": 29,
+  "NOAA against the outline it began from, overlap": 0.264
+ },
+ "24 h": {
+  "maps read": 73,
+  "not read": [
+   "N-Shore24_2010-05-10_1300.pdf",
+   "N-Shore24_2010-05-10_1700.pdf",
+   "N-Shore24_2010-05-11_1300.pdf",
+   "N-Shore24_2010-05-11_2000.pdf",
+   "N-Shore24_2010-06-10_2100.pdf"
+  ],
+  "maps for another day than expected": 0,
+  "days compared": 46,
+  "hours from making to validity, median": 15.0,
+  "colours": "light, medium and heavy together",
+  "NOAA": {
+   "overlap": 0.356,
+   "km between middles": 29.6,
+   "area over area seen": 1.52
+  },
+  "outline": {
+   "overlap": 0.377,
+   "km between middles": 23.6,
+   "area over area seen": 1.0
+  },
+  "Adrift": {
+   "overlap": 0.32,
+   "km between middles": 23.8,
+   "area over area seen": 1.0
+  },
+  "OpenOil O-C": {
+   "overlap": 0.321,
+   "km between middles": 22.7,
+   "area over area seen": 1.0
+  },
+  "overlap": {
+   "NOAA minus outline": [
+    -0.011,
+    -0.064,
+    0.027
+   ],
+   "Adrift minus outline": [
+    -0.051,
+    -0.084,
+    -0.031
+   ],
+   "Adrift minus NOAA": [
+    -0.03,
+    -0.089,
+    0.024
+   ]
+  },
+  "km between middles": {
+   "NOAA minus outline": [
+    4.798,
+    -6.576,
+    11.882
+   ],
+   "Adrift minus outline": [
+    3.515,
+    -0.26,
+    7.848
+   ],
+   "Adrift minus NOAA": [
+    -2.004,
+    -13.619,
+    4.649
+   ]
+  },
+  "days NOAA is better than the outline": 21,
+  "NOAA against the outline it began from, overlap": 0.374
+ }
+}

@@ -58,3 +58,6 @@ Every fault is filed as one of four: confirmed mistake, approximation, limit of 
 **D3. Would wrong currents alone do this?** The made-up truth is made with a *wrong* current: ours plus s times (the current ten days off minus ours), s = 0.25, 0.5, 1. The model runs with ours.
 For each s: how far apart the same particle ends after 72 h, and the overlap of the model against staying put. On the drifters of 2012 (GLAD) our 1/25° current ended 51 km off.
 If staying put does as well as the model at an error of that size, wrong currents are *enough* to explain our result. That does not prove they are the reason.
+
+**I. The release, added before running it.** (1) Adrift with no oil from the well, with the usual share (30 % of the slick's particles over 72 h) and with three times as much: does the score move by more than 0.02?
+(2) PyGNOME and OpenOil as made (O-C): cells ranked by mass, or every particle alike. (3) In the published run oil starts at 1500 m: how long until it is on the surface, and how far from the well?
