@@ -21,6 +21,7 @@ const of100 = (x) => { const n = Math.round(100 * x); return x > 0 && n < 1 ? "f
 const MODEL = ["model", "Currents (HYCOM) and wind (ERA5) of January 2022. An experiment, not a forecast."];
 // Places to begin with, for whom does not want to look for one.
 const SEAS = [["off South Africa", [-34, 26.5], 96], ["off Cornwall", [49.6, -7], 0], ["off Vancouver Island", [48.5, -126.5], 0], ["off Mauritius", [-20.9, 57.9], 48]];      // [name, place, hours after the data begin]
+const FAST = 0.22;            // m/s at the start: the fastest third of the buoys in the test (docs/experiments/adrift-buoys.json)
 const NAMES = { oil: "oil", person: "a person", raft: "a life raft" };
 
 export class Adrift {
@@ -90,7 +91,7 @@ export class Adrift {
     const other = this.changed() && this.pin, b = other && other.path.at(-1), gap = b && p ? this.core.kmBetween(p, b) : 0;
     this.stage.show({ ask,
       say: [other ? `The thin line is how it was before your change. The middle now ends ${km(gap)} from there${Math.round(100 * m.ashore) === Math.round(100 * other.ashore) ? "" : `, and ${of100(m.ashore)} of 100 paths reach land, not ${of100(other.ashore)}`}.` : `The middle of ${it} moves ${km(m.moved)} ${way}. Drag the starting point, and the three days are worked out anew.`,
-        `The dashed line allows for what the model does not know. Of 100 real buoys, 84 ended inside such a line.${person ? " For people and rafts it has not been tested." : ""}`],
+        `The dashed line allows for what the model does not know. Of 100 real buoys, 84 ended inside such a line${this._speed() > FAST ? ", and only 81 in water as fast as this" : ""}.${person ? " For people and rafts it has not been tested." : ""}`],
       facts: [...m.coasts.filter((c) => c.share >= 0.02).slice(0, 3).map((c) => [HIT, short(c.name), `${of100(c.share)} of 100, from hour ${c.first}`]), !m.ashore && [null, "paths that touch land", "none"], m.lost > 0.03 && [null, "left the data", `${Math.round(100 * m.lost)} %`]].filter(Boolean),
       acts: [["is this true?", () => this.go("buoys"), true], other && ["compare with this instead", () => { this.pin = this.mine; this.told = null; this._told(); }], other && ["as it was", () => { const { t0, ...h } = other.how; this.how = { ...h }; this.start = t0 - this.first; this.day.put(this.start); this.share.put(this.how.wind ?? 0.025); this._changed(); }]] });
   }
@@ -140,10 +141,12 @@ export class Adrift {
     for (const d of [24, 48]) if (h > d + 2 && m.path[d]) { const p = pen.dot(...m.path[d], { r: 2.6, fill: HUE.you }), clear = p && last && Math.hypot(p[0] - last[0], p[1] - last[1]) > 34; if (clear) last = p; if (clear) pen.text(`${d} h`, p[0] + 7, p[1] - 9, { size: 12, color: "#f6c1dc" }); }
     const sea = h > 0.5 && m.afloat(h); if (sea) this._pushes(pen, sea, h); this._towns(pen, h);
   }
+  _read(f, t, at) { const g = f.grid, w = f.at(t), r = (at[0] - g.lat0) / g.dlat, c = ((((at[1] - g.lon0) % 360) + 360) % 360) / g.dlon, i = Math.round(r) * g.nlon + Math.round(c); return [w.u[i], w.v[i]]; }
+  _speed() { return Math.hypot(...this._read(this.films[0], this.mine.how.t0, this.at)); }
   // What carries it at this moment, at the middle: the current, and the wind's share.
   _pushes(pen, here, h) {
     const m = this.mine, t = m.how.still ? m.how.t0 : m.how.t0 + h, [cur, wind] = this.films, what = THINGS[m.how.thing], a = m.how.thing === "oil" && m.how.wind !== null ? m.how.wind : (what.along[0] + what.along[1]) / 2, p = this.core.locate(...here); if (!p) return;
-    const read = (f) => { const g = f.grid, w = f.at(t), r = (here[0] - g.lat0) / g.dlat, c = ((((here[1] - g.lon0) % 360) + 360) % 360) / g.dlon, i = Math.round(r) * g.nlon + Math.round(c); return [w.u[i], w.v[i]]; };
+    const read = (f) => this._read(f, t, here);
     for (const [on, v, k, color, name] of [[!m.how.noCurrent, read(cur), 1, "#ffffff", "current"], [!m.how.noWind && a > 0, read(wind), a, HUE.push, "wind"]]) { const s = Math.hypot(...v) * k; if (!on || !(s > 0.02)) continue; pen.arrowAt(...here, v, clamp(170 * s, 14, 95), { color, width: 2, label: name, size: 13 }); }
   }
   _towns(pen, h) {

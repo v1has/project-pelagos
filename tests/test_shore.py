@@ -48,4 +48,7 @@ def test_the_buoys_and_the_spill_of_the_page():
     s = json.loads((shore.DIR.parent / "adrift" / "spill.json").read_text())
     r = json.loads((shore.DIR.parents[2] / "docs" / "experiments" / "adrift-oil.json").read_text())["72 h"]["overlap"]
     assert (s["days"], s["days_model_better"]) == (r["model"]["days"], r["days the model is better"])      # what the page says is what was found
+    b = json.loads((shore.DIR.parents[2] / "docs" / "experiments" / "adrift-buoys.json").read_text())["test"]
+    js = (shore.DIR.parents[1] / "src" / "lesson-adrift.js").read_text(); fast = next(v for k, v in b.items() if "by speed" in k)["fastest third"]
+    assert f"const FAST = {b['speed_cuts_m_s'][1]:.2f};" in js and "only 81 in water as fast" in js and 0.81 <= next(v for v in fast.values() if isinstance(v, float) and v < 1) < 0.82
     assert [c["name"] for c in s["cases"]] == ["a good day", "a middling day", "a bad day"]
