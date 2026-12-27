@@ -35,3 +35,10 @@ NCEI/WDS Global Historical Tsunami Database: arrival times at tide gauges and ot
 ## What follows from it
 
 A capability is proposed for the showcase only as far as its test carries it. Where a simple baseline does as well, the page has to say so, or not show the model as knowing more.
+
+## Added after test C, before running it
+
+The runs of test C start from outlines seen from space. A visitor's own spill has none. So:
+
+**C3.** Oil let go **only at the well**, one particle after another from 17 May to 13 July 2010, followed until it lands, leaves the data or 16 July comes. Adrift, 1/25° currents, 3 % of the wind, nothing else changed;
+exposure and score as in C. Is its AUC higher than nearness to the well? 95 % interval, "yes" only above zero. The oil before 17 May is missing from it, because the currents fetched begin there. Retrospective.
