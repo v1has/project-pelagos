@@ -1,0 +1,412 @@
+{
+ "islands": {
+  "by size": {
+   "0 to 1 km2": {
+    "islands in 1:10m": 2148,
+    "not drawn": 1990
+   },
+   "1 to 10 km2": {
+    "islands in 1:10m": 3176,
+    "not drawn": 2567
+   },
+   "10 to 100 km2": {
+    "islands in 1:10m": 2840,
+    "not drawn": 1846
+   },
+   "100 to 1000 km2": {
+    "islands in 1:10m": 1154,
+    "not drawn": 90
+   },
+   "1000 to 1000000000 km2": {
+    "islands in 1:10m": 314,
+    "not drawn": 0
+   }
+  },
+  "places": {
+   "Aegean": {
+    "islands in 1:10m": 111,
+    "not drawn": 68,
+    "land: landing grid over 1:10m": 1.04,
+    "drawn land where oil floats on, km2": 3097,
+    "drawn sea where oil lands, km2": 5782
+   },
+   "Maldives": {
+    "islands in 1:10m": 176,
+    "not drawn": 175,
+    "land: landing grid over 1:10m": 43.18,
+    "drawn land where oil floats on, km2": 57,
+    "drawn sea where oil lands, km2": 4698
+   },
+   "Philippines": {
+    "islands in 1:10m": 180,
+    "not drawn": 111,
+    "land: landing grid over 1:10m": 1.04,
+    "drawn land where oil floats on, km2": 5563,
+    "drawn sea where oil lands, km2": 10802
+   },
+   "Norway, fjords": {
+    "islands in 1:10m": 88,
+    "not drawn": 45,
+    "land: landing grid over 1:10m": 1.02,
+    "drawn land where oil floats on, km2": 3845,
+    "drawn sea where oil lands, km2": 3681
+   },
+   "Louisiana": {
+    "islands in 1:10m": 52,
+    "not drawn": 39,
+    "land: landing grid over 1:10m": 1.06,
+    "drawn land where oil floats on, km2": 989,
+    "drawn sea where oil lands, km2": 1895
+   },
+   "Mauritius": {
+    "islands in 1:10m": 2,
+    "not drawn": 1,
+    "land: landing grid over 1:10m": 1.01,
+    "drawn land where oil floats on, km2": 102,
+    "drawn sea where oil lands, km2": 229
+   },
+   "Tuvalu, date line": {
+    "islands in 1:10m": 13,
+    "not drawn": 10,
+    "land: landing grid over 1:10m": 13.95,
+    "drawn land where oil floats on, km2": 13,
+    "drawn sea where oil lands, km2": 319
+   },
+   "Hawaii": {
+    "islands in 1:10m": 8,
+    "not drawn": 1,
+    "land: landing grid over 1:10m": 1.03,
+    "drawn land where oil floats on, km2": 717,
+    "drawn sea where oil lands, km2": 1488
+   },
+   "Chile, south": {
+    "islands in 1:10m": 79,
+    "not drawn": 20,
+    "land: landing grid over 1:10m": 1.03,
+    "drawn land where oil floats on, km2": 9358,
+    "drawn sea where oil lands, km2": 13009
+   },
+   "Bahamas": {
+    "islands in 1:10m": 89,
+    "not drawn": 55,
+    "land: landing grid over 1:10m": 1.11,
+    "drawn land where oil floats on, km2": 2219,
+    "drawn sea where oil lands, km2": 3392
+   }
+  }
+ },
+ "straits": {
+  "Gibraltar": {
+   "landing 0.05 deg": "open",
+   "drawn, desktop texture": "open",
+   "drawn, phone texture": "closed",
+   "1:50m lines": "open",
+   "1:10m, 0.025 deg": "open",
+   "1:10m, 0.01 deg": "open"
+  },
+  "Dardanelles": {
+   "landing 0.05 deg": "open",
+   "drawn, desktop texture": "closed",
+   "drawn, phone texture": "end on land",
+   "1:50m lines": "open",
+   "1:10m, 0.025 deg": "closed",
+   "1:10m, 0.01 deg": "open"
+  },
+  "Bosporus": {
+   "landing 0.05 deg": "closed",
+   "drawn, desktop texture": "end on land",
+   "drawn, phone texture": "end on land",
+   "1:50m lines": "open",
+   "1:10m, 0.025 deg": "closed",
+   "1:10m, 0.01 deg": "closed"
+  },
+  "Messina": {
+   "landing 0.05 deg": "open",
+   "drawn, desktop texture": "closed",
+   "drawn, phone texture": "closed",
+   "1:50m lines": "open",
+   "1:10m, 0.025 deg": "closed",
+   "1:10m, 0.01 deg": "open"
+  },
+  "Bonifacio": {
+   "landing 0.05 deg": "open",
+   "drawn, desktop texture": "open",
+   "drawn, phone texture": "closed",
+   "1:50m lines": "open",
+   "1:10m, 0.025 deg": "open",
+   "1:10m, 0.01 deg": "open"
+  },
+  "Øresund": {
+   "landing 0.05 deg": "open",
+   "drawn, desktop texture": "closed",
+   "drawn, phone texture": "end on land",
+   "1:50m lines": "open",
+   "1:10m, 0.025 deg": "open",
+   "1:10m, 0.01 deg": "open"
+  },
+  "Great Belt": {
+   "landing 0.05 deg": "open",
+   "drawn, desktop texture": "open",
+   "drawn, phone texture": "end on land",
+   "1:50m lines": "open",
+   "1:10m, 0.025 deg": "open",
+   "1:10m, 0.01 deg": "open"
+  },
+  "Dover": {
+   "landing 0.05 deg": "open",
+   "drawn, desktop texture": "open",
+   "drawn, phone texture": "open",
+   "1:50m lines": "open",
+   "1:10m, 0.025 deg": "open",
+   "1:10m, 0.01 deg": "open"
+  },
+  "Singapore": {
+   "landing 0.05 deg": "open",
+   "drawn, desktop texture": "open",
+   "drawn, phone texture": "open",
+   "1:50m lines": "open",
+   "1:10m, 0.025 deg": "open",
+   "1:10m, 0.01 deg": "open"
+  },
+  "Hormuz": {
+   "landing 0.05 deg": "open",
+   "drawn, desktop texture": "open",
+   "drawn, phone texture": "open",
+   "1:50m lines": "open",
+   "1:10m, 0.025 deg": "open",
+   "1:10m, 0.01 deg": "open"
+  },
+  "Bab-el-Mandeb": {
+   "landing 0.05 deg": "open",
+   "drawn, desktop texture": "open",
+   "drawn, phone texture": "open",
+   "1:50m lines": "open",
+   "1:10m, 0.025 deg": "open",
+   "1:10m, 0.01 deg": "open"
+  },
+  "Cook": {
+   "landing 0.05 deg": "open",
+   "drawn, desktop texture": "open",
+   "drawn, phone texture": "open",
+   "1:50m lines": "open",
+   "1:10m, 0.025 deg": "open",
+   "1:10m, 0.01 deg": "open"
+  },
+  "Bass": {
+   "landing 0.05 deg": "open",
+   "drawn, desktop texture": "open",
+   "drawn, phone texture": "open",
+   "1:50m lines": "open",
+   "1:10m, 0.025 deg": "open",
+   "1:10m, 0.01 deg": "open"
+  },
+  "Torres": {
+   "landing 0.05 deg": "open",
+   "drawn, desktop texture": "open",
+   "drawn, phone texture": "open",
+   "1:50m lines": "open",
+   "1:10m, 0.025 deg": "open",
+   "1:10m, 0.01 deg": "open"
+  },
+  "Sunda": {
+   "landing 0.05 deg": "open",
+   "drawn, desktop texture": "open",
+   "drawn, phone texture": "open",
+   "1:50m lines": "open",
+   "1:10m, 0.025 deg": "open",
+   "1:10m, 0.01 deg": "open"
+  },
+  "Lombok": {
+   "landing 0.05 deg": "open",
+   "drawn, desktop texture": "open",
+   "drawn, phone texture": "open",
+   "1:50m lines": "open",
+   "1:10m, 0.025 deg": "open",
+   "1:10m, 0.01 deg": "open"
+  },
+  "Tsugaru": {
+   "landing 0.05 deg": "open",
+   "drawn, desktop texture": "open",
+   "drawn, phone texture": "closed",
+   "1:50m lines": "open",
+   "1:10m, 0.025 deg": "open",
+   "1:10m, 0.01 deg": "open"
+  },
+  "Kanmon": {
+   "landing 0.05 deg": "closed",
+   "drawn, desktop texture": "closed",
+   "drawn, phone texture": "closed",
+   "1:50m lines": "open",
+   "1:10m, 0.025 deg": "closed",
+   "1:10m, 0.01 deg": "closed"
+  },
+  "Magellan": {
+   "landing 0.05 deg": "open",
+   "drawn, desktop texture": "closed",
+   "drawn, phone texture": "end on land",
+   "1:50m lines": "open",
+   "1:10m, 0.025 deg": "closed",
+   "1:10m, 0.01 deg": "open"
+  },
+  "Suez, no strait": {
+   "landing 0.05 deg": "closed",
+   "drawn, desktop texture": "closed",
+   "drawn, phone texture": "end on land",
+   "1:50m lines": "closed",
+   "1:10m, 0.025 deg": "closed",
+   "1:10m, 0.01 deg": "closed"
+  }
+ },
+ "topology": {
+  "rings": 1422,
+  "rings not simple": 7,
+  "1:10m parts not valid after repair": 0,
+  "1:10m parts with holes": 1,
+  "drawn lines that run along the date line": 11,
+  "land at": {
+   "Caspian": {
+    "landing": false,
+    "drawn": false
+   },
+   "Lake Superior": {
+    "landing": true,
+    "drawn": true
+   },
+   "Lake Victoria": {
+    "landing": true,
+    "drawn": true
+   },
+   "Fiji, Taveuni at 180": {
+    "landing": true,
+    "drawn": true
+   },
+   "Wrangel Island, east": {
+    "landing": true,
+    "drawn": true
+   },
+   "Wrangel Island, west": {
+    "landing": true,
+    "drawn": true
+   },
+   "Chukotka at 180": {
+    "landing": true,
+    "drawn": true
+   },
+   "South Pole": {
+    "landing": true,
+    "drawn": true
+   },
+   "North Pole": {
+    "landing": false,
+    "drawn": false
+   },
+   "Ross Ice Shelf": {
+    "landing": false,
+    "drawn": false
+   }
+  }
+ },
+ "shoreline": {
+  "places": 12959,
+  "drawn now, 1:50m": {
+   "median km": 1.94,
+   "95 % within, km": 11.4,
+   "within 1 km": 0.32
+  },
+  "1:10m": {
+   "median km": 0.63,
+   "95 % within, km": 3.5,
+   "within 1 km": 0.69
+  },
+  "GSHHG 2.3.7, f": {
+   "median km": 0.16,
+   "95 % within, km": 1.3,
+   "within 1 km": 0.94
+  },
+  "GSHHG 2.3.7, h": {
+   "median km": 0.17,
+   "95 % within, km": 1.4,
+   "within 1 km": 0.93
+  },
+  "GSHHG 2.3.7, i": {
+   "median km": 0.27,
+   "95 % within, km": 1.5,
+   "within 1 km": 0.92
+  },
+  "landing grid: a coast cell in the same or a neighbouring cell": 0.92
+ },
+ "cost": {
+  "now": {
+   "basemap.bin, kB": 496,
+   "gzip, kB": 414,
+   "shore.bin.gz, kB": 147
+  },
+  "1:10m, all of it, simplified by 0.0 deg": {
+   "points": 479314,
+   "gzip, kB": 1014
+  },
+  "1:10m, all of it, simplified by 0.002 deg": {
+   "points": 360924,
+   "gzip, kB": 829
+  },
+  "1:10m, all of it, simplified by 0.005 deg": {
+   "points": 249614,
+   "gzip, kB": 627
+  },
+  "1:10m, all of it, simplified by 0.01 deg": {
+   "points": 173384,
+   "gzip, kB": 469
+  },
+  "GSHHG h, no Antarctica, simplified by 0.0 deg": {
+   "points": 1597940,
+   "gzip, kB": 3084
+  },
+  "GSHHG h, no Antarctica, simplified by 0.005 deg": {
+   "points": 1009624,
+   "gzip, kB": 2170
+  },
+  "GSHHG i, no Antarctica, simplified by 0.0 deg": {
+   "points": 335370,
+   "gzip, kB": 848
+  },
+  "GSHHG i, no Antarctica, simplified by 0.005 deg": {
+   "points": 322125,
+   "gzip, kB": 827
+  },
+  "1:10m, the northern Gulf alone": {
+   "points": 3487,
+   "gzip, kB": 7
+  },
+  "one texture 2048 wide": {
+   "km a pixel": 19.6,
+   "MB on the graphics card, one byte": 2.1
+  },
+  "one texture 4096 wide": {
+   "km a pixel": 9.8,
+   "MB on the graphics card, one byte": 8.4
+  },
+  "one texture 8192 wide": {
+   "km a pixel": 4.9,
+   "MB on the graphics card, one byte": 33.6
+  },
+  "one texture 16384 wide": {
+   "km a pixel": 2.4,
+   "MB on the graphics card, one byte": 134.2
+  },
+  "a window of 1024 by 1024 over 12 deg": {
+   "km a pixel": 1.3,
+   "MB on the graphics card, one byte": 1.0
+  },
+  "to draw the window here, s": 0.007
+ },
+ "landing": {
+  "0.05 deg, share ashore": 0.0703,
+  "0.01 deg, share ashore": 0.0787,
+  "start days": 11,
+  "same fate": 0.979,
+  "landed in both: km apart, median and 95 %": [
+   2.1,
+   15.1
+  ]
+ }
+}

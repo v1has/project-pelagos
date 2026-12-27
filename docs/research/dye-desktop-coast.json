@@ -1,0 +1,66 @@
+{
+ "which": "desktop",
+ "coast": {
+  "Aegean": {
+   "corner": [
+    3140,
+    1920,
+    1200
+   ],
+   "ms to make and hand over": 33,
+   "lines": 6772,
+   "sha256": "ce4d131af811ae5fa8e5dbef9046832b2a70cdb9410a95b2035cceb220cf8877"
+  },
+  "Mauritius": {
+   "corner": [
+    -2640,
+    5180,
+    1200
+   ],
+   "ms to make and hand over": 55,
+   "lines": 164,
+   "sha256": "7a1ab78f46a39824b8bd1097199f06ec270b51941c0b7525c2bd697f9f7f51e7"
+  },
+  "Oresund": {
+   "corner": [
+    4980,
+    660,
+    1200
+   ],
+   "ms to make and hand over": 51,
+   "lines": 6542,
+   "sha256": "c1a0faddd09b2e0757089c405c8e89b50cae1e1f1785bbdb2e13c01912d4709f"
+  },
+  "Maldives": {
+   "corner": [
+    -180,
+    6730,
+    1200
+   ],
+   "ms to make and hand over": 32,
+   "lines": 946,
+   "sha256": "358cb53e26c74b57cb6abbb37b9a0af4d5bded47bc71932fb2de00ab2c891d13"
+  },
+  "Fiji, date line": {
+   "corner": [
+    -2320,
+    17380,
+    1200
+   ],
+   "ms to make and hand over": 29,
+   "lines": 827,
+   "sha256": "d0e96220a8386788d60ad62e27266439dc0b488de61872aea31cad5a1a284436"
+  },
+  "Louisiana": {
+   "corner": [
+    2330,
+    -9560,
+    1200
+   ],
+   "ms to make and hand over": 20,
+   "lines": 1794,
+   "sha256": "94c1b9c015d37fa009e75d050199ff2880c30cdb478f98cb6ad4a0b6ebc82c65"
+  }
+ },
+ "errors": []
+}

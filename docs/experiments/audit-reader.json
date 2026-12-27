@@ -1,0 +1,29 @@
+{
+ "values": {
+  "surface": {
+   "places": 2000,
+   "without a value in OpenDrift's": 0,
+   "difference m/s, median, 99 %, largest": [
+    5.4e-06,
+    7.7e-05,
+    0.00014
+   ]
+  },
+  "0 to 40 m": {
+   "places": 2000,
+   "without a value in OpenDrift's": 0,
+   "difference m/s, median, 99 %, largest": [
+    4.9e-06,
+    4.7e-05,
+    0.00011
+   ]
+  },
+  "layers of the file, m": [
+   -0.0,
+   -4.0,
+   -10.0,
+   -20.0,
+   -30.0
+  ]
+ }
+}

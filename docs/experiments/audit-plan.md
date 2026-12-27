@@ -52,3 +52,9 @@ Hole et al. (2019), 20 May 2010, from their file: their places, their current, w
 * **Withdrawn** if A finds a mistake that matters, or if the models win once C1 or F is put right.
 
 Every fault is filed as one of four: confirmed mistake, approximation, limit of the evaluation, open question. Intervals: median of paired differences, blocks of five days, as before. There is no tuning.
+
+## Added after D, before running it
+
+**D3. Would wrong currents alone do this?** The made-up truth is made with a *wrong* current: ours plus s times (the current ten days off minus ours), s = 0.25, 0.5, 1. The model runs with ours.
+For each s: how far apart the same particle ends after 72 h, and the overlap of the model against staying put. On the drifters of 2012 (GLAD) our 1/25° current ended 51 km off.
+If staying put does as well as the model at an error of that size, wrong currents are *enough* to explain our result. That does not prove they are the reason.

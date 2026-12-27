@@ -1,0 +1,436 @@
+{
+ "buoys": {
+  "note": "buoys measure at 4 to 5 m, ERA5 is for 10 m; direction is where the wind comes from, turned by us; ERA5 took these buoys in",
+  "all": {
+   "as used: correlation, rms m/s, ratio of speed, cases": [
+    0.918,
+    2.108,
+    0.972,
+    9037
+   ],
+   "u and v swapped": -0.366,
+   "u turned": -0.202,
+   "v turned": 0.202,
+   "both turned": -0.918,
+   "north and south turned round": 0.579,
+   "by hours the clock is moved": {
+    "-12": 0.737,
+    "-9": 0.765,
+    "-6": 0.814,
+    "-3": 0.881,
+    "0": 0.918,
+    "3": 0.88,
+    "6": 0.81,
+    "9": 0.758,
+    "12": 0.73
+   },
+   "pass": true,
+   "best clock, h": 0
+  },
+  "each": {
+   "42001": [
+    0.954,
+    1.834,
+    1.011,
+    1074
+   ],
+   "42002": [
+    NaN,
+    NaN,
+    NaN,
+    0
+   ],
+   "42003": [
+    0.809,
+    3.275,
+    0.997,
+    957
+   ],
+   "42012": [
+    0.873,
+    2.459,
+    0.946,
+    1385
+   ],
+   "42019": [
+    0.972,
+    1.508,
+    1.001,
+    1376
+   ],
+   "42036": [
+    0.906,
+    1.839,
+    0.974,
+    1414
+   ],
+   "42039": [
+    0.913,
+    1.898,
+    0.952,
+    1416
+   ],
+   "42040": [
+    0.934,
+    1.865,
+    0.925,
+    1415
+   ]
+  }
+ },
+ "doors": {
+  "2010-05-17T18": {
+   "time in the file": "2010-05-17T18:00:00",
+   "depth": [
+    0.0
+   ],
+   "sea cells": 33592,
+   "largest difference, m/s": 0.00025,
+   "land cells": 7967,
+   "of them given a current by us": 0.237,
+   "fastest sea, m/s": 1.883
+  },
+  "2010-05-30T03": {
+   "time in the file": "2010-05-30T03:00:00",
+   "depth": [
+    0.0
+   ],
+   "sea cells": 33592,
+   "largest difference, m/s": 0.0003,
+   "land cells": 7967,
+   "of them given a current by us": 0.237,
+   "fastest sea, m/s": 2.148
+  },
+  "2010-06-12T12": {
+   "time in the file": "2010-06-12T12:00:00",
+   "depth": [
+    0.0
+   ],
+   "sea cells": 33592,
+   "largest difference, m/s": 0.00023,
+   "land cells": 7967,
+   "of them given a current by us": 0.237,
+   "fastest sea, m/s": 1.4
+  },
+  "2010-06-25T21": {
+   "time in the file": "2010-06-25T21:00:00",
+   "depth": [
+    0.0
+   ],
+   "sea cells": 33592,
+   "largest difference, m/s": 0.00026,
+   "land cells": 7967,
+   "of them given a current by us": 0.237,
+   "fastest sea, m/s": 1.778
+  },
+  "2010-07-08T06": {
+   "time in the file": "2010-07-08T06:00:00",
+   "depth": [
+    0.0
+   ],
+   "sea cells": 33592,
+   "largest difference, m/s": 0.00034,
+   "land cells": 7967,
+   "of them given a current by us": 0.237,
+   "fastest sea, m/s": 1.738
+  },
+  "pass": true
+ },
+ "coast": {
+  "all sea": 0.9912,
+  "partly carried on": 0.0088,
+  "partly zero": 0.0,
+  "particle positions": 706586,
+  "how": "afloat at 24, 48 and 72 h, 52 starts"
+ },
+ "drifters": {
+  "drifters": 28,
+  "note": "drogued drifters follow the water at 15 m, ours is the surface; the reanalysis did not know them one by one",
+  "1/25 deg": {
+   "as used: correlation, rms m/s, ratio of speed, cases": [
+    0.728,
+    0.37,
+    1.052,
+    1673
+   ],
+   "u and v swapped": -0.021,
+   "u turned": -0.043,
+   "v turned": 0.043,
+   "both turned": -0.728,
+   "north and south turned round": -0.042,
+   "by hours the clock is moved": {
+    "-12": 0.682,
+    "-9": 0.688,
+    "-6": 0.707,
+    "-3": 0.721,
+    "0": 0.728,
+    "3": 0.721,
+    "6": 0.709,
+    "9": 0.693,
+    "12": 0.685
+   },
+   "pass": true,
+   "best clock, h": 0
+  },
+  "1/25 deg, drogue on": [
+   0.739,
+   0.374,
+   1.026,
+   1155
+  ],
+  "1/100 deg": {
+   "as used: correlation, rms m/s, ratio of speed, cases": [
+    0.658,
+    0.43,
+    1.162,
+    1673
+   ],
+   "u and v swapped": -0.04,
+   "u turned": 0.035,
+   "v turned": -0.035,
+   "both turned": -0.658,
+   "north and south turned round": -0.011,
+   "by hours the clock is moved": {
+    "-12": 0.641,
+    "-9": 0.65,
+    "-6": 0.656,
+    "-3": 0.656,
+    "0": 0.658,
+    "3": 0.653,
+    "6": 0.643,
+    "9": 0.636,
+    "12": 0.63
+   },
+   "pass": true,
+   "best clock, h": 0
+  },
+  "1/100 deg, drogue on": [
+   0.66,
+   0.451,
+   1.19,
+   1155
+  ]
+ },
+ "published": {
+  "May20": {
+   "wind": {
+    "as used: correlation, rms m/s, ratio of speed, cases": [
+     0.0,
+     3.871,
+     28.709,
+     92633
+    ],
+    "u and v swapped": -0.005,
+    "u turned": 0.002,
+    "v turned": -0.002,
+    "both turned": -0.0,
+    "north and south turned round": 0.002,
+    "by hours the clock is moved": {
+     "-12": 0.0,
+     "-9": -0.0,
+     "-6": -0.0,
+     "-3": 0.001,
+     "0": 0.0,
+     "3": 0.001,
+     "6": -0.0,
+     "9": 0.0,
+     "12": -0.0
+    },
+    "pass": false,
+    "best clock, h": -3
+   },
+   "current, 1/25 deg": {
+    "as used: correlation, rms m/s, ratio of speed, cases": [
+     0.37,
+     0.396,
+     1.025,
+     92633
+    ],
+    "u and v swapped": -0.047,
+    "u turned": -0.033,
+    "v turned": 0.033,
+    "both turned": -0.37,
+    "north and south turned round": -0.157,
+    "by hours the clock is moved": {
+     "-12": 0.206,
+     "-9": 0.256,
+     "-6": 0.328,
+     "-3": 0.379,
+     "0": 0.37,
+     "3": 0.31,
+     "6": 0.228,
+     "9": 0.178,
+     "12": 0.183
+    },
+    "pass": true,
+    "best clock, h": -3
+   },
+   "current, 1/100 deg": {
+    "as used: correlation, rms m/s, ratio of speed, cases": [
+     0.219,
+     0.423,
+     0.896,
+     92633
+    ],
+    "u and v swapped": 0.047,
+    "u turned": -0.239,
+    "v turned": 0.239,
+    "both turned": -0.219,
+    "north and south turned round": -0.137,
+    "by hours the clock is moved": {
+     "-12": 0.104,
+     "-9": 0.125,
+     "-6": 0.167,
+     "-3": 0.205,
+     "0": 0.219,
+     "3": 0.197,
+     "6": 0.16,
+     "9": 0.13,
+     "12": 0.125
+    },
+    "pass": false,
+    "best clock, h": 0
+   },
+   "Stokes drift": {
+    "as used: correlation, rms m/s, ratio of speed, cases": [
+     NaN,
+     0.033,
+     Infinity,
+     92633
+    ],
+    "u and v swapped": NaN,
+    "u turned": NaN,
+    "v turned": NaN,
+    "both turned": NaN,
+    "north and south turned round": NaN,
+    "by hours the clock is moved": {
+     "-12": NaN,
+     "-9": NaN,
+     "-6": NaN,
+     "-3": NaN,
+     "0": NaN,
+     "3": NaN,
+     "6": NaN,
+     "9": NaN,
+     "12": NaN
+    },
+    "pass": false,
+    "best clock, h": -12
+   },
+   "wave height, correlation and ratio": [
+    -0.002,
+    1019.158
+   ]
+  },
+  "July2": {
+   "wind": {
+    "as used: correlation, rms m/s, ratio of speed, cases": [
+     0.978,
+     1.347,
+     0.981,
+     91738
+    ],
+    "u and v swapped": -0.494,
+    "u turned": -0.456,
+    "v turned": 0.456,
+    "both turned": -0.978,
+    "north and south turned round": 0.76,
+    "by hours the clock is moved": {
+     "-12": 0.845,
+     "-9": 0.871,
+     "-6": 0.918,
+     "-3": 0.951,
+     "0": 0.978,
+     "3": 0.961,
+     "6": 0.92,
+     "9": 0.873,
+     "12": 0.845
+    },
+    "pass": true,
+    "best clock, h": 0
+   },
+   "current, 1/25 deg": {
+    "as used: correlation, rms m/s, ratio of speed, cases": [
+     0.465,
+     0.357,
+     0.607,
+     91738
+    ],
+    "u and v swapped": 0.045,
+    "u turned": -0.177,
+    "v turned": 0.177,
+    "both turned": -0.465,
+    "north and south turned round": -0.094,
+    "by hours the clock is moved": {
+     "-12": 0.351,
+     "-9": 0.392,
+     "-6": 0.44,
+     "-3": 0.476,
+     "0": 0.465,
+     "3": 0.431,
+     "6": 0.372,
+     "9": 0.332,
+     "12": 0.323
+    },
+    "pass": true,
+    "best clock, h": -3
+   },
+   "current, 1/100 deg": {
+    "as used: correlation, rms m/s, ratio of speed, cases": [
+     0.462,
+     0.368,
+     0.671,
+     91738
+    ],
+    "u and v swapped": 0.238,
+    "u turned": -0.102,
+    "v turned": 0.102,
+    "both turned": -0.462,
+    "north and south turned round": -0.127,
+    "by hours the clock is moved": {
+     "-12": 0.42,
+     "-9": 0.424,
+     "-6": 0.442,
+     "-3": 0.458,
+     "0": 0.462,
+     "3": 0.442,
+     "6": 0.404,
+     "9": 0.365,
+     "12": 0.344
+    },
+    "pass": true,
+    "best clock, h": 0
+   },
+   "Stokes drift": {
+    "as used: correlation, rms m/s, ratio of speed, cases": [
+     NaN,
+     0.082,
+     Infinity,
+     91738
+    ],
+    "u and v swapped": NaN,
+    "u turned": NaN,
+    "v turned": NaN,
+    "both turned": NaN,
+    "north and south turned round": NaN,
+    "by hours the clock is moved": {
+     "-12": NaN,
+     "-9": NaN,
+     "-6": NaN,
+     "-3": NaN,
+     "0": NaN,
+     "3": NaN,
+     "6": NaN,
+     "9": NaN,
+     "12": NaN
+    },
+    "pass": false,
+    "best clock, h": -12
+   },
+   "wave height, correlation and ratio": [
+    0.763,
+    0.984
+   ]
+  }
+ }
+}

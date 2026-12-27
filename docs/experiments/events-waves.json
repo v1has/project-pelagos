@@ -1,0 +1,120 @@
+{
+ "cells": 1062509,
+ "seconds to build": 2.9,
+ "T1 Tohoku 2011": {
+  "places": 214,
+  "blocks": 76,
+  "left out": {
+   "doubtful or no time": 1,
+   "nearer than 500 km": 32,
+   "no water within 30 km": 16
+  },
+  "seconds to run": 0.6,
+  "median error, %": 3.4,
+  "with one speed, %": 13.4,
+  "difference, 97.5 %": [
+   -10.0,
+   -22.0,
+   -4.8
+  ],
+  "median error, minutes": 11.3,
+  "model early (-) or late (+), median minutes": 0.0,
+  "within 5 %": 0.64,
+  "within 10 %": 0.79,
+  "over 5 h away": {
+   "places": 129,
+   "median error, %": 2.5,
+   "minutes": 13.8
+  },
+  "worst": [
+   [
+    "D21418 BPR, NE TOKYO, JAPAN, JAPAN",
+    0.47,
+    0.75
+   ],
+   [
+    "HAMANAKA, JAPAN",
+    0.68,
+    1.06
+   ],
+   [
+    "KIRITAPPU, JAPAN",
+    0.72,
+    1.06
+   ],
+   [
+    "TSUBOTA, JAPAN",
+    0.68,
+    0.99
+   ],
+   [
+    "D21401 BPR, 250NM SE OF ITIRUP IS, RUSSIA",
+    0.95,
+    1.31
+   ],
+   [
+    "KAMINATO, HACHIJO ISLAND, JAPAN",
+    0.82,
+    1.12
+   ]
+  ]
+ },
+ "T2 Sumatra 2004": {
+  "places": 185,
+  "blocks": 86,
+  "left out": {
+   "doubtful or no time": 1,
+   "nearer than 500 km": 4,
+   "no water within 30 km": 15
+  },
+  "seconds to run": 2.9,
+  "median error, %": 8.2,
+  "with one speed, %": 25.9,
+  "difference, 97.5 %": [
+   -17.7,
+   -25.4,
+   -6.4
+  ],
+  "median error, minutes": 104.6,
+  "model early (-) or late (+), median minutes": -104.6,
+  "within 5 %": 0.32,
+  "within 10 %": 0.55,
+  "over 5 h away": {
+   "places": 167,
+   "median error, %": 8.9,
+   "minutes": 114.1
+  },
+  "worst": [
+   [
+    "SEVERO-KURILSK, PARAMUSHIR ISLAND, RUSSIA",
+    36.12,
+    15.59
+   ],
+   [
+    "ADAK, SWEEPER COVE, AK, USA",
+    35.42,
+    16.96
+   ],
+   [
+    "UNALASKA, DUTCH HARBOR, AK, USA",
+    38.12,
+    18.32
+   ],
+   [
+    "SITKA, AK, USA",
+    41.27,
+    20.48
+   ],
+   [
+    "KODIAK, AK, USA",
+    39.0,
+    19.68
+   ],
+   [
+    "YAKUTAT, AK, USA",
+    39.8,
+    20.39
+   ]
+  ]
+ }
+}

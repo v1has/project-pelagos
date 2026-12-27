@@ -35,7 +35,10 @@ CASES |= {"D-no-stokes": C | {"stokes": False}, "D-wind3": C | {"stokes": False,
 
 
 class Even(ContinuousReader):
-    """Fields on even grids in memory: linear in place and time, and in depth for the current. Land: the cell a place is in."""
+    """Fields on even grids in memory: linear in place and time, and in depth for the current. Land: the cell a place is in.
+
+    The spacing is taken from both ends of an axis. Until 27 December 2026 it was the first gap, which HYCOM stores rounded; the runs kept in
+    docs/experiments/oil-models*.json were made that way. What it did to them: docs/experiments/audit-results.md."""
 
     def __init__(self, sea, deep=True, waves=True):
         self.name = "pelagos " + sea; self.proj4 = "+proj=latlong"; self.f = {}
@@ -64,7 +67,7 @@ class Even(ContinuousReader):
 
     def look(self, key, x, y, t, level=None):
         T, la, lo, a = self.f[key]; i = int(np.clip(np.searchsorted(T, t, side="right") - 1, 0, len(T) - 2)); w = float(np.clip((t - T[i]) / (T[i + 1] - T[i]), 0, 1))
-        r = np.clip((y - la[0]) / (la[1] - la[0]), 0, len(la) - 1.000001); c = np.clip((x - lo[0]) / (lo[1] - lo[0]), 0, len(lo) - 1.000001); r0, c0 = r.astype(int), c.astype(int); p, q = r - r0, c - c0
+        r = np.clip((y - la[0]) / (la[-1] - la[0]) * (len(la) - 1), 0, len(la) - 1.000001); c = np.clip((x - lo[0]) / (lo[-1] - lo[0]) * (len(lo) - 1), 0, len(lo) - 1.000001); r0, c0 = r.astype(int), c.astype(int); p, q = r - r0, c - c0
         g = lambda k: (lambda b: (b[r0, c0] * (1 - q) + b[r0, c0 + 1] * q) * (1 - p) + (b[r0 + 1, c0] * (1 - q) + b[r0 + 1, c0 + 1] * q) * p)(a[k] if level is None else a[k, level])      # noqa: E731
         return g(i) * (1 - w) + g(i + 1) * w
 

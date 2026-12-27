@@ -1,0 +1,356 @@
+{
+ "slicks": {
+  "PO": {
+   "start, h": 5.809722222222222,
+   "start": [
+    60.0217430062,
+    2.39004106227
+   ],
+   "end": [
+    60.0210325527,
+    2.36402636513
+   ],
+   "hours": 7.52,
+   "outlines": 21,
+   "km2, first and last": [
+    0.25,
+    0.37
+   ],
+   "it moved, km": 1.45,
+   "Adrift, km off": 11.11,
+   "wind only, km off": 9.24,
+   "current only, km off": 4.6,
+   "farthest from the start, km": 1.97,
+   "Adrift, km off at each outline": [
+    0.29,
+    0.67,
+    1.05,
+    1.39,
+    1.73,
+    2.02,
+    2.41,
+    2.69,
+    3.03,
+    3.41,
+    3.79,
+    4.13,
+    4.47,
+    4.86,
+    9.18,
+    9.51,
+    9.83,
+    10.15,
+    10.8,
+    11.11
+   ],
+   "staying put at each": [
+    0.2,
+    0.37,
+    0.57,
+    0.76,
+    0.92,
+    1.06,
+    1.2,
+    1.32,
+    1.45,
+    1.6,
+    1.72,
+    1.84,
+    1.89,
+    1.97,
+    1.95,
+    1.9,
+    1.81,
+    1.75,
+    1.52,
+    1.45
+   ],
+   "OpenOil, km off": 12.64,
+   "OpenOil without mixing, km off": 12.64
+  },
+  "E40": {
+   "start, h": 5.809722222222222,
+   "start": [
+    60.0316853616,
+    2.39644339547
+   ],
+   "end": [
+    60.034808594,
+    2.3725358572
+   ],
+   "hours": 7.52,
+   "outlines": 21,
+   "km2, first and last": [
+    0.16,
+    0.28
+   ],
+   "it moved, km": 1.37,
+   "Adrift, km off": 11.05,
+   "wind only, km off": 9.08,
+   "current only, km off": 4.82,
+   "farthest from the start, km": 1.75,
+   "Adrift, km off at each outline": [
+    0.26,
+    0.45,
+    0.63,
+    0.93,
+    1.28,
+    1.62,
+    2.11,
+    2.24,
+    2.53,
+    2.91,
+    3.29,
+    3.61,
+    3.96,
+    4.58,
+    9.01,
+    9.26,
+    9.6,
+    10.04,
+    10.77,
+    11.05
+   ],
+   "staying put at each": [
+    0.19,
+    0.36,
+    0.55,
+    0.73,
+    0.86,
+    1.0,
+    1.16,
+    1.24,
+    1.32,
+    1.42,
+    1.51,
+    1.56,
+    1.63,
+    1.75,
+    1.64,
+    1.49,
+    1.47,
+    1.54,
+    1.45,
+    1.37
+   ],
+   "OpenOil, km off": 12.55,
+   "OpenOil without mixing, km off": 12.56
+  },
+  "E60": {
+   "start, h": 5.809722222222222,
+   "start": [
+    60.0411447993,
+    2.39461300773
+   ],
+   "end": [
+    60.0513209328,
+    2.38284308374
+   ],
+   "hours": 7.52,
+   "outlines": 21,
+   "km2, first and last": [
+    0.2,
+    0.78
+   ],
+   "it moved, km": 1.31,
+   "Adrift, km off": 10.58,
+   "wind only, km off": 8.37,
+   "current only, km off": 5.09,
+   "farthest from the start, km": 1.31,
+   "Adrift, km off at each outline": [
+    0.15,
+    0.38,
+    0.54,
+    0.78,
+    1.03,
+    1.27,
+    1.43,
+    1.69,
+    2.08,
+    2.4,
+    2.78,
+    3.21,
+    3.52,
+    3.81,
+    8.32,
+    8.51,
+    9.06,
+    9.38,
+    10.12,
+    10.58
+   ],
+   "staying put at each": [
+    0.19,
+    0.33,
+    0.47,
+    0.63,
+    0.77,
+    0.86,
+    0.98,
+    1.07,
+    1.1,
+    1.15,
+    1.18,
+    1.24,
+    1.23,
+    1.24,
+    0.73,
+    0.64,
+    0.88,
+    0.97,
+    1.19,
+    1.31
+   ],
+   "OpenOil, km off": 12.03,
+   "OpenOil without mixing, km off": 12.04
+  },
+  "E80": {
+   "start, h": 5.809722222222222,
+   "start": [
+    60.0505858345,
+    2.39452211151
+   ],
+   "end": [
+    60.0634315373,
+    2.40136424653
+   ],
+   "hours": 7.52,
+   "outlines": 21,
+   "km2, first and last": [
+    0.06,
+    0.91
+   ],
+   "it moved, km": 1.48,
+   "Adrift, km off": 9.68,
+   "wind only, km off": 7.34,
+   "current only, km off": 4.98,
+   "farthest from the start, km": 1.48,
+   "Adrift, km off at each outline": [
+    0.19,
+    0.33,
+    0.53,
+    0.69,
+    0.87,
+    1.11,
+    1.26,
+    1.62,
+    1.79,
+    2.08,
+    2.36,
+    2.37,
+    2.71,
+    3.13,
+    7.69,
+    7.91,
+    8.13,
+    8.54,
+    9.43,
+    9.68
+   ],
+   "staying put at each": [
+    0.17,
+    0.33,
+    0.44,
+    0.6,
+    0.74,
+    0.84,
+    0.97,
+    1.02,
+    1.13,
+    1.19,
+    1.18,
+    1.38,
+    1.34,
+    1.28,
+    0.37,
+    0.53,
+    0.83,
+    0.94,
+    1.37,
+    1.48
+   ],
+   "OpenOil, km off": 11.1,
+   "OpenOil without mixing, km off": 11.11
+  }
+ },
+ "buoys": {
+  "isldmb1": {
+   "24 h": {
+    "starts": 10,
+    "it moved, km": 8.3,
+    "Adrift, km off": 2.8,
+    "wind only, km off": 6.6,
+    "current only, km off": 3.6
+   },
+   "48 h": {
+    "starts": 8,
+    "it moved, km": 14.8,
+    "Adrift, km off": 5.3,
+    "wind only, km off": 11.8,
+    "current only, km off": 6.6
+   },
+   "72 h": {
+    "starts": 6,
+    "it moved, km": 19.9,
+    "Adrift, km off": 6.5,
+    "wind only, km off": 17.5,
+    "current only, km off": 9.5
+   }
+  },
+  "isldmb2": {
+   "24 h": {
+    "starts": 1,
+    "it moved, km": 10.1,
+    "Adrift, km off": 6.2,
+    "wind only, km off": 9.2,
+    "current only, km off": 4.2
+   }
+  },
+  "isphere1": {
+   "24 h": {
+    "starts": 10,
+    "it moved, km": 21.1,
+    "Adrift, km off": 11.1,
+    "wind only, km off": 15.8,
+    "current only, km off": 15.7
+   },
+   "48 h": {
+    "starts": 8,
+    "it moved, km": 42.7,
+    "Adrift, km off": 17.1,
+    "wind only, km off": 31.1,
+    "current only, km off": 25.1
+   },
+   "72 h": {
+    "starts": 6,
+    "it moved, km": 52.2,
+    "Adrift, km off": 28.3,
+    "wind only, km off": 41.0,
+    "current only, km off": 40.0
+   }
+  },
+  "isphere2": {
+   "24 h": {
+    "starts": 10,
+    "it moved, km": 21.3,
+    "Adrift, km off": 9.8,
+    "wind only, km off": 15.9,
+    "current only, km off": 14.0
+   },
+   "48 h": {
+    "starts": 8,
+    "it moved, km": 41.2,
+    "Adrift, km off": 13.8,
+    "wind only, km off": 29.8,
+    "current only, km off": 21.6
+   },
+   "72 h": {
+    "starts": 6,
+    "it moved, km": 48.8,
+    "Adrift, km off": 22.8,
+    "wind only, km off": 37.8,
+    "current only, km off": 35.7
+   }
+  }
+ }
+}

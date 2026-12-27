@@ -1,0 +1,668 @@
+{
+ "zero": {
+  "cases": 48,
+  "overlap, median": {
+   "outline": 0.249,
+   "a. particles": 0.254,
+   "b. with new oil at the well": 0.254,
+   "c. random walk": 0.244,
+   "a. particles: like the outline": 0.751,
+   "b. with new oil at the well: like the outline": 0.751,
+   "c. random walk: like the outline": 0.697,
+   "Adrift": 0.198,
+   "PyGNOME": 0.205,
+   "OpenOil": 0.204,
+   "PyGNOME O-C": 0.194,
+   "OpenOil O-C": 0.186,
+   "old code agrees": 1.0
+  },
+  "particles minus outline": {
+   "a. particles": [
+    -0.0,
+    -0.004,
+    0.003
+   ],
+   "b. with new oil at the well": [
+    -0.0,
+    -0.004,
+    0.003
+   ],
+   "c. random walk": [
+    0.001,
+    -0.004,
+    0.008
+   ]
+  },
+  "models minus b": {
+   "Adrift": [
+    -0.032,
+    -0.059,
+    -0.014
+   ],
+   "PyGNOME": [
+    -0.035,
+    -0.055,
+    -0.015
+   ],
+   "OpenOil": [
+    -0.036,
+    -0.059,
+    -0.014
+   ],
+   "PyGNOME O-C": [
+    -0.033,
+    -0.078,
+    -0.018
+   ],
+   "OpenOil O-C": [
+    -0.035,
+    -0.075,
+    -0.018
+   ]
+  },
+  "models minus c": {
+   "Adrift": [
+    -0.033,
+    -0.064,
+    -0.012
+   ],
+   "PyGNOME": [
+    -0.037,
+    -0.06,
+    -0.012
+   ],
+   "OpenOil": [
+    -0.038,
+    -0.064,
+    -0.009
+   ],
+   "PyGNOME O-C": [
+    -0.038,
+    -0.075,
+    -0.023
+   ],
+   "OpenOil O-C": [
+    -0.039,
+    -0.078,
+    -0.021
+   ]
+  },
+  "models minus outline": {
+   "Adrift": [
+    -0.033,
+    -0.068,
+    -0.011
+   ],
+   "PyGNOME": [
+    -0.035,
+    -0.067,
+    -0.008
+   ],
+   "OpenOil": [
+    -0.036,
+    -0.069,
+    -0.01
+   ],
+   "PyGNOME O-C": [
+    -0.034,
+    -0.064,
+    -0.018
+   ],
+   "OpenOil O-C": [
+    -0.042,
+    -0.072,
+    -0.014
+   ]
+  },
+  "seconds": 8
+ },
+ "parts": {
+  "cases": 52,
+  "24 h": {
+   "cases": 47,
+   "the oil's middle moved, km, median": 23.8,
+   "area later over before, 10 50 90 %": [
+    0.61,
+    1.01,
+    1.48
+   ],
+   "shape alone, outline": 0.312,
+   "Adrift": {
+    "middle moved, km": 18.2,
+    "north": {
+     "correlation": 0.56,
+     "slope, seen on modelled": 0.81
+    },
+    "east": {
+     "correlation": 0.23,
+     "slope, seen on modelled": 0.45
+    },
+    "error of the middle minus staying put, km": [
+     2.371,
+     -0.324,
+     7.808
+    ],
+    "shape alone minus outline": [
+     -0.005,
+     -0.028,
+     0.013
+    ]
+   },
+   "PyGNOME": {
+    "middle moved, km": 18.8,
+    "north": {
+     "correlation": 0.56,
+     "slope, seen on modelled": 0.82
+    },
+    "east": {
+     "correlation": 0.24,
+     "slope, seen on modelled": 0.48
+    },
+    "error of the middle minus staying put, km": [
+     1.663,
+     -2.196,
+     6.421
+    ],
+    "shape alone minus outline": [
+     -0.012,
+     -0.025,
+     0.008
+    ]
+   },
+   "OpenOil": {
+    "middle moved, km": 18.9,
+    "north": {
+     "correlation": 0.55,
+     "slope, seen on modelled": 0.83
+    },
+    "east": {
+     "correlation": 0.23,
+     "slope, seen on modelled": 0.47
+    },
+    "error of the middle minus staying put, km": [
+     1.721,
+     -1.623,
+     6.191
+    ],
+    "shape alone minus outline": [
+     -0.005,
+     -0.031,
+     0.013
+    ]
+   },
+   "PyGNOME O-C": {
+    "middle moved, km": 13.0,
+    "north": {
+     "correlation": 0.59,
+     "slope, seen on modelled": 1.13
+    },
+    "east": {
+     "correlation": 0.17,
+     "slope, seen on modelled": 0.35
+    },
+    "error of the middle minus staying put, km": [
+     -3.034,
+     -5.199,
+     1.637
+    ],
+    "shape alone minus outline": [
+     -0.018,
+     -0.029,
+     0.006
+    ]
+   },
+   "OpenOil O-C": {
+    "middle moved, km": 11.6,
+    "north": {
+     "correlation": 0.5,
+     "slope, seen on modelled": 0.81
+    },
+    "east": {
+     "correlation": 0.02,
+     "slope, seen on modelled": 0.04
+    },
+    "error of the middle minus staying put, km": [
+     -3.213,
+     -4.686,
+     3.839
+    ],
+    "shape alone minus outline": [
+     -0.026,
+     -0.042,
+     -0.005
+    ]
+   }
+  },
+  "72 h": {
+   "cases": 48,
+   "the oil's middle moved, km, median": 40.2,
+   "area later over before, 10 50 90 %": [
+    0.43,
+    0.98,
+    1.81
+   ],
+   "shape alone, outline": 0.25,
+   "Adrift": {
+    "middle moved, km": 40.8,
+    "north": {
+     "correlation": 0.8,
+     "slope, seen on modelled": 0.91
+    },
+    "east": {
+     "correlation": 0.48,
+     "slope, seen on modelled": 0.51
+    },
+    "error of the middle minus staying put, km": [
+     5.904,
+     -8.837,
+     11.915
+    ],
+    "shape alone minus outline": [
+     -0.026,
+     -0.067,
+     -0.006
+    ]
+   },
+   "PyGNOME": {
+    "middle moved, km": 40.7,
+    "north": {
+     "correlation": 0.8,
+     "slope, seen on modelled": 0.92
+    },
+    "east": {
+     "correlation": 0.48,
+     "slope, seen on modelled": 0.51
+    },
+    "error of the middle minus staying put, km": [
+     6.353,
+     -7.335,
+     12.037
+    ],
+    "shape alone minus outline": [
+     -0.026,
+     -0.062,
+     -0.004
+    ]
+   },
+   "OpenOil": {
+    "middle moved, km": 40.0,
+    "north": {
+     "correlation": 0.79,
+     "slope, seen on modelled": 0.9
+    },
+    "east": {
+     "correlation": 0.48,
+     "slope, seen on modelled": 0.51
+    },
+    "error of the middle minus staying put, km": [
+     6.692,
+     -9.143,
+     13.292
+    ],
+    "shape alone minus outline": [
+     -0.026,
+     -0.067,
+     -0.009
+    ]
+   },
+   "PyGNOME O-C": {
+    "middle moved, km": 38.2,
+    "north": {
+     "correlation": 0.78,
+     "slope, seen on modelled": 1.1
+    },
+    "east": {
+     "correlation": 0.46,
+     "slope, seen on modelled": 0.54
+    },
+    "error of the middle minus staying put, km": [
+     -5.944,
+     -12.523,
+     3.974
+    ],
+    "shape alone minus outline": [
+     -0.035,
+     -0.047,
+     -0.021
+    ]
+   },
+   "OpenOil O-C": {
+    "middle moved, km": 33.9,
+    "north": {
+     "correlation": 0.78,
+     "slope, seen on modelled": 1.06
+    },
+    "east": {
+     "correlation": 0.39,
+     "slope, seen on modelled": 0.38
+    },
+    "error of the middle minus staying put, km": [
+     -7.14,
+     -12.35,
+     5.206
+    ],
+    "shape alone minus outline": [
+     -0.048,
+     -0.061,
+     -0.03
+    ]
+   }
+  },
+  "seconds": 2
+ },
+ "spoiled": {
+  "cases": 48,
+  "real outlines": {
+   "as it was": {
+    "overlap": 0.198
+   },
+   "current turned round": {
+    "overlap": 0.178,
+    "right minus this": [
+     0.03,
+     0.013,
+     0.048
+    ]
+   },
+   "wind turned round": {
+    "overlap": 0.185,
+    "right minus this": [
+     0.032,
+     -0.008,
+     0.051
+    ]
+   },
+   "u and v swapped": {
+    "overlap": 0.155,
+    "right minus this": [
+     0.064,
+     0.015,
+     0.077
+    ]
+   },
+   "ten days off": {
+    "overlap": 0.155,
+    "right minus this": [
+     0.039,
+     0.018,
+     0.06
+    ]
+   },
+   "current a hundredth": {
+    "overlap": 0.242,
+    "right minus this": [
+     -0.042,
+     -0.071,
+     0.002
+    ]
+   }
+  },
+  "made-up truth": {
+   "as it was": {
+    "overlap": 0.716
+   },
+   "current turned round": {
+    "overlap": 0.162,
+    "right minus this": [
+     0.523,
+     0.479,
+     0.608
+    ]
+   },
+   "wind turned round": {
+    "overlap": 0.179,
+    "right minus this": [
+     0.512,
+     0.425,
+     0.58
+    ]
+   },
+   "u and v swapped": {
+    "overlap": 0.139,
+    "right minus this": [
+     0.553,
+     0.512,
+     0.608
+    ]
+   },
+   "ten days off": {
+    "overlap": 0.195,
+    "right minus this": [
+     0.501,
+     0.443,
+     0.559
+    ]
+   },
+   "current a hundredth": {
+    "overlap": 0.288,
+    "right minus this": [
+     0.409,
+     0.385,
+     0.482
+    ]
+   }
+  },
+  "real outlines, km between middles, positive: right is nearer": {
+   "as it was": {
+    "overlap": 38.803
+   },
+   "current turned round": {
+    "overlap": 41.036,
+    "right minus this": [
+     -8.129,
+     -16.949,
+     21.072
+    ]
+   },
+   "wind turned round": {
+    "overlap": 48.354,
+    "right minus this": [
+     14.835,
+     -0.858,
+     24.187
+    ]
+   },
+   "u and v swapped": {
+    "overlap": 47.626,
+    "right minus this": [
+     11.017,
+     -11.039,
+     30.9
+    ]
+   },
+   "ten days off": {
+    "overlap": 59.88,
+    "right minus this": [
+     15.793,
+     5.726,
+     27.339
+    ]
+   },
+   "current a hundredth": {
+    "overlap": 37.277,
+    "right minus this": [
+     -2.41,
+     -9.732,
+     0.518
+    ]
+   }
+  },
+  "seconds": 38
+ },
+ "power": {
+  "cases": 52,
+  "hours off 0, 100% seen": {
+   "right model": 0.666,
+   "staying put": 0.216,
+   "gain": [
+    0.447,
+    0.379,
+    0.497
+   ]
+  },
+  "hours off 6, 100% seen": {
+   "right model": 0.546,
+   "staying put": 0.211,
+   "gain": [
+    0.334,
+    0.296,
+    0.36
+   ]
+  },
+  "hours off 12, 100% seen": {
+   "right model": 0.45,
+   "staying put": 0.199,
+   "gain": [
+    0.205,
+    0.189,
+    0.231
+   ]
+  },
+  "hours off 0, 75% seen": {
+   "right model": 0.561,
+   "staying put": 0.198,
+   "gain": [
+    0.355,
+    0.296,
+    0.421
+   ]
+  },
+  "hours off 0, 50% seen": {
+   "right model": 0.416,
+   "staying put": 0.182,
+   "gain": [
+    0.246,
+    0.199,
+    0.316
+   ]
+  },
+  "hours off 0, 25% seen": {
+   "right model": 0.261,
+   "staying put": 0.057,
+   "gain": [
+    0.171,
+    0.087,
+    0.202
+   ]
+  },
+  "hours off 6, 75% seen": {
+   "right model": 0.469,
+   "staying put": 0.191,
+   "gain": [
+    0.268,
+    0.228,
+    0.298
+   ]
+  },
+  "hours off 12, 50% seen": {
+   "right model": 0.313,
+   "staying put": 0.121,
+   "gain": [
+    0.132,
+    0.108,
+    0.157
+   ]
+  },
+  "seconds": 79
+ },
+ "hours": {
+  "cases": 5,
+  "60 to 84 h": {
+   "pairs": 3,
+   "overlap: Adrift, zero motion, outline": [
+    0.266,
+    0.326,
+    0.337
+   ],
+   "Adrift minus zero motion": [
+    -0.06,
+    -0.06,
+    -0.06
+   ],
+   "km from oil seen to oil of the model": {
+    "Adrift": 7.4,
+    "zero motion": 5.4,
+    "Adrift minus zero motion, below 0 is better": [
+     1.845,
+     1.845,
+     1.845
+    ]
+   },
+   "km between middles": {
+    "Adrift": 29.0,
+    "zero motion": 17.3,
+    "Adrift minus zero motion, below 0 is better": [
+     15.03,
+     15.03,
+     15.03
+    ]
+   },
+   "each": [
+    [
+     "2010-05-25 14.5 to 2010-05-28 15.9",
+     73,
+     0.27,
+     0.35
+    ],
+    [
+     "2010-05-28 15.9 to 2010-05-31 16.0",
+     72,
+     0.27,
+     0.33
+    ],
+    [
+     "2010-05-31 16.0 to 2010-06-03 11.8",
+     68,
+     0.16,
+     0.22
+    ]
+   ]
+  },
+  "18 to 36 h": {
+   "pairs": 2,
+   "overlap: Adrift, zero motion, outline": [
+    0.368,
+    0.468,
+    0.462
+   ],
+   "Adrift minus zero motion": [
+    -0.1,
+    -0.1,
+    -0.1
+   ],
+   "km from oil seen to oil of the model": {
+    "Adrift": 4.4,
+    "zero motion": 2.9,
+    "Adrift minus zero motion, below 0 is better": [
+     1.472,
+     1.472,
+     1.472
+    ]
+   },
+   "km between middles": {
+    "Adrift": 14.8,
+    "zero motion": 11.4,
+    "Adrift minus zero motion, below 0 is better": [
+     3.371,
+     3.371,
+     3.371
+    ]
+   },
+   "each": [
+    [
+     "2010-05-28 15.9 to 2010-05-29 23.8",
+     32,
+     0.35,
+     0.46
+    ],
+    [
+     "2010-06-20 11.8 to 2010-06-21 16.2",
+     28,
+     0.39,
+     0.47
+    ]
+   ]
+  },
+  "seconds": 1
+ }
+}

@@ -1,0 +1,78 @@
+{
+ "which": "desktop",
+ "dye against the drift engine without wind": {
+  "off South Africa": {
+   "km gone": 169.91,
+   "km apart, same 0.24 deg field": 0.03,
+   "km apart, 0.48 deg as Adrift": 20.09,
+   "specks the dye loses": 0.5,
+   "specks on land in the engine": 0.27,
+   "ms, dye": 6932,
+   "ms, engine": 8
+  },
+  "off Cornwall": {
+   "km gone": 31.21,
+   "km apart, same 0.24 deg field": 0,
+   "km apart, 0.48 deg as Adrift": 1.33,
+   "specks the dye loses": 0,
+   "specks on land in the engine": 0.06,
+   "ms, dye": 8863,
+   "ms, engine": 8
+  },
+  "off Mauritius": {
+   "km gone": 42.64,
+   "km apart, same 0.24 deg field": 0,
+   "km apart, 0.48 deg as Adrift": 7.49,
+   "specks the dye loses": 0.235,
+   "specks on land in the engine": 0,
+   "ms, dye": 8304,
+   "ms, engine": 7
+  },
+  "Gulf of Mexico": {
+   "km gone": 44.06,
+   "km apart, same 0.24 deg field": 0,
+   "km apart, 0.48 deg as Adrift": 4.85,
+   "specks the dye loses": 0,
+   "specks on land in the engine": 0,
+   "ms, dye": 8974,
+   "ms, engine": 5
+  },
+  "Kuroshio": {
+   "km gone": 68.54,
+   "km apart, same 0.24 deg field": 0,
+   "km apart, 0.48 deg as Adrift": 6.53,
+   "specks the dye loses": 0,
+   "specks on land in the engine": 0,
+   "ms, dye": 9312,
+   "ms, engine": 5
+  },
+  "Arabian Sea": {
+   "km gone": 9.32,
+   "km apart, same 0.24 deg field": 0,
+   "km apart, 0.48 deg as Adrift": 3.32,
+   "specks the dye loses": 0,
+   "specks on land in the engine": 0,
+   "ms, dye": 8646,
+   "ms, engine": 5
+  },
+  "North Sea": {
+   "km gone": 37.04,
+   "km apart, same 0.24 deg field": 0,
+   "km apart, 0.48 deg as Adrift": 2.77,
+   "specks the dye loses": 0,
+   "specks on land in the engine": 0,
+   "ms, dye": 8360,
+   "ms, engine": 9
+  },
+  "mid Pacific": {
+   "km gone": 125.19,
+   "km apart, same 0.24 deg field": 0.01,
+   "km apart, 0.48 deg as Adrift": 5.71,
+   "specks the dye loses": 0,
+   "specks on land in the engine": 0,
+   "ms, dye": 8449,
+   "ms, engine": 9
+  }
+ },
+ "errors": []
+}
