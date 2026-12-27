@@ -1,5 +1,7 @@
 # Can the drift engine say where floating things go?
 
+> On the oil of 2010, read with the later [audit](audit-results.md): the comparison is right as a number, but those outlines cannot decide whether a model is good.
+
 Results of [adrift-plan.md](adrift-plan.md). Numbers: [adrift-buoys.json](adrift-buoys.json), [adrift-oil.json](adrift-oil.json).
 
 **In short.** For buoys, over three days: better than staying put, and the stated doubt is nearly wide enough, but not quite.

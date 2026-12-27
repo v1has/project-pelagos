@@ -1,5 +1,7 @@
 # Adrift: report, December 2026
 
+> On the oil of 2010, read with the later [audit](audit-results.md): the comparison is right as a number, but those outlines cannot decide whether a model is good.
+
 Branch `claude/focused-lovelace-fn3xf8`. The public site and `main` are untouched. Science in detail: [adrift-results.md](adrift-results.md).
 A proposal for the talk: [showcase.md](../showcase.md).
 

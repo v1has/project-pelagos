@@ -16,7 +16,7 @@ A proposal for the campus showcase, to be cut and changed by whoever speaks. Sli
 | 2:40 | *a life raft* | "The same sea, another question: where would one search?" |
 | 3:00 | **is this true?** → *any one*, twice | "This buoy was real. The model knew only where it began." |
 | 3:30 | the slide with **84 of 100** | "We fixed the test before looking. The line should hold 90 of 100. It held 84. So we do not call it calibrated." |
-| 4:00 | *a real spill*, a middling day | "Deepwater Horizon, 2010. On 34 of 48 days our model did worse than assuming the oil does not move at all." |
+| 4:00 | *a real spill*, a middling day | "Deepwater Horizon, 2010. On 34 of 48 days our model did worse than assuming the oil does not move at all. NOAA's own forecasts of that summer could not be shown to do better than that either, by the same score. The satellite pictures are too patchy to say why." |
 | 4:30 | back to the globe | "A pretty map of danger is easy. We want one that tells you when not to believe it." |
 
 The last minute is the strongest part. Nobody else will show where their own model fails.
@@ -39,6 +39,7 @@ Five are enough, and most of the time the page itself should be on the screen.
 | "an experiment on January 2022" | "a forecast", "real time" |
 | "coasts that paths touch" | "coasts that will be hit" |
 | "tested on 825 buoys" | "validated for oil" |
+| "could not be shown to beat staying put" | "oil spill models do not work", "even NOAA's model fails" |
 
 **On sea-level rise**, since an organiser asked: "We looked. The best free elevation data for the whole world can support steps of about two metres, and most
 projections for this century are below that. A slider would have drawn noise as flooded towns, so we did not build it." The numbers are in

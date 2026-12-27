@@ -1,0 +1,21 @@
+{
+ "which": "desktop",
+ "poured": {
+  "km": 42,
+  "hours": 72,
+  "done": 72,
+  "error": null
+ },
+ "from press to picture, ms": {
+  "raft": 2344,
+  "person": 2278,
+  "oil": 2653
+ },
+ "computing, ms": {
+  "raft": 52,
+  "person": 47,
+  "oil": 43
+ },
+ "says": "dye × 70 hours. 84 km across at first, now 270 km by 64 km. Oil: 25 km from the dye. oil a person a raft",
+ "errors": []
+}

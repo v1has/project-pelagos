@@ -3,6 +3,9 @@
 27 December 2026. Rules fixed beforehand in [oil-models-plan.md](oil-models-plan.md); steps to repeat it in [research/oil/README.md](../../research/oil/README.md).
 The real packages were installed and run: PyGNOME 1.1.23 and OpenDrift/OpenOil 1.14.13. Nothing of the site was changed for this.
 
+> **Read with the [audit](audit-results.md) of the same day.** The numbers below stand. The reading "the models do not beat staying put" does not: the outlines of 2010 are too patchy to tell a good model from a poor one,
+> and wrong currents, which all three engines share, are enough to explain the result. One mistake was found and repaired in our OpenOil reader; it moved scores by 0.012 at most.
+
 ## In short
 
 1. **Given the same currents and wind, the three engines are the same.** After 72 h the same particle is about half a kilometre apart in two of them.

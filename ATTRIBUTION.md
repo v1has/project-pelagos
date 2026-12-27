@@ -72,6 +72,13 @@ displays data from the works below. Their terms apply to those parts.
 - From GRIIDC (CC0): GLAD drifters, Özgökmen (2013), doi:10.7266/N7VD6WC8; LASER drifters, D'Asaro et al. (2017), doi:10.7266/N7W0940J; output of Hole et al. (2019), doi:10.7266/n7-11g0-cq20.
 - Hole et al. (2019), The DeepWater Horizon Oil Slick, https://doi.org/10.3390/jmse7100329.
 
+## Used for tests and audits only (`research/events`, `research/audit`, `research/geography`, not part of the site)
+
+- NOAA NCEI: shoreline surveys 0163818 and satellite outlines 0163807 of the Deepwater Horizon; NCEI/WDS Global Historical Tsunami Database, doi:10.7289/V5PN93H7. US government.
+- NOAA OR&R: trajectory forecast maps of 2010. NOAA NDBC: buoy winds. NOAA Global Drifter Program: drifters of 2010. US government.
+- NORSE2015, doi:10.18710/OXBB8M, CC0. SRTM15+, Tozer et al. (2019), doi:10.1029/2019EA000658.
+- GSHHG 2.3.7, Wessel and Smith (1996), LGPL: to measure other coasts against; none of it is in this repository.
+
 ## Python dependencies
 
 Installed from PyPI, not vendored. Versions are those verified on 2026-12-18.
