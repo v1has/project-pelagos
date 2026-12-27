@@ -141,7 +141,7 @@ class Thing:
 _ALLEN = "Allen (2005), U.S. Coast Guard R&D Center CG-D-05-05, as tabulated in OpenDrift's OBJECTPROP.DAT"
 THINGS = {
     "oil": Thing("oil", along=(0.01, 0.04), source="NOAA GNOME: windage 1 to 4 %, diffusion 1e5 cm2/s"),
-    "buoy": Thing("buoy", along=(0.0, 0.0), source="fitted, see docs/experiments/adrift-results.md"),
+    "buoy": Thing("buoy", along=(0.01, 0.01), walk=0.0, source="fitted, see docs/experiments/adrift-results.md"),
     "person": Thing("person", along=(0.0096, 0.0096), across=0.0054, scatter=(0.12, 0.094), source=_ALLEN + " (PIW-1)"),
     "raft": Thing("raft", along=(0.0375, 0.0375), across=0.0078, drift=(-0.023, -0.036), scatter=(0.044, 0.036), source=_ALLEN + " (LIFE-RAFT-DB-12)"),
 }
@@ -154,6 +154,9 @@ class Doubt:
     still: float = 0.0
     share: float = 0.0
     memory_h: float = 48.0
+
+
+DOUBT = Doubt(still=0.10, share=0.45, memory_h=24.0)        # fitted on drifting buoys of January 2022: docs/experiments/adrift-results.md
 
 
 @dataclass

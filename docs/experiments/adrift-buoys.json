@@ -33,6 +33,11 @@
    "share": 0.45,
    "memory_h": 24
   },
+  "median_km_72h_by_cell_of_the_currents": {
+   "0.24": 29.899483685159776,
+   "0.48": 28.415061396501187,
+   "0.96": 29.31857900456189
+  },
   "shares_50_at_24_48_72_then_90": [
    0.5093896713615024,
    0.5226917057902973,
@@ -41,5 +46,397 @@
    0.8716744913928013,
    0.863849765258216
   ]
+ },
+ "test": {
+  "currents": "0.48 deg",
+  "window": "2022-07-01T06Z to 2022-07-11T06Z",
+  "drifters": {
+   "in the window": 1343,
+   "drogue lost before the window, with a date": 866,
+   "a position at every step": 838,
+   "position error at most 0.05 deg": 825
+  },
+  "cases": 2475,
+  "left the data": 0,
+  "inside": {
+   "50% region, 24 h": {
+    "value": 0.5006060606060606,
+    "low": 0.4775757575757576,
+    "high": 0.5240404040404041,
+    "cases": 2475,
+    "drifters": 825
+   },
+   "50% region, 48 h": {
+    "value": 0.4864646464646465,
+    "low": 0.4638383838383838,
+    "high": 0.5103030303030303,
+    "cases": 2475,
+    "drifters": 825
+   },
+   "50% region, 72 h": {
+    "value": 0.4727272727272727,
+    "low": 0.4496969696969697,
+    "high": 0.49575757575757573,
+    "cases": 2475,
+    "drifters": 825
+   },
+   "90% region, 24 h": {
+    "value": 0.8852525252525253,
+    "low": 0.8703030303030304,
+    "high": 0.8997979797979798,
+    "cases": 2475,
+    "drifters": 825
+   },
+   "90% region, 48 h": {
+    "value": 0.8690909090909091,
+    "low": 0.8533333333333334,
+    "high": 0.8844444444444445,
+    "cases": 2475,
+    "drifters": 825
+   },
+   "90% region, 72 h": {
+    "value": 0.8452525252525253,
+    "low": 0.8278787878787879,
+    "high": 0.8622222222222222,
+    "cases": 2475,
+    "drifters": 825
+   }
+  },
+  "inside the 90% region at 72 h by speed of the current": {
+   "slowest third": {
+    "value": 0.8678787878787879,
+    "low": 0.8421052631578947,
+    "high": 0.8923620248538012,
+    "cases": 825,
+    "drifters": 479
+   },
+   "middle third": {
+    "value": 0.8545454545454545,
+    "low": 0.8270384143558557,
+    "high": 0.88125,
+    "cases": 825,
+    "drifters": 544
+   },
+   "fastest third": {
+    "value": 0.8133333333333334,
+    "low": 0.7827668828303207,
+    "high": 0.8435696233781802,
+    "cases": 825,
+    "drifters": 443
+   }
+  },
+  "speed_cuts_m_s": [
+   0.11854725669869434,
+   0.21994997891511847
+  ],
+  "median_km": {
+   "24 h": {
+    "model": {
+     "value": 11.155815752610714,
+     "low": 10.701780989206979,
+     "high": 11.558031848166177,
+     "cases": 2475,
+     "drifters": 825
+    },
+    "currents alone": {
+     "value": 11.706179200483067,
+     "low": 11.24916234826712,
+     "high": 12.177444180096384,
+     "cases": 2475,
+     "drifters": 825
+    },
+    "staying put": {
+     "value": 15.577603651363667,
+     "low": 15.023640614553411,
+     "high": 16.246787557943033,
+     "cases": 2475,
+     "drifters": 825
+    },
+    "currents alone minus model": {
+     "value": 0.717934684125586,
+     "low": 0.37716939258466553,
+     "high": 1.1315468442036956,
+     "cases": 2475,
+     "drifters": 825
+    },
+    "staying put minus model": {
+     "value": 4.467568748966983,
+     "low": 3.6182397478557355,
+     "high": 5.082454387021894,
+     "cases": 2475,
+     "drifters": 825
+    }
+   },
+   "48 h": {
+    "model": {
+     "value": 20.236701033471892,
+     "low": 19.473415803938398,
+     "high": 20.968782244600696,
+     "cases": 2475,
+     "drifters": 825
+    },
+    "currents alone": {
+     "value": 20.936600382526706,
+     "low": 20.026184872747773,
+     "high": 21.657855278300875,
+     "cases": 2475,
+     "drifters": 825
+    },
+    "staying put": {
+     "value": 29.497623937922654,
+     "low": 27.950108130974243,
+     "high": 31.181907038833955,
+     "cases": 2475,
+     "drifters": 825
+    },
+    "currents alone minus model": {
+     "value": 1.099402063495237,
+     "low": 0.49260458871187396,
+     "high": 1.656382646814977,
+     "cases": 2475,
+     "drifters": 825
+    },
+    "staying put minus model": {
+     "value": 9.103603874986288,
+     "low": 7.771077729531181,
+     "high": 10.192095703824528,
+     "cases": 2475,
+     "drifters": 825
+    }
+   },
+   "72 h": {
+    "model": {
+     "value": 28.331425533823367,
+     "low": 27.432629713637695,
+     "high": 29.39185520776265,
+     "cases": 2475,
+     "drifters": 825
+    },
+    "currents alone": {
+     "value": 29.57767003721421,
+     "low": 28.326208475216756,
+     "high": 30.775076279575288,
+     "cases": 2475,
+     "drifters": 825
+    },
+    "staying put": {
+     "value": 42.7340484210566,
+     "low": 40.82506027841054,
+     "high": 44.390414236533736,
+     "cases": 2475,
+     "drifters": 825
+    },
+    "currents alone minus model": {
+     "value": 1.4990238909466473,
+     "low": 0.7023452846267091,
+     "high": 2.5605806182477266,
+     "cases": 2475,
+     "drifters": 825
+    },
+    "staying put minus model": {
+     "value": 12.98813934199804,
+     "low": 11.488200132858815,
+     "high": 14.887745296059364,
+     "cases": 2475,
+     "drifters": 825
+    }
+   }
+  }
+ },
+ "test at 0.24 deg": {
+  "currents": "0.24 deg",
+  "window": "2022-07-01T06Z to 2022-07-11T06Z",
+  "drifters": {
+   "in the window": 1343,
+   "drogue lost before the window, with a date": 866,
+   "a position at every step": 838,
+   "position error at most 0.05 deg": 825
+  },
+  "cases": 2475,
+  "left the data": 0,
+  "inside": {
+   "50% region, 24 h": {
+    "value": 0.501010101010101,
+    "low": 0.477979797979798,
+    "high": 0.5236363636363637,
+    "cases": 2475,
+    "drifters": 825
+   },
+   "50% region, 48 h": {
+    "value": 0.48282828282828283,
+    "low": 0.4602020202020202,
+    "high": 0.5062626262626263,
+    "cases": 2475,
+    "drifters": 825
+   },
+   "50% region, 72 h": {
+    "value": 0.48,
+    "low": 0.4573737373737374,
+    "high": 0.503030303030303,
+    "cases": 2475,
+    "drifters": 825
+   },
+   "90% region, 24 h": {
+    "value": 0.8783838383838384,
+    "low": 0.8634343434343434,
+    "high": 0.8933333333333333,
+    "cases": 2475,
+    "drifters": 825
+   },
+   "90% region, 48 h": {
+    "value": 0.8674747474747475,
+    "low": 0.8517171717171718,
+    "high": 0.8824242424242424,
+    "cases": 2475,
+    "drifters": 825
+   },
+   "90% region, 72 h": {
+    "value": 0.8545454545454545,
+    "low": 0.8379797979797979,
+    "high": 0.8703030303030304,
+    "cases": 2475,
+    "drifters": 825
+   }
+  },
+  "inside the 90% region at 72 h by speed of the current": {
+   "slowest third": {
+    "value": 0.8690909090909091,
+    "low": 0.844059405940594,
+    "high": 0.8928161282180717,
+    "cases": 825,
+    "drifters": 474
+   },
+   "middle third": {
+    "value": 0.8618181818181818,
+    "low": 0.8351377451169324,
+    "high": 0.8874266258885516,
+    "cases": 825,
+    "drifters": 554
+   },
+   "fastest third": {
+    "value": 0.8327272727272728,
+    "low": 0.8032373571261235,
+    "high": 0.8615607690713257,
+    "cases": 825,
+    "drifters": 457
+   }
+  },
+  "speed_cuts_m_s": [
+   0.133540685676442,
+   0.2364062764594317
+  ],
+  "median_km": {
+   "24 h": {
+    "model": {
+     "value": 11.780040287174758,
+     "low": 11.262343221343988,
+     "high": 12.365341660239931,
+     "cases": 2475,
+     "drifters": 825
+    },
+    "currents alone": {
+     "value": 12.22610107613842,
+     "low": 11.740437168716923,
+     "high": 12.745978874918858,
+     "cases": 2475,
+     "drifters": 825
+    },
+    "staying put": {
+     "value": 15.577603651363667,
+     "low": 15.023640614553411,
+     "high": 16.246787557943033,
+     "cases": 2475,
+     "drifters": 825
+    },
+    "currents alone minus model": {
+     "value": 0.7546520151039626,
+     "low": 0.39856302616863637,
+     "high": 1.1310885614498698,
+     "cases": 2475,
+     "drifters": 825
+    },
+    "staying put minus model": {
+     "value": 3.7877820181746102,
+     "low": 3.1017040805752316,
+     "high": 4.563416781617192,
+     "cases": 2475,
+     "drifters": 825
+    }
+   },
+   "48 h": {
+    "model": {
+     "value": 21.704090561248666,
+     "low": 20.84624979743419,
+     "high": 22.516133910250474,
+     "cases": 2475,
+     "drifters": 825
+    },
+    "currents alone": {
+     "value": 21.847327666590346,
+     "low": 20.87823000214714,
+     "high": 22.68191079624026,
+     "cases": 2475,
+     "drifters": 825
+    },
+    "staying put": {
+     "value": 29.497623937922654,
+     "low": 27.950108130974243,
+     "high": 31.181907038833955,
+     "cases": 2475,
+     "drifters": 825
+    },
+    "currents alone minus model": {
+     "value": 1.2163867874874796,
+     "low": 0.5502920902777113,
+     "high": 1.886038986749833,
+     "cases": 2475,
+     "drifters": 825
+    },
+    "staying put minus model": {
+     "value": 7.535282883587476,
+     "low": 6.300345511151907,
+     "high": 9.15835746827548,
+     "cases": 2475,
+     "drifters": 825
+    }
+   },
+   "72 h": {
+    "model": {
+     "value": 30.030636347072686,
+     "low": 28.592396762142293,
+     "high": 31.041246902189737,
+     "cases": 2475,
+     "drifters": 825
+    },
+    "currents alone": {
+     "value": 30.92586943860152,
+     "low": 29.739548429220147,
+     "high": 32.04765375818231,
+     "cases": 2475,
+     "drifters": 825
+    },
+    "staying put": {
+     "value": 42.7340484210566,
+     "low": 40.82506027841054,
+     "high": 44.390414236533736,
+     "cases": 2475,
+     "drifters": 825
+    },
+    "currents alone minus model": {
+     "value": 1.7840210766350424,
+     "low": 0.9675211911220458,
+     "high": 2.921234328256954,
+     "cases": 2475,
+     "drifters": 825
+    },
+    "staying put minus model": {
+     "value": 11.819962922723814,
+     "low": 9.504720179167116,
+     "high": 14.061379276327628,
+     "cases": 2475,
+     "drifters": 825
+    }
+   }
+  }
  }
 }
