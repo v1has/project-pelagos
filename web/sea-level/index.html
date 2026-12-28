@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Regional Sea-Level Rise — Norfolk, VA · Pelagos</title>
+<meta name="description" content="Isolated regional sea-level rise explorer reusing NOAA OCM MHHW inundation and mapping confidence cartography for Norfolk and Sewells Point, Virginia.">
+<link rel="stylesheet" href="slr.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="back" href="../index.html">← Back to Pelagos globe</a>
+  <div class="brand">Pelagos <span>· Regional Prototype (Isolated)</span></div>
+</header>
+
+<main class="layout">
+  <section class="map-stage" aria-label="NOAA Sea Level Rise Viewer map for Norfolk, Virginia">
+    <div class="map-frame">
+      <img class="layer base" src="basemap_dark.png" alt="Dark gray reference basemap of Norfolk and Hampton Roads, Virginia" width="1024" height="1024">
+      <img id="overlay" class="layer overlay" src="slr_3ft.png" alt="NOAA precomputed static inundation overlay at 3 feet above local Mean Higher High Water" width="1024" height="1024">
+      <img class="layer labels" src="basemap_labels.png" alt="" aria-hidden="true" width="1024" height="1024">
+      <div class="map-badge" id="map-badge">+3 ft (0.91 m) above MHHW · Inundation</div>
+    </div>
+    <p class="attribution" id="attribution">Loading provenance…</p>
+  </section>
+
+  <aside class="panel" aria-label="Controls and scientific context">
+    <h1>Sea-Level Rise: Norfolk, VA</h1>
+    <p class="lead">
+      Precomputed <strong>NOAA Office for Coastal Management</strong> static inundation layers
+      and mapping confidence for Hampton Roads &amp; Sewells Point (Station <code>8638610</code>),
+      reused directly instead of simulating metre-scale flooding on Pelagos’s coarse
+      <code>0.2° / 10 m</code> global terrain.
+    </p>
+
+    <div class="control-group">
+      <span class="label">Water level above local MHHW</span>
+      <div class="segmented" role="group" aria-label="Water level scenario">
+        <button type="button" data-level="1" aria-pressed="false">+1 ft<small>0.30 m</small></button>
+        <button type="button" data-level="3" aria-pressed="true">+3 ft<small>0.91 m</small></button>
+        <button type="button" data-level="6" aria-pressed="false">+6 ft<small>1.83 m</small></button>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <span class="label">Layer view</span>
+      <div class="segmented" role="group" aria-label="Layer mode">
+        <button type="button" data-mode="slr" aria-pressed="true">Inundation</button>
+        <button type="button" data-mode="conf" aria-pressed="false">Mapping Confidence</button>
+      </div>
+    </div>
+
+    <div class="card" id="legend-card" aria-live="polite">
+      <h2 id="legend-title">Inundation symbology</h2>
+      <ul class="legend" id="legend-list"></ul>
+    </div>
+
+    <div class="card">
+      <h2>Measured trend &amp; flood frequency (Sewells Point)</h2>
+      <p class="small" id="trend-text">Loading NOAA CO-OPS station record…</p>
+      <table class="data-table" id="htf-table" aria-label="Projected minor high-tide flooding days per year">
+        <thead>
+          <tr><th>Decade</th><th>Low</th><th>Int.</th><th>Int-High</th><th>High</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <p class="small muted">
+        Units: projected <strong>minor high-tide flooding days/year</strong> from
+        NOAA CO-OPS / Sweet et al. (2022), NOAA Tech. Report NOS 01.
+        Water-level heights (+1, +3, +6 ft MHHW) are <em>static relative scenarios</em>,
+        not a single calendar forecast.
+      </p>
+    </div>
+
+    <div class="card caution">
+      <h2>Scope &amp; scientific limitations</h2>
+      <ul class="limits" id="limits-list"></ul>
+      <p class="small muted">
+        Vertical datum: <strong>Local Mean Higher High Water (MHHW, NOAA VDatum)</strong>.
+        This prototype is stored locally as static tiles and runs 100% offline.
+      </p>
+    </div>
+  </aside>
+</main>
+
+<script type="module" src="slr.js"></script>
+</body>
+</html>

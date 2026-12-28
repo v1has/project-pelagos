@@ -1,0 +1,199 @@
+{
+  "region": "Norfolk & Hampton Roads, Virginia (Sewells Point)",
+  "source": "NOAA Office for Coastal Management \u2014 Sea Level Rise Viewer (dc_slr tiled MapServers)",
+  "datum": "Local Mean Higher High Water (MHHW, NOAA VDatum)",
+  "noaa_terms": "US federal government cartography (public domain)",
+  "basemap_attribution": "Tiles \u00a9 Esri \u2014 Esri, DeLorme, NAVTEQ (World Dark Gray Base & Reference)",
+  "projection": "EPSG:3857 (Web Mercator)",
+  "tile_grid": {
+    "z": 12,
+    "x": [
+      1178,
+      1181
+    ],
+    "y": [
+      1594,
+      1597
+    ],
+    "size_px": [
+      1024,
+      1024
+    ]
+  },
+  "bounds_latlon": {
+    "north": 37.0201,
+    "south": 36.73888,
+    "west": -76.46484,
+    "east": -76.11328
+  },
+  "sewells_point": {
+    "station_id": "8638610",
+    "station_name": "Sewells Point, VA",
+    "lat": 36.94278,
+    "lon": -76.32861,
+    "trend_url": "https://api.tidesandcurrents.noaa.gov/dpapi/prod/webapi/product/sealvltrends.json?station=8638610",
+    "htf_url": "https://api.tidesandcurrents.noaa.gov/dpapi/prod/webapi/htf/htf_projection_decadal.json?station=8638610",
+    "historical_trend_in_decade": 1.9,
+    "historical_trend_err_in_decade": 0.04,
+    "historical_trend_mm_yr": 4.83,
+    "historical_trend_err_mm_yr": 0.1,
+    "start_date": "08/15/1927",
+    "end_date": "12/15/2025",
+    "minor_htf_days_per_year_by_decade": [
+      {
+        "decade": 2020,
+        "low": 15,
+        "int_low": 15,
+        "intermediate": 15,
+        "int_high": 15,
+        "high": 15
+      },
+      {
+        "decade": 2030,
+        "low": 25,
+        "int_low": 25,
+        "intermediate": 30,
+        "int_high": 30,
+        "high": 30
+      },
+      {
+        "decade": 2050,
+        "low": 85,
+        "int_low": 100,
+        "intermediate": 125,
+        "int_high": 150,
+        "high": 185
+      },
+      {
+        "decade": 2080,
+        "low": 230,
+        "int_low": 295,
+        "intermediate": 345,
+        "int_high": 365,
+        "high": 365
+      },
+      {
+        "decade": 2100,
+        "low": 295,
+        "int_low": 350,
+        "intermediate": 365,
+        "int_high": 365,
+        "high": 365
+      }
+    ],
+    "reference_report": "Sweet et al. (2022), Global and Regional Sea Level Rise Scenarios for the United States, NOAA Technical Report NOS 01"
+  },
+  "omitted_factors": [
+    "Coastal defences (levees, seawalls, bulkheads, tide gates, pumps)",
+    "Storm surge, waves, king tides, and rainfall compounding",
+    "Tsunami flooding",
+    "Shoreline erosion, sediment transport, and marsh accretion",
+    "Future land-use or infrastructure changes"
+  ],
+  "maps": [
+    {
+      "file": "basemap_dark.png",
+      "url_template": "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+      "kind": "basemap",
+      "size": [
+        1024,
+        1024
+      ],
+      "bytes": 486654,
+      "sha256": "67e4d35186323fbca87e2c1d6536743dc2b8ef7ad87e3a3a5bed7429f3aeb804",
+      "nonzero_alpha_fraction": 1.0,
+      "unique_rgba": 486
+    },
+    {
+      "file": "basemap_labels.png",
+      "url_template": "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}",
+      "kind": "labels",
+      "size": [
+        1024,
+        1024
+      ],
+      "bytes": 7077,
+      "sha256": "9513bff8c3081688641180a3f480d986322b131e51288b9482af748ebd7fa7fa",
+      "nonzero_alpha_fraction": 0.001,
+      "unique_rgba": 312
+    },
+    {
+      "file": "slr_1ft.png",
+      "url_template": "https://coast.noaa.gov/arcgis/rest/services/dc_slr/slr_1ft/MapServer/tile/{z}/{y}/{x}",
+      "kind": "slr",
+      "size": [
+        1024,
+        1024
+      ],
+      "bytes": 180224,
+      "sha256": "b9bb7413bdf3d0911e61158f7d277492ca2d142ca054728e643bd90a4d05eb39",
+      "nonzero_alpha_fraction": 0.3716,
+      "unique_rgba": 254
+    },
+    {
+      "file": "conf_1ft.png",
+      "url_template": "https://coast.noaa.gov/arcgis/rest/services/dc_slr/conf_1ft/MapServer/tile/{z}/{y}/{x}",
+      "kind": "conf",
+      "size": [
+        1024,
+        1024
+      ],
+      "bytes": 57482,
+      "sha256": "8cf8a51d9d9f3f5ae4a7f5fce7a9fbac57fd58c8f4a4fa272455df6bf1920efe",
+      "nonzero_alpha_fraction": 0.3661,
+      "unique_rgba": 3
+    },
+    {
+      "file": "slr_3ft.png",
+      "url_template": "https://coast.noaa.gov/arcgis/rest/services/dc_slr/slr_3ft/MapServer/tile/{z}/{y}/{x}",
+      "kind": "slr",
+      "size": [
+        1024,
+        1024
+      ],
+      "bytes": 229305,
+      "sha256": "a79280fbd6cab6a995df2450e085df965a261948daaffecf821164269f008999",
+      "nonzero_alpha_fraction": 0.3908,
+      "unique_rgba": 254
+    },
+    {
+      "file": "conf_3ft.png",
+      "url_template": "https://coast.noaa.gov/arcgis/rest/services/dc_slr/conf_3ft/MapServer/tile/{z}/{y}/{x}",
+      "kind": "conf",
+      "size": [
+        1024,
+        1024
+      ],
+      "bytes": 73855,
+      "sha256": "a46d127eb43a02b82804407a31490fa88e90ed1252b7a9e7a24985f40fc2c6d4",
+      "nonzero_alpha_fraction": 0.3911,
+      "unique_rgba": 3
+    },
+    {
+      "file": "slr_6ft.png",
+      "url_template": "https://coast.noaa.gov/arcgis/rest/services/dc_slr/slr_6ft/MapServer/tile/{z}/{y}/{x}",
+      "kind": "slr",
+      "size": [
+        1024,
+        1024
+      ],
+      "bytes": 411514,
+      "sha256": "b69efeb15169e3db65184a1a01e344383da0274e660742e8b9e12b78e046d161",
+      "nonzero_alpha_fraction": 0.4549,
+      "unique_rgba": 254
+    },
+    {
+      "file": "conf_6ft.png",
+      "url_template": "https://coast.noaa.gov/arcgis/rest/services/dc_slr/conf_6ft/MapServer/tile/{z}/{y}/{x}",
+      "kind": "conf",
+      "size": [
+        1024,
+        1024
+      ],
+      "bytes": 104907,
+      "sha256": "d7dbc2d679a3d5638f7db73eb86b21337d4322cfaeaa79571c2bfa0e189c14a9",
+      "nonzero_alpha_fraction": 0.4581,
+      "unique_rgba": 3
+    }
+  ]
+}
