@@ -49,4 +49,10 @@ No model. Records of what people picked up or counted, each with its day and pla
 
 ## Changes
 
-None yet.
+*28 December, before any score of W was computed; the files had been read, not compared:*
+
+* The sensor feels the shaking of the ground as well, and what NCEI leaves after the tide still has a slow offset. Both the record and the model are averaged over 2 minutes; the median of the three hours before the window is
+  taken from the record; the window never begins earlier than 20 minutes after the earthquake.
+* "The computed first arrival" is the moment the model first reaches a tenth of its highest crest at that place within the first 30 hours.
+* NCEI's table prints buoy 55023 at 53.58° E, off Madagascar. It stands in the Coral Sea at 153.58° E and is scored there.
+* The source file gives the corner of each piece of the fault, not its middle. That was settled by comparison with USGS' own displacement file, not with any buoy.
