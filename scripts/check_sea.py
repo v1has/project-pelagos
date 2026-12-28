@@ -68,8 +68,8 @@ def run(c: Chrome, url: str, w: int, h: int, touch: bool, shots: Path | None) ->
     c.call("Emulation.setDeviceMetricsOverride", width=w, height=h, deviceScaleFactor=2 if touch else 1, mobile=touch)
     c.call("Emulation.setTouchEmulationEnabled", enabled=touch, maxTouchPoints=5)
     v = Visitor(c, touch)
-    sea = ["#mast", "#to-desk", "#away", "#said", "#shelf", "#from"]
-    room = ["#mast", "#ways", "#left-out", "#said", "#from"]
+    sea = ["#mast", "#to-desk", "#away", "#said", "#shelf", "#from", "#shores .arrival"]
+    room = ["#mast", "#ways button", "#towns button", "#left-out", "#said", "#from"]
 
     def look(tag, ids):
         bad.extend(f"{tag}: {f}" for f in c.eval(f"{FAULTS}({ids})"))
@@ -134,7 +134,7 @@ def run(c: Chrome, url: str, w: int, h: int, touch: bool, shots: Path | None) ->
     time.sleep(0.7)
     look("norfolk", room)
     # The street nearest to the middle of the free part of the window that floods between 1 and 3 feet.
-    street = c.eval("""(() => { const r = __room; let best = null, d = 1e9; for (let y = 300; y < 900; y++) for (let x = 200; x < 900; x++) { const v = r.px[4 * (1024 * y + x)]; if (v < 60 || v > 110) continue;
+    street = c.eval("""(() => { const r = __room; let best = null, d = 1e9; for (let y = 300; y < 900; y++) for (let x = 200; x < 900; x++) { const v = r.px[4 * (1024 * y + x)]; if (v < 3 || v > 6) continue;
         const [a, b] = r.toScreen([x + 0.5, y + 0.5]), e = Math.hypot(a - 0.45 * innerWidth, b - 0.35 * innerHeight), top = document.elementFromPoint(a, b); if (e < d && top?.id === 'map') { d = e; best = [a, b]; } } return best; })()""")
     v.press(*street)
     time.sleep(0.2)

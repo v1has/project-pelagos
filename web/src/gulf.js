@@ -4,7 +4,7 @@
 // That is an experiment in the sea of January 2022, in the visitor's magenta, and it is asked fifteen times, because one answer is luck.
 //
 // What it may say was fixed beforehand: docs/experiments/arrivals-plan.md, O and L. "Found" never means "killed by oil". A coast that the
-// specks touch is not a forecast, and no spill was ever predicted better here than by saying "it stays where it is" (arrivals-results.md).
+// specks touch is not a forecast, and over nine real spills this model came no closer than saying "it stays where it is" (arrivals-results.md).
 import { el } from "./ui.js";
 import { km } from "./parts.js";
 import { fetchLimited } from "./chunk.js";
@@ -53,7 +53,7 @@ export class GulfStory {
   say(...a) { this.quiet.say(...a); }
 
   async open() {
-    const { core } = this; this.on = true; this.phase = "coming"; this.say("Oil, in days.", "Fetching the records of the summer of 2010."); core.setPlaying(false); this.was = core.S.t; core.setScene({}, { fresh: true }); core.flyTo(core.mobile ? 25.8 : 28.3, core.mobile ? -88.7 : -89.6, this.far(core.mobile ? 0.2 : 0.23), core.still ? 0.01 : 2.6);
+    const { core } = this; this.on = true; this.phase = "coming"; this.say("Oil, in days.", "Fetching the records of the summer of 2010."); core.setPlaying(false); this.was = core.S.t; core.setScene({}, { fresh: true }); core.flyTo(core.mobile && innerWidth < innerHeight ? 25.8 : 28.3, core.mobile && innerWidth < innerHeight ? -88.7 : -89.6, this.far(core.mobile ? 0.2 : 0.23), core.still ? 0.01 : 2.6);
     const json = async (f, max) => JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(await fetchLimited(f, max)));
     try { const [e, life, past] = await Promise.all([loadEvent("dwh-2010"), json("data/shores/life.json", 2e6).then(readLife), json("data/shores/past.json", 1e5).then(readPast)]); if (!this.on) return false; Object.assign(this, { e, life, past, images: e.layers.images, coast: e.layers.coast }); }
     catch (x) { console.warn(x); this.say("It cannot be shown here.", "The records could not be loaded.", [["back to the sea", () => this.quiet.leave(), true]]); this.phase = "broken"; return false; }
@@ -64,7 +64,7 @@ export class GulfStory {
   far(x) { return 1 + x * (this.core.mobile || innerWidth < innerHeight ? 1.35 : 1); }
 
   // ---------------------------------------------------------------- the summer of 2010
-  summer() { const { core } = this; Object.assign(this, { phase: "summer", day: 0, told: -1, seen: 0, pulses: [], wait: 0, runs: null }); this.dye?.clear(); this.quiet.anchor = { at: [this.e.source.lat, this.e.source.lon], rad: 14 }; core.setScene({}, { fresh: true }); core.flyTo(core.mobile ? 25.8 : 28.3, core.mobile ? -88.7 : -89.6, this.far(core.mobile ? 0.2 : 0.23), core.still ? 0.01 : 1.8); this._words(); }
+  summer() { const { core } = this; Object.assign(this, { phase: "summer", day: 0, told: -1, seen: 0, pulses: [], wait: 0, runs: null }); this.dye?.clear(); this.quiet.anchor = { at: [this.e.source.lat, this.e.source.lon], rad: 14 }; core.setScene({}, { fresh: true }); core.flyTo(core.mobile && innerWidth < innerHeight ? 25.8 : 28.3, core.mobile && innerWidth < innerHeight ? -88.7 : -89.6, this.far(core.mobile ? 0.2 : 0.23), core.still ? 0.01 : 1.8); this._words(); }
   step(dt) {
     if (!this.on) return; const { core } = this;
     if (this.phase === "summer") {
@@ -84,7 +84,7 @@ export class GulfStory {
 
   // What it left. First what was found, then what those who assessed it think it was.
   count(kind = 0) {
-    this.phase = "counted"; this.day = 500; this.seen = this.life.found.length; this.quiet.anchor = null; const c = this.life.counts, birds = c.birds, oiled = c["birds, oil 1"], tu = c.Turtles, dead = c["Turtles, alive 0"], E = (what) => this.e.harm.find((h) => h.what === what)?.value;
+    this.phase = "counted"; this.day = 500; this.seen = this.life.found.length; this.quiet.anchor = null; const c = this.life.counts, birds = c.birds, oiled = c["birds, oil 1"], tu = c.Turtles, dead = c["Turtles, alive 0"], E = (what) => this.e.harm.find((h) => h.what === what)?.value.replace(/(\d),(?=\d{3})/g, "$1\u202f");
     const acts = [this.cv, ["72 hours from anywhere", () => this.anywhere(), true], kind ? ["birds", () => this.count(0)] : ["turtles", () => this.count(1)], ["the summer again", () => this.summer()]];
     if (kind) { this._dots(tu, 0, 59900, 167600, "turtles"); this.say(`${n0(tu)} turtles were found.`, `${n0(dead)} of them dead. Those who assessed the spill estimate that it killed ${E("young sea turtles killed")} young ones and ${E("grown sea turtles killed")} grown ones. Nearly all were never seen.`, acts, "One mark is 100 turtles. Full: found, alive or dead. Rings: the estimate, from its lowest to its highest. Press a mark on the map."); return; }
     this._dots(birds, oiled, 51600, 84500, "birds"); this.say(`${n0(birds)} dead birds were found.`, `Oil was seen on ${n0(oiled)} of them; some of the others would have died in any summer. But most are never found: those who assessed the spill estimate ${E("birds killed")}.`, acts, "One mark is 100 birds. Full: found; orange: with oil. Rings: the estimate, from its lowest to its highest. Press a mark on the map.");
@@ -109,7 +109,7 @@ export class GulfStory {
   // ---------------------------------------------------------------- 72 hours, anywhere
   anywhere() {
     const { core } = this; this.turn++; this.dye?.clear(); Object.assign(this, { phase: "anywhere", runs: null, hits: [], towns: [], from: null }); this.quiet.anchor = null; core.setScene({ current: true }, { fresh: true }); core.S.t = this.was; core.setPlaying(true); core.flyTo(24, -40, core.fitted, core.still ? 0.01 : 2.6);
-    this.say("From where?", "Press the sea, and oil runs into it there. White rings: places where that happened.", [["back to 2010", () => { core.setPlaying(false); this.count(); core.setScene({}, { fresh: true }); core.flyTo(core.mobile ? 25.8 : 28.3, core.mobile ? -88.7 : -89.6, this.far(core.mobile ? 0.2 : 0.23), core.still ? 0.01 : 1.8); }]], "An experiment in the sea and the wind of January 2022.");
+    this.say("From where?", "Press the sea, and oil runs into it there. White rings: places where that happened.", [["back to 2010", () => { core.setPlaying(false); this.count(); core.setScene({}, { fresh: true }); core.flyTo(core.mobile && innerWidth < innerHeight ? 25.8 : 28.3, core.mobile && innerWidth < innerHeight ? -88.7 : -89.6, this.far(core.mobile ? 0.2 : 0.23), core.still ? 0.01 : 1.8); }]], "An experiment in the sea and the wind of January 2022.");
   }
   async pour(ll, past = null) {
     const { core } = this; if (!past && core.onLand(...ll)) { if (this.phase === "anywhere") this.say("That is land.", "Press the sea.", [], "An experiment in the sea and the wind of January 2022."); return; } if (this.phase === "running" || this.phase === "loading") return;

@@ -14,6 +14,7 @@ import re
 import sys
 import xml.etree.ElementTree as E
 import zipfile
+from itertools import combinations
 from pathlib import Path
 
 import numpy as np
@@ -73,6 +74,15 @@ def birds():
         yield {head[k]: v for k, v in cells.items() if k in head}
 
 
+# Square miles closed to all fishing, as NOAA printed them (fisheries.noaa.gov, "Size and Percent Coverage of Fishing Area Closures").
+CLOSED = {f"2010{k:04d}": v for k, v in {502: 6817, 507: 10807, 511: 16027, 512: 17651, 514: 19377, 517: 24241, 518: 45728, 521: 48005, 525: 54096, 528: 60683, 531: 61854, 601: 75920, 602: 88522, 604: 78182, 605: 78603, 607: 78264, 616: 80806, 621: 86985,
+    623: 78597, 628: 80228, 704: 81181, 712: 84101, 713: 83927, 722: 57539, 810: 52395, 827: 48114, 902: 43000, 903: 39885, 921: 31915, 1001: 26287, 1005: 23360, 1015: 16481, 1022: 9444, 1115: 1041}.items()}
+
+
+def square_miles(p):
+    q = np.roll(p, -1, 0); return abs((np.radians(q[:, 0] - p[:, 0]) * (2 + np.sin(np.radians(p[:, 1])) + np.sin(np.radians(q[:, 1])))).sum()) * 6371.0088**2 / 2 / 2.589988
+
+
 def life():
     """kind 0 bird, 1 turtle, 2 dolphin or whale; oil: 1 seen on it, 0 looked and not seen, -1 the record does not say; alive: 1, 0, or -1."""
     import shapefile
@@ -88,19 +98,26 @@ def life():
         r = shapefile.Reader(glob.glob(str(DATA / "life" / folder / "*Cumulative.shp"))[0])
         for x in (q.as_dict() for q in r.records()):
             counts[folder] += 1; sp = LATIN.get(x["Species"], "turtle, kind unknown" if kind == 1 else "dolphin or whale, kind unknown"); alive = 1 if x["Alive"] == "Y" else 0; counts[f"{folder}, alive {alive}"] += 1; rows.append([(x["obsDate"] - DAY0).days, x["Latitude"], x["Longitude"], kind, name(sp[0].upper() + sp[1:]), -1, alive])
-    rows.sort(key=lambda r: r[0]); shut = []
+    rows.sort(key=lambda r: r[0]); shut = []; worst = 0
     for f in sorted(glob.glob(str(DATA / "life" / "2010*" / "*.shp")) + glob.glob(str(DATA / "life" / "2011*" / "*.shp"))):
         day = Path(f).parent.name; r = shapefile.Reader(f); rings = []
         if max(map(abs, r.bbox)) > 360:
             lost[f"closure of {day}: not in degrees"] += 1; continue
-        for s in r.shapes():
+        # From August on a file holds the waters opened again as well, often without saying which is which: NOAA's printed table decides.
+        said = [" ".join(str(v) for v in q) for q in r.records()]; size = [sum(square_miles(np.array(s.points)[i:j, :2]) for i, j in zip([*s.parts], [*s.parts[1:], len(s.points)])) for s in r.shapes()]; ok = [i for i, t in enumerate(said) if "Open" not in t and "Royal Red" not in t]; want = CLOSED.get(day)
+        if want:
+            ok = min((c for n in range(1, len(ok) + 1) for c in combinations(ok, n)), key=lambda c: abs(sum(size[i] for i in c) - want)); off = sum(size[i] for i in ok) / want - 1
+            if abs(off) > 0.02:
+                raise SystemExit(f"closure of {day}: {off:+.1%} off NOAA's table")
+            worst = max(worst, abs(off))
+        for s in (r.shape(i) for i in ok):
             p = np.array(s.points)[:, :2]; parts = [*s.parts, len(p)]
             for i, j in zip(parts, parts[1:]):
                 q = thin(p[i:j], 0.02)
                 if len(q) > 3 and np.ptp(q[:, 0]) * np.ptp(q[:, 1]) > 0.02:
                     rings.append(np.round(q[:, ::-1], 2).tolist())
         shut.append({"day": (D.date(int(day[:4]), int(day[4:6]), int(day[6:8])) - DAY0).days, "rings": rings})
-    print(dict(counts), dict(lost), len(rows), "rows;", len(shut), "closures,", sum(len(r) for s in shut for r in s["rings"]), "corners")
+    print(dict(counts), dict(lost), len(rows), "rows;", len(shut), "closures,", sum(len(r) for s in shut for r in s["rings"]), "corners; areas within", f"{worst:.2%} of NOAA's table")
     write("life.json", {"format": "pelagos-life", "version": 1, "day0": str(DAY0), "names": names, "found": {"columns": ["day", "lat x 1000", "lon x 1000", "kind", "name", "oil", "alive"], "rows": [[r[0], round(r[1] * 1000), round(r[2] * 1000), *r[3:]] for r in rows]},
         "shut": shut, "counts": {k: v for k, v in sorted(counts.items())}, "left_out": dict(lost), "sources": ["US Fish and Wildlife Service, DWH NRDA Collected Dead Birds", "NOAA, turtles and marine mammals found, cumulative to 19 October 2010 (NCEI)", "NOAA, waters closed to fishing, 2 May 2010 to 19 April 2011 (NCEI)"]})
 

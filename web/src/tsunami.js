@@ -96,7 +96,7 @@ export class WaveStory {
     if (this.t < this.told) return; this.told = this.t + (this.t < 2 ? 0.05 : 0.12); const { quiet } = this, clock = spell(60 * this.t);
     if (this.jolt) { quiet.clock(clock, "The same jolt, here. It did not happen.", [], "A thought experiment."); return; }
     const felt = this.buoys.filter((b) => b.came / 60 <= this.t).length, late = this.coast.filter((c) => c.came !== null && c.came / 60 <= this.t && c.came / 60 > this.t - 1.1 && c.h >= 0.25).sort((a, b) => b.h - a.h)[0];
-    const text = this.t < 0.42 ? "In water four kilometres deep it runs like an airliner, and out there it is lower than a door." : this.t < 1.6 ? `It has reached Japan. Where people later measured how high the water had climbed, it was up to ${Math.round(Math.max(...this.coast.map((c) => c.h)))} metres. About 18 500 people died or were never found.` : late ? `${late.name}, ${late.land}: the gauge in the harbour rises by ${tall(late.h)}.` : "Open water.";
+    const text = this.t < 0.42 ? "In water four kilometres deep it runs like an airliner, and out there it is lower than a door." : this.t < 1.6 ? `It has reached Japan. Where people later measured how high the water had climbed, it was up to ${Math.round(Math.max(...this.coast.map((c) => c.h)))} metres. About 18 400 people died or were never found.` : late ? `${late.name}, ${late.land}: the gauge in the harbour rises by ${tall(late.h)}.` : "Open water.";
     quiet.clock(clock, text, [], this.t < 1.6 ? "" : `${felt} of ${this.buoys.length} buoys at the bottom of the sea have felt it.`);
   }
   // Ten hours: the ring of the guess against the front, looked for in the direction of the finger.

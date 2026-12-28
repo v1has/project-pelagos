@@ -195,7 +195,7 @@ def run_core_pass(c: Chrome, base: str, which: str, width: int, height: int, tim
 
 
 def check_sea_level(c: Chrome, base: str) -> dict:
-    """Stand on a street, raise the sea to each of NOAA's three heights, open both texts. No request may leave the machine."""
+    """Stand on a street, raise the sea to three of NOAA's heights, open both texts. No request may leave the machine."""
     c.events.clear()
     c.call("Emulation.setDeviceMetricsOverride", width=1440, height=860, deviceScaleFactor=1, mobile=False)
     c.call("Emulation.setTouchEmulationEnabled", enabled=False)
@@ -207,9 +207,9 @@ def check_sea_level(c: Chrome, base: str) -> dict:
     c.wait("!!__room.mark", 5)
     c.eval("(document.querySelector('#staff').focus(), true)")
     checked = []
-    for level in (1, 3, 6):
+    for level in (2, 4, 6):
         c.call("Input.dispatchKeyEvent", type="keyDown", key="PageUp", code="PageUp", windowsVirtualKeyCode=33)
-        c.wait(f"__room.level === {level} && __room.shown === {level} && document.querySelector('#staff').getAttribute('aria-valuetext').includes(\"NOAA's map\")", 5)
+        c.wait(f"__room.level === {level} && __room.shown === {level} && document.querySelector('#staff').getAttribute('aria-valuetext').includes('above the average high tide')", 5)
         checked.append(f"{level} ft")
     words = c.eval(said)
     c.eval("(document.querySelector('#left-out').click(), true)")

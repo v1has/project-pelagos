@@ -18,4 +18,4 @@ body.phone.land #said { right: auto; width: 46%; bottom: 40px; min-height: 0; } 
 /* The five places, upright because they are ground. */
 #towns { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); display: flex; gap: 4px 24px; flex-wrap: wrap; z-index: 3; text-shadow: 0 0 6px var(--bg), 0 0 3px var(--bg); } #towns button { font-size: 1.12rem; color: var(--ink); } #towns button[aria-pressed="true"] { color: #fff; font-weight: 520; }
 canvas { transition: opacity 0.38s; } body.moving canvas { opacity: 0; }
-body.phone #towns { top: 74px; left: 18px; right: 104px; transform: none; gap: 0 16px; } body.phone #towns button { font-size: 1rem; min-height: 34px; } body.phone.land #towns { top: 34px; right: 45%; }
+body.phone #towns { top: 94px; left: 18px; right: 12px; transform: none; gap: 0 16px; } body.phone #towns button { font-size: 1rem; min-height: 34px; } body.phone.land #towns { top: 44px; right: 45%; } body.phone.land.reading #towns { display: none; }

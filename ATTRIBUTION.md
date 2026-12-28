@@ -66,6 +66,15 @@ displays data from the works below. Their terms apply to those parts.
 * **Geologica** — typeface of the headings, copyright 2020 The Geologisk Project Authors
   (https://github.com/monokromskriftforlag/geologisk), SIL Open Font License 1.1; the licence
   stands beside the file in `web/fonts/geologica-OFL.txt`. Latin part as served by Google Fonts (v5), unchanged.
+* **The earthquake of 11 March 2011** — finite-fault solution, U.S. Geological Survey, https://earthquake.usgs.gov. Seafloor movement after Okada, Y. (1985), Bull. Seism. Soc. Am. 75, 1135–1154, computed by Pelagos.
+* **The wave as it was measured** — DART buoys, and heights at coasts from the Global Historical Tsunami Database, NOAA National Centers for Environmental Information, https://www.ncei.noaa.gov/products/natural-hazards/tsunamis-earthquakes-volcanoes/tsunamis. Works of the US government.
+* **Animals found in 2010** — birds: US Fish and Wildlife Service, *DWH NRDA Collected Dead Birds*, https://catalog.data.gov/dataset/dwh-nrda-collected-dead-birds. Turtles, dolphins and waters closed to fishing: NOAA/NCEI, https://www.nodc.noaa.gov/deepwaterhorizon/.
+  Areas checked against NOAA Fisheries, *Size and Percent Coverage of Fishing Area Closures*. Works of the US government. `web/data/shores/life.json`.
+* **Oil slicks 2019–2022** — iMAGINE oil spill set, Zenodo 11354663, https://zenodo.org/records/11354663, CC BY-NC 4.0. Used to test the drift only; no outline is in this repository or in the page.
+* **Earlier spills** — ITOPF tanker spill statistics, https://www.itopf.org, and NOAA IncidentNews, https://incidentnews.noaa.gov. Names, places, years and rounded amounts only.
+* **Tide gauges of the world** — Holgate, S. J. et al. (2013), *New Data Systems and Products at the Permanent Service for Mean Sea Level*, J. Coastal Research 29(3), 493–504, doi:10.2112/JCOASTRES-D-12-00175.1; Permanent Service for Mean Sea Level (PSMSL), 2026,
+  relative sea-level trends, table extracted from the database on 19 January 2026, https://psmsl.org/products/trends/. Not corrected for the movement of the land; PSMSL asks not to use them for planning.
+* **Sea-level maps of five towns** — NOAA Office for Coastal Management, *Sea Level Rise Viewer*, https://coast.noaa.gov/slr. Tide gauges, trends and flood days: NOAA CO-OPS, https://tidesandcurrents.noaa.gov. Streets and water: US Census Bureau, TIGERweb. Works of the US government.
 * **Copernicus Marine** (planned) — E.U. Copernicus Marine Service Information,
   product DOIs recorded per artifact.
 

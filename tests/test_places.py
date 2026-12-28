@@ -47,3 +47,16 @@ def test_the_animals_of_2010_add_up():
     assert [sum(x[3] == k for x in r) for k in (0, 1, 2)] == [c["birds"] - d["left_out"]["birds without a place or a day"], c["Turtles"], c["Marine_Mammals"]] and c["birds, oil 1"] + c["birds, oil 0"] + c["birds, oil -1"] == c["birds"]
     assert all(24 < x[1] / 1000 < 34 and -98 < x[2] / 1000 < -78 for x in r)        # birds were collected as far as South Carolina; no oil is recorded on those
     assert not any(x[5] == 1 for x in r if x[2] / 1000 > -80.5)
+
+
+def test_the_waters_closed_to_fishing_are_as_large_as_noaa_printed():
+    """Every outline the page draws, thinned as it is, against NOAA's table. (A file of NOAA's also holds the waters opened again that day.)"""
+    import datetime as D
+    import sys
+    sys.path.insert(0, str(WEB.parent / "scripts")); import build_shores as B
+    d = json.loads((WEB / "data" / "shores" / "life.json").read_text(encoding="utf-8")); seen = 0
+    for s in d["shut"]:
+        day = (D.date(2010, 4, 20) + D.timedelta(days=s["day"])).strftime("%Y%m%d")
+        if day in B.CLOSED:
+            seen += 1; assert sum(B.square_miles(np.array(r)[:, ::-1]) for r in s["rings"]) == pytest.approx(B.CLOSED[day], rel=0.02), day
+    assert seen == 33        # 2 May is not in degrees in the source

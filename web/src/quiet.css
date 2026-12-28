@@ -14,6 +14,7 @@ body.going canvas, body.going #quiet { opacity: 0; transition: opacity 0.45s; }
 #said .hold { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 
 #shelf { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; gap: 14px; }
+@media (max-width: 1300px) { body:not(.phone).shores #shelf { gap: 5px; } }
 .slot { display: grid; justify-items: center; gap: 3px; width: 74px; padding: 0; align-items: start; } .slot::after { content: none; } .slot canvas { width: 48px; height: 48px; border-radius: 50%; border: 2px dotted rgba(243, 246, 247, 0.42); background: rgba(4, 6, 10, 0.5); }
 .slot:disabled { opacity: 1; } .slot.got canvas { border-color: transparent; } .slot span { font-size: 0.95rem; line-height: 1.2; color: var(--ink); min-height: 1.2em; white-space: nowrap; } .slot.got:hover span { color: #fff; } .slot.got:hover canvas { border: 1.5px solid var(--yours); }
 
@@ -38,3 +39,6 @@ body.phone.land #said, body.phone.land #said:not(.beside) { left: 18px; right: a
 body.telling #shelf { display: none; } #said .trace { width: 300px; height: auto; display: block; }
 body.phone #shores { left: 26px; right: 30px; width: auto; bottom: 34px; } body.phone #shores p { display: none; } body.phone.shores:not(.land) #said, body.phone.shores:not(.land) #said:not(.beside) { bottom: 176px; } body.phone.shores:not(.land):not(.telling) #shelf { bottom: 98px; } body.phone.shores.telling:not(.land) #said { bottom: 104px; }
 body.phone.shores:not(.land)::before { height: 56%; } body.phone.land #shores { left: auto; right: 18px; width: 46%; bottom: 20px; } body.phone.land.shores:not(.telling) #shelf { bottom: 82px; }
+/* A phone on its side: a story's words get the left half from top to bottom. */
+body.phone.land.telling #said, body.phone.land.telling #said:not(.beside) { width: 49%; bottom: 40px; gap: 4px; } body.phone.land.telling #said h2 { font-size: 1.5rem; } body.phone.land.telling #said p { font-size: 0.98rem; line-height: 1.32; } body.phone.land.telling #said .fine { font-size: 0.8rem; line-height: 1.25; } body.phone.land.telling #said .acts { font-size: 1rem; gap: 2px 16px; padding: 0; }
+body.phone.land.telling #said .trace { width: 156px; } body.phone.land.telling #away { left: 104px; top: 5px; } body.phone.land.telling #quiet::before { right: 48%; } body.phone.land.telling #from { right: 50%; }
