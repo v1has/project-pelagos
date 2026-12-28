@@ -57,8 +57,10 @@ class Observe extends Scene {
   }
   // When somebody looked: a line for every image, as long as what it showed.
   _ticks() {
-    const l = this.layers.find((y) => y.kind === "shapes"), c = figure(336, 26, "The days on which satellite images were taken; the taller a line, the more was seen", "l-fig l-ticks"), g = c.pen(); if (!l) return null; const size = (x) => x.rings.reduce((m, r) => m + r.length, 0), top = Math.max(...l.items.map(size));
-    for (const x of l.items) { const at = 1 + ((x.h - this.a) / (this.b - this.a)) * (c.W - 2), h = 3 + 21 * Math.sqrt(size(x) / top); g.fillStyle = "rgba(244,239,226,0.55)"; g.fillRect(at, c.H - h, 1, h); } return c;
+    const l = this.layers.find((y) => y.kind === "shapes");
+    if (!l) return null;
+    const c = figure(336, 26, "Each tick marks one satellite acquisition", "l-fig l-ticks"), g = c.pen();
+    for (const x of l.items) { const at = 1 + ((x.h - this.a) / (this.b - this.a)) * (c.W - 2), h = 17; g.fillStyle = "rgba(244,239,226,0.55)"; g.fillRect(at, c.H - h, 1, h); } return c;
   }
   _stand(t) { this.t = clamp(t, this.a, this.b); this.date.put(Math.round((this.t - this.a) / 3) * 3); }
   toggle() { if (this.t >= this.b) { this._stand(this.a); this.done = false; } this.playing = !this.playing; }
@@ -72,12 +74,12 @@ class Observe extends Scene {
     if (!end) this.stage.fact(this.facts || []);
   }
   tap(ll) {
-    this.spot = ll; this.playing = false; this._told = null; const o = { inside: evenOdd, land: !!this.run.land?.(...ll) }, near = (at) => this.core.kmBetween(ll, at); let says = null;
+    this.spot = ll; this.playing = false; this._told = null; const o = { t: this.t, inside: evenOdd, land: !!this.run.land?.(...ll) }, near = (at) => this.core.kmBetween(ll, at); let says = null;
     for (const y of [...this.layers].reverse()) if ((says = ASK[y.kind]?.(y, ll, near, o))) break; this.stage.show({ now: says || "Nothing in our records about this place." });
   }
   ink(pen) {
     let last = null, m = null; for (const y of this.layers) { const r = DRAW[y.kind]?.(pen, y, { t: this.t, start: this.a }); if (y.kind === "shapes") last = r; if (y.kind === "marks") m = r && { ...r, y }; }
-    this.facts = [last && [INK.seen, "newest image", `${stamp(last.h)}${last.by ? `, ${last.by}` : ""}`], m?.walked && [INK.found, m.y.found, `${n0(m.found)} of ${n0(m.walked)} places walked`]].filter(Boolean);
+    this.facts = [last && [INK.seen, "newest image", `${stamp(last.h)}${last.by ? `, ${last.by}` : ", sensor unrecorded"}`], m?.walked && [INK.found, m.y.found, `${n0(m.found)} of ${n0(m.walked)} places walked`]].filter(Boolean);
     this.run.date(pen, dayOf(this.t, true)); if (this.spot) pen.dot(...this.spot, { r: 7, fill: null, ring: INK.whatif, width: 1.6 });
   }
 }
@@ -90,11 +92,11 @@ class Case {
 }
 
 class Reconstruct extends Scene {
-  begin() { const { s } = this; this.cases = s.cases.map((c) => new Case(this.run, c)); this.models = s.cases[0].models; this.who = null; this._case(0, true); this.stage.show({ step: s.id }); }
+  begin() { const { s } = this; this.cases = s.cases.map((c) => new Case(this.run, c));  this.who = null; this._case(0, true); this.stage.show({ step: s.id }); }
   _by() { return this.e.layers[this.k.c.forecast[0]].by; }
   _name(m) { return m.engine ? "ours" : this.e.layers[m.layer].model.split(" ")[0]; }
   _case(i, guess) {
-    this.i = i; this.k = this.cases[i]; this.h = 0; this.guess = null; this.phase = guess ? "guess" : "run"; this.playing = !guess; this.who ||= "ours"; this._choose(this.who); this._told = null;
+    this.i = i; this.k = this.cases[i]; this.models = this.k.c.models; this.h = 0; this.guess = null; this.phase = guess ? "guess" : "run"; this.playing = !guess; this.who ||= "ours"; this._choose(this.who); this._told = null;
     const list = [this.k.forecast && ["theirs", this._by()], ...this.models.map((m) => [m.id, this._name(m)]), ["stay", "unmoved"]].filter(Boolean);
     this.stage.show({ facts: [], now: "", tool: [picks(list, (k) => this.who === k, (k) => { this._choose(k); this._told = null; }, "who says"), sources([this.e.layers[this.k.c.begin[0]], this.k.c.forecast && this.e.layers[this.k.c.forecast[0]], ...this.models.filter((m) => m.layer).map((m) => this.e.layers[m.layer]), this.s.record && { url: this.s.record, source: "How these models were tested, and what came of it" }, ...[this.k.c.current, this.k.c.wind].map((x) => this.e.layers[x])].filter(Boolean))] });
   }
@@ -103,19 +105,36 @@ class Reconstruct extends Scene {
   _start(guess) { this.guess = guess; this.phase = "run"; this.h = this.core.still ? this.k.c.hours : 0; this.playing = !this.core.still; this._told = null; }
   tap(ll) { if (this.phase === "guess") this._start(ll); else this.toggle(); }
   frame(dt) { if (this.playing && this.phase === "run") { this.h = Math.min(this.k.c.hours, this.h + 12 * dt); } if (this.phase === "run" && this.h >= this.k.c.hours) { this.phase = "end"; this.playing = false; } this._say(); }
+  _scores() {
+    const summary = this.s.score || [];
+    const comparison = this.k.c.comparison;
+    if (!comparison) return summary.map(([name, value]) => [null, name, value]);
+    const score = comparison.scores[this.who];
+    const delta = score.delta_h === undefined ? "" : ` (${score.delta_h >= 0 ? "+" : ""}${score.delta_h.toFixed(1)} h)`;
+    const composite = summary.length ? summary.map(([name, value]) => `${name.replace(/^.*:\s*/, "").replace("an outline that stays put", "unmoved").replace("our model", "ours")} ${value}`).join(" · ") : "";
+    return [
+      [null, "this image · overlap (IoU)", `${(100 * score.iou).toFixed(1)}%`],
+      [null, "centre error", `${score.centroid_km.toFixed(1)} km`],
+      score.bearing_deg != null && [null, `bearing (obs ${comparison.observed.bearing_deg.toFixed(0)}°)`, `${score.bearing_deg.toFixed(0)}°`],
+      score.spread_km != null && [null, "ensemble spread (RMS)", `${score.spread_km.toFixed(1)} km`],
+      [null, "footprint / observed", `${n0(score.area_km2)} / ${n0(comparison.observed.area_km2)} km²`],
+      [null, this.who === "stay" ? "initial outline" : "valid vs obs", `+${score.hour} h vs +${comparison.observation_hour} h${this.who === "stay" ? "" : delta}`],
+      composite && [null, "46-day composite overlap", composite],
+    ].filter(Boolean);
+  }
   _voice() { const { who, k } = this, l = k.c.forecast && this.e.layers[k.c.forecast[0]]; return who === "theirs" ? ["forecast", `Violet: ${l.title}, made ${stamp(hourOf(k.forecast.made))}, for ${stamp(k.forecast.h)}.`] : who === "stay" ? ["seen", "The first outline, left where it was."] : ["computed", `Green: ${who === "ours" ? "our model" : this.e.layers[this.models.find((m) => m.id === who).layer].title}, worked out in 2026 with what is known of the wind and sea of those days.`]; }
   _say() {
     const key = `${this.phase}|${this.who}|${this.i}`; if (key === this._told) return; this._told = key; const { s, k } = this, more = this.next(), other = this.cases.length > 1 ? (this.i + 1) % this.cases.length : null, start = `White: ${s.thing} on ${stamp(k.begin.h)}${k.begin.by ? ` (${k.begin.by})` : ""}, from one satellite image.`;
     if (this.phase === "guess") this.stage.show({ kind: "seen", ask: s.ask, say: [start, `${this.core.touch ? "Tap" : "Press"} ${s.press}`], acts: [["just show me", () => this._start(null)]] });
     else if (this.phase === "run") this.stage.show({ kind: this._voice(), ask: this.who === "theirs" ? `What ${this._by()} said in ${dayOf(k.h, true).slice(-4)}` : s.ask, say: [start], acts: [], facts: [] });
-    else this.stage.show({ kind: this._voice(), ask: "What came", say: [`White: ${s.thing} on ${stamp(k.after.h)}${k.after.by ? ` (${k.after.by})` : ""}. ${k.forecast && this.who !== "theirs" ? ` Violet line: what ${this._by()} forecast then for ${stamp(k.forecast.h)}.` : ""}${this.guess ? " Magenta: your guess." : ""}`, ...s.verdict], facts: (s.score || []).map(([name, x]) => [null, name, x]), acts: [other !== null && [`start on ${s.cases[other].name}`, () => this._case(other, true)], ["watch again", () => this.toggle()], more && [more.name, () => this.run.go(more.id), true]] });
+    else this.stage.show({ kind: this._voice(), ask: "What came", say: [`White: ${s.thing} on ${stamp(k.after.h)}${k.after.by ? ` (${k.after.by})` : ""}. ${k.forecast && this.who !== "theirs" ? ` Violet line: what ${this._by()} forecast then for ${stamp(k.forecast.h)}.` : ""}${this.guess ? " Magenta: your guess." : ""}`, ...s.verdict, ...(k.c.comparison ? ["Case scores use mapped outlines only. Swath coverage and anything outside the image are unknown. Retrospective runs may differ in release assumptions."] : [])], facts: this._scores(), acts: [other !== null && [`start on ${s.cases[other].name}`, () => this._case(other, true)], ["watch again", () => this.toggle()], more && [more.name, () => this.run.go(more.id), true]] });
   }
-  draw(view, scale, px) { if (this.phase !== "guess" && this.who !== "theirs" && this.who !== "stay") this.run.dyes.model?.draw(view, this.h, scale, px); }
+  draw(view, scale, px) { if (this.phase !== "guess" && this.who !== "theirs" && this.who !== "stay") this.run.dyes.model?.draw(view, this.phase === "end" ? (this.k.c.comparison?.scores[this.who]?.hour ?? this.h) : this.h, scale, px); }
   ink(pen) {
     const { k } = this, end = this.phase === "end", shapes = DRAW.shapes; if (end) { shapes(pen, { voice: "seen" }, { item: k.begin, fill: 0, width: 0.8, color: INK.pale }); shapes(pen, { voice: "seen" }, { item: k.after, fill: this.who === "stay" || this.who === "theirs" ? 0.2 : 0.1, width: 2 }); if (k.forecast && this.who !== "theirs") shapes(pen, { voice: "forecast" }, { item: k.forecast, fill: 0, width: 1.3 }); if (this.who === "stay") shapes(pen, { voice: "seen" }, { item: k.begin, fill: 0.28, width: 1.4, color: INK.pale }); }
     else shapes(pen, { voice: "seen" }, { item: k.begin, fill: this.phase === "guess" ? 0.24 : 0.05, width: 1.4 });
     if (this.who === "theirs" && (end || this.phase === "run")) shapes(pen, { voice: "forecast" }, { item: k.forecast, fill: 0.2, width: 1.6 }); if (this.guess) { const p = pen.dot(...this.guess, { r: 7, fill: null, ring: INK.whatif, width: 2 }); if (p) pen.text("you", p[0] + 11, p[1], { size: 13, color: "#f6c1dc" }); }
-    this.run.date(pen, stamp(k.h + this.h).replace(/:\d\d UTC/, ":00 UTC"));
+    this.run.date(pen, stamp(end ? k.after.h : k.h + this.h));
   }
 }
 

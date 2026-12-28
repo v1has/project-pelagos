@@ -30,9 +30,9 @@ export function seenAt(y, la, lo, inside) { const hit = y.items.filter((x) => x.
 // y.what: what was looked for ("oil"). near(place): km from the place pressed. o: {land, inside}.
 const nearest = (list, place, near, most) => { let best = null, d = most; for (const x of list) { const k = near(place(x)); if (k < d) { d = k; best = x; } } return best; };
 export const ASK = {
-  marks(y, ll, near, { land }) {
-    const m = nearest(y.marks, (x) => x.at, near, 6); if (!m) return land ? "No survey within 6 km of here in our records. That does not mean there was nothing." : null; let k = 0; m.h.forEach((h, j) => { if (Number.isFinite(h) && j) k = j; });
-    return k ? `This shore: first walked ${dayOf(m.h[0])}. ${y.what || "It"} found from ${dayOf(m.h[1])}, at worst “${y.levels[k]}”.` : `This shore was walked from ${dayOf(m.h[0])}. Nothing was found in the surveys we have.`;
+  marks(y, ll, near, { land, t = Infinity }) {
+    const m = nearest(y.marks, (x) => x.at, near, 6); if (!m || m.h[0] > t) return land ? "No survey within 6 km of here in our records. That does not mean there was nothing." : null; let k = 0; m.h.forEach((h, j) => { if (Number.isFinite(h) && h <= t && j) k = j; });
+    return k ? `This shore: first walked ${dayOf(m.h[0])}. ${y.what || "It"} found from ${dayOf(m.h[1])}, at worst “${y.levels[k]}”.` : `This shore was walked from ${dayOf(m.h[0])}. Nothing had been recorded here by this date.`;
   },
   shapes(y, ll, near, { inside, land }) { if (land) return null; const s = seenAt(y, ...ll, inside), what = y.what || "It"; return s.n ? `${what} was seen here in ${s.n} of ${s.of} images: first ${stamp(s.first)}${s.n > 1 ? `, last ${stamp(s.last)}` : ""}.` : `${what} was seen here in none of the ${s.of} images. Not every image looked here, and which did is not recorded.`; },
   stations(y, ll, near) { const s = nearest(y.items, (x) => [x.lat, x.lon], near, 150), h = (x) => (x === null ? "not recorded" : `after ${x.toFixed(1)} hours`); return s ? `${s.name}: seen ${h(s.seen)}, computed ${h(s.computed)}.` : null; },

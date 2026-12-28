@@ -55,8 +55,10 @@ class Shapes:
 
 def images():
     s = Shapes()
+    catalog = json.loads((ROOT / "research/events/dwh-sensors.json").read_bytes())
     for t, name, g in sorted(pickle.load(open(ROOT / "data" / "audit" / "images.pkl", "rb")), key=lambda x: x[0]):
         by = next((v for k, v in SHIPS.items() if re.search(rf"(^|[/_:]){k}\d?_", name, re.I) or re.search(rf"_{k}(\.|$|_)", name, re.I)), "")
+        by = catalog.get(iso(t), {}).get("by", by)
         s.add([(None, g)], t=iso(t), by=by, name=name.split("/")[-1].split(":")[-1])
     return s
 
@@ -75,7 +77,7 @@ def forecasts(pick):
 
 def surveys():
     """Cells of 0.02 degrees: the first day each was walked, and the first on which it was found at least so heavily oiled."""
-    level = {"NOO": 0, "Very_Light": 1, "Light": 2, "Moderate": 3, "Heavy": 4, "Light_TB": 1, "Mod_TB": 1, "Heavy_TB": 1, "Neg_TB": 1}; since = np.datetime64("2010-05-08"); cells = {}; n = 0
+    level = {"NOO": 0, "Very_Light": 1, "Light": 2, "Moderate": 3, "Heavy": 4, "Light_TB": 2, "Mod_TB": 3, "Heavy_TB": 4, "Neg_TB": 1}; since = np.datetime64("2010-05-08"); cells = {}; n = 0
     for la, lo, day, code in coast.surveys():
         if code not in level:
             continue
@@ -104,7 +106,7 @@ def main():
     pick = starts.days(); starts.image.days = oil.outlines(); arrays, layers, cases = {}, [], []; im = images(); arrays |= im.arrays("images")
     layers.append({"id": "images", "kind": "shapes", "voice": "seen", "title": "oil on the water", "what": "Oil", "items": im.items, "source": "Outlines drawn from single satellite images by NOAA/NESDIS (NCEI accession 0163807)", "url": IMAGES})
     at, days, since, n = surveys(); arrays |= {"coast/points": at, "coast/days": days}
-    layers.append({"id": "coast", "kind": "marks", "voice": "seen", "title": "oil on the shore", "what": "Oil", "found": "shore where oil was found", "since": since, "levels": ["walked, no oil found", "very light, or tar balls", "light", "moderate", "heavy"], "surveys": n,
+    layers.append({"id": "coast", "kind": "marks", "voice": "seen", "title": "oil on the shore", "what": "Oil", "found": "shore where oil was found", "since": since, "levels": ["walked, no oil found", "very light oil or negligible tar balls", "light oil or light tar balls", "moderate oil or moderate tar balls", "heavy oil or heavy tar balls"], "surveys": n,
                    "source": "Shoreline surveys on foot, Louisiana to Florida (SCAT; NCEI accession 0163818)", "url": SURVEYS})
     fc = forecasts(pick); arrays |= fc.arrays("noaa"); layers.append({"id": "noaa", "kind": "shapes", "voice": "forecast", "title": "NOAA's forecast of 2010", "by": "NOAA", "items": fc.items, "source": "72 hour trajectory maps, NOAA Office of Response and Restoration, read from the published PDF files", "url": MAPS})
     cur, wind = oil.films(); when = [x["t"] for x in im.items]
@@ -128,9 +130,9 @@ def main():
                  "end": "What it left", "after": "Counted, or estimated by the Trustees of the assessment from what was counted. Most animals were never found, so their numbers are ranges."},
                 {"id": "days", "name": "three days", "type": "reconstruct", "ask": "Where will it be in three days?", "thing": "the oil", "press": "where you think its middle will be after three days. Then see what the models said.", "cases": cases,
                  "why": "These two starts were chosen because both ends of the three days are single images at a known hour. Not because a model did well.",
-                 "verdict": ["Over the summer neither our model nor NOAA's forecasts could be shown to beat an outline that stays put. The satellite outlines are too patchy to say why."], "score": [["overlap with what was seen, over 46 days: NOAA", "26 %"], ["an outline that stays put", "24 %"], ["our model", "19 %"]], "record": "https://github.com/v1has/project-pelagos/blob/main/docs/experiments/audit-results.md"},
+                 "verdict": ["Over the summer neither our model nor NOAA's forecasts could be shown to beat an outline that stays put. The satellite outlines are too patchy to say why.", "The two retrospective models used different well releases (OpenOil used ~57.6% of the DWH 72 h flow rate)."], "score": [["overlap with what was seen, over 46 days: NOAA", "26 %"], ["an outline that stays put", "24 %"], ["our model", "19 %"]], "record": "https://github.com/v1has/project-pelagos/blob/0e31725/docs/experiments/audit-results.md"},
                 {"id": "if", "name": "what if", "type": "experiment", "ask": "What if the wind had been another?", "engine": "drift", "cases": cases, "press": "the sea to let oil go there instead.", "outside": "The sea of 2010 we have here ends before that. Try nearer to the well.",
-                 "knob": {"label": "The wind's hold on the oil", "min": 0, "max": 0.06, "step": 0.005, "real": 0.03, "times": 100, "digits": 1, "unit": "% of its speed"},
+                 "knob": {"label": "Windage (historical run assumes 3%)", "min": 0, "max": 0.06, "step": 0.005, "real": 0.03, "times": 100, "digits": 1, "unit": "% of its speed"},
                  "say": "Magenta did not happen. It is our model with something changed by you: the sea, never the people."}],
             "harm": [{"what": "people killed on the rig", "value": "11", "source": "US Chemical Safety Board", "url": "https://www.csb.gov/macondo-blowout-and-explosion/"},
                      {"what": "birds killed", "value": "51,600 to 84,500", "source": "Trustees' final assessment, chapter 4", "url": HARM}, {"what": "young sea turtles killed", "value": "55,000 to 160,000", "source": "Trustees' final assessment, chapter 4", "url": HARM},

@@ -1,0 +1,1012 @@
+{
+ "2010-05-02T03:51:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100502/Deepwater_Horizon_Spill_Envisat_20100502_0351_pub.jpg",
+  "listing_sha256": "9dcec7122bddc27fec144f45f9270e09dc1c5f23e96ee2070f8870af8ea42939"
+ },
+ "2010-05-05T03:57:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100505/Deepwater_Horizon_Spill_Envisat_20100505_0357_pub.jpg",
+  "listing_sha256": "29fcf64c1e1c7449d375bfde31296e47d04bc04f441d29f20297a24241324b40"
+ },
+ "2010-05-05T11:47:00Z": {
+  "by": "RADARSAT-2",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100505/Deepwater_Horizon_Spill_20100505_1147_RADARSAT2_pub.jpg",
+  "listing_sha256": "29fcf64c1e1c7449d375bfde31296e47d04bc04f441d29f20297a24241324b40"
+ },
+ "2010-05-06T16:20:00Z": {
+  "by": "ALOS",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100506/Deepwater_Horizon_Spill_20100506_1620_ALOS_pub.jpg",
+  "listing_sha256": "ffc2742c0ef6a5fa2eb45e2baab41f4c977429922c189527bfb4bb28f4638504"
+ },
+ "2010-05-08T23:23:00Z": {
+  "by": "TerraSAR-X",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100509/Deepwater_Horizon_Spill_20100508_2323_TerraSARX_pub.jpg",
+  "listing_sha256": "62f5258d6581731eef647db1e60251be2945b9cca2b0ae891461d226d4b65718"
+ },
+ "2010-05-08T23:51:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100509/Deepwater_Horizon_Spill_20100508_2351_CSK2_pub.jpg",
+  "listing_sha256": "62f5258d6581731eef647db1e60251be2945b9cca2b0ae891461d226d4b65718"
+ },
+ "2010-05-09T00:01:00Z": {
+  "by": "RADARSAT-1",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100509/20100509_0001_RS1.zip",
+  "listing_sha256": "62f5258d6581731eef647db1e60251be2945b9cca2b0ae891461d226d4b65718"
+ },
+ "2010-05-09T11:57:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100509/Deepwater_Horizon_Spill_20100509_1157_CSK2_pub.jpg",
+  "listing_sha256": "62f5258d6581731eef647db1e60251be2945b9cca2b0ae891461d226d4b65718"
+ },
+ "2010-05-09T15:50:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100509/Deepwater_Horizon_Spill_20100509_1550_Envisat_pub.jpg",
+  "listing_sha256": "62f5258d6581731eef647db1e60251be2945b9cca2b0ae891461d226d4b65718"
+ },
+ "2010-05-10T11:48:00Z": {
+  "by": "RADARSAT-1",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100510/Deepwater_Horizon_Spill_RADARSAT1_20100510_1148_pub.jpg",
+  "listing_sha256": "c0924e4c99a3f7abce29bae58dbb50d6f1b7ee39e198d65eec1892d2f07126b5"
+ },
+ "2010-05-10T23:39:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100510/Deepwater_Horizon_Spill_20100510_2339_CSK1_pub.jpg",
+  "listing_sha256": "c0924e4c99a3f7abce29bae58dbb50d6f1b7ee39e198d65eec1892d2f07126b5"
+ },
+ "2010-05-10T23:53:00Z": {
+  "by": "RADARSAT-2",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100510/Deepwater_Horizon_Spill_RS2_20100510_2353_pub.jpg",
+  "listing_sha256": "c0924e4c99a3f7abce29bae58dbb50d6f1b7ee39e198d65eec1892d2f07126b5"
+ },
+ "2010-05-11T12:03:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100511/CSK_20100511_1203UTC.zip",
+  "listing_sha256": "feb8d65f7026007f6750ec93309bb0a95a55c2020a72f82f1bd134e429361705"
+ },
+ "2010-05-11T16:25:00Z": {
+  "by": "MERIS",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100511/Deepwater_Horizon_Spill_MERIS_20100511_1625_pub.jpg",
+  "listing_sha256": "feb8d65f7026007f6750ec93309bb0a95a55c2020a72f82f1bd134e429361705"
+ },
+ "2010-05-11T23:57:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100511/Deepwater_Horizon_Spill_20100511_2357_CSK_pub.jpg",
+  "listing_sha256": "feb8d65f7026007f6750ec93309bb0a95a55c2020a72f82f1bd134e429361705"
+ },
+ "2010-05-12T15:55:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100512/Deepwater_Horizon_Spill_20100512_1555_envisat_pub.jpg",
+  "listing_sha256": "32570e1c1dc2f15e02f6d96e5216c048ed460c77cdd0643fa7d189001112cf37"
+ },
+ "2010-05-12T23:41:00Z": {
+  "by": "RADARSAT-1",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100512/Deepwater_Horizon_Spill_20100512_2341_RS1_pub.jpg",
+  "listing_sha256": "32570e1c1dc2f15e02f6d96e5216c048ed460c77cdd0643fa7d189001112cf37"
+ },
+ "2010-05-13T11:51:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100513/CSK_20100513_1151UTC.zip",
+  "listing_sha256": "10382bc45e6ced3acde77ff8200369db9830ff9090ad6171f2ca2e2fcad5d700"
+ },
+ "2010-05-13T23:45:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100513/Deepwater_Horizon_Spill_20100513_2345_CSK_pub.jpg",
+  "listing_sha256": "10382bc45e6ced3acde77ff8200369db9830ff9090ad6171f2ca2e2fcad5d700"
+ },
+ "2010-05-14T11:51:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100514/CSK_20100514_1151UTC.zip",
+  "listing_sha256": "8ad463087c4494f31b4f9d5cb02c2774e244fef3a4edc507f1d47c493614b506"
+ },
+ "2010-05-14T23:45:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100514/CSK_20100514_2345UTC.zip",
+  "listing_sha256": "8ad463087c4494f31b4f9d5cb02c2774e244fef3a4edc507f1d47c493614b506"
+ },
+ "2010-05-15T11:56:00Z": {
+  "by": "RADARSAT-2",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100515/Deepwater_Horizon_Spill_20100515_1156_RS2_pub.jpg",
+  "listing_sha256": "1c7a11b672b695e71431214705523d191640ad48f4877ca6fb918c1d928c4b6e"
+ },
+ "2010-05-15T12:09:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100515/Deepwater_Horizon_Spill_20100515_1209_CSK3_pub.jpg",
+  "listing_sha256": "1c7a11b672b695e71431214705523d191640ad48f4877ca6fb918c1d928c4b6e"
+ },
+ "2010-05-15T16:01:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100515/Deepwater_Horizon_Spill_20100515_1601_Envisat_pub.jpg",
+  "listing_sha256": "1c7a11b672b695e71431214705523d191640ad48f4877ca6fb918c1d928c4b6e"
+ },
+ "2010-05-15T23:53:00Z": {
+  "by": "RADARSAT-1",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100515/Deepwater_Horizon_Spill_20100515_2353_RS1_pub.jpg",
+  "listing_sha256": "1c7a11b672b695e71431214705523d191640ad48f4877ca6fb918c1d928c4b6e"
+ },
+ "2010-05-16T11:57:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100516/Deepwater_Horizon_Spill_CSK_20100516_1157_pub.jpg",
+  "listing_sha256": "d705fec8f8446c2f17ae3317fe4dbbd4c06a17e0c91df7a1a340a93537cb2479"
+ },
+ "2010-05-16T23:51:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100516/Deepwater_Horizon_Spill_20100516_2351_CSK1_pub.jpg",
+  "listing_sha256": "d705fec8f8446c2f17ae3317fe4dbbd4c06a17e0c91df7a1a340a93537cb2479"
+ },
+ "2010-05-17T11:45:00Z": {
+  "by": "RADARSAT-1",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100517/Deepwater_Horizon_Spill_Radarsat1_20100517_1145UTC_pub.jpg",
+  "listing_sha256": "2339a97ebfa7989e8072f35ab6cc649d50b63258d62d3d4b5aa5581a5855e64e"
+ },
+ "2010-05-17T16:36:00Z": {
+  "by": "MERIS",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100517/Deepwater_Horizon_Spill_20100517_1636_MERIS_pub.jpg",
+  "listing_sha256": "2339a97ebfa7989e8072f35ab6cc649d50b63258d62d3d4b5aa5581a5855e64e"
+ },
+ "2010-05-18T03:48:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100518/Deepwater_Horizon_Spill_Envisat_20100518_0348_pub.jpg",
+  "listing_sha256": "1b730219f5308606380f32808cd04df2852f04cd7fbeaa8bdb64d54b8cb69dfe"
+ },
+ "2010-05-19T11:15:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100519/CSK_20100519_1115UTC_1203UTC.zip",
+  "listing_sha256": "7d52bc15e882c48be8ebacbb72d2467bef4c93cdf609ddaba735897b9a69c229"
+ },
+ "2010-05-19T23:57:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100519/Deepwater_Horizon_Spill_20100519_2357_CSK2_pub.jpg",
+  "listing_sha256": "7d52bc15e882c48be8ebacbb72d2467bef4c93cdf609ddaba735897b9a69c229"
+ },
+ "2010-05-20T12:03:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100520/Deepwater_Horizon_Spill_CSK3_20100520_1203_pub.jpg",
+  "listing_sha256": "8fcdb764a672daf8d2de8be1fc93a52162ad40c7781711d1fb0687b7c71132ce"
+ },
+ "2010-05-21T03:53:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100521/Deepwater_Horizon_Spill_20100521_0353_Envisat_pub.jpg",
+  "listing_sha256": "2b2c9b4187abd5129b3d70e19dc32ec231b6a42321910832493feb08b06f3b99"
+ },
+ "2010-05-22T23:49:00Z": {
+  "by": "RADARSAT-1",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100522/Deepwater_Horizon_Spill_RS1_20100522_2349_pub.jpg",
+  "listing_sha256": "03f06b54f95da64627b1fdbe6556c124981146e956a950a4b5d3cf0601d96a11"
+ },
+ "2010-05-23T16:22:00Z": {
+  "by": "ALOS",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100523/ALOS_20100523_1622UTC.zip",
+  "listing_sha256": "c828424f2c4637b139dca9a2bc297b7fe161969dd93fb7cc860d6d0611ff3937"
+ },
+ "2010-05-24T03:59:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100524/Deepwater_Horizon_Spill_Envisat_20100524_0359_pub.jpg",
+  "listing_sha256": "9c190d009e0737b5128abcdf0c4e5106eab6e6f833d9ba65e2ab201570f9b289"
+ },
+ "2010-05-24T11:57:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100524/CSK_20100524_1157UTC.zip",
+  "listing_sha256": "9c190d009e0737b5128abcdf0c4e5106eab6e6f833d9ba65e2ab201570f9b289"
+ },
+ "2010-05-25T12:04:00Z": {
+  "by": "RADARSAT-2",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100525/Deepwater_Horizon_Spill_RS2_20100525_1204_pub.jpg",
+  "listing_sha256": "2c0c434c8456cd8a7f27f153bd23b63ee40b3f6360f9d3f637f728e964800ea3"
+ },
+ "2010-05-25T15:47:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100525/Deepwater_Horizon_Spill_envisat_20100525_1547_pub.jpg",
+  "listing_sha256": "2c0c434c8456cd8a7f27f153bd23b63ee40b3f6360f9d3f637f728e964800ea3"
+ },
+ "2010-05-26T23:32:00Z": {
+  "by": "RADARSAT-1",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100526/Deepwater_Horizon_Spill_RS1_20100526_2332UTC_pub.jpg",
+  "listing_sha256": "5be1d615ec61c169ec5af7978368b02f24a86e9868d7b9312875d7771bc152d5"
+ },
+ "2010-05-27T11:52:00Z": {
+  "by": "RADARSAT-1",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100527/Deepwater_Horizon_Spill_RS1_20100527_1152_pub.jpg",
+  "listing_sha256": "5f5adadd2c031f24dcc9dd764f3c71f470a77bacb36740053ddc299a6cff405e"
+ },
+ "2010-05-27T23:57:00Z": {
+  "by": "RADARSAT-2",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100527/Deepwater_Horizon_Spill_RS2_20100527_2357_pub.jpg",
+  "listing_sha256": "5f5adadd2c031f24dcc9dd764f3c71f470a77bacb36740053ddc299a6cff405e"
+ },
+ "2010-05-28T03:33:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100528/Deepwater_Horizon_Spill_ENVISAT_20100528_0333_pub.jpg",
+  "listing_sha256": "de42bf127391b0c102d263c2624566ef1bb630d9092357ddcbb0aaafb64842ad"
+ },
+ "2010-05-28T15:52:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100528/Deepwater_Horizon_Spill_Envisat_20100528_1552_pub.jpg",
+  "listing_sha256": "de42bf127391b0c102d263c2624566ef1bb630d9092357ddcbb0aaafb64842ad"
+ },
+ "2010-05-29T11:47:00Z": {
+  "by": "RADARSAT-2",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100529/Deepwater_Horizon_Spill_RS2_20100529_1147UTC_pub.jpg",
+  "listing_sha256": "0c757fc0a5a6aad8fd8a04f8845ed4bbee7f1c61ffbb1941fec2f4d1703b3b22"
+ },
+ "2010-05-30T12:05:00Z": {
+  "by": "RADARSAT-1",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100530/Deepwater_Horizon_Spill_RS1_20100530_1205_pub.jpg",
+  "listing_sha256": "21ea0aa75ff5f7e3ac99ba9024af09cf0b713f608055979243ab3bbd62c257db"
+ },
+ "2010-05-30T12:09:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100530/Deepwater_Horizon_Spill_CSK2_20100530_1209UTC_pub.jpg",
+  "listing_sha256": "21ea0aa75ff5f7e3ac99ba9024af09cf0b713f608055979243ab3bbd62c257db"
+ },
+ "2010-05-30T16:28:00Z": {
+  "by": "MERIS",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100530/Deepwater_Horizon_Spill_20100530_1628_MERIS_pub.jpg",
+  "listing_sha256": "21ea0aa75ff5f7e3ac99ba9024af09cf0b713f608055979243ab3bbd62c257db"
+ },
+ "2010-05-30T23:44:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100530/Deepwater_Horizon_Spill_20100530_2344_CSK3_pub.jpg",
+  "listing_sha256": "21ea0aa75ff5f7e3ac99ba9024af09cf0b713f608055979243ab3bbd62c257db"
+ },
+ "2010-05-31T00:09:00Z": {
+  "by": "RADARSAT-2",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100531/Deepwater_Horizon_Spill_20100531_0009_RS2_pub.jpg",
+  "listing_sha256": "ff66a7c7e8747f9e998f15ad9877b5b7fd43b26412f763028b18b1961fd19ce7"
+ },
+ "2010-05-31T03:39:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100531/Deepwater_Horizon_Spill_20100531_0339_Envisat_pub.jpg",
+  "listing_sha256": "ff66a7c7e8747f9e998f15ad9877b5b7fd43b26412f763028b18b1961fd19ce7"
+ },
+ "2010-05-31T11:38:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100531/Deepwater_Horizon_Spill_20100531_1138_CSK1_pub.jpg",
+  "listing_sha256": "ff66a7c7e8747f9e998f15ad9877b5b7fd43b26412f763028b18b1961fd19ce7"
+ },
+ "2010-05-31T15:58:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100531/Deepwater_Horizon_Spill_Envisat_20100531_1558_pub.jpg",
+  "listing_sha256": "ff66a7c7e8747f9e998f15ad9877b5b7fd43b26412f763028b18b1961fd19ce7"
+ },
+ "2010-06-01T11:56:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100601/CSK1_20100601_1156UTC.zip",
+  "listing_sha256": "d82f1abfd8019b6ea8d9ed1ce14cf30e4db7bbacdf18533a7cfe4e9a57282249"
+ },
+ "2010-06-01T12:00:00Z": {
+  "by": "RADARSAT-2",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100601/Deepwater_Horizon_Spill_RS2_20100601_1200_pub.jpg",
+  "listing_sha256": "d82f1abfd8019b6ea8d9ed1ce14cf30e4db7bbacdf18533a7cfe4e9a57282249"
+ },
+ "2010-06-01T23:58:00Z": {
+  "by": "RADARSAT-1",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100601/Deepwater_Horizon_Spill_RS1_20100601_2358_pub.jpg",
+  "listing_sha256": "d82f1abfd8019b6ea8d9ed1ce14cf30e4db7bbacdf18533a7cfe4e9a57282249"
+ },
+ "2010-06-02T11:09:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100602/CSK3_20100602_1109UTC.zip",
+  "listing_sha256": "0daedd72943734b6c49076b966cec243ccf88af1b0cf6549d7a47cd527708cbc"
+ },
+ "2010-06-02T11:31:00Z": {
+  "by": "RADARSAT-2",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100602/Deepwater_Horizon_Spill_RS2_20100602_1131_pub.jpg",
+  "listing_sha256": "0daedd72943734b6c49076b966cec243ccf88af1b0cf6549d7a47cd527708cbc"
+ },
+ "2010-06-02T23:28:00Z": {
+  "by": "RADARSAT-1",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100602/Deepwater_Horizon_Spill_RS1_20100602_2328UTC_pub.jpg",
+  "listing_sha256": "0daedd72943734b6c49076b966cec243ccf88af1b0cf6549d7a47cd527708cbc"
+ },
+ "2010-06-03T00:09:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100603/Deepwater_Horizon_Spill_CSK_20100603_0009_pub.jpg",
+  "listing_sha256": "35dce93891514382d5632db818e30151443ebaa4103e722264b47f343f952991"
+ },
+ "2010-06-03T03:44:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100603/Deepwater_Horizon_Spill_20100603_0344_Envisat_pub.jpg",
+  "listing_sha256": "35dce93891514382d5632db818e30151443ebaa4103e722264b47f343f952991"
+ },
+ "2010-06-03T11:48:00Z": {
+  "by": "RADARSAT-1",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100603/Deepwater_Horizon_Spill_RS1_20100603_1148_pub.jpg",
+  "listing_sha256": "35dce93891514382d5632db818e30151443ebaa4103e722264b47f343f952991"
+ },
+ "2010-06-04T12:03:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100604/Deepwater_Horizon_Spill_20100604_1203_CSK_pub.jpg",
+  "listing_sha256": "d0e60680ce23e09b1126c0ddc39bde400899ae8308d17d362544eefa7bdd7a20"
+ },
+ "2010-06-04T23:56:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100604/Deepwater_Horizon_Spill_CSK2_20100604_2356UTC_pub.jpg",
+  "listing_sha256": "d0e60680ce23e09b1126c0ddc39bde400899ae8308d17d362544eefa7bdd7a20"
+ },
+ "2010-06-05T11:32:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100605/Deepwater_Horizon_Spill_20100605_1132_CSK_pub.jpg",
+  "listing_sha256": "b6b498593abc1f924a6bfc4b4bef812cc558f343b05bf1671d37baa03d62ef5e"
+ },
+ "2010-06-06T03:49:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100606/Deepwater_Horizon_Spill_Envisat_20100606_0349_pub.jpg",
+  "listing_sha256": "b70eef675ab819a66fd27e8b02c5b268ea3e8ef8e1b8df14f4a8ec58862b61b7"
+ },
+ "2010-06-06T11:49:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100606/CSK_20100606_1149UTC.zip",
+  "listing_sha256": "b70eef675ab819a66fd27e8b02c5b268ea3e8ef8e1b8df14f4a8ec58862b61b7"
+ },
+ "2010-06-06T16:09:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100606/Deepwater_Horizon_Spill_Envisat_20100606_1609_pub.jpg",
+  "listing_sha256": "b70eef675ab819a66fd27e8b02c5b268ea3e8ef8e1b8df14f4a8ec58862b61b7"
+ },
+ "2010-06-06T23:45:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100606/Deepwater_Horizon_Spill_CSK_20100606_2345_pub.jpg",
+  "listing_sha256": "b70eef675ab819a66fd27e8b02c5b268ea3e8ef8e1b8df14f4a8ec58862b61b7"
+ },
+ "2010-06-07T00:32:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100607/CSK_20100607_0032UTC.zip",
+  "listing_sha256": "9c9e3c1d8a41f8538b549b79c651fe0d806b95783ae5b6cf19fc7b39f94855eb"
+ },
+ "2010-06-07T11:31:00Z": {
+  "by": "RADARSAT-1",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100607/Deepwater_Horizon_Spill_RADARSAT1_20100607_1131_pub.jpg",
+  "listing_sha256": "9c9e3c1d8a41f8538b549b79c651fe0d806b95783ae5b6cf19fc7b39f94855eb"
+ },
+ "2010-06-08T11:56:00Z": {
+  "by": "RADARSAT-2",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100608/Deepwater_Horizon_Spill_Radarsat2_20100608_1156_pub.jpg",
+  "listing_sha256": "ea9f5b43d38718e6024f42654a6c1b1dea7adc545e755f4f77e76b149c10f4c0"
+ },
+ "2010-06-08T23:45:00Z": {
+  "by": "RADARSAT-1",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100608/Deepwater_Horizon_Spill_RS1_20100608_2345_pub.jpg",
+  "listing_sha256": "ea9f5b43d38718e6024f42654a6c1b1dea7adc545e755f4f77e76b149c10f4c0"
+ },
+ "2010-06-09T23:50:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100609/Deepwater_Horizon_Spill_20100609_2350_CSK2_pub.jpg",
+  "listing_sha256": "96d9ebd1aae1f32bbe946e3aa05bf352e1c94de6203e823df67cc019192af7df"
+ },
+ "2010-06-14T11:51:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100614/Deepwater_Horizon_Spill_CSK_20100614_1151_pub.jpg",
+  "listing_sha256": "1014393eceadeaa14422160aa0636e84844eac0cc7a705d9aaca413570d5b494"
+ },
+ "2010-06-15T11:51:00Z": {
+  "by": "RADARSAT-1",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100615/Deepwater_Horizon_Spill_RS1_20100615_1151UTC_pub.jpg",
+  "listing_sha256": "557243d75094d709aed6d42cb78a2b2830ec628a16dc992a0ca33689d09cb34d"
+ },
+ "2010-06-15T12:09:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100615/Deepwater_Horizon_Spill_CSK_20100615_1209UTC_pub.jpg",
+  "listing_sha256": "557243d75094d709aed6d42cb78a2b2830ec628a16dc992a0ca33689d09cb34d"
+ },
+ "2010-06-16T03:36:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100616/Deepwater_Horizon_Spill_Envisat_20100616_0336_pub.jpg",
+  "listing_sha256": "9b799bf2e1fc7de6068d7b50bc1ab89574f43db1f855cd287e5279b625739707"
+ },
+ "2010-06-16T15:55:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100616/Deepwater_Horizon_Spill_Envisat_20100616_1555_pub.jpg",
+  "listing_sha256": "9b799bf2e1fc7de6068d7b50bc1ab89574f43db1f855cd287e5279b625739707"
+ },
+ "2010-06-17T00:13:00Z": {
+  "by": "RADARSAT-2",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100617/Deepwater_Horizon_Spill_RS2_20100617_0013UTC_pub.jpg",
+  "listing_sha256": "bd70d362136ade969a161c2febf8f144e6304597c54fb4f4218deeeab7ef155c"
+ },
+ "2010-06-17T11:40:00Z": {
+  "by": "RADARSAT-1",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100617/Deepwater_Horizon_Spill_RS1_20100617_1140_pub.jpg",
+  "listing_sha256": "bd70d362136ade969a161c2febf8f144e6304597c54fb4f4218deeeab7ef155c"
+ },
+ "2010-06-17T11:57:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100617/Deepwater_Horizon_Spill_CSK1_20100617_1157_pub.jpg",
+  "listing_sha256": "bd70d362136ade969a161c2febf8f144e6304597c54fb4f4218deeeab7ef155c"
+ },
+ "2010-06-17T23:50:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100617/Deepwater_Horizon_Spill_CSK_20100617_2350UTC_pub.jpg",
+  "listing_sha256": "bd70d362136ade969a161c2febf8f144e6304597c54fb4f4218deeeab7ef155c"
+ },
+ "2010-06-18T00:38:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100618/Deepwater_Horizon_Spill_CSK2_20100618_0038_pub.jpg",
+  "listing_sha256": "b968255f51d3035b06ec9095539babab13b3b2200c17321906b6716e14d9bf68"
+ },
+ "2010-06-18T23:54:00Z": {
+  "by": "RADARSAT-1",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100618/Deepwater_Horizon_Spill_RS1_20100618_2354_pub.jpg",
+  "listing_sha256": "b968255f51d3035b06ec9095539babab13b3b2200c17321906b6716e14d9bf68"
+ },
+ "2010-06-19T03:41:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100619/Deepwater_Horizon_Spill_Envisat_20100619_0341_pub.jpg",
+  "listing_sha256": "fe4467708b919c68c30207a2d1a38d3ef400ceb8155e4ed689f143d58e0d99b8"
+ },
+ "2010-06-19T18:56:00Z": {
+  "by": "MODIS",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100619/Deepwater_Horizon_Spill_MODIS_Aqua_20100619_1856_pub.jpg",
+  "listing_sha256": "fe4467708b919c68c30207a2d1a38d3ef400ceb8155e4ed689f143d58e0d99b8"
+ },
+ "2010-06-19T23:24:00Z": {
+  "by": "RADARSAT-1",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100619/Deepwater_Horizon_Spill_RS1_20100619_2324_pub.jpg",
+  "listing_sha256": "fe4467708b919c68c30207a2d1a38d3ef400ceb8155e4ed689f143d58e0d99b8"
+ },
+ "2010-06-19T23:38:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100619/CSK2_20100619_2338UTC.zip",
+  "listing_sha256": "fe4467708b919c68c30207a2d1a38d3ef400ceb8155e4ed689f143d58e0d99b8"
+ },
+ "2010-06-20T11:44:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100620/Deepwater_Horizon_Spill_CSK3_20100620_1144_pub.jpg",
+  "listing_sha256": "e16db7ae339b3187d8542345e7214099f450ab4e08906848bb14fae424412ee3"
+ },
+ "2010-06-21T16:13:00Z": {
+  "by": "ALOS",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100621/Deepwater_Horizon_Spill_ALOS_20100621_1613_pub.jpg",
+  "listing_sha256": "be5032552a8ad41c975bceda07ca31777da1e034dc9966916eba772a6dcf6e09"
+ },
+ "2010-06-21T23:26:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100621/Deepwater_Horizon_Spill_CSK_20100621_2326_pub.jpg",
+  "listing_sha256": "be5032552a8ad41c975bceda07ca31777da1e034dc9966916eba772a6dcf6e09"
+ },
+ "2010-06-22T03:48:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100622/Deepwater_Horizon_Spill_Envisat_20100622_0348_pub.jpg",
+  "listing_sha256": "a9cb5836fb71d29d2423d4a2385b7153a91e17e7dbcc27e046d8a1e4de9d0338"
+ },
+ "2010-06-22T11:47:00Z": {
+  "by": "RADARSAT-2",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100622/Deepwater_Horizon_Spill_RADARSAT2_20100622_1147_pub.jpg",
+  "listing_sha256": "a9cb5836fb71d29d2423d4a2385b7153a91e17e7dbcc27e046d8a1e4de9d0338"
+ },
+ "2010-06-22T16:06:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100622/Deepwater_Horizon_Spill_Envisat_20100622_1606_pub.jpg",
+  "listing_sha256": "a9cb5836fb71d29d2423d4a2385b7153a91e17e7dbcc27e046d8a1e4de9d0338"
+ },
+ "2010-06-23T16:54:00Z": {
+  "by": "MODIS",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100623/Deepwater_Horizon_Spill_MODIS_20100623_1654_pub.jpg",
+  "listing_sha256": "1b87f2d35cd9d6cd60d3c4462f640cc446da4feddf7dd7acbc79735b7287b862"
+ },
+ "2010-06-24T00:02:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100624/Deepwater_Horizon_Spill_CSK1_20100624_0002_pub.jpg",
+  "listing_sha256": "1353a2affec375d1aa477095bc21bed775a383dcd919e8a141cee20dd37bdddd"
+ },
+ "2010-06-24T00:50:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100624/Deepwater_Horizon_Spill_CSK2_20100624_0050_pub.jpg",
+  "listing_sha256": "1353a2affec375d1aa477095bc21bed775a383dcd919e8a141cee20dd37bdddd"
+ },
+ "2010-06-24T11:59:00Z": {
+  "by": "TerraSAR-X",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100624/Deepwater_Horizon_Spill_TSX_20100624_1159_pub.jpg",
+  "listing_sha256": "1353a2affec375d1aa477095bc21bed775a383dcd919e8a141cee20dd37bdddd"
+ },
+ "2010-06-25T03:54:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100625/Deepwater_Horizon_Spill_Envisat_20100625_0354_pub.jpg",
+  "listing_sha256": "c4aecf64888d9bc8b7beff87d29b35f26837457229c1471c335dced85bab0a4a"
+ },
+ "2010-06-26T11:57:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100626/Deepwater_Horizon_Spill_CSK3_20100626_1157_pub.jpg",
+  "listing_sha256": "db31e11a6962fe8b3d11927fbe37a87f31f811e7468657de007b6bd08d47f380"
+ },
+ "2010-06-26T12:15:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100626/Deepwater_Horizon_Spill_CSK2_20100626_1215_pub.jpg",
+  "listing_sha256": "db31e11a6962fe8b3d11927fbe37a87f31f811e7468657de007b6bd08d47f380"
+ },
+ "2010-06-26T15:41:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100626/Deepwater_Horizon_Spill_Envisat_20100626_1541_pub.jpg",
+  "listing_sha256": "db31e11a6962fe8b3d11927fbe37a87f31f811e7468657de007b6bd08d47f380"
+ },
+ "2010-06-26T16:25:00Z": {
+  "by": "ALOS",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100626/Deepwater_Horizon_Spill_ALOS_20100626_1625_pub.jpg",
+  "listing_sha256": "db31e11a6962fe8b3d11927fbe37a87f31f811e7468657de007b6bd08d47f380"
+ },
+ "2010-06-26T23:50:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100626/Deepwater_Horizon_Spill_CSK3_20100626_2350_pub.jpg",
+  "listing_sha256": "db31e11a6962fe8b3d11927fbe37a87f31f811e7468657de007b6bd08d47f380"
+ },
+ "2010-06-27T11:45:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100627/Deepwater_Horizon_Spill_CSK_20100627_1145_pub.jpg",
+  "listing_sha256": "e08669c109bd388488ade48a31b1f3b812cc5e88ccd9408a29959573f83223fe"
+ },
+ "2010-06-27T11:48:00Z": {
+  "by": "RADARSAT-1",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100627/Deepwater_Horizon_Spill_RS1_20100627_1148_pub.jpg",
+  "listing_sha256": "e08669c109bd388488ade48a31b1f3b812cc5e88ccd9408a29959573f83223fe"
+ },
+ "2010-06-27T12:14:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100627/Deepwater_Horizon_Spill_CSK_20100627_1214_pub.jpg",
+  "listing_sha256": "e08669c109bd388488ade48a31b1f3b812cc5e88ccd9408a29959573f83223fe"
+ },
+ "2010-06-27T16:31:00Z": {
+  "by": "MODIS",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100627/Deepwater_Horizon_Spill_MODIS_20100627_1631_pub.jpg",
+  "listing_sha256": "e08669c109bd388488ade48a31b1f3b812cc5e88ccd9408a29959573f83223fe"
+ },
+ "2010-06-27T23:38:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100627/Deepwater_Horizon_Spill_CSK1_20100627_2338_pub.jpg",
+  "listing_sha256": "e08669c109bd388488ade48a31b1f3b812cc5e88ccd9408a29959573f83223fe"
+ },
+ "2010-06-28T03:59:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100628/Deepwater_Horizon_Spill_Envisat_20100628_0359_pub.jpg",
+  "listing_sha256": "4bd8a9edcd44998bf3681dc9a240753ee2837827b6431bab411b012db1775aee"
+ },
+ "2010-06-28T16:08:00Z": {
+  "by": "ALOS",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100628/Deepwater_Horizon_Spill_ALOS_20100628_1608_pub.jpg",
+  "listing_sha256": "4bd8a9edcd44998bf3681dc9a240753ee2837827b6431bab411b012db1775aee"
+ },
+ "2010-06-29T00:44:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100629/Deepwater_Horizon_Spill_CSK2_20100629_0044_pub.jpg",
+  "listing_sha256": "934b7e2d48be87093f77f708ba2f2704fa34c0a0ec0e297fe175153fdc27f22b"
+ },
+ "2010-06-29T15:46:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100629/Deepwater_Horizon_Spill_Envisat_20100629_1546_pub.jpg",
+  "listing_sha256": "934b7e2d48be87093f77f708ba2f2704fa34c0a0ec0e297fe175153fdc27f22b"
+ },
+ "2010-06-29T23:32:00Z": {
+  "by": "RADARSAT-1",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100629/Deepwater_Horizon_Spill_RS1_20100629_2332_pub.jpg",
+  "listing_sha256": "934b7e2d48be87093f77f708ba2f2704fa34c0a0ec0e297fe175153fdc27f22b"
+ },
+ "2010-06-30T12:00:00Z": {
+  "by": "RADARSAT-1",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100630/Deepwater_Horizon_Spill_RS1_20100630_1200_pub.jpg",
+  "listing_sha256": "7de823b5735e29f97925292e5a1bb6270736c0261952d04175a1ff3024885b0e"
+ },
+ "2010-06-30T23:44:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100630/Deepwater_Horizon_Spill_CSK_20100630_2344_pub.jpg",
+  "listing_sha256": "7de823b5735e29f97925292e5a1bb6270736c0261952d04175a1ff3024885b0e"
+ },
+ "2010-07-01T12:09:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100701/Deepwater_Horizon_Spill_CSK2_20100701_1209_pub.jpg",
+  "listing_sha256": "2045140c8769fc013571434c14f1f660d18b5d22cbfe3b015e8963c50d575aea"
+ },
+ "2010-07-01T23:40:00Z": {
+  "by": "TerraSAR-X",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100701/Deepwater_Horizon_Spill_TSX_20100701_2340_pub.jpg",
+  "listing_sha256": "2045140c8769fc013571434c14f1f660d18b5d22cbfe3b015e8963c50d575aea"
+ },
+ "2010-07-02T03:32:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100702/Deepwater_Horizon_Spill_Envisat_20100702_0332_pub.jpg",
+  "listing_sha256": "eca051a12965ae2587edcad7bd6623854038e1e74c67a1773fe121b1bc661ed5"
+ },
+ "2010-07-02T11:56:00Z": {
+  "by": "RADARSAT-2",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100702/Deepwater_Horizon_Spill_RS2_20100702_1156_pub.jpg",
+  "listing_sha256": "eca051a12965ae2587edcad7bd6623854038e1e74c67a1773fe121b1bc661ed5"
+ },
+ "2010-07-02T15:52:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100702/Deepwater_Horizon_Spill_Envisat_20100702_1552_pub.jpg",
+  "listing_sha256": "eca051a12965ae2587edcad7bd6623854038e1e74c67a1773fe121b1bc661ed5"
+ },
+ "2010-07-02T23:32:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100702/Deepwater_Horizon_Spill_CSK1_20100702_2332_pub.jpg",
+  "listing_sha256": "eca051a12965ae2587edcad7bd6623854038e1e74c67a1773fe121b1bc661ed5"
+ },
+ "2010-07-03T00:02:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100703/Deepwater_Horizon_Spill_CSK3_20100703_0002_pub.jpg",
+  "listing_sha256": "9b09f576a9a80b1e88f022c4570e4571276dc733d1c9670575352cfd30c63c3c"
+ },
+ "2010-07-03T16:12:00Z": {
+  "by": "ALOS",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100703/Deepwater_Horizon_Spill_ALOS_20100703_1612_pub.jpg",
+  "listing_sha256": "9b09f576a9a80b1e88f022c4570e4571276dc733d1c9670575352cfd30c63c3c"
+ },
+ "2010-07-04T16:28:00Z": {
+  "by": "MERIS",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100704/Deepwater_Horizon_Spill_MERIS_20100704_1628_pub.jpg",
+  "listing_sha256": "28ec06aa713d5499415447ebd9fead336cbbed6c2113b535353bf2caf8e56f7f"
+ },
+ "2010-07-05T00:08:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100705/Deepwater_Horizon_Spill_CSK_20100705_0008_pub.jpg",
+  "listing_sha256": "dac167b01dbc57de5d304a383c2e5374e9c07a6470989ea350e21fe7b763fab4"
+ },
+ "2010-07-05T15:58:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100705/Deepwater_Horizon_Spill_Envisat_20100705_1558_pub.jpg",
+  "listing_sha256": "dac167b01dbc57de5d304a383c2e5374e9c07a6470989ea350e21fe7b763fab4"
+ },
+ "2010-07-06T23:38:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100706/Deepwater_Horizon_Spill_CSK3_20100706_2338_pub.jpg",
+  "listing_sha256": "66ebcae3285060a377f566eec2281fca902d8972e009bbb9b659644e5855cb11"
+ },
+ "2010-07-06T23:56:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100706/Deepwater_Horizon_Spill_CSK2_20100706_2356_pub.jpg",
+  "listing_sha256": "66ebcae3285060a377f566eec2281fca902d8972e009bbb9b659644e5855cb11"
+ },
+ "2010-07-07T11:56:00Z": {
+  "by": "RADARSAT-1",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100707/Deepwater_Horizon_Spill_RS1_20100707_1156_pub.jpg",
+  "listing_sha256": "f2c4c079fb40e0ef24afd6f31ca6572a77f3ed66da2037e00f8b125f2d055310"
+ },
+ "2010-07-07T23:56:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100707/Deepwater_Horizon_Spill_CSK3_20100707_2356_pub.jpg",
+  "listing_sha256": "f2c4c079fb40e0ef24afd6f31ca6572a77f3ed66da2037e00f8b125f2d055310"
+ },
+ "2010-07-08T03:44:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100708/Deepwater_Horizon_Spill_Envisat_20100708_0344_pub.jpg",
+  "listing_sha256": "a01cc34efa8251a97fd4b59dd17603500cd78ee68c5b49110f6ab643f3e8eaa6"
+ },
+ "2010-07-08T16:04:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100708/Deepwater_Horizon_Spill_Envisat_20100708_1604_pub.jpg",
+  "listing_sha256": "a01cc34efa8251a97fd4b59dd17603500cd78ee68c5b49110f6ab643f3e8eaa6"
+ },
+ "2010-07-09T11:51:00Z": {
+  "by": "RADARSAT-2",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100709/Deepwater_Horizon_Spill_Radarsat2_20100709_1151_pub.jpg",
+  "listing_sha256": "0a6d0fc6b8be26acce839c4ec8045aa294b533063b6fc50c8cfddba309ebbfb3"
+ },
+ "2010-07-09T12:08:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100709/Deepwater_Horizon_Spill_CSK1_20100709_1208_pub.jpg",
+  "listing_sha256": "0a6d0fc6b8be26acce839c4ec8045aa294b533063b6fc50c8cfddba309ebbfb3"
+ },
+ "2010-07-10T11:21:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100710/Deepwater_Horizon_Spill_CSK3_20100710_1121_pub.jpg",
+  "listing_sha256": "70201880710d4d890b75ee8c2dd6026b5f2dc551294ffbfa15d0ac107cb1d13d"
+ },
+ "2010-07-10T12:08:00Z": {
+  "by": "TerraSAR-X",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100710/Deepwater_Horizon_Spill_TSX_20100710_1208_pub.jpg",
+  "listing_sha256": "70201880710d4d890b75ee8c2dd6026b5f2dc551294ffbfa15d0ac107cb1d13d"
+ },
+ "2010-07-10T12:09:00Z": {
+  "by": "RADARSAT-1",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100710/Deepwater_Horizon_Spill_RS1_20100710_1209_pub.jpg",
+  "listing_sha256": "70201880710d4d890b75ee8c2dd6026b5f2dc551294ffbfa15d0ac107cb1d13d"
+ },
+ "2010-07-11T00:13:00Z": {
+  "by": "RADARSAT-2",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100711/Deepwater_Horizon_Spill__RS2_20100711_0013_pub.jpg",
+  "listing_sha256": "5143f8a6d42ddfa1cef9bc74da01010a43df757579f022443efd2b19936c97b7"
+ },
+ "2010-07-11T03:49:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100711/Deepwater_Horizon_Spill_Envisat_20100711_0349_pub.jpg",
+  "listing_sha256": "5143f8a6d42ddfa1cef9bc74da01010a43df757579f022443efd2b19936c97b7"
+ },
+ "2010-07-11T11:56:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100711/Deepwater_Horizon_Spill_CSK2_20100711_1156_pub.jpg",
+  "listing_sha256": "5143f8a6d42ddfa1cef9bc74da01010a43df757579f022443efd2b19936c97b7"
+ },
+ "2010-07-11T16:09:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100711/Deepwater_Horizon_Spill_Envisat_20100711_1609_pub.jpg",
+  "listing_sha256": "5143f8a6d42ddfa1cef9bc74da01010a43df757579f022443efd2b19936c97b7"
+ },
+ "2010-07-12T12:04:00Z": {
+  "by": "RADARSAT-2",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100712/Deepwater_Horizon_Spill_RS2_20100712_1204_pub.jpg",
+  "listing_sha256": "15125e51f922860ae3c52124bf6090045dd01127792e0c25215ab7b3ad6e26d3"
+ },
+ "2010-07-13T12:15:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100713/Deepwater_Horizon_Spill_CSK3_20100713_1215_pub.jpg",
+  "listing_sha256": "ffde1f640377f14dd2ff47472e8691511679a941876e0bf42ed90cdfaa7be3aa"
+ },
+ "2010-07-14T03:53:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100714/Deepwater_Horizon_Spill_Envisat_20100714_0353_pub.jpg",
+  "listing_sha256": "110a93202e424308865e060766e98b61de4352414c1a96e0bd71526f7895cc6c"
+ },
+ "2010-07-14T11:52:00Z": {
+  "by": "RADARSAT-1",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100714/Deepwater_Horizon_Spill_Radarsat1_20100714_1152_pub.jpg",
+  "listing_sha256": "110a93202e424308865e060766e98b61de4352414c1a96e0bd71526f7895cc6c"
+ },
+ "2010-07-14T16:15:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100714/Deepwater_Horizon_Spill_Envisat_20100714_1615_pub.jpg",
+  "listing_sha256": "110a93202e424308865e060766e98b61de4352414c1a96e0bd71526f7895cc6c"
+ },
+ "2010-07-15T11:14:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100715/Deepwater_Horizon_Spill_CSK3_20100715_1114_pub.jpg",
+  "listing_sha256": "f3eb81ec460edee800485aeeb992a2cdf0c054fb2f5f36cbad00cd15fee6e1d8"
+ },
+ "2010-07-15T15:44:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100715/Deepwater_Horizon_Spill_Envisat_20100715_1544_pub.jpg",
+  "listing_sha256": "f3eb81ec460edee800485aeeb992a2cdf0c054fb2f5f36cbad00cd15fee6e1d8"
+ },
+ "2010-07-16T00:44:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100716/Deepwater_Horizon_Spill_CSK3_20100716_0044_pub.jpg",
+  "listing_sha256": "3d5fb32c3bd2ebe3c4527da2c8e871349538ae77ef2b785be6d9287525d6c9e4"
+ },
+ "2010-07-16T11:47:00Z": {
+  "by": "RADARSAT-2",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100716/Deepwater_Horizon_Spill_RS2_20100716_1147_pub.jpg",
+  "listing_sha256": "3d5fb32c3bd2ebe3c4527da2c8e871349538ae77ef2b785be6d9287525d6c9e4"
+ },
+ "2010-07-16T11:59:00Z": {
+  "by": "TerraSAR-X",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100716/Deepwater_Horizon_Spill_TSX_20100716_1159_pub.jpg",
+  "listing_sha256": "3d5fb32c3bd2ebe3c4527da2c8e871349538ae77ef2b785be6d9287525d6c9e4"
+ },
+ "2010-07-16T23:44:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100716/Deepwater_Horizon_Spill_CSK2_20100716_2344_pub.jpg",
+  "listing_sha256": "3d5fb32c3bd2ebe3c4527da2c8e871349538ae77ef2b785be6d9287525d6c9e4"
+ },
+ "2010-07-17T00:32:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100717/Deepwater_Horizon_Spill_CSK1_20100717_0032_pub.jpg",
+  "listing_sha256": "b9b5acde4843cc9100f830a8ab3e9e2ce11d792b435daa3582241acfe24ce23d"
+ },
+ "2010-07-17T12:05:00Z": {
+  "by": "RADARSAT-1",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100717/Deepwater_Horizon_Spill_RS1_20100717_1205_pub.jpg",
+  "listing_sha256": "b9b5acde4843cc9100f830a8ab3e9e2ce11d792b435daa3582241acfe24ce23d"
+ },
+ "2010-07-17T23:44:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100717/Deepwater_Horizon_Spill_CSK3_20100717_2344_pub.jpg",
+  "listing_sha256": "b9b5acde4843cc9100f830a8ab3e9e2ce11d792b435daa3582241acfe24ce23d"
+ },
+ "2010-07-17T23:48:00Z": {
+  "by": "TerraSAR-X",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100717/Deepwater_Horizon_Spill_TSX_20100717_2348_pub.jpg",
+  "listing_sha256": "b9b5acde4843cc9100f830a8ab3e9e2ce11d792b435daa3582241acfe24ce23d"
+ },
+ "2010-07-18T00:02:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100718/Deepwater_Horizon_Spill_CSK2_20100718_0002_pub.jpg",
+  "listing_sha256": "b9e221e9cb7719131aa2ca3d26e241cd3c9ba6d5a6436f045e8098756766907e"
+ },
+ "2010-07-18T15:49:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100718/Deepwater_Horizon_Spill_Envisat_20100718_1549_pub.jpg",
+  "listing_sha256": "b9e221e9cb7719131aa2ca3d26e241cd3c9ba6d5a6436f045e8098756766907e"
+ },
+ "2010-07-19T00:02:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100719/Deepwater_Horizon_Spill_CSK3_20100719_0002_pub.jpg",
+  "listing_sha256": "18be1be3effed4f392c6c31d0709c719f7def15854e88ad7866c1b14054da7f8"
+ },
+ "2010-07-19T11:56:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100719/Deepwater_Horizon_Spill_CSK_20100719_1156_pub.jpg",
+  "listing_sha256": "18be1be3effed4f392c6c31d0709c719f7def15854e88ad7866c1b14054da7f8"
+ },
+ "2010-07-19T23:49:00Z": {
+  "by": "RADARSAT-1",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100719/Deepwater_Horizon_Spill_RS1_20100719_2349_pub.jpg",
+  "listing_sha256": "18be1be3effed4f392c6c31d0709c719f7def15854e88ad7866c1b14054da7f8"
+ },
+ "2010-07-19T23:50:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100719/Deepwater_Horizon_Spill_CSK1_20100719_2350_pub.jpg",
+  "listing_sha256": "18be1be3effed4f392c6c31d0709c719f7def15854e88ad7866c1b14054da7f8"
+ },
+ "2010-07-20T16:25:00Z": {
+  "by": "MERIS",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100720/Deepwater_Horizon_Spill_MERIS_20100720_1625_pub.jpg",
+  "listing_sha256": "4a1611c4a71d7c2953792917e85210e909ba0fbb7988486b56c5f858f6323e0e"
+ },
+ "2010-07-22T23:56:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100722/Deepwater_Horizon_Spill_CSK2_20100722_2356_pub.jpg",
+  "listing_sha256": "a79f74551cfbb3052ea43451fa6674895a619f73532bc6464ebe2f6909ceec9e"
+ },
+ "2010-07-22T23:57:00Z": {
+  "by": "TerraSAR-X",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100722/Deepwater_Horizon_Spill_TSX_20100722_2357_pub.jpg",
+  "listing_sha256": "a79f74551cfbb3052ea43451fa6674895a619f73532bc6464ebe2f6909ceec9e"
+ },
+ "2010-07-23T16:31:00Z": {
+  "by": "MERIS",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100723/Deepwater_Horizon_Spill_MERIS_20100723_1631_pub.jpg",
+  "listing_sha256": "7c83ca92abdd9268caec3a9c431b59641ea52bb12b9c7ef5f8a6402799adc3ae"
+ },
+ "2010-07-23T23:40:00Z": {
+  "by": "TerraSAR-X",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100723/Deepwater_Horizon_Spill_TSX_20100723_2340_pub.jpg",
+  "listing_sha256": "7c83ca92abdd9268caec3a9c431b59641ea52bb12b9c7ef5f8a6402799adc3ae"
+ },
+ "2010-07-23T23:41:00Z": {
+  "by": "RADARSAT-1",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100723/Deepwater_Horizon_Spill_RS1_20100723_2341_pub.jpg",
+  "listing_sha256": "7c83ca92abdd9268caec3a9c431b59641ea52bb12b9c7ef5f8a6402799adc3ae"
+ },
+ "2010-07-23T23:56:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100723/Deepwater_Horizon_Spill_CSK3_20100723_2356_pub.jpg",
+  "listing_sha256": "7c83ca92abdd9268caec3a9c431b59641ea52bb12b9c7ef5f8a6402799adc3ae"
+ },
+ "2010-07-24T03:40:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100724/Deepwater_Horizon_Spill_Envisat_20100724_0340_pub.jpg",
+  "listing_sha256": "843cc1022acdbd7639adeea293dcf48aec902d8f0b7a786bfdf54a82980349e6"
+ },
+ "2010-07-24T23:44:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100724/Deepwater_Horizon_Spill_CSK1_20100724_2344_pub.jpg",
+  "listing_sha256": "843cc1022acdbd7639adeea293dcf48aec902d8f0b7a786bfdf54a82980349e6"
+ },
+ "2010-07-25T16:17:00Z": {
+  "by": "ALOS",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100725/Deepwater_Horizon_Spill_ALOS_20100725_1617_pub.jpg",
+  "listing_sha256": "5d6c3f87734ece78c1e7ce24e1a7127ab8abbff429d87d41eae6bd2e444ca2fc"
+ },
+ "2010-07-26T00:02:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100726/Deepwater_Horizon_Spill_CSK1_20100726_0002_pub.jpg",
+  "listing_sha256": "383fd34e687d4f6071d942cb0373251c39d0be0dd895022615da1bb998d1bed3"
+ },
+ "2010-07-26T16:36:00Z": {
+  "by": "MERIS",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100726/Deepwater_Horizon_Spill_MERIS_20100726_1636_pub.jpg",
+  "listing_sha256": "383fd34e687d4f6071d942cb0373251c39d0be0dd895022615da1bb998d1bed3"
+ },
+ "2010-07-26T17:19:00Z": {
+  "by": "ASTER",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100726/Deepwater_Horizon_Spill_ASTER_20100726_1719_pub.jpg",
+  "listing_sha256": "383fd34e687d4f6071d942cb0373251c39d0be0dd895022615da1bb998d1bed3"
+ },
+ "2010-07-26T23:53:00Z": {
+  "by": "RADARSAT-1",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100726/Deepwater_Horizon_Spill_RS1_20100726_2353_pub.jpg",
+  "listing_sha256": "383fd34e687d4f6071d942cb0373251c39d0be0dd895022615da1bb998d1bed3"
+ },
+ "2010-07-27T03:44:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100727/Deepwater_Horizon_Spill_Envisat_20100727_0344_pub.jpg",
+  "listing_sha256": "29d12a2b57718d87c68232195e1a2ca983fcc59fce98dd1b05683ea7a2e2e550"
+ },
+ "2010-07-27T11:56:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100727/Deepwater_Horizon_Spill_CSK2_20100727_1156_pub.jpg",
+  "listing_sha256": "29d12a2b57718d87c68232195e1a2ca983fcc59fce98dd1b05683ea7a2e2e550"
+ },
+ "2010-07-29T12:08:00Z": {
+  "by": "RADARSAT-2",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100729/Deepwater_Horizon_Spill_RS2_20100729_1208_pub.jpg",
+  "listing_sha256": "1f7217fc31f2292c4364ba38cd74a88ba3e602cb29e0dab44f4af0fcab1d693b"
+ },
+ "2010-07-29T12:14:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100729/Deepwater_Horizon_Spill_CSK3_20100729_1214_pub.jpg",
+  "listing_sha256": "1f7217fc31f2292c4364ba38cd74a88ba3e602cb29e0dab44f4af0fcab1d693b"
+ },
+ "2010-07-29T16:37:00Z": {
+  "by": "ASTER",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100729/Deepwater_Horizon_Spill_ASTER_20100729_1637_pub.jpg",
+  "listing_sha256": "1f7217fc31f2292c4364ba38cd74a88ba3e602cb29e0dab44f4af0fcab1d693b"
+ },
+ "2010-07-29T23:38:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100729/CSK1_20100729_2338.zip",
+  "listing_sha256": "1f7217fc31f2292c4364ba38cd74a88ba3e602cb29e0dab44f4af0fcab1d693b"
+ },
+ "2010-07-30T03:51:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100730/Deepwater_Horizon_Spill_Envisat_20100730_0351_pub.jpg",
+  "listing_sha256": "f627230b07691552e21735b6abd60845661fa8f7c4e4a25b6086b31e53bbb20e"
+ },
+ "2010-07-30T16:12:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100730/Deepwater_Horizon_Spill_Envisat_20100730_1612_pub.jpg",
+  "listing_sha256": "f627230b07691552e21735b6abd60845661fa8f7c4e4a25b6086b31e53bbb20e"
+ },
+ "2010-07-30T23:56:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100730/Deepwater_Horizon_Spill_CSK1_20100730_2356_pub.jpg",
+  "listing_sha256": "f627230b07691552e21735b6abd60845661fa8f7c4e4a25b6086b31e53bbb20e"
+ },
+ "2010-08-01T00:01:00Z": {
+  "by": "RADARSAT-2",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100801/Deepwater_Horizon_Spill_RS2_20100801_0001_pub.jpg",
+  "listing_sha256": "d1c15c6c67632db14bcce30618cf424e42d1b46b42bdc1634aabc9581694ddc6"
+ },
+ "2010-08-01T00:44:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100801/Deepwater_Horizon_Spill_CSK3_20100801_0044_pub.jpg",
+  "listing_sha256": "d1c15c6c67632db14bcce30618cf424e42d1b46b42bdc1634aabc9581694ddc6"
+ },
+ "2010-08-01T11:15:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100801/Deepwater_Horizon_Spill_CSK2_20100801_1115_pub.jpg",
+  "listing_sha256": "d1c15c6c67632db14bcce30618cf424e42d1b46b42bdc1634aabc9581694ddc6"
+ },
+ "2010-08-02T23:57:00Z": {
+  "by": "TerraSAR-X",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100802/Deepwater_Horizon_Spill_TSX_20100802_2357_pub.jpg",
+  "listing_sha256": "6c6a9e2f5eaf79ff0914fc9102e1e5c44ddf9eda915e3c98116690b940a0f954"
+ },
+ "2010-08-05T04:02:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100805/Deepwater_Horizon_Spill_Envisat_20100805_0402_pub.jpg",
+  "listing_sha256": "7cfd477580271d6d0604a994b0da5679450930ecca36aab36bf656fb8a965032"
+ },
+ "2010-08-05T12:04:00Z": {
+  "by": "RADARSAT-2",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100805/Deepwater_Horizon_Spill_RS2_20100805_1204_pub.jpg",
+  "listing_sha256": "7cfd477580271d6d0604a994b0da5679450930ecca36aab36bf656fb8a965032"
+ },
+ "2010-08-07T11:59:00Z": {
+  "by": "TerraSAR-X",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100807/Deepwater_Horizon_Spill_TSX_20100807_1159_pub.jpg",
+  "listing_sha256": "f5bc47acd96722cae570b38ad01aa8cc9e423a8f13b95df8c4f2d1cb0258b904"
+ },
+ "2010-08-08T00:06:00Z": {
+  "by": "TerraSAR-X",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100808/Deepwater_Horizon_Spill_TSX_20100808_0006_pub.jpg",
+  "listing_sha256": "b1b61095b62b3ce5e7c84a77d02264e38c475b78f9ba1420c26f9ad469fb2fdf"
+ },
+ "2010-08-08T04:08:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100808/Deepwater_Horizon_Spill_Envisat_20100808_0408_pub.jpg",
+  "listing_sha256": "b1b61095b62b3ce5e7c84a77d02264e38c475b78f9ba1420c26f9ad469fb2fdf"
+ },
+ "2010-08-08T16:28:00Z": {
+  "by": "MERIS",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100808/Deepwater_Horizon_Spill_MERIS_20100808_1628_pub.jpg",
+  "listing_sha256": "b1b61095b62b3ce5e7c84a77d02264e38c475b78f9ba1420c26f9ad469fb2fdf"
+ },
+ "2010-08-08T23:56:00Z": {
+  "by": "COSMO-SkyMed",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100808/Deepwater_Horizon_Spill_CSK_20100808_2356_pub.jpg",
+  "listing_sha256": "b1b61095b62b3ce5e7c84a77d02264e38c475b78f9ba1420c26f9ad469fb2fdf"
+ },
+ "2010-08-12T16:03:00Z": {
+  "by": "Envisat",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100812/Deepwater_Horizon_Spill_ENVISAT_20100812_1603_pub.jpg",
+  "listing_sha256": "208dc861b3ac55d93d15bd22fb0dc6eff9bc07c5c985586599503d0bd675279a"
+ },
+ "2010-08-21T16:19:00Z": {
+  "by": "MERIS",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100821/Deepwater_Horizon_Spill_MERIS_20100821_1619_pub.jpg",
+  "listing_sha256": "cd9533bd95c974a0cc8ddbcd0b121f5ba11130a957c2bb433a2248a56f8272bd"
+ },
+ "2010-08-21T16:43:00Z": {
+  "by": "ASTER",
+  "url": "https://satepsanone.nesdis.noaa.gov/pub/OMS/disasters/DeepwaterHorizon/mpsr/2010/20100821/Aster_20100821_1643.zip",
+  "listing_sha256": "cd9533bd95c974a0cc8ddbcd0b121f5ba11130a957c2bb433a2248a56f8272bd"
+ }
+}
