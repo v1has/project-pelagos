@@ -66,6 +66,10 @@ NOAA's maps at 21 heights (0 to 10 feet, every half foot) for five towns. Nothin
 * **Tide gauges of the world:** 828 trends read, 492 kept (at least 30 years, reaching 2015, standard error at most 1 mm a year). 417 rise, 75 fall. They are relative to the ground and not corrected for its movement; PSMSL asks not to use them for planning, and the page repeats that.
   The gauges stand where harbours were, mostly in the north: this is no mean of the ocean.
 
+## Checks
+
+28 December: 163 browser tests and 391 Python tests pass (1 skipped); the three stories and the rooms were walked at six window sizes, the old page at three and at twelve phone settings, with failures and offline. All in one headless Chrome on one laptop. Not tried: Firefox, Safari, a phone in the hand, a person.
+
 ## Looked at and not built
 
 * **Flooding by a tsunami.** Needs the shape of every bay and street, and a different set of equations. Nothing in the page hints at it.

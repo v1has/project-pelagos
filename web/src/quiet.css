@@ -42,3 +42,4 @@ body.phone.shores:not(.land)::before { height: 56%; } body.phone.land #shores { 
 /* A phone on its side: a story's words get the left half from top to bottom. */
 body.phone.land.telling #said, body.phone.land.telling #said:not(.beside) { width: 49%; bottom: 40px; gap: 4px; } body.phone.land.telling #said h2 { font-size: 1.5rem; } body.phone.land.telling #said p { font-size: 0.98rem; line-height: 1.32; } body.phone.land.telling #said .fine { font-size: 0.8rem; line-height: 1.25; } body.phone.land.telling #said .acts { font-size: 1rem; gap: 2px 16px; padding: 0; }
 body.phone.land.telling #said .trace { width: 156px; } body.phone.land.telling #away { left: 104px; top: 5px; } body.phone.land.telling #quiet::before { right: 48%; } body.phone.land.telling #from { right: 50%; }
+#shores .tick:last-of-type { transform: translateX(-72%); } #shores .tick:last-of-type::before { left: 72%; }
