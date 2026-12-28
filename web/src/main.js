@@ -68,7 +68,7 @@ async function main() {
     body.classList.toggle("phone", phone); body.classList.toggle("land", land); body.classList.toggle("tall", phone && !land);
     let room, fill = 1, dial = null;
     if (page.quiet?.on) {        // the quiet page: the whole Earth and nothing beside it
-      const got = page.quiet.kept.length > 0, r = phone && !land ? Math.min(0.47 * w, 0.36 * h) : land ? 0.46 * h : Math.min((got ? 0.35 : 0.43) * h, 0.46 * w), x = land ? w - r - 24 : w / 2, y = (phone ? (land ? 0.48 : got ? 0.36 : 0.42) : got ? 0.385 : 0.46) * h; core.setRoom({ x: x - r, y: y - r, w: 2 * r, h: 2 * r }, { now });
+      const got = page.quiet.kept.length > 0, r = phone && !land ? Math.min(0.47 * w, 0.36 * h) : land ? 0.46 * h : Math.min((got ? 0.35 : 0.43) * h, 0.46 * w), x = land ? w - r - 24 : page.quiet.act && !phone ? Math.max(w / 2, Math.min(w * 0.6, w - 1.02 * r - 10)) : w / 2, y = (phone ? (land ? 0.48 : got ? 0.36 : 0.42) : got ? 0.385 : 0.46) * h; core.setRoom({ x: x - r, y: y - r, w: 2 * r, h: 2 * r }, { now });
       dials.layout({ side: "bottom", centre: null, edge: 0, radius: 200, visible: false }); arcs.layout([0, h], 152, false); walls = []; right = w - 20; return;
     }
     // Where the answers would run into the key, the description gives way.
@@ -177,11 +177,13 @@ async function main() {
   // ---------------------------------------------------------------- arriving
   const q = new URLSearchParams(location.search), want = openLink(core), linked = [...q.keys()].some((k) => k !== "autorot");
   // Whoever comes with an address that asks for something gets it; everybody else gets the sea.
-  if (!linked && !/^#voyage=/.test(location.hash)) { cam.lon = -57; page.quiet.start(); }
+  const shore = ["wave", "oil"].includes(q.get("shore")) ? q.get("shore") : null;      // ?shore=wave: straight to one of the arrivals
+  if ((!linked || shore) && !/^#voyage=/.test(location.hash)) { cam.lon = -57; page.quiet.start(); }
   $("status").hidden = true; body.classList.add("ready"); arrange(); core.start();
   window.__pelagos = core; window.__page = page;
   if (q.get("autorot") === "0") { S.turn = false; core.turning(); }
-  if (q.get("place")) visit(placeOf(q.get("place")));
+  if (shore) { page.quiet.shores.come(); page.quiet.enter(shore); }
+  else if (q.get("place")) visit(placeOf(q.get("place")));
   else if (q.has("section")) startSection({ id: q.get("section") });
   else if (q.has("voyage")) startVoyage(Math.max(0, (parseInt(q.get("voyage"), 10) || 1) - 1));
   else if (want) begin(want);

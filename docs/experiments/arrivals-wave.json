@@ -1,0 +1,921 @@
+{
+ "plan": "docs/experiments/arrivals-plan.md, W",
+ "0.2 degrees": {
+  "buoys used": 33,
+  "left out": [
+   {
+    "name": "54401",
+    "left out": "8 readings in the first two hours"
+   },
+   {
+    "name": "55013",
+    "left out": "8 readings in the first two hours"
+   }
+  ],
+  "W1 median factor": 1.331,
+  "W1 within a factor of 2": 0.909,
+  "W1": true,
+  "model over seen, median": 0.974,
+  "ring, median factor": 1.391,
+  "W2 difference of |ln factor|, 95 %": [
+   -0.044,
+   -0.348,
+   0.094
+  ],
+  "W2": false,
+  "W3 median error of time, %": 2.25,
+  "model late (+) or early (-), median minutes": -1.0,
+  "W3": true,
+  "median likeness of the curves": 0.49,
+  "buoys": [
+   {
+    "name": "21401",
+    "seen": 0.6387,
+    "model": 0.6787,
+    "seen at": 66.5,
+    "model at": 64.5,
+    "start": 24.5,
+    "likeness": [
+     0.49,
+     150.0
+    ],
+    "km": 987
+   },
+   {
+    "name": "21413",
+    "seen": 0.756,
+    "model": 0.5952,
+    "seen at": 80.5,
+    "model at": 79.5,
+    "start": 43.0,
+    "likeness": [
+     0.76,
+     150.0
+    ],
+    "km": 1242
+   },
+   {
+    "name": "21414",
+    "seen": 0.2666,
+    "model": 0.2738,
+    "seen at": 220.5,
+    "model at": 217.0,
+    "start": 176.0,
+    "likeness": [
+     0.51,
+     300.0
+    ],
+    "km": 3086
+   },
+   {
+    "name": "21415",
+    "seen": 0.2682,
+    "model": 0.217,
+    "seen at": 191.5,
+    "model at": 188.0,
+    "start": 145.5,
+    "likeness": [
+     0.47,
+     240.0
+    ],
+    "km": 2669
+   },
+   {
+    "name": "21416",
+    "seen": 0.2612,
+    "model": 0.2926,
+    "seen at": 139.5,
+    "model at": 139.5,
+    "start": 97.5,
+    "likeness": [
+     0.49,
+     180.0
+    ],
+    "km": 2016
+   },
+   {
+    "name": "21418",
+    "seen": 1.6437,
+    "model": 0.9832,
+    "seen at": 32.5,
+    "model at": 32.0,
+    "start": 20.0,
+    "likeness": [
+     0.74,
+     30.0
+    ],
+    "km": 552
+   },
+   {
+    "name": "21419",
+    "seen": 0.5192,
+    "model": 0.5059,
+    "seen at": 89.5,
+    "model at": 87.5,
+    "start": 47.0,
+    "likeness": [
+     0.5,
+     180.0
+    ],
+    "km": 1306
+   },
+   {
+    "name": "32401",
+    "seen": 0.1182,
+    "model": 0.1012,
+    "seen at": 1287.5,
+    "model at": 1298.5,
+    "start": 1189.0,
+    "likeness": [
+     0.52,
+     1170.0
+    ],
+    "km": 15867
+   },
+   {
+    "name": "32411",
+    "seen": 0.1163,
+    "model": 0.1306,
+    "seen at": 1010.5,
+    "model at": 1021.0,
+    "start": 954.0,
+    "likeness": [
+     0.53,
+     -720.0
+    ],
+    "km": 12748
+   },
+   {
+    "name": "32412",
+    "seen": 0.0754,
+    "model": 0.0736,
+    "seen at": 1150.0,
+    "model at": 1135.0,
+    "start": 1093.0,
+    "likeness": [
+     0.52,
+     1080.0
+    ],
+    "km": 14800
+   },
+   {
+    "name": "32413",
+    "seen": 0.1433,
+    "model": 0.1955,
+    "seen at": 1091.0,
+    "model at": 1179.5,
+    "start": 992.0,
+    "likeness": [
+     0.39,
+     -720.0
+    ],
+    "km": 13465
+   },
+   {
+    "name": "43412",
+    "seen": 0.131,
+    "model": 0.1021,
+    "seen at": 813.0,
+    "model at": 801.0,
+    "start": 758.0,
+    "likeness": [
+     0.36,
+     690.0
+    ],
+    "km": 10611
+   },
+   {
+    "name": "43413",
+    "seen": 0.1853,
+    "model": 0.171,
+    "seen at": 902.5,
+    "model at": 913.5,
+    "start": 848.0,
+    "likeness": [
+     0.43,
+     -720.0
+    ],
+    "km": 11551
+   },
+   {
+    "name": "46402",
+    "seen": 0.1272,
+    "model": 0.1814,
+    "seen at": 316.5,
+    "model at": 311.0,
+    "start": 270.5,
+    "likeness": [
+     0.38,
+     210.0
+    ],
+    "km": 4362
+   },
+   {
+    "name": "46403",
+    "seen": 0.093,
+    "model": 0.1282,
+    "seen at": 356.5,
+    "model at": 408.0,
+    "start": 309.5,
+    "likeness": [
+     0.42,
+     180.0
+    ],
+    "km": 4835
+   },
+   {
+    "name": "46404",
+    "seen": 0.1353,
+    "model": 0.1657,
+    "seen at": 533.5,
+    "model at": 597.5,
+    "start": 484.5,
+    "likeness": [
+     0.38,
+     360.0
+    ],
+    "km": 6992
+   },
+   {
+    "name": "46407",
+    "seen": 0.1618,
+    "model": 0.2153,
+    "seen at": 539.5,
+    "model at": 602.0,
+    "start": 491.0,
+    "likeness": [
+     0.4,
+     270.0
+    ],
+    "km": 7160
+   },
+   {
+    "name": "46408",
+    "seen": 0.2091,
+    "model": 0.3336,
+    "seen at": 284.0,
+    "model at": 335.0,
+    "start": 240.5,
+    "likeness": [
+     0.35,
+     420.0
+    ],
+    "km": 3951
+   },
+   {
+    "name": "46409",
+    "seen": 0.0621,
+    "model": 0.0789,
+    "seen at": 409.0,
+    "model at": 471.0,
+    "start": 359.0,
+    "likeness": [
+     0.38,
+     330.0
+    ],
+    "km": 5342
+   },
+   {
+    "name": "46410",
+    "seen": 0.0337,
+    "model": 0.0471,
+    "seen at": 436.0,
+    "model at": 571.0,
+    "start": 392.0,
+    "likeness": [
+     0.53,
+     270.0
+    ],
+    "km": 5579
+   },
+   {
+    "name": "46411",
+    "seen": 0.1825,
+    "model": 0.195,
+    "seen at": 560.5,
+    "model at": 597.5,
+    "start": 511.0,
+    "likeness": [
+     0.53,
+     390.0
+    ],
+    "km": 7481
+   },
+   {
+    "name": "46412",
+    "seen": 0.1104,
+    "model": 0.069,
+    "seen at": 622.0,
+    "model at": 613.5,
+    "start": 570.0,
+    "likeness": [
+     0.47,
+     450.0
+    ],
+    "km": 8391
+   },
+   {
+    "name": "46419",
+    "seen": 0.1302,
+    "model": 0.0885,
+    "seen at": 523.0,
+    "model at": 514.0,
+    "start": 472.5,
+    "likeness": [
+     0.58,
+     450.0
+    ],
+    "km": 6789
+   },
+   {
+    "name": "51406",
+    "seen": 0.1642,
+    "model": 0.2179,
+    "seen at": 815.5,
+    "model at": 849.0,
+    "start": 766.0,
+    "likeness": [
+     0.39,
+     -690.0
+    ],
+    "km": 10816
+   },
+   {
+    "name": "51407",
+    "seen": 0.3034,
+    "model": 0.2804,
+    "seen at": 466.5,
+    "model at": 462.5,
+    "start": 422.0,
+    "likeness": [
+     0.68,
+     870.0
+    ],
+    "km": 6181
+   },
+   {
+    "name": "51425",
+    "seen": 0.131,
+    "model": 0.0913,
+    "seen at": 515.5,
+    "model at": 488.5,
+    "start": 449.0,
+    "likeness": [
+     0.6,
+     330.0
+    ],
+    "km": 6830
+   },
+   {
+    "name": "51426",
+    "seen": 0.0564,
+    "model": 0.1065,
+    "seen at": 636.0,
+    "model at": 683.5,
+    "start": 587.5,
+    "likeness": [
+     0.46,
+     630.0
+    ],
+    "km": 8549
+   },
+   {
+    "name": "52402",
+    "seen": 0.3227,
+    "model": 0.1344,
+    "seen at": 224.5,
+    "model at": 218.5,
+    "start": 176.0,
+    "likeness": [
+     0.65,
+     270.0
+    ],
+    "km": 3159
+   },
+   {
+    "name": "52403",
+    "seen": 0.1269,
+    "model": 0.0778,
+    "seen at": 310.5,
+    "model at": 301.0,
+    "start": 249.0,
+    "likeness": [
+     0.75,
+     450.0
+    ],
+    "km": 3824
+   },
+   {
+    "name": "52405",
+    "seen": 0.0813,
+    "model": 0.0576,
+    "seen at": 244.5,
+    "model at": 235.0,
+    "start": 183.5,
+    "likeness": [
+     0.82,
+     360.0
+    ],
+    "km": 2995
+   },
+   {
+    "name": "52406",
+    "seen": 0.1737,
+    "model": 0.0902,
+    "seen at": 407.5,
+    "model at": 402.0,
+    "start": 359.0,
+    "likeness": [
+     0.58,
+     420.0
+    ],
+    "km": 5380
+   },
+   {
+    "name": "55012",
+    "seen": 0.62,
+    "model": 0.0306,
+    "seen at": 482.5,
+    "model at": 529.5,
+    "start": 481.5,
+    "likeness": [
+     0.29,
+     -720.0
+    ],
+    "km": 6243
+   },
+   {
+    "name": "55023",
+    "seen": 0.0506,
+    "model": 0.0237,
+    "seen at": 576.5,
+    "model at": 563.5,
+    "start": 513.5,
+    "likeness": [
+     0.49,
+     840.0
+    ],
+    "km": 6019
+   }
+  ]
+ },
+ "0.1 degrees": {
+  "buoys used": 33,
+  "left out": [
+   {
+    "name": "54401",
+    "left out": "8 readings in the first two hours"
+   },
+   {
+    "name": "55013",
+    "left out": "8 readings in the first two hours"
+   }
+  ],
+  "W1 median factor": 1.238,
+  "W1 within a factor of 2": 0.909,
+  "W1": true,
+  "model over seen, median": 0.921,
+  "ring, median factor": 1.391,
+  "W2 difference of |ln factor|, 95 %": [
+   -0.116,
+   -0.431,
+   0.012
+  ],
+  "W2": false,
+  "W3 median error of time, %": 2.05,
+  "model late (+) or early (-), median minutes": -5.5,
+  "W3": true,
+  "median likeness of the curves": 0.71,
+  "buoys": [
+   {
+    "name": "21401",
+    "seen": 0.6387,
+    "model": 0.6096,
+    "seen at": 66.5,
+    "model at": 63.5,
+    "start": 23.5,
+    "likeness": [
+     0.72,
+     150.0
+    ],
+    "km": 987
+   },
+   {
+    "name": "21413",
+    "seen": 0.756,
+    "model": 0.6107,
+    "seen at": 80.5,
+    "model at": 78.5,
+    "start": 43.5,
+    "likeness": [
+     0.84,
+     150.0
+    ],
+    "km": 1242
+   },
+   {
+    "name": "21414",
+    "seen": 0.2669,
+    "model": 0.2528,
+    "seen at": 220.5,
+    "model at": 215.5,
+    "start": 175.5,
+    "likeness": [
+     0.64,
+     300.0
+    ],
+    "km": 3086
+   },
+   {
+    "name": "21415",
+    "seen": 0.2682,
+    "model": 0.2471,
+    "seen at": 191.5,
+    "model at": 187.0,
+    "start": 146.0,
+    "likeness": [
+     0.6,
+     270.0
+    ],
+    "km": 2669
+   },
+   {
+    "name": "21416",
+    "seen": 0.2612,
+    "model": 0.2941,
+    "seen at": 139.5,
+    "model at": 139.0,
+    "start": 97.5,
+    "likeness": [
+     0.62,
+     150.0
+    ],
+    "km": 2016
+   },
+   {
+    "name": "21418",
+    "seen": 1.6437,
+    "model": 0.9635,
+    "seen at": 32.5,
+    "model at": 31.5,
+    "start": 20.0,
+    "likeness": [
+     0.77,
+     30.0
+    ],
+    "km": 552
+   },
+   {
+    "name": "21419",
+    "seen": 0.5192,
+    "model": 0.4884,
+    "seen at": 89.5,
+    "model at": 86.5,
+    "start": 46.5,
+    "likeness": [
+     0.66,
+     180.0
+    ],
+    "km": 1306
+   },
+   {
+    "name": "32401",
+    "seen": 0.1182,
+    "model": 0.1292,
+    "seen at": 1287.5,
+    "model at": 1272.5,
+    "start": 1187.0,
+    "likeness": [
+     0.5,
+     990.0
+    ],
+    "km": 15867
+   },
+   {
+    "name": "32411",
+    "seen": 0.1163,
+    "model": 0.0931,
+    "seen at": 1010.5,
+    "model at": 996.0,
+    "start": 955.5,
+    "likeness": [
+     0.7,
+     810.0
+    ],
+    "km": 12748
+   },
+   {
+    "name": "32412",
+    "seen": 0.0754,
+    "model": 0.0977,
+    "seen at": 1150.0,
+    "model at": 1176.5,
+    "start": 1092.5,
+    "likeness": [
+     0.56,
+     990.0
+    ],
+    "km": 14800
+   },
+   {
+    "name": "32413",
+    "seen": 0.1433,
+    "model": 0.1607,
+    "seen at": 1091.0,
+    "model at": 1077.0,
+    "start": 991.0,
+    "likeness": [
+     0.66,
+     900.0
+    ],
+    "km": 13465
+   },
+   {
+    "name": "43412",
+    "seen": 0.131,
+    "model": 0.1238,
+    "seen at": 813.0,
+    "model at": 801.0,
+    "start": 760.5,
+    "likeness": [
+     0.68,
+     720.0
+    ],
+    "km": 10611
+   },
+   {
+    "name": "43413",
+    "seen": 0.1853,
+    "model": 0.1202,
+    "seen at": 902.5,
+    "model at": 889.0,
+    "start": 848.0,
+    "likeness": [
+     0.74,
+     750.0
+    ],
+    "km": 11551
+   },
+   {
+    "name": "46402",
+    "seen": 0.1272,
+    "model": 0.1185,
+    "seen at": 316.5,
+    "model at": 310.0,
+    "start": 268.5,
+    "likeness": [
+     0.66,
+     360.0
+    ],
+    "km": 4362
+   },
+   {
+    "name": "46403",
+    "seen": 0.093,
+    "model": 0.1167,
+    "seen at": 356.5,
+    "model at": 350.0,
+    "start": 308.5,
+    "likeness": [
+     0.75,
+     390.0
+    ],
+    "km": 4835
+   },
+   {
+    "name": "46404",
+    "seen": 0.1353,
+    "model": 0.1133,
+    "seen at": 533.5,
+    "model at": 525.0,
+    "start": 484.5,
+    "likeness": [
+     0.74,
+     570.0
+    ],
+    "km": 6992
+   },
+   {
+    "name": "46407",
+    "seen": 0.1618,
+    "model": 0.2513,
+    "seen at": 539.5,
+    "model at": 617.0,
+    "start": 492.0,
+    "likeness": [
+     0.71,
+     480.0
+    ],
+    "km": 7160
+   },
+   {
+    "name": "46408",
+    "seen": 0.209,
+    "model": 0.2024,
+    "seen at": 284.0,
+    "model at": 278.5,
+    "start": 238.0,
+    "likeness": [
+     0.64,
+     330.0
+    ],
+    "km": 3951
+   },
+   {
+    "name": "46409",
+    "seen": 0.0621,
+    "model": 0.075,
+    "seen at": 409.0,
+    "model at": 473.0,
+    "start": 359.0,
+    "likeness": [
+     0.71,
+     390.0
+    ],
+    "km": 5342
+   },
+   {
+    "name": "46410",
+    "seen": 0.0337,
+    "model": 0.0362,
+    "seen at": 436.0,
+    "model at": 431.0,
+    "start": 391.0,
+    "likeness": [
+     0.74,
+     480.0
+    ],
+    "km": 5579
+   },
+   {
+    "name": "46411",
+    "seen": 0.1825,
+    "model": 0.1353,
+    "seen at": 560.5,
+    "model at": 551.5,
+    "start": 510.0,
+    "likeness": [
+     0.73,
+     570.0
+    ],
+    "km": 7481
+   },
+   {
+    "name": "46412",
+    "seen": 0.1104,
+    "model": 0.0934,
+    "seen at": 622.0,
+    "model at": 612.5,
+    "start": 571.0,
+    "likeness": [
+     0.42,
+     540.0
+    ],
+    "km": 8391
+   },
+   {
+    "name": "46419",
+    "seen": 0.1302,
+    "model": 0.1039,
+    "seen at": 523.0,
+    "model at": 513.5,
+    "start": 472.5,
+    "likeness": [
+     0.69,
+     570.0
+    ],
+    "km": 6789
+   },
+   {
+    "name": "51406",
+    "seen": 0.1642,
+    "model": 0.1887,
+    "seen at": 815.5,
+    "model at": 843.0,
+    "start": 765.5,
+    "likeness": [
+     0.77,
+     690.0
+    ],
+    "km": 10816
+   },
+   {
+    "name": "51407",
+    "seen": 0.3034,
+    "model": 0.2615,
+    "seen at": 466.5,
+    "model at": 459.5,
+    "start": 423.0,
+    "likeness": [
+     0.71,
+     960.0
+    ],
+    "km": 6181
+   },
+   {
+    "name": "51425",
+    "seen": 0.131,
+    "model": 0.0869,
+    "seen at": 515.5,
+    "model at": 486.5,
+    "start": 449.0,
+    "likeness": [
+     0.73,
+     360.0
+    ],
+    "km": 6830
+   },
+   {
+    "name": "51426",
+    "seen": 0.0564,
+    "model": 0.0833,
+    "seen at": 636.0,
+    "model at": 678.0,
+    "start": 586.5,
+    "likeness": [
+     0.71,
+     510.0
+    ],
+    "km": 8549
+   },
+   {
+    "name": "52402",
+    "seen": 0.3227,
+    "model": 0.1378,
+    "seen at": 224.5,
+    "model at": 219.5,
+    "start": 176.5,
+    "likeness": [
+     0.76,
+     240.0
+    ],
+    "km": 3159
+   },
+   {
+    "name": "52403",
+    "seen": 0.1269,
+    "model": 0.075,
+    "seen at": 310.5,
+    "model at": 300.0,
+    "start": 249.0,
+    "likeness": [
+     0.8,
+     330.0
+    ],
+    "km": 3824
+   },
+   {
+    "name": "52405",
+    "seen": 0.0813,
+    "model": 0.0571,
+    "seen at": 244.5,
+    "model at": 235.5,
+    "start": 184.0,
+    "likeness": [
+     0.87,
+     390.0
+    ],
+    "km": 2995
+   },
+   {
+    "name": "52406",
+    "seen": 0.1737,
+    "model": 0.0996,
+    "seen at": 407.5,
+    "model at": 403.0,
+    "start": 359.5,
+    "likeness": [
+     0.82,
+     390.0
+    ],
+    "km": 5380
+   },
+   {
+    "name": "55012",
+    "seen": 0.62,
+    "model": 0.0247,
+    "seen at": 482.5,
+    "model at": 529.0,
+    "start": 470.5,
+    "likeness": [
+     0.28,
+     -750.0
+    ],
+    "km": 6243
+   },
+   {
+    "name": "55023",
+    "seen": 0.0506,
+    "model": 0.024,
+    "seen at": 576.5,
+    "model at": 567.0,
+    "start": 517.5,
+    "likeness": [
+     0.61,
+     540.0
+    ],
+    "km": 6019
+   }
+  ]
+ }
+}

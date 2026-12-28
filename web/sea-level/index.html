@@ -4,20 +4,20 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Norfolk · Pelagos</title>
-<meta name="description" content="Stand on a street in Norfolk, Virginia, and pull the sea up. NOAA's flood maps, one after the other.">
+<title>The sea itself · Pelagos</title>
+<meta name="description" content="Stand on a street and pull the sea up, in five places. NOAA's flood maps, one after the other.">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../src/base.css">
 <link rel="stylesheet" href="room.css">
-<link rel="preload" href="rise.png" as="image">
 </head>
 <body>
-<canvas id="map" tabindex="0" aria-label="Map of Norfolk, Virginia. Press a street to stand there; with the arrow keys the place moves."></canvas>
+<canvas id="map" tabindex="0" aria-label="Map. Press a street to stand there; with the arrow keys the place moves."></canvas>
 <canvas id="ink" aria-hidden="true"></canvas>
 <a id="mast" href="../">Pelagos</a>
 <nav id="ways" aria-label="Ways out"><button id="back">back to the globe</button></nav>
+<nav id="towns" aria-label="Places"></nav>
 <button id="left-out">what is left out?</button>
-<div id="staff" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Height of the sea above the average high tide" aria-valuemin="0" aria-valuemax="183" aria-valuenow="0" aria-valuetext="as it is"></div>
+<div id="staff" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Height of the sea above the average high tide" aria-valuemin="0" aria-valuemax="305" aria-valuenow="0" aria-valuetext="as it is"></div>
 <section id="said" aria-live="polite"><h1></h1><p class="text"></p><canvas id="days" hidden role="img"></canvas><div class="acts"></div><p class="fine"></p></section>
 <p id="from"></p>
 <p id="status" role="status">The map is coming…</p>

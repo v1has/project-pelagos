@@ -1,24 +1,29 @@
-// The sea-level room. One stands on a street of Norfolk and pulls the sea up. The flood is NOAA's: rise.png (scripts/build_rise.py)
-// says for every place at which height of the sea the water arrives. At 1, 3 and 6 feet that is NOAA's map to the pixel; between
-// them it is estimated from NOAA's shading, and the page says which of the two one is looking at.
+// The sea-level room. One stands on a street and pulls the sea up, half a foot at a time, because NOAA has drawn a map for each half foot:
+// places/<id>.png (scripts/build_places.py) says for every point at which of them the water arrives. Nothing in between is estimated.
+// Five places, each with another reason for the sea to come.
 import { el, setChildren } from "../src/ui.js";
 import { write, answer, letters, lettering, YOURS, SAID, DIM } from "../src/hand.js";
 import { program } from "../src/gl.js";
 
-export const FOOT = 0.3048, NOAA = [1, 3, 6], TOP = 6, STEPS = 40, TALL = 1.7, PIXEL_M = 30.6;
+export const FOOT = 0.3048, STEP = 0.5, TOP = 10, SURE = [1, 3, 6, 10], TALL = 1.7;
 const $ = (id) => document.getElementById(id), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // ---------------------------------------------------------------- what the file says
-// A place: from = the height of the sea, in feet, at which water arrives (0: it is sea; Infinity: not by 6 ft);
-// low = the first of NOAA's heights at which it lies below the water without being connected; unsure = NOAA's confidence is low, for each of the three.
-export function placeOf(px, i) { const r = px[4 * i], g = px[4 * i + 1], b = px[4 * i + 2]; return { from: r === 0 ? 0 : r === 255 ? Infinity : r / STEPS, low: g, unsure: NOAA.map((_, k) => !!(b >> k & 1)) }; }
-// The share of the land on this map that the sea covers, for every step of the height.
-export function flooded(px) { const h = new Float64Array(256); for (let i = 0; i < px.length; i += 4) h[px[i]]++; let land = 0, s = 0; for (let v = 1; v < 256; v++) land += h[v]; const out = new Float64Array(TOP * STEPS + 1); for (let v = 1; v <= TOP * STEPS; v++) { s += h[v]; out[v] = s / land; } return out; }
+// A point: from = the height of the sea, in feet, at which NOAA's map has water there (0: it is sea; Infinity: not by 10 ft); low = the first
+// height at which it lies below the water without a way for it (null: never); unsure = less than 80 % sure at 1, 3, 6 and 10 ft; walled = behind levees.
+export function placeOf(px, i) { const r = px[4 * i], g = px[4 * i + 1], b = px[4 * i + 2]; return { from: r === 255 ? Infinity : r * STEP, low: g === 255 ? null : g * STEP, unsure: SURE.map((_, k) => !!((b >> k) & 1)), walled: !!(b & 16) }; }
+// The share of the land on this map that the sea covers, for every half foot.
+export function flooded(px) { const h = new Float64Array(256); for (let i = 0; i < px.length; i += 4) h[px[i]]++; let land = 0, s = 0; for (let v = 1; v < 256; v++) land += h[v]; const out = new Float64Array(TOP / STEP + 1); for (let v = 1; v < out.length; v++) { s += h[v]; out[v] = s / land; } return out; }
 // How deep one stands in it, in words. depth in metres.
 export const body = (d) => (d < 0.06 ? "The sea is here." : d < 0.2 ? "Over your shoes." : d < 0.38 ? "Half way to your knees." : d < 0.6 ? "Up to your knees." : d < 0.8 ? "Over your knees." : d < 1.05 ? "Up to your waist." : d < 1.35 ? "Up to your chest." : d < 1.52 ? "Up to your neck." : d < TALL ? "Up to your eyes." : "Over your head.");
-// Where a hand that comes near one of NOAA's three heights ends up: on it.
-export const catchLevel = (ft) => { const n = [0, ...NOAA].find((x) => Math.abs(x - ft) < 0.07); return n ?? clamp(ft, 0, TOP); };
-export const isNoaa = (ft) => NOAA.some((x) => Math.abs(x - ft) < 0.013);
+// The hand moves freely, the sea stands where NOAA has a map.
+export const catchLevel = (ft) => clamp(Math.round(ft / STEP) * STEP, 0, TOP);
+export function readPlaces(d) {
+  const num = (x, a, b) => typeof x === "number" && Number.isFinite(x) && x >= a && x <= b, txt = (x, n) => typeof x === "string" && x.length <= n && !!x, bad = (m) => { throw new Error(`places.json: ${m}`); };
+  if (d?.format !== "pelagos-places" || d.version !== 1 || d.steps_ft !== STEP || d.top_ft !== TOP || !Array.isArray(d.places) || !d.places.length || d.places.length > 20) bad("unknown format");
+  for (const q of d.places) { if (!/^[a-z-]{2,30}$/.test(q.id) || !txt(q.name, 60) || !txt(q.why, 300) || !num(q.at?.[0], -90, 90) || !num(q.at?.[1], -180, 180) || !num(q.pixel_m, 1, 100) || q.covered?.length !== TOP / STEP + 1 || !num(q.gauge?.mm_a_year, -50, 50) || !Array.isArray(q.names) || !q.names.every((n) => txt(n[0], 40) && num(n[1], 0, 1024) && num(n[2], 0, 1024))) bad(q.id); for (const f of [q.flood, q.ground]) if (!/^[a-z-]+\.png$/.test(f?.file)) bad("a file"); }
+  return d;
+}
 
 const VS = `#version 300 es
 void main() { vec2 p = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.); gl_Position = vec4(p, 0., 1.); }`;
@@ -29,10 +34,10 @@ vec3 water(float m) { vec3 c = mix(vec3(.894, 1., .984), vec3(.553, .910, .863),
 void main() {
   vec2 s = vec2(gl_FragCoord.x, uSize.y - gl_FragCoord.y), p = uAt + (s - .5 * uSize) / uZoom; vec2 q = p - .5, f = fract(q); ivec2 i = ivec2(floor(q));
   if (p.x < 0. || p.y < 0. || p.x > 1024. || p.y > 1024.) { o = vec4(.0157, .0235, .0392, 1.); return; }
-  float wet = 0., old = 0., deep = 0., low = 0.;
+  float wet = 0., old = 0., deep = 0., low = 0., wall = 0.;
   for (int k = 0; k < 4; k++) {
-    ivec2 d = ivec2(k & 1, k >> 1); vec3 t = floor(texelFetch(uRise, clamp(i + d, ivec2(0), ivec2(1023)), 0).rgb * 255. + .5); float w = (d.x == 1 ? f.x : 1. - f.x) * (d.y == 1 ? f.y : 1. - f.y), l = uLevel * ${STEPS}.;
-    if (t.r < .5) old += w; else if (t.r <= l + .01 && t.r < 254.5) { wet += w; deep += w * (l - t.r) / ${STEPS}. * ${FOOT}; } else if (t.g > .5 && t.g <= uLevel + .01) low += w;
+    ivec2 d = ivec2(k & 1, k >> 1); vec3 t = floor(texelFetch(uRise, clamp(i + d, ivec2(0), ivec2(1023)), 0).rgb * 255. + .5); float w = (d.x == 1 ? f.x : 1. - f.x) * (d.y == 1 ? f.y : 1. - f.y), l = uLevel * 2.;
+    if (t.r < .5) old += w; else if (t.r <= l + .01 && t.r < 254.5) { wet += w; deep += w * (l - t.r) * ${FOOT / 2}; } else if (t.g <= l + .01) low += w; if (t.b > 15.5) wall += w;
   }
   float g = texture(uGround, p / 1024.).r, road = smoothstep(.315, .40, g), land = smoothstep(.17, .26, g);
   vec3 c = mix(vec3(.047, .055, .067), vec3(.082, .090, .102), land) + road * vec3(.27, .285, .305);
@@ -42,24 +47,42 @@ void main() {
   float shore = 1. - smoothstep(.0, .42, abs(old - .5)); c += shore * vec3(.30, .33, .35) * (1. - .5 * flood);
   if (wet > 0.) { vec3 w = water(deep / wet); c = mix(c, w * (1. - .12 * road) + road * .10, flood * .96); }
   float hatch = step(mod((s.x + s.y) / uDpr, 6.), 1.5); c = mix(c, vec3(.184, .753, .710), smoothstep(.4, .6, low) * hatch * .85 * (1. - flood));
+  // Behind walls: the wall itself, and dots where NOAA draws no flood however high the sea stands.
+  float keep = smoothstep(.0, .4, uLevel); c = mix(c, vec3(1., .82, .4), (1. - smoothstep(.0, .46, abs(wall - .5))) * step(.02, wall) * step(wall, .98) * (.35 + .65 * keep));
+  vec2 cell = mod(s / uDpr, 9.) - 4.5; c = mix(c, vec3(1., .82, .4), step(length(cell), .8) * smoothstep(.6, .9, wall) * (1. - sea) * .5 * keep);
   o = vec4(c, 1.);
 }`;
 
 class Room {
   constructor() {
-    Object.assign(this, { at: [545, 560], zoom: 1, to: null, level: 0, shown: 0, mark: null, place: null, raised: false, page: "water", year: 2020, talk: "", t: 0, dirty: true });
+    Object.assign(this, { at: [512, 512], zoom: 1, to: null, level: 0, shown: 0, mark: null, place: null, raised: false, page: "water", year: 2020, talk: "", t: 0, dirty: true });
     this.map = $("map"); this.ink = $("ink"); this.g = this.ink.getContext("2d"); this.staff = $("staff"); this.box = $("said"); [this.h, this.p, this.f] = [this.box.querySelector("h1"), this.box.querySelector(".text"), this.box.querySelector(".fine")]; this.acts = this.box.querySelector(".acts"); this.days = $("days");
   }
   async open() {
     const gl = this.gl = this.map.getContext("webgl2", { antialias: false, alpha: false }); if (!gl) throw new Error("This page needs WebGL 2, which this browser does not offer.");
-    const image = async (src) => { const i = new Image(); i.src = src; await i.decode(); return i; }, [rise, ground, src] = await Promise.all([image("rise.png"), image("basemap_dark.png"), fetch("sources.json").then((r) => { if (!r.ok) throw new Error("sources.json"); return r.json(); }), lettering]); this.src = src;
-    const cv = new OffscreenCanvas(1024, 1024), c = cv.getContext("2d", { willReadFrequently: true }); c.drawImage(rise, 0, 0); this.px = c.getImageData(0, 0, 1024, 1024).data; this.share = flooded(this.px);
+    const [d] = await Promise.all([fetch("places.json").then((r) => { if (!r.ok) throw new Error("places.json"); return r.json(); }), lettering]); this.all = readPlaces(d).places; this.data = d;
+    const want = new URLSearchParams(location.search).get("at"); this.now = this.all.find((q) => q.id === want) || this.all[0]; await this._fetch(this.now);
     ({ p: this.prog, u: this.u } = program(gl, VS, FS)); gl.bindVertexArray(gl.createVertexArray()); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-    const tex = (unit, img, f) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, img); for (const n of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, n, f); for (const n of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, n, gl.CLAMP_TO_EDGE); }; tex(0, new ImageData(this.px, 1024, 1024), gl.NEAREST); tex(1, ground, gl.LINEAR);
+    const tex = (unit, img, f) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, img); for (const n of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, n, f); for (const n of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, n, gl.CLAMP_TO_EDGE); }; this.tex = tex; tex(0, new ImageData(this.px, 1024, 1024), gl.NEAREST); tex(1, this.ground, gl.LINEAR);
     this.map.addEventListener("webglcontextlost", (e) => { e.preventDefault(); this.lost = true; $("status").hidden = false; $("status").textContent = "The browser reset the graphics. Reload the page."; });
-    const sp = src.sewells_point, y = (s) => { const [m, , yr] = s.split("/").map(Number); return yr + (m - 0.5) / 12; }; this.risen = (sp.historical_trend_mm_yr * (y(sp.end_date) - y(sp.start_date))) / 1000; this.since = sp.start_date.slice(-4); this.until = sp.end_date.slice(-4); this.years = Object.fromEntries(sp.minor_htf_days_per_year_by_decade.map((r) => [r.decade, [r.low, r.high]]));
-    $("from").textContent = `Flood maps: NOAA Office for Coastal Management. Tide gauge: NOAA, ${sp.station_name}. Ground: ${src.basemap_attribution.replace(/ \(.*/, "")}.`;
+    this._know(); setChildren($("towns"), this.all.map((q) => { const b = el("button", { "data-id": q.id }, q.name); b.addEventListener("click", () => this.go(q.id)); return b; })); this._towns();
     this._hands(); this.layout(); this.zoom = this.least * (this.phone ? 1.35 : 1.12); this._hold(); $("status").hidden = true; document.body.classList.add("ready"); this.tell(); requestAnimationFrame((t) => this._frame(t)); return this;
+  }
+  async _fetch(q) {
+    const image = async (f) => { const i = new Image(); i.src = `places/${f}`; await i.decode(); return i; }, [flood, ground] = await Promise.all([image(q.flood.file), image(q.ground.file)]);
+    const cv = new OffscreenCanvas(1024, 1024), c = cv.getContext("2d", { willReadFrequently: true }); c.drawImage(flood, 0, 0); this.px = c.getImageData(0, 0, 1024, 1024).data; this.share = flooded(this.px); this.ground = ground;
+  }
+  // What the gauge says of this place: how much the sea has risen since it began, what is expected, how often it floods.
+  _know() {
+    const q = this.now, g = q.gauge; this.risen = (g.mm_a_year * (g.to - g.from)) / 1000; this.since = Math.floor(g.from); this.until = Math.floor(g.to); this.years = q.days || {}; this.year = +Object.keys(this.years)[0] || 2020; const e = q.expected_cm?.["2100"]; this.by2100 = e ? [Math.min(...Object.values(e)) / 100, Math.max(...Object.values(e)) / 100] : null; document.title = `${q.name} · Pelagos`;
+    this.map.setAttribute("aria-label", `Map of ${q.name}. Press a street to stand there; with the arrow keys the place moves.`); $("from").textContent = `Flood maps: NOAA Office for Coastal Management, ${q.fetched.slice(0, 4)}. Tide gauge: NOAA, ${g.name}. Streets: US Census Bureau.`;
+  }
+  _towns() { for (const b of $("towns").children) b.setAttribute("aria-pressed", `${b.dataset.id === this.now.id}`); }
+  // To another place: the picture goes dark, and the next one is there. The sea falls back to where it is.
+  async go(id) {
+    const q = this.all.find((x) => x.id === id); if (!q || q === this.now || this.moving) return; this.moving = true; document.body.classList.add("moving"); const wait = new Promise((r) => setTimeout(r, still ? 0 : 380));
+    try { const was = this.now; try { this.now = q; await this._fetch(q); } catch (e) { this.now = was; throw e; } await wait; Object.assign(this, { mark: null, place: null, level: 0, shown: 0, page: "water", raised: false, talk: "" }); this._know(); this._towns(); this.tex(0, new ImageData(this.px, 1024, 1024), this.gl.NEAREST); this.tex(1, this.ground, this.gl.LINEAR); this.at = [512, 512]; this.zoom = this.least * (this.phone ? 1.35 : 1.12); this._hold(); this.tell(); history.replaceState(null, "", `?at=${q.id}`); }
+    catch (e) { console.warn(e); this.say("This map did not come.", "Try again."); } this.moving = false; document.body.classList.remove("moving"); this.dirty = true;
   }
 
   // ---------------------------------------------------------------- where things are
@@ -88,15 +111,15 @@ class Room {
     let hand = null; const pull = (e) => { this.raise(((this.foot - e.clientY - hand) / this.per) / FOOT); };
     staff.addEventListener("pointerdown", (e) => { try { staff.setPointerCapture(e.pointerId); } catch { /* synthetic */ } const d = this.foot - e.clientY - this.level * FOOT * this.per; hand = Math.abs(d) < 34 ? d : 0; pull(e); }); staff.addEventListener("pointermove", (e) => { if (hand !== null) pull(e); });
     for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) staff.addEventListener(n, () => (hand = null));
-    staff.addEventListener("keydown", (e) => { const n = { ArrowUp: 0.1, ArrowRight: 0.1, ArrowDown: -0.1, ArrowLeft: -0.1 }[e.key]; let to = n ? this.level + n : null; if (e.key === "Home") to = 0; if (e.key === "End") to = TOP; if (e.key === "PageUp") to = NOAA.find((x) => x > this.level + 0.02) ?? TOP; if (e.key === "PageDown") to = [0, ...NOAA].filter((x) => x < this.level - 0.02).pop() ?? 0; if (to === null) return; e.preventDefault(); this.raise(to, !n); });
-    staff.addEventListener("wheel", (e) => { e.preventDefault(); this.raise(this.level - clamp(e.deltaY, -100, 100) * 0.002); }, { passive: false });
+    staff.addEventListener("keydown", (e) => { const n = { ArrowUp: STEP, ArrowRight: STEP, ArrowDown: -STEP, ArrowLeft: -STEP }[e.key]; let to = n ? this.level + n : null; if (e.key === "Home") to = 0; if (e.key === "End") to = TOP; if (e.key === "PageUp") to = this.level + 2; if (e.key === "PageDown") to = this.level - 2; if (to === null) return; e.preventDefault(); this.raise(to); });
+    staff.addEventListener("wheel", (e) => { e.preventDefault(); this.roll = (this.roll || 0) - clamp(e.deltaY, -100, 100) * 0.006; if (Math.abs(this.roll) >= STEP) { this.raise(this.level + Math.sign(this.roll) * STEP); this.roll = 0; } }, { passive: false });
     $("back").addEventListener("click", () => this.leave("../")); $("mast").addEventListener("click", (e) => { e.preventDefault(); this.leave("../"); }); $("left-out").addEventListener("click", () => { this.page = this.page === "out" ? "water" : "out"; this.tell(); });
     addEventListener("keydown", (e) => { if (e.key !== "Escape") return; if (this.page !== "water") { this.page = "water"; this.tell(); } else this.leave("../"); }); addEventListener("resize", () => this.layout()); addEventListener("pageshow", (e) => { if (e.persisted) document.body.classList.remove("going"); });
   }
   _zoomAt(x, y, k) { const p = this.toMap(x, y); this.zoom = clamp(this.zoom * k, this.least, this.least * 7); const q = this.toMap(x, y); this.at = [this.at[0] + p[0] - q[0], this.at[1] + p[1] - q[1]]; this._hold(); }
   leave(to) { document.body.classList.add("going"); setTimeout(() => (location.href = to), still ? 0 : 420); }
   stand(p) { const [x, y] = p.map((v) => clamp(Math.floor(v), 0, 1023)); this.mark = [x + 0.5, y + 0.5]; this.place = placeOf(this.px, y * 1024 + x); this.page = "water"; this.tell(); this.dirty = true; }
-  raise(ft, exact) { ft = exact ? clamp(ft, 0, TOP) : catchLevel(ft); if (ft === this.level) return; if (isNoaa(ft) && !isNoaa(this.level)) navigator.vibrate?.(8); this.level = ft; this.raised ||= ft > 0; if (this.page !== "water") this.page = "water"; this.tell(); this.dirty = true; }
+  raise(ft) { ft = catchLevel(ft); if (ft === this.level) return; navigator.vibrate?.(6); this.level = ft; this.raised ||= ft > 0; if (this.page !== "water") this.page = "water"; this.tell(); this.dirty = true; }
 
   // ---------------------------------------------------------------- words
   say(title, text, acts = [], fine = "", seg = false) {
@@ -105,18 +128,19 @@ class Room {
   }
   metres = (ft) => (ft * FOOT < 0.995 ? `${Math.round(ft * FOOT * 100)} cm` : `${(ft * FOOT).toFixed(1)} m`);
   tell() {
-    const { level: l, place: at } = this, m = this.metres(l), pct = 100 * this.share[Math.round(l * STEPS)], cover = pct < 0.5 ? "" : ` It covers ${pct.toFixed(0)}% of the land on this map.`; this.staff.setAttribute("aria-valuenow", `${Math.round(l * FOOT * 100)}`); this.staff.setAttribute("aria-valuetext", l ? `${m} above the average high tide, ${isNoaa(l) ? "NOAA's map" : "estimated between NOAA's maps"}` : "as it is"); $("left-out").classList.toggle("on", this.page === "out"); $("left-out").setAttribute("aria-pressed", `${this.page === "out"}`);
-    if (this.page === "out") return this.say("What this map leaves out.", "Walls, pumps and gates. Storms, waves and rain. Shores that wash away, and whatever people build until then. It asks one thing only: where would water lie that stands this much higher?", [["back to the water", () => { this.page = "water"; this.tell(); }, true]], "At 1, 3 and 6 feet this is NOAA's own map. In between, the shore is estimated from the shading of those maps; between 1 and 3 feet two ways of reading it agree within 13 cm in nine places out of ten. Heights are above the average higher high tide (MHHW). Not a forecast, and not for deciding where to live.");
-    if (this.page === "days") { const [a, b] = this.years[this.year]; this._days(); this.days.setAttribute("aria-label", `${a} to ${b} of 365 days`); return this.say(this.year === 2020 ? "It comes already." : `${a === b ? a : `${a} to ${b}`} days a year.`, this.year === 2020 ? `Around 2020 high tide flooded low streets here on about ${a} days a year.` : `Around ${this.year} high tide would flood low streets here on ${a === b ? a : `${a} to ${b}`} days a year, depending on how fast the sea rises.`, Object.keys(this.years).map((y) => [y, () => { this.year = +y; this.tell(); }, +y === this.year]), "One stroke is a day. Full strokes: even if the sea rises slowly. Short ones: only if it rises fast. Minor high-tide flooding at Sewells Point, NOAA 2022.", true); }
-    const more = [["how often does it come?", () => { this.page = "days"; this.tell(); }, true]];
-    if (!at) return this.say(l ? `${m} higher.` : "Norfolk, Virginia.", l ? `${cover.trim()} Press a street, and stand there.` : "Press a street, and stand there.");
+    const { level: l, place: at, now: q } = this, m = this.metres(l), pct = 100 * this.share[Math.round(l / STEP)], cover = pct < 0.5 ? "" : ` It covers ${pct.toFixed(0)}% of the land on this map.`; this.staff.setAttribute("aria-valuenow", `${Math.round(l * FOOT * 100)}`); this.staff.setAttribute("aria-valuetext", l ? `${m} above the average high tide` : "as it is"); $("left-out").classList.toggle("on", this.page === "out"); $("left-out").setAttribute("aria-pressed", `${this.page === "out"}`);
+    if (this.page === "out") return this.say("What this map leaves out.", `${q.id === "new-orleans" ? "What happens if a wall fails." : "Walls, pumps and gates."} Storms, waves and rain. Shores that wash away, and whatever people build until then. It asks one thing only: where would water lie that stands this much higher?`, [["back to the water", () => { this.page = "water"; this.tell(); }, true]], `Every height on the staff is a map of NOAA's own; nothing between them is estimated. Heights are above the average higher high tide (MHHW). The span for 2100 is from the lowest to the highest scenario of NOAA's report of 2022, counted from 2005. Not a forecast, and not for deciding where to live.`);
+    if (this.page === "days") { const [a, b] = this.years[this.year], low = this.year <= 2025; this._days(); this.days.setAttribute("aria-label", `${a} to ${b} of 365 days`); return this.say(low ? (a ? "It comes already." : "Hardly ever, yet.") : `${a === b ? a : `${a} to ${b}`} days a year.`, low ? `Around ${this.year} high tide flooded low streets here on about ${a} days a year.` : `Around ${this.year} high tide would flood low streets here on ${a === b ? a : `${a} to ${b}`} days a year, depending on how fast the sea rises.`, Object.keys(this.years).map((y) => [y, () => { this.year = +y; this.tell(); }, +y === this.year]), `One stroke is a day. Full strokes: even if the sea rises slowly. Short ones: only if it rises fast. Minor high-tide flooding at ${this.now.gauge.name}, NOAA 2022.`, true); }
+    const next = this.all[(this.all.indexOf(q) + 1) % this.all.length], often = Object.keys(this.years).length && ["how often does it come?", () => { this.page = "days"; this.tell(); }, true], more = [often, [`on to ${next.name}`, () => this.go(next.id)]].filter(Boolean), risen = this.risen > 0.02 ? ` It has already risen ${Math.round(100 * this.risen)} cm ${q.id === "new-orleans" ? "at Grand Isle, on the coast," : "here"} since ${this.since}.` : "";
+    if (!at) return this.say(l ? `${m} higher.` : `${q.name}, ${q.state}.`, l ? `${cover.trim()} Press a street, and stand there.` : `${q.why} Press a street, and stand there.`, [], l ? "" : q.why_source);
     if (at.from === 0) return this.say("That is the sea already.", "Press the land.");
-    if (!l && !this.raised) return this.say("You stand here.", "Now pull the sea up.", [], `One point of this map is ${Math.round(PIXEL_M)} metres wide.`);
-    const near = NOAA.reduce((a, b) => (Math.abs(b - Math.min(at.from, 6)) < Math.abs(a - Math.min(at.from, 6)) ? b : a)), doubt = at.unsure[NOAA.indexOf(near)] ? "NOAA is less than 80% sure of this place." : "";
-    if (at.from <= l + 0.001) { const d = (l - at.from) * FOOT; return this.say(body(d), `The water came when the sea stood ${at.from <= 1 ? "less than 30 cm" : `about ${this.metres(at.from)}`} higher. It has already risen ${Math.round(100 * this.risen)} cm here since ${this.since}.`, more, doubt); }
-    if (at.low && at.low <= l + 0.001) return this.say("You stand lower than the sea.", "No open way leads the water here on this map. Through drains and through the ground it may still come.", more, doubt);
-    if (l >= TOP) return this.say("Still dry.", `${m} is as high as the sea goes on this page.${cover} Try lower ground, near a creek.`, more, doubt);
-    return this.say(l ? "Still dry here." : "You stand here.", l ? `The sea stands ${m} higher than the average high tide.${cover}` : "Pull the sea up.", [], l ? doubt : "");
+    if (!l && !this.raised) return this.say("You stand here.", "Now pull the sea up.", [], `One point of this map is ${Math.round(q.pixel_m)} metres wide.`);
+    const near = SURE.reduce((a, b) => (Math.abs(b - Math.min(at.from, 10)) < Math.abs(a - Math.min(at.from, 10)) ? b : a)), doubt = at.unsure[SURE.indexOf(near)] ? "NOAA is less than 80% sure of this place." : "";
+    if (at.from <= l) { const d = (l - at.from) * FOOT; return this.say(body(d), `The water came when the sea stood ${this.metres(at.from)} higher.${risen}`, more, doubt); }
+    if (at.walled) return this.say(l ? "Behind the wall." : "You stand behind a wall.", l ? `Outside, the sea stands ${m} higher. In here NOAA draws no water, however high it stands: the map takes the walls and the pumps as holding.${l > 3 ? " What if they do not? This map cannot say." : ""}` : "Pull the sea up.", l ? more : [], doubt);
+    if (at.low !== null && at.low <= l) return this.say("You stand lower than the sea.", "No open way leads the water here on this map. Through drains and through the ground it may still come.", more, doubt);
+    if (l >= TOP) return this.say("Still dry.", `${m} is as high as the sea goes on this page.${cover} Try lower ground, near the water.`, more, doubt);
+    return this.say(l ? "Still dry here." : "You stand here.", l ? `The sea stands ${m} higher than the average high tide.${cover}` : "Pull the sea up.", l >= 3 ? more.slice(-1) : [], l ? doubt : "");
   }
   // 365 strokes: what every one of NOAA's scenarios has, and what only the fastest has.
   _days() {
@@ -137,7 +161,7 @@ class Room {
   // Waters slope, ground stands upright. The places are those of the map beneath.
   _names(g) {
     const big = this.zoom > 1.9 * this.least; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; g.setLineDash([]);
-    for (const [s, x, y, slope, near] of [["Norfolk", 524, 610, 0], ["Portsmouth", 462, 690, 0], ["Hampton Roads", 253, 246, 13], ["Elizabeth River", 384, 443, 13], ["Willoughby Bay", 502, 230, 13, true], ["Sewells Point", 397, 281, 0, true]]) { if (near && !big) continue; const [a, b] = this.toScreen([x, y]); g.font = letters(slope ? 13 : 15, { slope, weight: slope ? 380 : 440 }); g.strokeStyle = "rgba(4,6,10,0.85)"; g.lineWidth = 5; g.strokeText(s, a, b); g.fillStyle = slope ? "#9fb4b8" : SAID; g.fillText(s, a, b); }
+    for (const [s, x, y, water, near] of this.now.names) { if (near && !big) continue; const slope = water ? 13 : 0; const [a, b] = this.toScreen([x, y]); g.font = letters(slope ? 13 : 15, { slope, weight: slope ? 380 : 440 }); g.strokeStyle = "rgba(4,6,10,0.85)"; g.lineWidth = 5; g.strokeText(s, a, b); g.fillStyle = slope ? "#9fb4b8" : SAID; g.fillText(s, a, b); }
   }
   // Where one stands, in the visitor's ink.
   _mark(g) { const [x, y] = this.toScreen(this.mark), r = Math.max(5, (this.zoom * 1) / 2 + 3); g.lineWidth = 5; g.strokeStyle = "rgba(4,6,10,0.7)"; g.beginPath(); g.arc(x, y, r + 5, 0, 7); g.stroke(); g.lineWidth = 2; g.strokeStyle = YOURS; g.beginPath(); g.arc(x, y, r + 5, 0, 7); g.stroke(); this._person(g, x, y, 34, YOURS); }
@@ -155,14 +179,16 @@ class Room {
     if (on) { g.fillStyle = "#15181b"; g.fillRect(gx, gy, right - gx, low - gy); g.strokeStyle = "#8b959b"; g.lineWidth = 1.5; g.setLineDash([]); g.beginPath(); g.moveTo(gx, low); g.lineTo(gx, gy); g.stroke(); g.setLineDash(high ? [2, 4] : [7, 4]); g.beginPath(); g.moveTo(gx, gy); g.lineTo(right, gy); g.stroke(); g.setLineDash([]); this._person(g, mid, gy, TALL * per, YOURS, null); }
     // Sea: over the ground only once it has come over it, or if there is no ground chosen.
     const over = !on || (!high && this.shown * FOOT >= place.from * FOOT - 0.004); g.fillStyle = "rgba(47,192,181,0.42)"; g.fillRect(x, y, (over ? right : gx) - x, Math.max(0, (over && on ? gy : low) - y)); if (over && on) g.fillRect(x, gy, gx - x, low - gy); g.fillStyle = "#e4fffb"; g.fillRect(x, y - 1, (over ? right : gx) - x, 2); g.restore();
-    // The scale. Whole strokes are NOAA's maps; between them the line is broken.
-    g.strokeStyle = SAID; g.lineWidth = 1.2; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(x, foot); g.lineTo(x, top); g.stroke(); g.setLineDash([]); g.lineWidth = 2; for (const f of [0, ...NOAA]) { const q = this.yOf(f * FOOT); g.beginPath(); g.moveTo(x - 9, q); g.lineTo(x + 5, q); g.stroke(); if (Math.abs(q - y) > 15) say(f ? `${f} ft` : tall ? "high tide" : "average high tide", x - 14, q, { align: "right", color: DIM }); }
+    // The scale: a stroke for each of NOAA's maps, longer ones at whole metres.
+    g.strokeStyle = SAID; g.lineWidth = 1.2; g.setLineDash([]); g.beginPath(); g.moveTo(x, foot); g.lineTo(x, top); g.stroke(); for (let f = 0; f <= TOP; f += STEP) { const q = this.yOf(f * FOOT); g.lineWidth = f % 1 ? 1 : 1.6; g.beginPath(); g.moveTo(x - (f % 1 ? 4 : 7), q); g.lineTo(x, q); g.stroke(); } for (const f of [0, 3, 6, 10]) { const q = this.yOf(f * FOOT); if (Math.abs(q - y) > 15) say(f ? `${f} ft` : tall ? "high tide" : "average high tide", x - 14, q, { align: "right", color: DIM }); }
+    // When? What NOAA expects at this gauge by 2100, from the lowest scenario to the highest.
+    if (this.by2100) { const [a, b] = this.by2100.map((v) => this.yOf(Math.min(v, TOP * FOOT))), z = x + (tall ? 7 : 12); g.strokeStyle = "#ffd166"; g.lineWidth = tall ? 2 : 3; g.beginPath(); g.moveTo(z, a); g.lineTo(z, b); g.stroke(); say("by 2100", z + (tall ? -2 : 6), b - 10, { color: "#ffd166", z: 12 }); }
     // As much as the sea has already risen here: a length, not a height of today.
     if (!tall) { const a = this.yOf(0), b = this.yOf(this.risen), z = right + 8; g.strokeStyle = DIM; g.lineWidth = 1.2; g.beginPath(); g.moveTo(z - 5, a); g.lineTo(z, a); g.lineTo(z, b); g.lineTo(z - 5, b); g.stroke(); say(`${Math.round(100 * this.risen)} cm: risen`, right + 8, low + 14, { align: "right", color: DIM, z: 12 }); say(`${this.since} to ${this.until}`, right + 8, low + 29, { align: "right", color: DIM, z: 12 }); }
     // The hand on the water.
     const l = this.level, name = this.metres(l), idle = !this.raised && this.mark && !still ? 5 * Math.abs(Math.sin(t * 2.4)) : 0; g.fillStyle = YOURS; g.strokeStyle = "#04060a"; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 2, y); g.lineTo(x - 13, y - 8); g.lineTo(x - 13, y + 8); g.closePath(); g.stroke(); g.fill();
     if (!l) { say("pull", x - 19, y - 9 - idle, { align: "right", weight: 520 }); g.strokeStyle = YOURS; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 12, y - 16 - idle); g.lineTo(x - 7.5, y - 21 - idle); g.lineTo(x - 3, y - 16 - idle); g.stroke(); say(tall ? "high tide" : "average high tide", x - 19, y + 9, { align: "right", color: DIM }); }
-    else { say(name, x - 19, y - 8, { align: "right", weight: 560, z: tall ? 15 : 18 }); say(`${l.toFixed(isNoaa(l) ? 0 : 1)} ft, ${isNoaa(l) ? "NOAA's map" : tall ? "estimate" : "estimated between maps"}`, x - 19, y + 9, { align: "right", color: isNoaa(l) ? SAID : DIM, z: 12 }); }
+    else { say(name, x - 19, y - 8, { align: "right", weight: 560, z: tall ? 15 : 18 }); say(`${l} ft`, x - 19, y + 9, { align: "right", color: DIM, z: 12 }); }
   }
 }
 export const room = document.getElementById("map") && new Room();

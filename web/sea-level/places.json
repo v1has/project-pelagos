@@ -1,0 +1,1095 @@
+{
+ "format": "pelagos-places",
+ "version": 1,
+ "steps_ft": 0.5,
+ "top_ft": 10,
+ "sure_ft": [
+  1,
+  3,
+  6,
+  10
+ ],
+ "datum": "Mean Higher High Water (MHHW), NOAA VDatum",
+ "expected": "Sweet et al. (2022), NOAA NOS 01: height above the mean of 2005 (1991 to 2009), median of each scenario",
+ "sources": [
+  "NOAA Office for Coastal Management, Sea Level Rise Viewer (dc_slr)",
+  "US Census Bureau, TIGERweb",
+  "NOAA CO-OPS, sea level trends and high tide flooding"
+ ],
+ "left_out": [
+  "walls, levees, gates and pumps",
+  "storm surge, waves and rain",
+  "tsunamis",
+  "shores that wash away",
+  "what people build until then"
+ ],
+ "places": [
+  {
+   "id": "norfolk",
+   "name": "Norfolk",
+   "state": "Virginia",
+   "at": [
+    36.8796,
+    -76.2891
+   ],
+   "bounds": {
+    "north": 37.0201,
+    "south": 36.73888,
+    "west": -76.46484,
+    "east": -76.11328
+   },
+   "zoom": 12,
+   "pixel_m": 30.6,
+   "why": "The ground sinks here while the sea rises. More than half of the change is the ground.",
+   "why_source": "US Geological Survey, Circular 1392 (2013)",
+   "names": [
+    [
+     "Norfolk",
+     524,
+     610,
+     0,
+     0
+    ],
+    [
+     "Portsmouth",
+     462,
+     690,
+     0,
+     0
+    ],
+    [
+     "Hampton Roads",
+     253,
+     246,
+     1,
+     0
+    ],
+    [
+     "Elizabeth River",
+     384,
+     443,
+     1,
+     0
+    ],
+    [
+     "Willoughby Bay",
+     502,
+     230,
+     1,
+     1
+    ],
+    [
+     "Sewells Point",
+     397,
+     281,
+     0,
+     1
+    ]
+   ],
+   "covered": [
+    0.0,
+    0.022,
+    0.028,
+    0.0322,
+    0.0362,
+    0.0418,
+    0.0487,
+    0.0578,
+    0.0696,
+    0.0833,
+    0.0976,
+    0.1176,
+    0.138,
+    0.1614,
+    0.1882,
+    0.2226,
+    0.2537,
+    0.2849,
+    0.3228,
+    0.3615,
+    0.4086
+   ],
+   "low": [
+    0.0087,
+    0.0103,
+    0.0118,
+    0.0132,
+    0.0159,
+    0.0174,
+    0.0195,
+    0.0244,
+    0.0266,
+    0.0283,
+    0.0294,
+    0.028,
+    0.0282,
+    0.0284,
+    0.0267,
+    0.0217,
+    0.0217,
+    0.023,
+    0.0236,
+    0.0259,
+    0.0236
+   ],
+   "wet_then_dry_places": [
+    1,
+    1204,
+    357,
+    751,
+    411,
+    611,
+    445,
+    556,
+    622,
+    580,
+    525,
+    522,
+    538,
+    504,
+    548,
+    509,
+    521,
+    494,
+    522,
+    477
+   ],
+   "gauge": {
+    "id": "8638610",
+    "name": "Sewells Point",
+    "mm_a_year": 4.83,
+    "from": 1927.62,
+    "to": 2025.96
+   },
+   "days": {
+    "2020": [
+     15,
+     15
+    ],
+    "2030": [
+     25,
+     30
+    ],
+    "2040": [
+     45,
+     75
+    ],
+    "2050": [
+     85,
+     185
+    ],
+    "2060": [
+     135,
+     310
+    ],
+    "2070": [
+     190,
+     360
+    ],
+    "2080": [
+     230,
+     365
+    ],
+    "2090": [
+     265,
+     365
+    ],
+    "2100": [
+     295,
+     365
+    ]
+   },
+   "expected_cm": {
+    "2050": {
+     "Low": 37,
+     "Intermediate-Low": 40,
+     "Intermediate": 44,
+     "Intermediate-High": 49,
+     "High": 55
+    },
+    "2100": {
+     "Low": 66,
+     "Intermediate-Low": 84,
+     "Intermediate": 128,
+     "Intermediate-High": 169,
+     "High": 216
+    },
+    "2150": {
+     "Low": 94,
+     "Intermediate-Low": 132,
+     "Intermediate": 231,
+     "Intermediate-High": 281,
+     "High": 379
+    }
+   },
+   "flood": {
+    "file": "norfolk.png",
+    "bytes": 388866,
+    "sha256": "56df89c567baf60a932c0978392a736c4a8577d206f1b493e91e66f478a0f597"
+   },
+   "ground": {
+    "file": "norfolk-ground.png",
+    "bytes": 338128,
+    "sha256": "25d2355d05e179ae4ffbc07b7b24f628e97e74f1358b0a3b37cb574a1d6ba725"
+   },
+   "tiles": 400,
+   "sha256_of_all_tiles": "9c2ee853c76a485b8325715f5443e8478f3dd301d4afd9fb804686aff63f0aca",
+   "fetched": "2026-12-28"
+  },
+  {
+   "id": "new-orleans",
+   "name": "New Orleans",
+   "state": "Louisiana",
+   "at": [
+    29.993,
+    -90.0439
+   ],
+   "bounds": {
+    "north": 30.06909,
+    "south": 29.91685,
+    "west": -90.13184,
+    "east": -89.95605
+   },
+   "zoom": 13,
+   "pixel_m": 16.6,
+   "why": "Walls and pumps keep the sea out of this city. NOAA draws no flood behind the walls.",
+   "why_source": "NOAA's outline of the walled areas, on this page",
+   "names": [
+    [
+     "French Quarter",
+     389,
+     741,
+     0,
+     0
+    ],
+    [
+     "Lower Ninth Ward",
+     686,
+     680,
+     0,
+     0
+    ],
+    [
+     "Lakeview",
+     139,
+     425,
+     0,
+     0
+    ],
+    [
+     "Gentilly",
+     442,
+     411,
+     0,
+     1
+    ],
+    [
+     "Algiers",
+     593,
+     915,
+     0,
+     1
+    ],
+    [
+     "Lake Pontchartrain",
+     302,
+     142,
+     1,
+     0
+    ],
+    [
+     "Mississippi",
+     442,
+     855,
+     1,
+     0
+    ]
+   ],
+   "covered": [
+    0.0,
+    0.0002,
+    0.0004,
+    0.0006,
+    0.0517,
+    0.0526,
+    0.0536,
+    0.0547,
+    0.0593,
+    0.0612,
+    0.0627,
+    0.0639,
+    0.0656,
+    0.0666,
+    0.0676,
+    0.0686,
+    0.0696,
+    0.0703,
+    0.071,
+    0.0718,
+    0.0724
+   ],
+   "low": [
+    0.0001,
+    0.0002,
+    0.0002,
+    0.0005,
+    0.0011,
+    0.002,
+    0.0028,
+    0.0035,
+    0.001,
+    0.0005,
+    0.0005,
+    0.0005,
+    0.0004,
+    0.0005,
+    0.0004,
+    0.0004,
+    0.0003,
+    0.0003,
+    0.0003,
+    0.0003,
+    0.0003
+   ],
+   "wet_then_dry_places": [
+    54,
+    13,
+    58,
+    9,
+    102,
+    56,
+    138,
+    67,
+    102,
+    65,
+    88,
+    56,
+    89,
+    69,
+    90,
+    54,
+    83,
+    53,
+    104,
+    52
+   ],
+   "gauge": {
+    "id": "8761724",
+    "name": "Grand Isle",
+    "mm_a_year": 9.12,
+    "from": 1947.04,
+    "to": 2025.96
+   },
+   "days": {
+    "2020": [
+     5,
+     6
+    ],
+    "2030": [
+     20,
+     25
+    ],
+    "2040": [
+     65,
+     115
+    ],
+    "2050": [
+     145,
+     275
+    ],
+    "2060": [
+     245,
+     360
+    ],
+    "2070": [
+     315,
+     365
+    ],
+    "2080": [
+     350,
+     365
+    ],
+    "2090": [
+     360,
+     365
+    ],
+    "2100": [
+     365,
+     365
+    ]
+   },
+   "expected_cm": {
+    "2050": {
+     "Low": 52,
+     "Intermediate-Low": 57,
+     "Intermediate": 60,
+     "Intermediate-High": 67,
+     "High": 73
+    },
+    "2100": {
+     "Low": 103,
+     "Intermediate-Low": 122,
+     "Intermediate": 167,
+     "Intermediate-High": 215,
+     "High": 266
+    },
+    "2150": {
+     "Low": 153,
+     "Intermediate-Low": 192,
+     "Intermediate": 295,
+     "Intermediate-High": 352,
+     "High": 459
+    }
+   },
+   "flood": {
+    "file": "new-orleans.png",
+    "bytes": 36472,
+    "sha256": "2c18a0e680265689d4e17ff063c3df655d2f7859f8c7e6198008c567e474c847"
+   },
+   "ground": {
+    "file": "new-orleans-ground.png",
+    "bytes": 372801,
+    "sha256": "18dcbecf8ab6ae4261924714b34ab1a10ce5c6e9c20719c69185c53107119277"
+   },
+   "tiles": 400,
+   "sha256_of_all_tiles": "a513c467a57859336b82b0ca85f36b7780786af25dd70ff13c0bf82f7416619e",
+   "fetched": "2026-12-28"
+  },
+  {
+   "id": "miami",
+   "name": "Miami",
+   "state": "Florida",
+   "at": [
+    25.7999,
+    -80.1562
+   ],
+   "bounds": {
+    "north": 25.87899,
+    "south": 25.72074,
+    "west": -80.24414,
+    "east": -80.06836
+   },
+   "zoom": 13,
+   "pixel_m": 17.2,
+   "why": "The ground is limestone full of holes. A wall at the beach would not keep out what comes from below.",
+   "why_source": "US Geological Survey, Biscayne aquifer",
+   "names": [
+    [
+     "Miami",
+     211,
+     673,
+     0,
+     0
+    ],
+    [
+     "Miami Beach",
+     636,
+     557,
+     0,
+     0
+    ],
+    [
+     "Little Haiti",
+     286,
+     343,
+     0,
+     1
+    ],
+    [
+     "Coconut Grove",
+     42,
+     945,
+     0,
+     1
+    ],
+    [
+     "Biscayne Bay",
+     467,
+     395,
+     1,
+     0
+    ],
+    [
+     "Virginia Key",
+     513,
+     880,
+     0,
+     1
+    ]
+   ],
+   "covered": [
+    0.0,
+    0.0054,
+    0.0075,
+    0.0124,
+    0.0266,
+    0.0718,
+    0.1128,
+    0.164,
+    0.2058,
+    0.2483,
+    0.2802,
+    0.3166,
+    0.3527,
+    0.3892,
+    0.4285,
+    0.467,
+    0.5059,
+    0.5456,
+    0.6074,
+    0.6781,
+    0.7337
+   ],
+   "low": [
+    0.0074,
+    0.0094,
+    0.0102,
+    0.0114,
+    0.018,
+    0.0163,
+    0.019,
+    0.0132,
+    0.0111,
+    0.0055,
+    0.0074,
+    0.0073,
+    0.0102,
+    0.0133,
+    0.0159,
+    0.0219,
+    0.028,
+    0.0387,
+    0.0402,
+    0.0332,
+    0.0346
+   ],
+   "wet_then_dry_places": [
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "gauge": {
+    "id": "8723214",
+    "name": "Virginia Key",
+    "mm_a_year": 3.2,
+    "from": 1931.46,
+    "to": 2025.96
+   },
+   "days": {
+    "2020": [
+     3,
+     3
+    ],
+    "2030": [
+     5,
+     7
+    ],
+    "2040": [
+     9,
+     25
+    ],
+    "2050": [
+     20,
+     95
+    ],
+    "2060": [
+     30,
+     270
+    ],
+    "2070": [
+     45,
+     365
+    ],
+    "2080": [
+     65,
+     365
+    ],
+    "2090": [
+     90,
+     365
+    ],
+    "2100": [
+     125,
+     365
+    ]
+   },
+   "expected_cm": {
+    "2050": {
+     "Low": 24,
+     "Intermediate-Low": 28,
+     "Intermediate": 32,
+     "Intermediate-High": 38,
+     "High": 45
+    },
+    "2100": {
+     "Low": 44,
+     "Intermediate-Low": 64,
+     "Intermediate": 111,
+     "Intermediate-High": 160,
+     "High": 212
+    },
+    "2150": {
+     "Low": 63,
+     "Intermediate-Low": 104,
+     "Intermediate": 207,
+     "Intermediate-High": 269,
+     "High": 375
+    }
+   },
+   "flood": {
+    "file": "miami.png",
+    "bytes": 281175,
+    "sha256": "4d5aef2cd449cacffda2caa79dd6f56e84c38cbff861f8bf51fc765076ca7c6c"
+   },
+   "ground": {
+    "file": "miami-ground.png",
+    "bytes": 185444,
+    "sha256": "dd2573cf5e9be12a15df83324dfd900e86f9f3ad4d98e59ae81c1795e683e70b"
+   },
+   "tiles": 400,
+   "sha256_of_all_tiles": "47ff2e5c906608bcbb4c0db3596b8008639c2b655db1bd8a1bed029e7db7fa35",
+   "fetched": "2026-12-28"
+  },
+  {
+   "id": "honolulu",
+   "name": "Honolulu",
+   "state": "Hawaii",
+   "at": [
+    21.3303,
+    -157.8516
+   ],
+   "bounds": {
+    "north": 21.41216,
+    "south": 21.24842,
+    "west": -157.93945,
+    "east": -157.76367
+   },
+   "zoom": 13,
+   "pixel_m": 17.8,
+   "why": "The sea comes up through the drains and the ground before it comes over the beach.",
+   "why_source": "Habel et al. (2020), Scientific Reports 10, 3796",
+   "names": [
+    [
+     "Honolulu",
+     486,
+     652,
+     0,
+     0
+    ],
+    [
+     "Waikīkī",
+     661,
+     833,
+     0,
+     0
+    ],
+    [
+     "the airport",
+     84,
+     558,
+     0,
+     0
+    ],
+    [
+     "Diamond Head",
+     777,
+     945,
+     0,
+     1
+    ],
+    [
+     "Māmala Bay",
+     346,
+     858,
+     1,
+     0
+    ]
+   ],
+   "covered": [
+    0.0,
+    0.0005,
+    0.0011,
+    0.0016,
+    0.0024,
+    0.005,
+    0.0095,
+    0.018,
+    0.0258,
+    0.0352,
+    0.0434,
+    0.0506,
+    0.0601,
+    0.0733,
+    0.0867,
+    0.0937,
+    0.1,
+    0.1064,
+    0.1111,
+    0.1145,
+    0.1172
+   ],
+   "low": [
+    0.0,
+    0.0002,
+    0.0004,
+    0.0012,
+    0.0015,
+    0.0018,
+    0.0031,
+    0.0037,
+    0.0054,
+    0.0057,
+    0.0074,
+    0.0104,
+    0.0115,
+    0.0086,
+    0.0047,
+    0.0053,
+    0.0048,
+    0.0036,
+    0.003,
+    0.0029,
+    0.003
+   ],
+   "wet_then_dry_places": [
+    1737,
+    0,
+    2,
+    2,
+    4,
+    0,
+    0,
+    0,
+    3,
+    0,
+    0,
+    121,
+    154,
+    129,
+    171,
+    140,
+    132,
+    148,
+    151,
+    121
+   ],
+   "gauge": {
+    "id": "1612340",
+    "name": "Honolulu",
+    "mm_a_year": 1.57,
+    "from": 1905.04,
+    "to": 2025.96
+   },
+   "days": {
+    "2020": [
+     10,
+     15
+    ],
+    "2030": [
+     20,
+     40
+    ],
+    "2040": [
+     40,
+     115
+    ],
+    "2050": [
+     60,
+     270
+    ],
+    "2060": [
+     90,
+     360
+    ],
+    "2070": [
+     130,
+     365
+    ],
+    "2080": [
+     170,
+     365
+    ],
+    "2090": [
+     205,
+     365
+    ],
+    "2100": [
+     245,
+     365
+    ]
+   },
+   "expected_cm": {
+    "2050": {
+     "Low": 17,
+     "Intermediate-Low": 23,
+     "Intermediate": 28,
+     "Intermediate-High": 35,
+     "High": 44
+    },
+    "2100": {
+     "Low": 35,
+     "Intermediate-Low": 58,
+     "Intermediate": 115,
+     "Intermediate-High": 177,
+     "High": 239
+    },
+    "2150": {
+     "Low": 50,
+     "Intermediate-Low": 97,
+     "Intermediate": 219,
+     "Intermediate-High": 300,
+     "High": 427
+    }
+   },
+   "flood": {
+    "file": "honolulu.png",
+    "bytes": 98098,
+    "sha256": "1a6941338a7e1a2b1b843e5f28a59e1b2e96a118cfa4b4383509bc2ac2a29cf1"
+   },
+   "ground": {
+    "file": "honolulu-ground.png",
+    "bytes": 210679,
+    "sha256": "763abb19b4804fd847cd2cf8aa8c794e0393a8a10daf6b0a9932ece593ab1ef7"
+   },
+   "tiles": 400,
+   "sha256_of_all_tiles": "4be62ba9bcb36536e8dd94b75c0009db3934338c43989ada45d28ce667c90b21",
+   "fetched": "2026-12-28"
+  },
+  {
+   "id": "new-york",
+   "name": "New York",
+   "state": "New York",
+   "at": [
+    40.714,
+    -73.96
+   ],
+   "bounds": {
+    "north": 40.78054,
+    "south": 40.6473,
+    "west": -74.04785,
+    "east": -73.87207
+   },
+   "zoom": 13,
+   "pixel_m": 14.5,
+   "why": "The sea has been measured here since 1856. The ground is still sinking a little, as it has since the ice age.",
+   "why_source": "NOAA, station 8518750; Sweet et al. (2022)",
+   "names": [
+    [
+     "Manhattan",
+     320,
+     466,
+     0,
+     0
+    ],
+    [
+     "Red Hook",
+     221,
+     804,
+     0,
+     0
+    ],
+    [
+     "Brooklyn",
+     570,
+     750,
+     0,
+     0
+    ],
+    [
+     "Long Island City",
+     617,
+     250,
+     0,
+     1
+    ],
+    [
+     "Hoboken",
+     110,
+     273,
+     0,
+     1
+    ],
+    [
+     "East River",
+     302,
+     589,
+     1,
+     1
+    ],
+    [
+     "Upper Bay",
+     46,
+     880,
+     1,
+     0
+    ]
+   ],
+   "covered": [
+    0.0,
+    0.0054,
+    0.0058,
+    0.0062,
+    0.0065,
+    0.0074,
+    0.0098,
+    0.0133,
+    0.0186,
+    0.036,
+    0.0487,
+    0.0574,
+    0.0704,
+    0.0802,
+    0.0915,
+    0.1024,
+    0.114,
+    0.1227,
+    0.1341,
+    0.1422,
+    0.1547
+   ],
+   "low": [
+    0.0014,
+    0.0017,
+    0.0023,
+    0.0032,
+    0.005,
+    0.0068,
+    0.0086,
+    0.0103,
+    0.0128,
+    0.0043,
+    0.0027,
+    0.0033,
+    0.0029,
+    0.0035,
+    0.0045,
+    0.0036,
+    0.0038,
+    0.0045,
+    0.0044,
+    0.0048,
+    0.0041
+   ],
+   "wet_then_dry_places": [
+    0,
+    2935,
+    125,
+    2293,
+    172,
+    2033,
+    177,
+    1759,
+    199,
+    713,
+    236,
+    514,
+    229,
+    406,
+    207,
+    375,
+    205,
+    326,
+    218,
+    284
+   ],
+   "gauge": {
+    "id": "8518750",
+    "name": "The Battery",
+    "mm_a_year": 2.95,
+    "from": 1856.04,
+    "to": 2025.96
+   },
+   "days": {
+    "2020": [
+     10,
+     10
+    ],
+    "2030": [
+     20,
+     25
+    ],
+    "2040": [
+     35,
+     55
+    ],
+    "2050": [
+     60,
+     125
+    ],
+    "2060": [
+     90,
+     240
+    ],
+    "2070": [
+     115,
+     335
+    ],
+    "2080": [
+     140,
+     360
+    ],
+    "2090": [
+     165,
+     365
+    ],
+    "2100": [
+     190,
+     365
+    ]
+   },
+   "expected_cm": {
+    "2050": {
+     "Low": 31,
+     "Intermediate-Low": 35,
+     "Intermediate": 38,
+     "Intermediate-High": 44,
+     "High": 48
+    },
+    "2100": {
+     "Low": 53,
+     "Intermediate-Low": 72,
+     "Intermediate": 117,
+     "Intermediate-High": 154,
+     "High": 198
+    },
+    "2150": {
+     "Low": 73,
+     "Intermediate-Low": 114,
+     "Intermediate": 214,
+     "Intermediate-High": 257,
+     "High": 353
+    }
+   },
+   "flood": {
+    "file": "new-york.png",
+    "bytes": 166738,
+    "sha256": "185b687aee4586542fa38ccf27a0b35f5b2d6dfc2478ade3112433fe5283342d"
+   },
+   "ground": {
+    "file": "new-york-ground.png",
+    "bytes": 425149,
+    "sha256": "9dfd89b1f63bf244c25c8d3a5e1d187e88b4f569cd22c03d7aafd2b781e451e3"
+   },
+   "tiles": 400,
+   "sha256_of_all_tiles": "ce4ea6987dfec13e458c02d793fcb3424a7f99bdc5a830055ff46ac1e07fa2d3",
+   "fetched": "2026-12-28"
+  }
+ ]
+}

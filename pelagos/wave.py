@@ -86,4 +86,7 @@ class Sea:
             if probes is not None and k % every == 0:
                 ts.append(self.t); hs.append((w * self.z[J]).sum(0))
             self.step(); k += 1
+            if k % 8 == 0:                      # ahead of the wave stand numbers of 1e-40, on which a processor is a hundred times slower
+                for a in (self.z, self.m, self.n):
+                    a[np.abs(a) < 1e-18] = 0
         return np.array(ts), np.array(hs)

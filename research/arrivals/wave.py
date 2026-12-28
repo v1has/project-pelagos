@@ -109,5 +109,20 @@ def score():
             print(k, {a: b for a, b in v.items() if a not in ("buoys",)}); [print(f"  {x['name']} {x['km']:6d} km  seen {100 * x['seen']:6.1f} cm at {x['seen at']:7.1f}  model {100 * x['model']:6.1f} at {x['model at']:7.1f}  {x['likeness']}") for x in v["buoys"]]
 
 
+def page():
+    """W4: the page's own solver (web/src/wave.js, saved by scripts/check_wave.py as page*.json) against the reference on the same seafloor, and finer cells against both."""
+    r = np.load(DATA / "run2.npz"); names = [str(n) for n in r["names"]]; out = {"plan": "docs/experiments/arrivals-plan.md, W4 and numerics"}
+    for f, what in (("page.json", "page against Python, 0.2 degrees"), ("page1.json", "page at 0.1 degrees against Python at 0.2 degrees")):
+        if not (DATA / f).exists():
+            continue
+        d = json.loads((DATA / f).read_text()); h = np.array(d["h"], float); T = np.arange(h.shape[1]) * d["each"]; rows = []; order = d.get("ids") or sorted(names)
+        for i, n in enumerate(names):
+            mt, mh = smooth(r["t"], r["h"][:, i]); pt, ph = smooth(T, h[order.index(n)]); end = min(mt[-1], pt[-1]); start = float(mt[np.argmax(mh >= 0.1 * mh.max())]); a, b = max(start - 1800, 1200), min(start + 3 * 3600, end); q, w = (mt >= a) & (mt <= b), (pt >= a) & (pt <= b)
+            x, y = float(mh[q].max()), float(ph[w].max()); rows.append({"name": n, "height, %": round(100 * (y / x - 1), 2), "crest, minutes": round((first_crest(pt[w], ph[w], y) - first_crest(mt[q], mh[q], x)) / 60, 2), "highest, minutes": round((float(pt[w][ph[w].argmax()]) - float(mt[q][mh[q].argmax()])) / 60, 2)})
+        he, te = np.array([abs(x["height, %"]) for x in rows]), np.array([abs(x["crest, minutes"]) for x in rows]); out[what] = {"buoys": len(rows), "worst height, %": float(he.max()), "median height, %": round(float(np.median(he)), 2), "worst time, minutes": float(te.max()), "within 5 % and 2 minutes": int(((he <= 5) & (te <= 2)).sum()), "every buoy": rows}
+        print(what, {k: v for k, v in out[what].items() if k != "every buoy"}); print("  ", [x for x in rows if abs(x["height, %"]) > 5 or abs(x["crest, minutes"]) > 2])
+    (ROOT / "docs" / "experiments" / "arrivals-wave-page.json").write_text(json.dumps(out, indent=1))
+
+
 if __name__ == "__main__":
-    {"run": lambda: run(int(sys.argv[2])), "score": score}[sys.argv[1]]()
+    {"run": lambda: run(int(sys.argv[2])), "score": score, "page": page}[sys.argv[1]]()
