@@ -38,7 +38,11 @@ void main() {
 }`;
 // The wave as light on the water: its slopes catch a light, its height gives the colour. Drawn by looking through every pixel at the sphere.
 const DRAW = HEADER + `
-uniform sampler2D uZ; uniform ivec2 uSize; uniform mat4 uInv; uniform vec3 uEye; uniform vec2 uView; uniform vec4 uGrid; uniform float uFull, uShow, uPeak, uLines, uNow; uniform vec3 uUp, uDown; out vec4 o;
+uniform sampler2D uZ; uniform ivec2 uSize; uniform mat4 uInv; uniform vec3 uEye; uniform vec2 uView; uniform vec4 uGrid; uniform float uFull, uShow, uPeak, uLines, uNow; out vec4 o;
+// Colours of the water by how high it stands: a trough is violet, the first rise cobalt, then turquoise, and the crest white as foam.
+vec3 crest(float s) { return s < 0.35 ? mix(vec3(0.03, 0.20, 0.72), vec3(0.02, 0.52, 0.86), s / 0.35) : s < 0.72 ? mix(vec3(0.02, 0.52, 0.86), vec3(0.22, 0.90, 0.88), (s - 0.35) / 0.37) : mix(vec3(0.22, 0.90, 0.88), vec3(0.96, 1.0, 0.98), (s - 0.72) / 0.28); }
+vec3 trough(float s) { return mix(vec3(0.10, 0.08, 0.40), vec3(0.42, 0.30, 0.96), s); }
+vec3 most(float s) { return s < 0.3 ? mix(vec3(0.07, 0.05, 0.30), vec3(0.10, 0.26, 0.80), s / 0.3) : s < 0.62 ? mix(vec3(0.10, 0.26, 0.80), vec3(0.10, 0.74, 0.86), (s - 0.3) / 0.32) : mix(vec3(0.10, 0.74, 0.86), vec3(1.0, 0.99, 0.94), (s - 0.62) / 0.38); }
 vec4 at(vec2 q) {
   ivec2 p = ivec2(floor(q)); vec2 k = q - vec2(p); vec4 s = vec4(0.0); float w = 0.0;
   for (int j = 0; j < 2; j++) for (int i = 0; i < 2; i++) { vec4 z = texelFetch(uZ, ivec2((p.x + i + uSize.x) % uSize.x, clamp(p.y + j, 0, uSize.y - 1)), 0); float a = (i == 0 ? 1.0 - k.x : k.x) * (j == 0 ? 1.0 - k.y : k.y) * z.w; s += z * a; w += a; }
@@ -52,8 +56,8 @@ void main() {
   float e = max(1.0, 0.9 * fwidth(g.y)); vec4 zn = at(g + vec2(0.0, e)), zs = at(g - vec2(0.0, e)), ze = at(g + vec2(e, 0.0)), zw = at(g - vec2(e, 0.0));
   // A little calmer than the cells: waves as short as two or three of them are the grid's, not the sea's.
   float v = grown(0.4 * z.x + 0.15 * (zn.x + zs.x + ze.x + zw.x)), gx = grown(ze.x) - grown(zw.x), gy = grown(zn.x) - grown(zs.x), old = z.z < 0.0 ? 0.0 : smoothstep(1.2, 5.0, uNow - z.z);
-  float light = clamp((gy - gx) * 1.1 / e, -1.0, 1.0), s = abs(v); vec3 col = (v > 0.0 ? uUp : uDown) * (0.35 + 0.65 * s) + vec3(0.55) * max(light, 0.0) * smoothstep(0.02, 0.2, s + abs(light)); float al = clamp(1.15 * s + 0.6 * abs(light), 0.0, 0.94) * (1.0 - uPeak) * (1.0 - 0.72 * old);      // what has passed is dimmed, so that the front stays in sight
-  float pk = pow(clamp((0.4 * z.y + 0.15 * (zn.y + zs.y + ze.y + zw.y)) / uFull, 0.0, 1.0), 0.8); col = mix(col, uUp * (0.25 + pk), uPeak); al = mix(al, clamp(1.5 * pk - 0.06, 0.0, 0.95), uPeak);
+  float light = clamp((gy - gx) * 1.1 / e, -1.0, 1.0), s = abs(v); vec3 col = (v > 0.0 ? crest(s) : trough(s)) * (0.72 + 0.28 * s) + vec3(0.40, 0.62, 0.66) * max(light, 0.0) * smoothstep(0.02, 0.2, s + abs(light)); float al = clamp(1.15 * s + 0.6 * abs(light), 0.0, 0.94) * (1.0 - uPeak) * (1.0 - 0.72 * old);      // what has passed is dimmed, so that the front stays in sight
+  float pk = pow(clamp((0.4 * z.y + 0.15 * (zn.y + zs.y + ze.y + zw.y)) / uFull, 0.0, 1.0), 0.8); col = mix(col, most(pk), uPeak); al = mix(al, clamp(1.5 * pk - 0.06, 0.0, 0.95), uPeak);
   if (z.z > 0.45 && uLines > 0.0) { float h = z.z, w = fwidth(h); if (w < 0.6) { float l = (1.0 - smoothstep(0.6, 1.6, abs(h - round(h)) / max(w, 1e-5))) * (mod(round(h), 5.0) < 0.5 ? 0.75 : 0.3) * uLines; col = mix(col, vec3(0.86, 0.9, 0.92), l); al = max(al, l * 0.8); } }
   o = vec4(col, 1.0) * al * uShow * rim;
 }`;
@@ -117,9 +121,9 @@ export class Wave {
   read() { const { gl } = this, d = new Float32Array(4 * this.n * this.rows); this._to(this.Z[this.i]); gl.readPixels(0, 0, this.n, this.rows, gl.RGBA, gl.FLOAT, d); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return d; }
 
   // full: metres that give the full colour (the picture grows with the root of the height). peak: 0 the wave now, 1 the highest everywhere so far. lines: one for each hour.
-  draw(view, { full = 2, show = 1, peak = 0, lines = 0, up = [0.98, 0.93, 0.8], down = [0.2, 0.5, 0.85] } = {}) {
+  draw(view, { full = 2, show = 1, peak = 0, lines = 0 } = {}) {
     if (view.flat || show <= 0) return; const { gl } = this, u = this.paint.u; gl.bindVertexArray(this.vao); this._use(this.paint, { uZ: this.Z[this.i] }); gl.uniformMatrix4fv(u.uInv, false, view.inv); gl.uniform3fv(u.uEye, view.eye); gl.uniform2f(u.uView, gl.drawingBufferWidth, gl.drawingBufferHeight); gl.uniform4f(u.uGrid, this.lat0, this.lon0, this.step, 0);
-    gl.uniform1f(u.uFull, full); gl.uniform1f(u.uNow, this.t / 3600); gl.uniform1f(u.uShow, show); gl.uniform1f(u.uPeak, peak); gl.uniform1f(u.uLines, lines); gl.uniform3fv(u.uUp, up); gl.uniform3fv(u.uDown, down); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST);
+    gl.uniform1f(u.uFull, full); gl.uniform1f(u.uNow, this.t / 3600); gl.uniform1f(u.uShow, show); gl.uniform1f(u.uPeak, peak); gl.uniform1f(u.uLines, lines); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST);
   }
   dispose() { const { gl } = this; this._drop(); for (const t of [this.H, this.row, ...this.Z, ...this.F, this.at, this.log]) if (t) gl.deleteTexture(t); for (const p of [this.flow, this.rise, this.gauge, this.paint]) gl.deleteProgram(p.p); gl.deleteFramebuffer(this.fbo); gl.deleteVertexArray(this.vao); }
 }

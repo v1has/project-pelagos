@@ -177,12 +177,12 @@ async function main() {
   // ---------------------------------------------------------------- arriving
   const q = new URLSearchParams(location.search), want = openLink(core), linked = [...q.keys()].some((k) => k !== "autorot");
   // Whoever comes with an address that asks for something gets it; everybody else gets the sea.
-  const shore = ["wave", "oil", "sea"].includes(q.get("shore")) ? q.get("shore") : null;      // ?shore=wave: straight to one of the arrivals
+  const shore = ["oil", "wave", "sea", "land", "roof", "level"].includes(q.get("shore")) ? q.get("shore") : null;      // ?shore=wave: straight into a scene of the story; &city=venice
   if ((!linked || shore) && !/^#voyage=/.test(location.hash)) { cam.lon = -57; page.quiet.start(); }
   $("status").hidden = true; body.classList.add("ready"); arrange(); core.start();
   window.__pelagos = core; window.__page = page;
   if (q.get("autorot") === "0") { S.turn = false; core.turning(); }
-  if (shore) { page.quiet.shores.come(); page.quiet.enter(shore); }
+  if (shore) { page.quiet.tried = true; page.quiet.world.go(shore, q.get("city")); }
   else if (q.get("place")) visit(placeOf(q.get("place")));
   else if (q.has("section")) startSection({ id: q.get("section") });
   else if (q.has("voyage")) startVoyage(Math.max(0, (parseInt(q.get("voyage"), 10) || 1) - 1));

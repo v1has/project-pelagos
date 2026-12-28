@@ -68,7 +68,7 @@ def run(c: Chrome, url: str, w: int, h: int, touch: bool, shots: Path | None) ->
     c.call("Emulation.setDeviceMetricsOverride", width=w, height=h, deviceScaleFactor=2 if touch else 1, mobile=touch)
     c.call("Emulation.setTouchEmulationEnabled", enabled=touch, maxTouchPoints=5)
     v = Visitor(c, touch)
-    sea = ["#mast", "#to-desk", "#away", "#said", "#shelf", "#from", "#shores .arrival"]
+    sea = ["#mast", "#to-desk", "#away", "#said", "#shelf", "#from", "#line", "#marks .town:not(.off)"]
     room = ["#mast", "#ways button", "#towns button", "#left-out", "#said", "#from"]
 
     def look(tag, ids):
@@ -129,7 +129,7 @@ def run(c: Chrome, url: str, w: int, h: int, touch: bool, shots: Path | None) ->
     time.sleep(1)
     check(c.eval("__page.quiet.kept.length") == 1, "what was found is gone")
 
-    v.press(*v.button("Norfolk"))
+    c.goto(f"{url}sea-level/")
     c.wait("location.pathname.endsWith('/sea-level/') && window.__room?.W && document.body.classList.contains('ready')", 15)
     time.sleep(0.7)
     look("norfolk", room)

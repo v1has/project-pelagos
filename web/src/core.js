@@ -71,8 +71,8 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
   const S = {
     t: t0, playing: t1 > t0, speed: 6, loop: null, scene: makeScene({ current: true }), windSrc: "pred",
     tall: { hills: SHAPES.hills.tall[0], floor: SHAPES.floor.tall[0], level: SHAPES.level.tall[0] },      // times too tall
-    picked: null, hover: null, trail: 1, turn: true, reading: false, story: null,      // trail: how strongly moving particles show; reading: the page keeps asking for values;
-                                                                                              // story {begin, hours}: every dye begins then and is followed so long
+    picked: null, hover: null, trail: 1, turn: true, reading: false, story: null, flood: null,      // trail: how strongly moving particles show; reading: the page keeps asking for values;
+                                                                                              // story {begin, hours}: every dye begins then and is followed so long; flood: metres the sea stands at on the shape of the floor, also above today's, whatever the scene says
   };
   const cam = new Camera(canvas); cam.smooth = !still;
   let look = sceneLook(S.scene, S.tall), mats = null, jumped = false, guest = null, sound = null;
@@ -497,12 +497,12 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
   const setGuest = (g) => { guest = g; turning(); emit("guest", g); };
 
   // ------------------------------------------------------------------ frame loop
-  // Phones start at two pixels per CSS pixel and step down only if frames stay slow. The first
-  // seconds do not count: they show how fast the page loads, not how fast it draws.
+  // Screens start at two pixels per CSS pixel at most and step down only if frames stay slow: a picture that is a little softer and moves
+  // is better than a sharp one that jerks. The first seconds do not count: they show how fast the page loads, not how fast it draws.
   const DENSITY = [2, 1.5, 1.2, 1], started = performance.now();
   let density = 0, slow = 0;
   function resize(dt, now) {
-    if (touch && now > started + 5000 && density < DENSITY.length - 1) { slow = dt > 0.04 ? slow + dt : Math.max(0, slow - 2 * dt); if (slow > 2) { density++; slow = 0; } }
+    if (now > started + 5000 && density < DENSITY.length - 1) { slow = dt > (touch ? 0.04 : 0.03) && dt < 0.1 ? slow + dt : Math.max(0, slow - 2 * dt); if (slow > 2) { do density++; while (density < DENSITY.length - 1 && DENSITY[density] >= (devicePixelRatio || 1)); slow = 0; } }
     const dpr = Math.min(devicePixelRatio || 1, DENSITY[density]), w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
     for (const l of [windLayer, refLayer, oceanLayer]) if (l) l.width = touch && dpr > 1 ? 1.2 * dpr : 0;
     if (lab) lab.px = touch ? dpr : 1;
@@ -538,7 +538,7 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
       const l = { live: 0, clear: 0, shade: 0, ...lookAt(sound.line.s, { hills: S.tall.hills, seafloor: S.tall.floor, level: S.tall.level }) };
       sound.mix = Math.min(1, sound.mix + dt);           // from any composition onto the line without a jump
       look = sound.mix < 1 ? easeLook(look, l, dt * 2) : l;
-    } else { const goal = sceneLook(S.scene, S.tall); look = still ? goal : easeLook(look, goal, dt); }
+    } else { const goal = sceneLook(S.scene, S.tall); look = still ? goal : easeLook(look, goal, dt); if (S.flood !== null && look.disp[0]) look = { ...look, sea: S.flood, clear: 0 }; }
     if (jumped) { windLayer.clearTrails(); refLayer?.clearTrails(); oceanLayer.clearTrails(); jumped = false; }
     cam.update(dt, now); unrolling(dt);
     if (tilt) {
@@ -599,7 +599,7 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
       gl.disable(gl.SCISSOR_TEST);
     } else {
       if (opening) { const y = canvas.clientHeight - opening.y - opening.h; gl.enable(gl.SCISSOR_TEST); gl.scissor(...[opening.x, y, opening.w, opening.h].map((v) => Math.round(v * px))); }
-      scene(windLayer, wb);
+      if (!guest?.solo?.()) scene(windLayer, wb);           // solo: the guest fills the window by itself
       gl.disable(gl.SCISSOR_TEST);
     }
     if (dye?.run && !cut?.active) { const scale = canvas.height / (2 * Math.tan(FOV / 2) * cam.height); dye.draw(mats, dyeTime(), scale, px); afloat?.draw(mats, scale, px); }

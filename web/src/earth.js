@@ -81,13 +81,16 @@ void main() {
     vec3 bed = ramp(3, (h - uRangeF.x) / (uRangeF.y - uRangeF.x));
     // Dry land keeps to greys, so that it never looks like more seafloor. Coast from the land mask.
     vec3 c = mix(bed, mix(vec3(0.10, 0.105, 0.11), vec3(0.42, 0.41, 0.39), sqrt(clamp(h / 5500.0, 0.0, 1.0))), smoothstep(-0.5, 0.5, h / edge));
+    bed = mix(bed, vec3(0.16, 0.34, 0.40), smoothstep(0.0, 200.0, h));      // land under a sea higher than today's
     // Water left standing: clear near its edge, dark with depth.
     float deep = 1.0 - exp(min(0.0, dry) / 900.0);
     vec3 water = mix(vec3(0.05, 0.20, 0.26), vec3(0.010, 0.026, 0.045), deep);
     float wet = 1.0 - smoothstep(-0.5, 0.5, dry / edge);
     water = mix(water, bed * vec3(0.25, 0.5, 0.6), 0.35 * (1.0 - deep));
+    // With the sea where it stands today, the coast is that of the fine mask, not of the coarse heights.
+    float now = (1.0 - uClear) * (1.0 - smoothstep(0.0, 12.0, abs(uSea))) * land; wet *= 1.0 - now; c = mix(c, mix(vec3(0.10, 0.105, 0.11), vec3(0.42, 0.41, 0.39), sqrt(clamp(h / 5500.0, 0.0, 1.0))), now);
     c = mix(c, mix(water, bed * vec3(0.50, 0.66, 0.80) + vec3(0.0, 0.010, 0.022), uClear), wet);
-    c += vec3(0.30, 0.55, 0.58) * (1.0 - smoothstep(0.6 * uPx, 1.6 * uPx, abs(dry) / edge)) * smoothstep(0.0, 60.0, -uSea) * 0.8;
+    c += vec3(0.30, 0.55, 0.58) * (1.0 - smoothstep(0.6 * uPx, 1.6 * uPx, abs(dry) / edge)) * smoothstep(0.0, 60.0, abs(uSea)) * 0.8;
     col = mix(col, c, uW[3]);
     shadeK = max(shadeK, uW[3] * mix(1.0, uClear, wet));
   }

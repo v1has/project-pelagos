@@ -75,6 +75,11 @@ displays data from the works below. Their terms apply to those parts.
 * **Tide gauges of the world** — Holgate, S. J. et al. (2013), *New Data Systems and Products at the Permanent Service for Mean Sea Level*, J. Coastal Research 29(3), 493–504, doi:10.2112/JCOASTRES-D-12-00175.1; Permanent Service for Mean Sea Level (PSMSL), 2026,
   relative sea-level trends, table extracted from the database on 19 January 2026, https://psmsl.org/products/trends/. Not corrected for the movement of the land; PSMSL asks not to use them for planning.
 * **Sea-level maps of five towns** — NOAA Office for Coastal Management, *Sea Level Rise Viewer*, https://coast.noaa.gov/slr. Tide gauges, trends and flood days: NOAA CO-OPS, https://tidesandcurrents.noaa.gov. Streets and water: US Census Bureau, TIGERweb. Works of the US government.
+* **Ground of six cities** — DeltaDTM v1.1, Pronk, M. et al. (2024), *DeltaDTM: A global coastal digital terrain model*, Scientific Data 11, 273, doi:10.1038/s41597-024-03091-9; data https://data.4tu.nl/articles/21997565, CC BY 4.0.
+  Changed: averaged onto 640 × 640 cells and rounded to 25 cm. Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. `web/data/cities/`
+* **Streets of six cities** — © OpenStreetMap contributors, https://www.openstreetmap.org/copyright, Open Database License 1.0, taken on 28 December 2026 and thinned. The street part of `web/data/cities/*.bin.gz` is a derived database under the same licence.
+* **Lights of the Earth at night** — NASA Earth Observatory / Black Marble, through NASA GIBS, https://earthdata.nasa.gov/gibs. `web/assets/night.jpg`
+* **High tides of Venice, 1924–2025** — ISPRA, https://indicatoriambientali.isprambiente.it/en/node/5087: *Elaborazione ISPRA su dati ISPRA e Centro Previsioni e Segnalazioni Maree del Comune di Venezia*. Numbers per year in `web/src/climb.js`.
 * **Copernicus Marine** (planned) — E.U. Copernicus Marine Service Information,
   product DOIs recorded per artifact.
 

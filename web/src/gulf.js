@@ -9,7 +9,8 @@ import { el } from "./ui.js";
 import { km } from "./parts.js";
 import { fetchLimited } from "./chunk.js";
 import { loadEvent } from "./event-data.js";
-import { DRAW, INK, dayOf, seenAt } from "./event-draw.js";
+import { INK, dayOf, seenAt } from "./event-draw.js";
+import { Outlines, Motes } from "./veils.js";
 import { drift, disc, THINGS, DOUBT, ASHORE, LEFT } from "./drift-engine.js";
 import { Forcing } from "./drift-data.js";
 import { loadShore } from "./shore.js";
@@ -19,7 +20,21 @@ import { angleBetween, latLonToXyz, xyzToLatLon, EARTH_RADIUS_M } from "./geo.js
 const R_KM = EARTH_RADIUS_M / 1000, D = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), MINE = "#f2559b", num = (x, a, b) => typeof x === "number" && Number.isFinite(x) && x >= a && x <= b, txt = (x, n) => typeof x === "string" && x.length <= n;
 export const HOURS = 72, STARTS = 15, EVERY = 12, WIDE = 5;                     // hours followed; how many starts, how far apart; km across at first
 const DAY0 = Date.UTC(2010, 3, 20) / 3.6e6, END = 108, OIL = INK.found, n0 = (x) => Math.round(x).toLocaleString("en-GB").replace(/,/g, "\u202f");
-const KIND = ["birds", "turtles", "dolphins and whales"];
+const KIND = ["birds", "turtles", "dolphins and whales"], BOX = [24.5, 31, -98, -81];
+// The summer, told in beats: how many seconds, up to which day, from where one looks (latitude, longitude, height), and which of the four
+// records stands in front: oil on the water, waters closed, shore, animals. One at a time; the others step back. Everything on the screen
+// follows from the second one is at, so it can be halted, run again, and entered anywhere.
+export const BEATS = [
+  { id: "rig", sec: 7.5, to: 0, view: [28.1, -88.6, 0.2], light: [0, 0, 0, 0] },
+  { id: "well", sec: 6, to: 12, view: [28.65, -88.4, 0.13], light: [1, 0, 0, 0] },
+  { id: "oil", sec: 15, to: 34, view: [28.1, -88.1, 0.21], light: [1, 0, 0.12, 0] },
+  { id: "shut", sec: 9, to: 45, view: [27.2, -87.6, 0.29], light: [0.6, 1, 0.12, 0] },
+  { id: "shore", sec: 12, to: 62, view: [29.45, -89.6, 0.1], light: [0.5, 0, 1, 0] },
+  { id: "life", sec: 15, to: 86, view: [29.75, -88.4, 0.14], light: [0.3, 0, 0.35, 1] },
+  { id: "end", sec: 9, to: 112, view: [28.4, -88.9, 0.22], light: [0.9, 0.25, 0.6, 0.55] },
+];
+export const LONG = BEATS.reduce((a, b) => a + b.sec, 0);
+export function beatAt(s) { let i = 0, a = 0; while (i < BEATS.length - 1 && s >= a + BEATS[i].sec) a += BEATS[i++].sec; const b = BEATS[i], x = clamp((s - a) / b.sec, 0, 1), from = i ? BEATS[i - 1].to : -3; return { i, b, x, day: from + (b.to - from) * x }; }
 
 export function readLife(d) {
   const bad = (m) => { throw new Error(`life.json: ${m}`); }, r = d?.found?.rows; if (d?.format !== "pelagos-life" || d.version !== 1 || !Array.isArray(d.names) || d.names.length > 1000 || !d.names.every((x) => txt(x, 80)) || !Array.isArray(r) || r.length > 20000) bad("unknown format");
@@ -47,47 +62,70 @@ export function called(name) {
 export function named(places) { const m = new Map(); for (const p of places) if (p.name) m.set(p.name, (m.get(p.name) || 0) + p.n); return [...m].sort((a, b) => b[1] - a[1]).map(([n]) => n); }
 
 export class GulfStory {
-  constructor(quiet) { Object.assign(this, { quiet, core: quiet.core, on: false, phase: "", day: 0, t: 0, told: -1, seen: 0, pulses: [], runs: null, hits: [], turn: 0, cache: {}, from: null }); this.cv = el("canvas", { class: "trace dots", width: "640", height: "270", role: "img" }); }
+  constructor(quiet) { Object.assign(this, { quiet, core: quiet.core, on: false, phase: "", day: 0, t: 0, told: -1, runs: null, hits: [], turn: 0, cache: {}, from: null }); this.cv = el("canvas", { class: "trace dots", width: "640", height: "270", role: "img" }); }
   name = "oil";
-  get credit() { return ["anywhere", "loading", "running", "landed", "month"].includes(this.phase) ? "Currents: HYCOM. Wind: ERA5. Drift: 1 to 4 % of the wind, doubt fitted on drifting buoys. An experiment, not a forecast." : "Records only, no model. Satellite outlines, shoreline surveys, closures, turtles and dolphins: NOAA. Birds: US Fish and Wildlife Service."; }
+  get credit() { return ["anywhere", "loading", "running", "landed", "month"].includes(this.phase) ? "Currents: HYCOM. Wind: ERA5. Drift: 1 to 4 % of the wind, doubt fitted on drifting buoys. An experiment, not a forecast." : "Records only, no model. Satellite outlines, shoreline surveys, closures, turtles and dolphins: NOAA. Birds: US Fish and Wildlife Service. Between two days with a picture the edges are blended."; }
   say(...a) { this.quiet.say(...a); }
 
   async open() {
-    const { core } = this; this.on = true; this.phase = "coming"; this.say("Oil, in days.", "Fetching the records of the summer of 2010."); core.setPlaying(false); this.was = core.S.t; core.setScene({}, { fresh: true }); core.flyTo(core.mobile && innerWidth < innerHeight ? 25.8 : 28.3, core.mobile && innerWidth < innerHeight ? -88.7 : -89.6, this.far(core.mobile ? 0.2 : 0.23), core.still ? 0.01 : 2.6);
+    const { core } = this; this.on = true; this.phase = "coming"; this.was = core.S.t; const begun = performance.now(), way = !core.still && angleBetween([core.cam.lat, core.cam.lon], [31, -77.5]) < 0.2;
+    // The dye went in beside the Gulf Stream. Its water comes around Florida, out of the Gulf of Mexico: one goes there against the current.
+    if (way) { this.say("Follow the water back.", "Upstream, around Florida, into the Gulf of Mexico."); core.setScene({ current: true }, { fresh: true }); core.flyTo(24.4, -81.6, this.far(0.3), 3.6); } else { this.say("The Gulf of Mexico.", ""); core.flyTo(...this._start(), 2.6); }
     const json = async (f, max) => JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(await fetchLimited(f, max)));
     try { const [e, life, past] = await Promise.all([loadEvent("dwh-2010"), json("data/shores/life.json", 2e6).then(readLife), json("data/shores/past.json", 1e5).then(readPast)]); if (!this.on) return false; Object.assign(this, { e, life, past, images: e.layers.images, coast: e.layers.coast }); }
     catch (x) { console.warn(x); this.say("It cannot be shown here.", "The records could not be loaded.", [["back to the sea", () => this.quiet.leave(), true]]); this.phase = "broken"; return false; }
     for (const s of this.life.shut) s.km2 = s.rings.reduce((a, r) => a + area(r), 0);
-    core.setGuest({ tap: (ll, x, y) => this.press(ll, x, y), draw: (view, scale, px) => this.draw(view, scale, px), frame: (dt) => this.step(dt), ...(this.coastPlace ? { coastPlace: this.coastPlace } : {}) }); this.summer(); return true;
+    core.setGuest({ tap: (ll, x, y) => this.press(ll, x, y), draw: (view, scale, px) => this.draw(view, scale, px), frame: (dt) => this.step(dt), ...(this.coastPlace ? { coastPlace: this.coastPlace } : {}) }); this._paint().catch((x) => console.warn(x)); const wait = (way ? 3300 : 0) - (performance.now() - begun); if (wait > 0) await new Promise((ok) => setTimeout(ok, wait)); if (!this.on) return false; if (this.phase === "coming") this.summer(); return true;
   }
-  close() { const { core } = this; this.on = false; this.turn++; this.dye?.clear(); if (core.guest) core.setGuest(null); if (this.was !== undefined) core.S.t = this.was; }
+  close() { const { core } = this; this.on = false; this.turn++; this.dye?.clear(); if (core.guest) core.setGuest(null); if (this.was !== undefined) core.S.t = this.was; for (const x of [this.slick, this.closed, this.shoreDots, this.lifeDots]) x?.dispose(); this.slick = this.closed = this.shoreDots = this.lifeDots = null; }
+  _start() { const v = BEATS[0].view; return [v[0], v[1], this.far(v[2])]; }
   far(x) { return 1 + x * (this.core.mobile || innerWidth < innerHeight ? 1.35 : 1); }
 
   // ---------------------------------------------------------------- the summer of 2010
-  summer() { const { core } = this; Object.assign(this, { phase: "summer", day: 0, told: -1, seen: 0, pulses: [], wait: 0, runs: null }); this.dye?.clear(); this.quiet.anchor = { at: [this.e.source.lat, this.e.source.lon], rad: 14 }; core.setScene({}, { fresh: true }); core.flyTo(core.mobile && innerWidth < innerHeight ? 25.8 : 28.3, core.mobile && innerWidth < innerHeight ? -88.7 : -89.6, this.far(core.mobile ? 0.2 : 0.23), core.still ? 0.01 : 1.8); this._words(); }
+  async _paint() {          // what the card needs, made while the first words stand
+    const { gl } = this.core, by = new Map(), day = (h) => (h - DAY0) / 24, stop = () => !this.on; for (const x of this.images.items) { if (!x.rings.length) continue; const d = Math.floor(day(x.h)); by.set(d, [...(by.get(d) || []), ...x.rings]); }
+    this.slick = new Outlines(gl, BOX, this.core.mobile ? { w: 256, h: 96 } : { w: 512, h: 208 }); this.closed = new Outlines(gl, BOX, { w: 256, h: 104 });
+    this.shoreDots = new Motes(gl, this.coast.marks.map((m) => { let k = 0; m.h.forEach((h, j) => { if (j && Number.isFinite(h)) k = j; }); const first = Math.min(...m.h.slice(1)); return k ? { at: m.at, day: day(first), size: 0.75 + 0.12 * k, ink: 0, light: 0.55 + 0.11 * k } : { at: m.at, day: day(m.h[0]), size: 0.5, ink: 1, light: 0.28 }; }));
+    this.lifeDots = new Motes(gl, this.life.found.map((f) => ({ at: f.at, day: f.day, size: f.kind ? 1.35 : 1, ink: f.oil === 1 ? 0 : 1, light: f.oil === 1 ? 1 : 0.85 })));
+    await this.slick.load([...by].sort((p, q) => p[0] - q[0]).map(([d, rings]) => ({ t: d + 0.5, rings })), { stop }); if (this.on) await this.closed.load(this.life.shut.map((x) => ({ t: x.day, rings: x.rings, rule: "evenodd" })), { stop });
+  }
+  summer(from = 0) {
+    const { core } = this; Object.assign(this, { phase: "summer", s: from, told: "", runs: null, light: this.light || [0, 0, 0, 0], asked: 0 }); this.dye?.clear(); core.setScene({}, { fresh: true }); core.setPlaying(false); this.quiet.anchor = null;
+    this.quiet.follow(() => this._view(), 2.6); this._words();
+  }
+  // Where the camera wants to be: from the view of one beat into that of the next, without a stop.
+  _view() { const { i, b, x } = beatAt(this.s), n = BEATS[Math.min(BEATS.length - 1, i + 1)], e = clamp((x - 0.45) / 0.55, 0, 1), k = 0.5 * e * e * (3 - 2 * e), p = i && x < 0.45 ? BEATS[i - 1] : null, w = p ? 0.5 * (1 - clamp(x / 0.45, 0, 1)) ** 2 * (1 + 2 * clamp(x / 0.45, 0, 1)) : 0, v = [0, 1, 2].map((j) => b.view[j] + (n.view[j] - b.view[j]) * k + (p ? (p.view[j] - b.view[j]) * w : 0)); return [this.core.mobile && innerWidth < innerHeight ? v[0] - 9 * v[2] : v[0], v[1], this.far(v[2])]; }
+  seek(x) { if (["summer", "counted"].includes(this.phase)) { const s = clamp(x, 0, 0.999) * LONG; if (this.phase === "summer") { this.s = s; this.told = ""; this.asked = 0; } else this.summer(s); } }
+  get progress() { return this.phase === "summer" ? this.s / LONG : ["counted"].includes(this.phase) ? 1 : ["anywhere", "loading"].includes(this.phase) ? 0 : this.phase === "running" ? (0.6 * this.t) / HOURS : this.phase === "landed" ? 0.65 : 1; }
   step(dt) {
-    if (!this.on) return; const { core } = this;
-    if (this.phase === "summer") {
-      this.wait += dt; if (this.wait < (core.still ? 0.5 : 5)) return; const pace = this.day < 12 ? 6 : 3; this.day = Math.min(END, this.day + dt * pace); const { found } = this.life, now = performance.now();
-      while (this.seen < found.length && found[this.seen].day <= this.day) { if (this.pulses.length < 40 && this.seen % 3 === 0) this.pulses.push({ at: found[this.seen].at, born: now }); this.seen++; }
-      this._words(); if (this.day >= END) this.count(); return;
+    if (!this.on || this.quiet.paused) return; const { core } = this;
+    if (["summer", "counted"].includes(this.phase)) {
+      const goal = this.phase === "counted" ? [0, 0.12, 0.8, 1] : beatAt(this.s).b.light, k = core.still ? 1 : 1 - Math.exp(-dt * 1.5); this.light = this.light.map((v, i) => v + (goal[i] - v) * k); if (this.phase === "counted") return;
+      if (this.asked > 0) { this.asked -= dt; if (this.asked <= 0) { this.quiet.anchor = null; this.told = ""; } return; }
+      if (this.s < BEATS[0].sec && !this.slick?.days.length && this.s > BEATS[0].sec - 0.3) return;      // the pictures of the first days are not ready yet
+      this.s = Math.min(LONG, this.s + dt * (core.still ? 4 : 1)); this.day = beatAt(this.s).day; this._words(); if (this.s >= LONG) this.count(); return;
     }
     if (this.phase === "running") { this.t = Math.min(HOURS, this.t + dt * (core.still ? 60 : 6.5)); core.S.t = this.t0 + this.t; this._clock(); if (this.t >= HOURS) this._landed(); }
   }
   _words() {
-    const d = Math.floor(this.day); if (d === this.told) return; this.told = d; const h = DAY0 + 24 * d + 12, { quiet, life } = this, shut = this._shut(this.day);
-    const text = d < 9 ? "A drilling rig has exploded in the Gulf of Mexico. Eleven people are dead. From the broken well, 1 500 metres down, oil runs into the sea." : d < 24 ? "White: oil on the water, as satellites saw it. Where none looked, nothing is known." : d < 42 ? `The thin line: waters closed to fishing, ${n0(shut?.km2 / 1000)} thousand square kilometres by now.` : d < 60 ? "Orange: shore on which people walking it found oil." : d < 86 ? "Every small mark is an animal that somebody found. Orange if oil was seen on it." : "On 15 July the well is closed, after 87 days.";
-    if (d > 9) quiet.anchor = null; const k = [0, 0, 0]; for (let i = 0; i < this.seen; i++) k[life.found[i].kind]++;
-    quiet.clock(dayOf(h, true), text, [["to the end", () => { this.day = END; this.seen = life.found.filter((x) => x.day <= END).length; this.count(); }]], d < 17 ? "" : `Found so far: ${k.map((x, i) => (x ? `${n0(x)} ${KIND[i]}` : "")).filter(Boolean).join(", ") || "none"}.`);
+    const { b, day } = beatAt(this.s), d = Math.max(0, Math.floor(day)), key = `${b.id}${d}`; if (key === this.told) return; this.told = key; const { quiet, life } = this, date = b.id === "rig" ? "20 April 2010." : `${dayOf(DAY0 + 24 * d + 12, true)}.`, thousand = (x) => `${n0(x / 1000)} thousand km²`; let text = "", small = "";
+    if (b.id === "rig") text = "In the Gulf of Mexico a drilling rig explodes. Eleven people die.";
+    else if (b.id === "well") text = "From the broken well, 1 500 metres down, oil runs into the sea.";
+    else if (b.id === "oil") { const c = this.slick?.covers(day) || 0; text = c > 132e3 ? "By now oil has been seen, at one time or another, on more water than Greece has land." : c > 41300 ? "By now oil has been seen, at one time or another, on more water than Switzerland has land." : "Orange: oil on the water, as satellites saw it."; small = c > 1500 ? `Seen so far on ${thousand(c)}.` : ""; }
+    else if (b.id === "shut") { const s = this._shut(day); text = "Fishing is forbidden, further and further out."; small = s ? `Closed: ${thousand(s.km2)} of sea.` : ""; }
+    else if (b.id === "shore") { let n = 0; for (const m of this.coast.marks) if (Math.min(...m.h.slice(1)) <= DAY0 + 24 * day) n++; text = "It reaches the land. Each spark is a piece of shore where people walking it found oil."; small = `${n0(n)} places so far.`; }
+    else if (b.id === "life") { const k = [0, 0, 0]; for (const f of life.found) { if (f.day > day) break; k[f.kind]++; } text = "And each light is an animal that somebody found. Orange, if there was oil on it."; small = `${k.map((x, i) => `${n0(x)} ${KIND[i]}`).join(", ")}.`; }
+    else { text = day < 86 ? "" : "On 15 July the well is closed, after 87 days."; }
+    quiet.clock(date, text, [], small);
   }
   _shut(day) { return this.life.shut.filter((s) => s.day <= day).at(-1); }
 
   // What it left. First what was found, then what those who assessed it think it was.
   count(kind = 0) {
-    this.phase = "counted"; this.day = 500; this.seen = this.life.found.length; this.quiet.anchor = null; const c = this.life.counts, birds = c.birds, oiled = c["birds, oil 1"], tu = c.Turtles, dead = c["Turtles, alive 0"], E = (what) => this.e.harm.find((h) => h.what === what)?.value.replace(/(\d),(?=\d{3})/g, "$1\u202f");
-    const acts = [this.cv, ["72 hours from anywhere", () => this.anywhere(), true], kind ? ["birds", () => this.count(0)] : ["turtles", () => this.count(1)], ["the summer again", () => this.summer()]];
-    if (kind) { this._dots(tu, 0, 59900, 167600, "turtles"); this.say(`${n0(tu)} turtles were found.`, `${n0(dead)} of them dead. Those who assessed the spill estimate that it killed ${E("young sea turtles killed")} young ones and ${E("grown sea turtles killed")} grown ones. Nearly all were never seen.`, acts, "One mark is 100 turtles. Full: found, alive or dead. Rings: the estimate, from its lowest to its highest. Press a mark on the map."); return; }
-    this._dots(birds, oiled, 51600, 84500, "birds"); this.say(`${n0(birds)} dead birds were found.`, `Oil was seen on ${n0(oiled)} of them; some of the others would have died in any summer. But most are never found: those who assessed the spill estimate ${E("birds killed")}.`, acts, "One mark is 100 birds. Full: found; orange: with oil. Rings: the estimate, from its lowest to its highest. Press a mark on the map.");
+    this.phase = "counted"; this.day = 500; this.quiet.anchor = null; this.quiet.world?.ready(kind ? 14 : 13, () => this.here()); const c = this.life.counts, birds = c.birds, oiled = c["birds, oil 1"], tu = c.Turtles, dead = c["Turtles, alive 0"], E = (what) => this.e.harm.find((h) => h.what === what)?.value.replace(/(\d),(?=\d{3})/g, "$1\u202f");
+    const acts = [this.cv, kind ? ["birds", () => this.count(0)] : ["and the turtles?", () => this.count(1)]];
+    if (kind) { this._dots(tu, 0, 59900, 167600, "turtles"); this.say(`${n0(tu)} turtles were found.`, `${n0(dead)} of them dead. Those who assessed the spill estimate that it killed ${E("young sea turtles killed")} young ones and ${E("grown sea turtles killed")} grown ones. Nearly all were never seen.`, acts, "One mark is 100 turtles. Full: found, alive or dead. Rings: estimated, from the lowest to the highest number."); return; }
+    this._dots(birds, oiled, 51600, 84500, "birds"); this.say(`${n0(birds)} dead birds were found.`, `Oil was seen on ${n0(oiled)} of them; some of the others would have died in any summer. But most are never found: those who assessed the spill estimate ${E("birds killed")}.`, acts, "One mark is 100 birds. Full: found; orange: with oil. Rings: estimated, from the lowest to the highest number.");
   }
   _dots(found, oiled, low, high, what) {
     const g = this.cv.getContext("2d"), W = 640, H = 270, per = 100, n = Math.round(high / per), a = Math.round(found / per), o = Math.round(oiled / per), l = Math.round(low / per), s = Math.sqrt((W * H) / n) * 0.985, cols = Math.floor(W / s), r = s * 0.33; g.clearRect(0, 0, W, H);
@@ -98,27 +136,29 @@ export class GulfStory {
   // ---------------------------------------------------------------- a finger
   press(ll, x, y) {
     if (["anywhere", "landed", "month"].includes(this.phase)) { const s = this.past.map((p) => [p, this.core.locate(...p.at)]).filter((q) => q[1]).map(([p, q]) => [Math.hypot(q[0] - x, q[1] - y), p]).sort((a, b) => a[0] - b[0])[0]; const hit = this.phase === "anywhere" && s && s[0] < 22 ? s[1] : null; if (hit || ll) this.pour(hit ? hit.at : ll, hit); return true; }
-    if (this.phase !== "counted" || !ll) return true; const more = [["what was found", () => this.count(), true], ["72 hours from anywhere", () => this.anywhere()]]; let best = null, d = 14;
-    for (const f of this.life.found) { const p = this.core.locate(...f.at); if (!p) continue; const q = Math.hypot(p[0] - x, p[1] - y); if (q < d) { d = q; best = f; } }
+    if (!["counted", "summer"].includes(this.phase) || !ll) return true; const run = this.phase === "summer", more = run ? [] : [["what was found", () => this.count(), true]]; let best = null, d = 14; if (run) this.asked = 6; else this.quiet.world?.ready(12, () => this.here());
+    for (const f of run && this.light[3] < 0.3 ? [] : this.life.found) { if (f.day > this.day) break; const p = this.core.locate(...f.at); if (!p) continue; const q = Math.hypot(p[0] - x, p[1] - y); if (q < d) { d = q; best = f; } }
     if (best) { this.quiet.anchor = { at: best.at, rad: 9 }; const h = DAY0 + 24 * best.day + 12; this.say(called(best.name), `Found ${dayOf(h, true)}${best.kind ? (best.alive === 1 ? ", alive" : best.alive === 0 ? ", dead" : "") : ", dead"}. ${best.oil === 1 ? "Oil was seen on it." : best.oil === 0 ? "No oil was seen on it." : "The record does not say whether there was oil on it."}`, more, best.kind ? "NOAA, animals found until October 2010." : "US Fish and Wildlife Service, birds collected in 2010 and 2011."); return true; }
-    if (this.core.onLand(...ll)) { this.say("Land.", "Press the water or a mark.", more); return true; } const s = seenAt(this.images, ...ll, inside); this.quiet.anchor = { at: ll, rad: 10 };
+    if (this.core.onLand(...ll)) { this.say("Land.", "Press the water, or a light.", more); return true; } const s = seenAt(run ? { items: this.images.items.filter((x) => (x.h - DAY0) / 24 <= this.day) } : this.images, ...ll, inside); this.quiet.anchor = { at: ll, rad: 10 };
     this.say(s.n ? `Oil, in ${s.n} image${s.n > 1 ? "s" : ""}.` : "No oil in any image.", s.n ? `First seen here on ${dayOf(s.first)}, last on ${dayOf(s.last)}.` : "That does not mean there was none: an image shows only the strip it crossed.", more, `${s.of} outlines drawn by NOAA from single satellite images.`); return true;
   }
   key(k) { if (k === "Escape") { this.quiet.leave(); return true; } if (k === "Enter" && ["anywhere", "landed", "month"].includes(this.phase) && !/^(BUTTON|A)$/.test(document.activeElement?.tagName)) { const { cam } = this.core; this.pour([cam.lat, cam.lon]); return true; } return false; }
 
-  // ---------------------------------------------------------------- 72 hours, anywhere
+  // ---------------------------------------------------------------- 72 hours, from here and from anywhere
+  // The same well, in the sea and the wind this page has: the question the summer leaves behind.
+  async here() { this.runs = null; await this.pour([this.e.source.lat, this.e.source.lon], { well: true, name: "And from here?", at: [this.e.source.lat, this.e.source.lon] }); }
   anywhere() {
     const { core } = this; this.turn++; this.dye?.clear(); Object.assign(this, { phase: "anywhere", runs: null, hits: [], towns: [], from: null }); this.quiet.anchor = null; core.setScene({ current: true }, { fresh: true }); core.S.t = this.was; core.setPlaying(true); core.flyTo(24, -40, core.fitted, core.still ? 0.01 : 2.6);
-    this.say("From where?", "Press the sea, and oil runs into it there. White rings: places where that happened.", [["back to 2010", () => { core.setPlaying(false); this.count(); core.setScene({}, { fresh: true }); core.flyTo(core.mobile && innerWidth < innerHeight ? 25.8 : 28.3, core.mobile && innerWidth < innerHeight ? -88.7 : -89.6, this.far(core.mobile ? 0.2 : 0.23), core.still ? 0.01 : 1.8); }]], "An experiment in the sea and the wind of January 2022.");
+    this.say("From where?", "Press the sea, and oil runs into it there. White rings: places where that has happened.", [], "An experiment in the sea and the wind of January 2022."); this.quiet.follow(null); this.quiet.world?.ready(30);
   }
   async pour(ll, past = null) {
     const { core } = this; if (!past && core.onLand(...ll)) { if (this.phase === "anywhere") this.say("That is land.", "Press the sea.", [], "An experiment in the sea and the wind of January 2022."); return; } if (this.phase === "running" || this.phase === "loading") return;
-    const turn = ++this.turn, first = !this.force; Object.assign(this, { phase: "loading", from: ll, spill: past, runs: null, hits: [], towns: [], t: 0 }); this.dye?.clear(); this.quiet.anchor = { at: ll, rad: 16 }; core.setPlaying(false);
-    this.say(past ? `${past.name}, ${past.year}.` : "Oil runs into the sea.", past ? `${past.tonnes ? `${n0(past.tonnes)} tonnes of oil were lost ${past.where}.` : `Oil ran into the sea ${past.where}.`} What if it happened in January 2022?` : "Fetching three days of currents and wind.", [], past ? "Place: NOAA IncidentNews. Tonnes: ITOPF, with what burned or stayed in the wreck." : ""); core.flyTo(ll[0], ll[1], this.far(0.13), core.still ? 0.01 : 2.4);
+    const turn = ++this.turn, first = !this.force; Object.assign(this, { phase: "loading", from: ll, spill: past, runs: null, hits: [], towns: [], t: 0 }); this.dye?.clear(); this.quiet.anchor = { at: ll, rad: 16 }; if (!core.S.scene?.current) core.setScene({ current: true }, { fresh: true }); core.setPlaying(false);
+    this.say(past?.well ? past.name : past ? `${past.name}, ${past.year}.` : "Oil runs into the sea.", past?.well ? "Where would oil from this place go within 72 hours? Nobody can say it once and for all. One can let it go in a sea that is known: that of January 2022." : past ? `${past.tonnes ? `${n0(past.tonnes)} tonnes of oil were lost ${past.where}.` : `Oil ran into the sea ${past.where}.`} What if it happened in January 2022?` : "Fetching three days of currents and wind.", [], past && !past.well ? "Place: NOAA IncidentNews. Tonnes: ITOPF, with what burned or stayed in the wreck." : ""); core.flyTo(ll[0], ll[1], this.far(0.13), core.still ? 0.01 : 2.4);
     try {
       this.force ||= new Forcing(core.src.ocean, core.src.ref); this.t0 = this.force.first; const T = this.t0 + HOURS, began = performance.now(), [shore] = await Promise.all([loadShore(), this.force.load(this.t0, T, undefined, ll)]); if (turn !== this.turn) return; this.shore = shore; this.landAt = (await core.coastAt(ll[0], ll[1], shore.land)) || shore.land; if (turn !== this.turn) return;
       const n = core.mobile ? 700 : 1500, r = this._reckon(ll, this.t0, n, 1), hit = touched(r, (la, lo) => shore.name(la, lo)); if (!hit.wet) { this.phase = "anywhere"; this.say("No data here.", "The model leaves this water out. Press the open sea.", [], ""); return; }
-      const wait = (first || past ? 2600 : 900) - (performance.now() - began); if (wait > 0 && !core.still) await new Promise((ok) => setTimeout(ok, wait)); if (turn !== this.turn) return;
+      const wait = (past?.well ? 5200 : first || past ? 2600 : 900) - (performance.now() - began); if (wait > 0 && !core.still) await new Promise((ok) => setTimeout(ok, wait)); if (turn !== this.turn) return;
       this.r = r; this.hit = hit; this.hits = hit.places.map((p) => ({ ...p, starts: 0 })); this._show(r, ll); this.phase = "running"; this.t = 0; this.told = -1;
     } catch (e) { console.warn(e); if (turn === this.turn) { this.phase = "anywhere"; this.say("It did not come.", "The sea and the wind of these days could not be loaded. Press again."); } }
   }
@@ -129,7 +169,7 @@ export class GulfStory {
   }
   _clock() { const h = Math.floor(this.t); if (h === this.told) return; this.told = h; const s = this.hit.first, near = this.hits.filter((p) => p.first <= h); this.quiet.clock(`${h} hours`, near.length ? `The first specks touch land: ${near.sort((a, b) => a.first - b.first)[0].name || "a coast"}.` : "Current and wind take it along. The cloud is as wide as our doubt, not as the oil.", [], s === null || h < s ? "" : `${Math.round((100 * near.reduce((a, p) => a + p.n, 0)) / this.hit.wet)} of 100 specks belong to coasts it has reached.`); }
   _landed() {
-    this.phase = "landed"; const { hit, r } = this, names = named(hit.places), near = (this.towns = this._towns(hit.places)), mid = this._middle(r), far = R_KM * angleBetween(this.from, mid), acts = [[`was that luck? ask ${this.starts()} times`, () => this.month(), true], ["somewhere else", () => this.anywhere()]], doubt = "One possible way, not a forecast and no map of danger. Tried on nine real spills, this model came no closer than saying that oil stays where it is. It also takes nothing away: of a light oil, two established models have 64 and 41 of 100 parts left after three days.";
+    this.phase = "landed"; const { hit, r } = this, names = named(hit.places), near = (this.towns = this._towns(hit.places)), mid = this._middle(r), far = R_KM * angleBetween(this.from, mid), acts = [["from anywhere else", () => this.anywhere()]], doubt = "One possible way, not a forecast. Tried on nine real spills, this model came no closer than saying that oil stays where it is."; this.quiet.world?.ready(9, () => this.month());
     if (hit.first === null) this.say("It stays at sea.", `After three days it is ${far < 15 ? "hardly anywhere else" : `${km(far)} away`}, spread over ${km(this._spread(r, mid))}.`, acts, doubt); else this.say(hit.first <= 1 ? "Land, almost at once." : `Land after ${hit.first} hours.`, `Within three days ${Math.max(1, Math.round(100 * hit.share))} of 100 specks touch a coast: ${names.slice(0, 3).join("; ") || "one without a name in our data"}.${near.length ? ` People live there: ${near.map((t) => t[0]).join(", ")}.` : ""}`, acts, doubt);
     this._frameAll([this.from, mid, ...hit.places.map((p) => p.at)]);
   }
@@ -142,28 +182,33 @@ export class GulfStory {
   _towns(places, most = 2) { const m = new Map(); for (const p of places.slice(0, 300)) for (const t of this.shore.near(p.at[0], p.at[1], 15)) m.set(t[0], t); return [...m.values()].sort((a, b) => b[3] - a[3]).slice(0, most); }
   // The same place, a start every twelve hours for a week: how much of the answer was the weather of one day?
   async month() {
-    const { core, force, from } = this, turn = ++this.turn; this.phase = "loading"; const n = this.starts(), last = force.first + EVERY * (n - 1) + HOURS; this.say("Again, twelve hours later.", "Fetching ten days of sea and wind."); 
+    const { core, force, from } = this, turn = ++this.turn; this.phase = "loading"; const n = this.starts(), last = force.first + EVERY * (n - 1) + HOURS; this.say("Was that luck?", "The same again, twelve hours later, and again, for a week."); 
     try {
-      await force.load(force.first, last, (s) => { if (turn === this.turn) this.quiet.still(`Ten days: ${Math.round(100 * s)}%`); }, from); if (turn !== this.turn) return; const runs = [], all = new Map();
+      await force.load(force.first, last, (s) => { if (turn === this.turn) this.quiet.still(`Was that luck? ${Math.round(100 * s)}%`); }, from); if (turn !== this.turn) return; const runs = [], all = new Map();
       for (let k = 0; k < n; k++) {
         const r = this._reckon(from, force.first + EVERY * k, core.mobile ? 120 : 240, 100 + k), h = touched(r, (la, lo) => this.shore.name(la, lo)), way = Array.from({ length: 13 }, (_, j) => { const c = [0, 0, 0]; for (let i = 0; i < r.n; i++) if (r.when[i] !== 0) latLonToXyz(r.lat[6 * j * r.n + i], r.lon[6 * j * r.n + i]).forEach((v, q) => (c[q] += v)); const l = Math.hypot(...c) || 1; return xyzToLatLon(...c.map((v) => v / l)); });
         const few = 0.01 * h.wet; runs.push({ way, share: h.share, first: h.first, land: h.share > 0.01 }); for (const p of h.places) { if (p.n < few && h.share <= 0.01) continue; const key = `${Math.round(p.at[0] * 10)}/${Math.round(p.at[1] * 10)}`, q = all.get(key) || { ...p, n: 0, starts: 0 }; q.starts++; q.n += p.n; q.first = Math.min(q.first, p.first); all.set(key, q); }
         this.runs = runs; this.hits = [...all.values()]; this.quiet.still(`Start ${k + 1} of ${n}`); await new Promise((ok) => requestAnimationFrame(ok)); if (turn !== this.turn) return;
       }
       this.phase = "month"; this.towns = this._towns(this.hits); this.dye?.clear(); const land = runs.filter((r) => r.land).length, by = new Map(); for (const [k] of all) { const p = all.get(k); if (p.name) by.set(p.name, Math.max(by.get(p.name) || 0, p.starts)); } const top = [...by].sort((a, b) => b[1] - a[1]).slice(0, 3);
-      const acts = [["somewhere else", () => this.anywhere(), true], ["the first one again", () => this.pour(from, this.spill)]], fine = `${n} starts, twelve hours apart, in one January. Another season has other winds. An experiment, not a map of danger.`;
+      this.quiet.world?.ready(12); const acts = [["from anywhere else", () => this.anywhere()]], fine = `${n} starts, twelve hours apart, in one January. Another season has other winds. An experiment, not a map of danger.`;
       this.say(land === 0 ? "Never a coast." : land === n ? "Every time a coast." : `${land} times out of ${n}.`, land === 0 ? `${n} times it stays at sea for three days.` : `${land === n ? "Whenever it had begun, some of it touches land within three days" : "So often some of it touches land within three days; the other times it stays at sea"}. Most often: ${top.map(([a, b]) => `${a} (${b})`).join("; ") || "coasts without a name in our data"}.`, acts, fine); this._frameAll([...runs.map((r) => r.way.at(-1)), ...this.hits.map((p) => p.at)]);
-    } catch (e) { console.warn(e); if (turn === this.turn) { this.phase = "landed"; this.say("It did not come.", "Ten days of sea and wind could not be loaded.", [["again", () => this.month(), true], ["somewhere else", () => this.anywhere()]]); } }
+    } catch (e) { console.warn(e); if (turn === this.turn) { this.phase = "landed"; this.say("It did not come.", "Ten days of sea and wind could not be loaded.", [["from anywhere else", () => this.anywhere(), true]]); } }
   }
 
   // ---------------------------------------------------------------- pictures
-  draw(view, scale, px) { if (this.dye?.run && ["running", "landed", "loading"].includes(this.phase)) this.dye.draw(view, this.t, scale, px); }
+  draw(view, scale, px) {
+    if (["summer", "counted"].includes(this.phase)) {
+      const { light } = this, day = this.phase === "counted" ? 500 : this.day, near = clamp(0.2 / (this.core.cam.dist - 1), 0.7, 2.1) * px; if (this.closed?.days.length) this.closed.draw(view, Math.min(day, 60), { show: light[1], kind: 1, px, outer: [0.80, 0.88, 0.92] }); this.slick?.draw(view, Math.min(day, 111), { show: light[0], px, stain: 1 });
+      const dots = { flash: 0.9, inks: [[1, 0.50, 0.30], [0.92, 0.95, 0.97]] }; this.shoreDots?.draw(view, day, { ...dots, size: 6.4 * near, show: light[2], calm: 0.72 }); this.lifeDots?.draw(view, day, { ...dots, size: 6.6 * near, show: light[3], calm: 0.62 }); return;
+    }
+    if (this.dye?.run && ["running", "landed", "loading"].includes(this.phase)) this.dye.draw(view, this.t, scale, px);
+  }
   ink(ink) {
-    const { core } = this, now = performance.now(), g = ink._on(); if (!this.e) return;
-    if (this.phase === "summer" || this.phase === "counted") {
-      const h = DAY0 + 24 * this.day, over = this.phase === "counted", shut = this._shut(over ? 60 : this.day); if (shut && (over || this.day > 17)) for (const r of shut.rings) ink.path([...r, r[0]], { color: over ? "rgba(243,246,247,0.22)" : "rgba(243,246,247,0.7)", width: 1.2, halo: false });
-      if (!over) DRAW.shapes(ink, this.images, { t: h, last: 60 }); DRAW.marks(ink, this.coast, { t: over ? Infinity : h }); if (!over && this.day < 88) { const k = core.still ? 0.4 : (now / 1700) % 1; g.globalAlpha = 1 - k; ink.dot(this.e.source.lat, this.e.source.lon, { r: 5 + 16 * k, fill: null, ring: "#fff", width: 1.6 }); g.globalAlpha = 1; } ink.dot(this.e.source.lat, this.e.source.lon, { r: 3.4, fill: "#fff", ring: "#04060a" });
-      this._animals(g, over ? Infinity : this.day); this.pulses = this.pulses.filter((p) => now - p.born < 700); for (const p of this.pulses) { const k = (now - p.born) / 700; g.globalAlpha = 1 - k; ink.dot(...p.at, { r: 2 + 9 * k, fill: null, ring: "#fff", width: 1.2 }); } g.globalAlpha = 1; return;
+    const { core } = this, now = performance.now(), g = ink._on(); if (!this.e) return; const { lat, lon } = this.e.source;
+    if (this.phase === "summer" || this.phase === "counted") {      // the well: a fire at first, then a point that beats as long as it runs
+      const run = this.phase === "summer" && this.day < 86, k = core.still ? 0.4 : (now / 1900) % 1, p = core.locate(lat, lon); if (!p) return; if (this.phase === "summer" && this.day < 1) { const f = core.still ? 1 : 0.8 + 0.12 * Math.sin(now / 90) + 0.08 * Math.sin(now / 37), a = g.createRadialGradient(...p, 0, ...p, 46 * f); a.addColorStop(0, "rgba(255,220,170,0.95)"); a.addColorStop(0.18, "rgba(255,140,70,0.6)"); a.addColorStop(1, "rgba(255,90,40,0)"); g.fillStyle = a; g.beginPath(); g.arc(...p, 46 * f, 0, 7); g.fill(); return; }
+      if (run) { g.globalAlpha = 0.8 * (1 - k); ink.dot(lat, lon, { r: 4 + 15 * k, fill: null, ring: "#fff", width: 1.4 }); g.globalAlpha = 1; } ink.dot(lat, lon, { r: 3, fill: "#fff", ring: "#04060a" }); return;
     }
     if (this.phase === "anywhere") { const free = []; for (const p of this.past) { const q = ink.dot(...p.at, { r: 5, fill: "rgba(4,6,10,0.6)", ring: "#fff", width: 1.8 }); if (q && !core.mobile && !free.some((f) => Math.abs(f[1] - q[1]) < 17 && Math.abs(f[0] - q[0]) < 150) && free.push(q)) ink.text(`${p.name} ${p.year}`, q[0] + 10, q[1], { size: 12.5, color: "#dfe5e8" }); } return; }
     if (!this.from) return; const all = this.runs ? this.runs.length : 0;
@@ -172,10 +217,5 @@ export class GulfStory {
     if (this.runs) for (const r of this.runs) { ink.path(r.way, { color: `rgba(242,85,155,${r.land ? 0.9 : 0.5})`, width: 1.5, halo: false }); ink.dot(...r.way.at(-1), { r: 3, fill: r.land ? MINE : "#04060a", ring: MINE, width: 1.4 }); }
     if (["landed", "month"].includes(this.phase)) for (const t of this.towns) { const q = core.locate(t[1], t[2]); if (q) { ink.dot(t[1], t[2], { r: 2.4, fill: "#fff" }); ink.text(t[0], q[0] + 8, q[1], { size: 13, color: "#fff" }); } }
     ink.dot(...this.from, { r: 6, fill: "#04060a", ring: this.spill ? "#fff" : MINE, width: 2 });
-  }
-  // Seven thousand marks: their places on the screen are worked out again only when the view has moved.
-  _animals(g, day) {
-    const { cam } = this.core, key = `${cam.lat.toFixed(4)}/${cam.lon.toFixed(4)}/${cam.dist.toFixed(5)}/${innerWidth}/${innerHeight}/${this.core.fitted}`, { found } = this.life; if (this.cache.key !== key || cam.fly) this.cache = { key, at: found.map((f) => this.core.locate(...f.at)) }; const s = clamp(0.34 / (cam.dist - 1), 1.1, 4);
-    for (const oil of [false, true]) { g.fillStyle = oil ? OIL : "rgba(255,255,255,0.85)"; g.beginPath(); for (let i = 0; i < found.length && found[i].day <= day; i++) { const p = this.cache.at[i]; if (!p || (found[i].oil === 1) !== oil) continue; g.moveTo(p[0] + s, p[1]); g.arc(p[0], p[1], found[i].kind ? s * 1.5 : s, 0, 7); } g.fill(); }
   }
 }

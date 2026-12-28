@@ -343,7 +343,7 @@ export class Camera {
 
   matrices(aspect) {
     let eye = latLonToXyz(this.lat, this.lon).map((v) => v * this.dist), at = [0, 0, 0], up = [0, 1, 0];
-    if (this.pose && !this.map) {        // on the way from the orbit to the pose, or back
+    if (this.pose?.mix > 0 && !this.map) {        // on the way from the orbit to the pose, or back
       const p = this.pose, k = p.mix, mid = (a, b) => a.map((v, i) => v + (b[i] - v) * k);
       const [a, b] = [Math.hypot(...eye), Math.hypot(...p.eye)], dir = mid(eye.map((v) => v / a), p.eye.map((v) => v / b)), n = Math.hypot(...dir) || 1;
       eye = dir.map((v) => (v / n) * (a + (b - a) * k));        // around the globe, not through it

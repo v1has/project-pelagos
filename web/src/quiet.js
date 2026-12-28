@@ -1,6 +1,7 @@
 // The quiet page: an Earth, and one thing to do. Press the sea and dye goes in; it goes where the water goes. The page watches
 // that dye (finds.js) and says what has happened to it when it has happened, beside it, on the water. What a visitor finds is
 // kept as a small picture of their own dye. Nothing is explained beforehand, nothing has a next button; the names come last.
+// It is also the stage of the one story that runs through this world (world.js): each scene of it is an act here, on the same Earth.
 // All instruments of the observatory are one word away (main.js).
 import { el, setChildren } from "./ui.js";
 import { $, button, km, setText, creditText } from "./parts.js";
@@ -9,7 +10,7 @@ import { angleBetween, xyzToLatLon, EARTH_RADIUS_M } from "./geo.js";
 import { TAN } from "./camera.js";
 import { PLACES } from "./places.js";
 import { Watch, findOf } from "./finds.js";
-import { Shores } from "./shores.js";
+import { World } from "./world.js";
 
 const R_KM = EARTH_RADIUS_M / 1000, PATCH = 50, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 // Every story is the same five days, so that two of them can be compared, and the moment of the sea heights (5 January, 12 UTC) lies in it.
@@ -24,31 +25,30 @@ const CLUE = {
   ring: "Somewhere the bright lines close into circles. Try the middle of one.", river: "Some of the water shines white all along. Try it.", thread: "Try the edge between bright water and dark.",
   parted: "Try the gap between two circles.", shore: "Try close to a coast.", still: "Try where nothing shines.",
 };
-const NORFOLK = [36.91, -76.29];
 const pace = (v) => (v > 1.7 ? "faster than you walk" : v > 1.0 ? "as fast as you walk" : v > 0.55 ? "at a stroll" : "slower than a stroll");
 const times = (x) => { const a = Math.abs(x); return a < 0.8 ? "more than half way round" : a < 1.2 ? "once round" : a < 1.8 ? "about one and a half times round" : a < 2.3 ? "about twice round" : a < 2.8 ? "more than two and a half times round" : `about ${Math.round(a)} times round`; };
 
 export class Quiet {
   constructor(page, { desk }) {
-    Object.assign(this, { page, core: page.core, desk, on: false, kept: [], tale: null, at: null, side: 1, beneath: null, talk: "", act: null, anchor: null });
+    Object.assign(this, { page, core: page.core, desk, on: false, kept: [], tale: null, at: null, side: 1, beneath: null, talk: "", act: null, anchor: null, view: null, been: new Set() });
     const { core } = this;
     this.title = el("h2"); this.text = el("p"); this.small = el("p", { class: "fine" }); this.acts = el("div", { class: "acts" });
     this.box = el("section", { id: "said", "aria-label": "What the sea did", "aria-live": "polite" }, this.title, this.text, this.acts, this.small);
     this.shelf = el("nav", { id: "shelf", "aria-label": "What you have found", hidden: "" }); this.slots = KINDS.map((k) => { const cv = el("canvas", { width: "96", height: "96", "aria-hidden": "true" }), name = el("span"), b = button("", () => this.back(k), { class: "slot", disabled: "", "aria-label": "not found yet" }); setChildren(b, cv, name); return { k, b, cv, name }; }); setChildren(this.shelf, this.slots.map((s) => s.b));
-    this.town = button("Norfolk", () => this.toTown(), { class: "town off", title: "Where the sea is coming up" }); this.up = button("the whole Earth", () => this.away(), { id: "away", hidden: "" });
-    this.shores = new Shores(this); this.root = el("div", { id: "quiet", hidden: "" }, this.box, this.shelf, this.shores.root, this.town, this.up, button("all instruments", () => this.desk(), { id: "to-desk" }), this.src = el("p", { id: "from" }));
+    this.up = button("the whole Earth", () => this.away(), { id: "away", hidden: "" });
+    this.world = new World(this); this.root = el("div", { id: "quiet", hidden: "" }, this.world.sky, this.box, this.shelf, this.world.line, this.up, button("all instruments", () => this.desk(), { id: "to-desk" }), this.src = el("p", { id: "from" }));
     document.body.append(this.root);
-    core.on("dye", () => this.on && !this.act && this._dye()); core.on("tick", () => this.on && this._tick()); core.on("frame", (dt, ink) => this.on && this._frame(dt, ink));
+    core.on("dye", () => this.on && !this.act && this._dye()); core.on("tick", () => this.on && this._tick()); core.on("stir", () => this.on && this.world.touch()); core.on("frame", (dt, ink) => this.on && this._frame(dt, ink));
   }
 
   start() {
     document.getElementById("globe").setAttribute("aria-label", "Interactive globe. Drag or use the arrow keys to turn it, press the sea or Enter to let dye go.");
     const { core } = this; this.on = true; this.root.hidden = false; document.body.classList.add("open-sea"); core.S.story = STORY; this.speed = core.S.speed; core.S.speed = 8; core.S.trail = 1; core.tapped = (ll) => this.press(ll);
-    core.washDye(); core.setPicked(null); core.setScene({ current: true }, { fresh: true }); if (core.dye) core.dye.hidden = false; this._rest();
+    core.washDye(); core.setPicked(null); core.setScene({ current: true }, { fresh: true }); if (core.dye) core.dye.hidden = false; this.world.start(); this._rest();
   }
   stop() {
     document.getElementById("globe").setAttribute("aria-label", "Interactive globe. Drag to turn, press a place to ask about it, hold the sea to pour dye.");
-    const { core } = this; this._drop(); this._up(); this.on = false; this.root.hidden = true; document.body.classList.remove("open-sea"); core.S.story = null; core.tapped = null; core.S.speed = this.speed; core.washDye(); this.tale = null; core.home(); core.setPlaying(true);
+    const { core } = this; this.world.pause(false); this.world.stop(); this._drop(); this._up(); this.on = false; this.root.hidden = true; document.body.classList.remove("open-sea"); core.S.story = null; core.tapped = null; core.S.speed = this.speed; core.washDye(); this.tale = null; core.home(); core.setPlaying(true);
   }
 
   // ---------------------------------------------------------------- words
@@ -62,12 +62,17 @@ export class Quiet {
     if (!n && !this.tried) this.say(`${press} the sea.`, "");
     else this.say(n >= KINDS.length ? "You can read the sea now." : `${press} the sea again.`, this._clue(), n >= KINDS.length ? [["all instruments", () => this.desk(), true]] : []);
   }
+  get paused() { return this.world.paused; }
+  // Something is still happening in the water, or was asked for by the visitor and is being read.
+  get busy() { return (!!this.tale && !this.tale.told) || !!this.adrift; }
+  // Nobody has pressed: the first dye falls by itself, and one sees what a press would do.
+  first() { if (this.tried || this.act) return; this.press(FIRST); }
   _clue() { const left = KINDS.filter((k) => !this.kept.some((t) => t.k === k)); return left.length ? CLUE[left[0]] : "Bright is fast, a circle is a wheel, a gap between circles pulls things apart. Everything that measures it is behind the next word."; }
 
   // ---------------------------------------------------------------- a press
   press(ll) {
     const { core } = this; if (this.act) return true; if (!ll) return true; this.aim = false; if (!this.tried && R_KM * angleBetween(ll, FIRST) < 260) ll = FIRST;
-    if (this.beneath?.on) this._up();
+    if (this.beneath?.on) this._up(); this.world.pause(false); this.world.wait = null; this.presses = (this.presses || 0) + 1; this.asked_ = this.adrift = false;
     if (core.onLand(...ll)) { this._aside("That is land.", "The sea is everywhere else."); return true; }
     if (!core.pourable(...ll)) { this._aside("No data here.", "The model leaves this water out. It does not mean that it is still."); return true; }
     this.tried = true; core.pour(...ll, PATCH); return true;
@@ -94,7 +99,7 @@ export class Quiet {
   }
   // The view goes with the dye, as long as the visitor does not hold the globe.
   _follow(m) {
-    const { cam } = this.core, { tale } = this; if (cam.fly || cam.pose || cam.held || !m.mid) return; if (cam.hands !== tale.hands) return; tale.base ??= cam.dist;
+    const { cam } = this.core, { tale } = this; if (cam.fly || cam.pose || cam.held || !m.mid) return; if (cam.hands !== tale.hands) { if (this.world.idle > 7 && !this.core.still) tale.hands = cam.hands; return; } tale.base ??= cam.dist;
     const need = 1 + m.long / R_KM / (2 * TAN * (this.page.phone() ? 0.3 : 0.4)), [lat, lon] = tale.mid; cam.goal = [clamp(lat, -80, 80), lon, Math.max(tale.base, need)];
   }
 
@@ -114,7 +119,7 @@ export class Quiet {
       still: ["It hardly moves.", `${x.moved < 10 ? "Less than 10 km" : km(x.moved)} in five days. About a quarter of the sea is like this.`],
       drift: ["It drifts.", `${km(x.moved)} in ${days === 5 ? "five" : days} days, and it is losing its shape. ${this._clue()}`],
     }[k] || ["It is gone.", "It has left the data."];
-    this.shores.come(); this.shores.show(null); if (k === "thread" || k === "parted") this._pair(); this.say(title, text, acts, new_ && this.kept.length < KINDS.length && this.kept.length > 0 ? this._clue() : "");
+    this.world.at = "water"; this.world.come(); this.world.show(); this.told_ = 0.62; this.world.ready(9 + 5 * Math.min(4, (this.presses || 1) - 1), () => this.wonder()); if (k === "thread" || k === "parted") this._pair(); this.say(title, text, acts, new_ && this.kept.length < KINDS.length && this.kept.length > 0 ? this._clue() : "");
   }
   // Two specks that began next to each other and ended furthest apart.
   _pair() {
@@ -129,14 +134,17 @@ export class Quiet {
   back(k) { const t = this.kept.find((q) => q.k === k); if (t) { this._up(); this.core.setScene({ current: true }, { fresh: true }); this.core.pour(...t.at, PATCH); } }
 
   // ---------------------------------------------------------------- what if
+  // The story asks it by itself: oil at the same place, in the same hour. Then it goes to where that happened.
+  wonder() { const { core } = this; if (!core.src.ref || !core.dye?.run || this.tale?.k === "land") { this.world.next(); return; } this.other(); this.asked_ = true; this.things.at(-1).click(); }
   other() {
-    const { core } = this, { tale } = this; tale.told = true; tale.hands = core.cam.hands; const pick = (id, name) => { const b = button(name, () => { core.letGo(id, 72).then((o) => { if (o) this._others(); }); setText(this.text, "Fetching the wind of these days…"); }, { "aria-pressed": "false" }); b.dataset.id = id; return b; };
-    this.things = [pick("raft", "a raft"), pick("person", "a person"), pick("oil", "oil")]; this.say("What if it were not water?", "Let something else go at the same place, in the same hour. The wind pushes it, the dye it cannot reach.", this.things);
+    const { core } = this, { tale } = this; tale.told = true; tale.hands = core.cam.hands; const pick = (id, name) => { const b = button(name, () => { this.world.wait = null; this.adrift = true; core.letGo(id, 72).then((o) => { if (o) this._others(); else { this.adrift = false; this.world.ready(12); } }); setText(this.text, "Fetching the wind of these days…"); }, { "aria-pressed": "false" }); b.dataset.id = id; return b; };
+    this.things = [pick("raft", "a raft"), pick("person", "a person"), pick("oil", "oil")]; this.say("What if it were not water?", "Let something else go at the same place, in the same hour. The wind pushes it, the dye it cannot reach.", this.things); this.world.ready(40);
   }
   _others() {
     const { core } = this, f = core.afloat?.facts(); if (!f || !this.things?.[0].isConnected) return; for (const b of this.things) b.setAttribute("aria-pressed", `${b.dataset.id === f.thing}`);
     const it = { oil: "The oil", person: "The person", raft: "The raft" }[f.thing], land = f.land > 0.005 ? ` ${f.land < 0.01 ? "Fewer than 1" : Math.round(100 * f.land)} of 100 specks have reached a coast.` : "";
     setText(this.title, f.hours < 6 ? "Now the wind." : "That is the wind."); setText(this.text, f.hours < 6 || f.km === null ? "Both began at the same place." : `After ${Math.round(f.hours)} hours ${it.toLowerCase()} is ${km(f.km)} from the dye.${land}`);
+    this.told_ = 0.62 + (0.38 * f.hours) / 72; if (f.hours > 70 && this.heard !== core.afloat.o) { this.heard = core.afloat.o; this.adrift = false; this.world.ready(this.asked_ ? 8 : 14); } else if (f.hours <= 70 && this.heard !== core.afloat.o) this.world.wait = null;
     if (!this.sure) this.sure = button("how sure is this?", () => { const r = core.dye.run, q = { at: [r.lat, r.lon], t0: r.t0, thing: core.afloat.thing, still: r.frozen }; this.desk(false); this.page.begin("adrift", q); }); if (!this.sure.isConnected) this.acts.append(this.sure); this.talk = "";
   }
 
@@ -146,7 +154,7 @@ export class Quiet {
     const B = await core.toLoad(() => import("./beneath.js")); if (!B || !this.on || this.tale !== tale) return; this.beneath ||= new B.Beneath(core); const ok = await this.beneath.open(B.placesOf(tale.run, h, core.mobile ? 2 : 3), mid, Math.max(120, m.long)); if (this.tale !== tale) { this._up(); return; }
     if (!ok) { this._up(); this.say("It cannot be shown here.", "The heights of the sea are missing."); return; }
     const { over, across } = this.beneath.relief(mid), cm = (v) => (v >= 0.95 ? `${v.toFixed(1)} m` : `${Math.round((100 * v) / 5) * 5} cm`), ring = tale.k === "ring" && Math.abs(over) >= 0.05;
-    this.hold ||= this._holder();
+    this.hold ||= this._holder(); this.world.ready(20, () => { this.again(); this.wonder(); });
     this.say(ring ? (over > 0 ? "There is a hill beneath it." : "There is a hollow beneath it.") : "The sea leans here.", `${ring ? `The water in the middle stands ${cm(Math.abs(over))} ${over > 0 ? "higher" : "lower"} than the water around.` : `One side stands ${cm(across)} higher than the other.`} Why does it not run ${ring && over < 0 ? "in" : "down"}?`, [this.hold, ["back to the dye", () => this.again()]], "Drawn 200 000 times too tall. Heights from the same model, 5 January 2022.");
   }
   // A button that is held, not pressed: as long as the hand is on it, the Earth stands still.
@@ -166,7 +174,7 @@ export class Quiet {
 
   // The sea without a mouse: the arrows turn the Earth under a ring in the middle, Enter presses there.
   key(k) {
-    if (this.act?.key(k)) return true; if (this.act && k === "Enter") return false;
+    if (this.world.key(k)) return true; if (this.act?.key(k)) return true; if (this.act && k === "Enter") return false;
     const { cam } = this.core, way = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [1, 0], ArrowDown: [-1, 0] }[k], [lat, lon, dist] = cam.goal || [cam.lat, cam.lon, cam.dist];
     if (k === "Escape") { this.away(); return true; }
     if (way && !this.beneath?.on && !cam.fly) { const s = clamp(8 * (dist - 1), 1.5, 10); this.aim = true; if (this.tale) this.tale.hands = NaN; cam.goal = [clamp(lat + s * way[0], -75, 75), lon + (s * way[1]) / Math.max(0.4, Math.cos((lat * Math.PI) / 180)), dist]; return true; }
@@ -176,12 +184,22 @@ export class Quiet {
 
   // ---------------------------------------------------------------- what reaches a shore: a story of its own on the same Earth
   // It brings open, close, press, key, ink; it speaks through say, points with anchor {at, rad}, and leaves through leave.
-  async enter(name) {
-    const { core } = this; if (this.act?.name === name || !this.on) return; this._drop(); this._up(); core.untilt(); core.washDye(); this.tale = null; this.box.classList.remove("first"); document.body.classList.add("telling");
-    const M = await core.toLoad(() => (name === "wave" ? import("./tsunami.js") : name === "sea" ? import("./rising.js") : import("./gulf.js"))); if (!M || !this.on || this.act) return; this.act = new (M.WaveStory || M.RisingStory || M.GulfStory)(this); this.shores?.show(name); this.page.layout(); await this.act.open();
+  async enter(name, arg = null) {
+    const { core } = this; if (!this.on) return; if (this.act?.scene === name && this.act.enter) { this.act.enter(arg); return; } const turn = (this.turn_ = (this.turn_ || 0) + 1); this.leaving_ = true; this._drop(); this._up(); core.untilt(); if (name !== "oil") core.washDye(); this.tale = null; this.box.classList.remove("first"); document.body.classList.add("telling");
+    const M = await core.toLoad(() => (name === "wave" ? import("./tsunami.js") : name === "sea" ? import("./rising.js") : name === "oil" ? import("./gulf.js") : import("./climb.js"))); this.leaving_ = false; if (!M || !this.on || turn !== this.turn_) return; core.washDye(); const act = new (M.WaveStory || M.RisingStory || M.GulfStory || M.ClimbStory)(this, name); act.scene = name; this.act = act; this.world.at = name; this.world.come(); this.world.show(); this.page.layout(); await act.open(arg);
   }
-  _drop() { if (!this.act) return; const a = this.act; this.act = null; this.anchor = null; a.close(); document.body.classList.remove("telling"); this.shores?.show(null); }
-  leave() { this.told_ = true; this.away(); }
+  // The view goes where a scene wants it, as long as no hand is on the globe; some seconds after the last one it goes on. want(): [lat, lon, distance].
+  follow(want, seconds = 0) { this.view = want; const { cam } = this.core; this.hands = cam.hands; if (want && seconds) this.core.flyTo(...want(), this.core.still ? 0.01 : seconds); }
+  _lead() {
+    const { cam } = this.core; if (!this.view || !this.act || this.paused || cam.fly || cam.held || cam.pose) return; if (cam.hands !== this.hands) { if (this.world.idle < 7) return; this.follow(this.view, 1.8); return; } cam.goal = this.view();
+  }
+  // The same for a slanting view: want is [lat, lon, direction looked in, lean, distance].
+  glide(want, dt) {
+    const { core } = this, { tilt, cam } = core; if (!tilt || this.paused) return; if (cam.hands !== this.slid) { this.slid = cam.hands; this.loose = !!this.sliding; } this.sliding = true; const idle = this.world.idle; if (this.loose && idle < 7) return;
+    const f = core.still ? 1 : 1 - Math.exp(-dt * (this.loose ? 1 : 3)); if (this.loose && idle > 10) this.loose = false; const turn = (a, b) => (((b - a + 540) % 360) + 360) % 360 - 180; tilt.lat += (want[0] - tilt.lat) * f; tilt.lon += turn(tilt.lon, want[1]) * f; tilt.toward += turn(tilt.toward, want[2]) * f; tilt.lean += (want[3] - tilt.lean) * f; tilt.far += (want[4] - tilt.far) * f; tilt.drift = 0;
+  }
+  _drop() { this.sliding = this.loose = this.adrift = false; if (!this.act) return; const a = this.act; this.act = null; this.anchor = this.view = null; a.close(); document.body.classList.remove("telling"); }
+  leave() { this.away(); }
   // The title changes with the clock: no handwriting each time. And a word that comes and goes under the hand.
   still(text) { setText(this.title, text); this.title.style.setProperty("--weight", "360"); }
   // Words that run with a clock: the buttons stay the same elements, or a finger would lose the one it is on.
@@ -189,14 +207,17 @@ export class Quiet {
   whisper(text) { this.was ??= this.small.textContent; setText(this.small, text || this.was); if (!text) this.was = null; }
 
   // ---------------------------------------------------------------- leaving a place
-  away() { const { core } = this; this._drop(); this._up(); core.untilt(); core.washDye(); this.tale = null; core.setScene({ current: true }, { fresh: true }); core.setPlaying(true); this.page.layout(); core.home(); this._rest(); }
-  // To the street where the sea comes up: a page of its own (sea-level/).
-  toTown(t = { id: "norfolk", name: "Norfolk", at: NORFOLK }) { const { core } = this; if (this.leaving) return; this.leaving = true; this._up(); core.washDye(); this.anchor = null; this.say(`${t.name}.`, "Down to the street."); core.flyTo(...t.at, 1.06, core.still ? 0.01 : 2.2); setTimeout(() => { document.body.classList.add("going"); setTimeout(() => (location.href = `sea-level/?at=${t.id}`), core.still ? 0 : 450); }, core.still ? 0 : 1900); addEventListener("pageshow", (e) => { if (e.persisted) { this.leaving = false; document.body.classList.remove("going"); this.away(); } }, { once: true }); }
+  // Back to the first scene, with everything that was found; and the end of the story, which is the same place, all of it open.
+  water() { const known = this.tried; this.away(false); if (known) { this.presses = 0; this.press(FIRST); } }
+  finale() { this.away(false); this.world.at = "level"; this.world.show(); this.say("One water.", "It carries for days, it strikes within hours, it climbs for lifetimes. Now it is yours: press the sea, or a light.", [["all instruments", () => this.desk()]]); }
+  away(left = true) { const { core } = this; if (left && this.act) this.world.left(); this.turn_ = (this.turn_ || 0) + 1; this.world.wait = null; this.told_ = 0; this.adrift = false; this._drop(); this._up(); core.untilt(); core.washDye(); this.tale = null; core.setScene({ current: true }, { fresh: true }); core.setPlaying(true); this.page.layout(); core.home(); this._rest(); }
+  // To the streets where the sea comes up: a page of its own (sea-level/).
+  toTown(t) { const { core } = this; if (this.leaving) return; this.leaving = true; this._up(); core.washDye(); this.anchor = null; setTimeout(() => { document.body.classList.add("going"); setTimeout(() => (location.href = `sea-level/?at=${t.id}`), core.still ? 0 : 450); }, core.still ? 0 : 200); addEventListener("pageshow", (e) => { if (e.persisted) { this.leaving = false; document.body.classList.remove("going"); this.away(); } }, { once: true }); }
 
   // ---------------------------------------------------------------- every frame: marks on the water, and the words beside it
   _frame(dt, ink) {
     const { core, tale } = this, { cam } = core, phone = this.page.phone(), t = performance.now() / 1000;
-    if (this.act) { this.act.ink?.(ink); if (!phone) this._stand(dt, ink); else if (this.moved) { this.moved = false; this.box.style.removeProperty("transform"); } this.town.classList.add("off"); return; }
+    this.world.tick(dt); this.world.frame(dt, ink); if (this.act) { this._lead(); this.act.ink?.(ink); if (!phone) this._stand(dt, ink); else if (this.moved) { this.moved = false; this.box.style.removeProperty("transform"); } return; }
     if (!this.tried && !core.cam.fly) { const g = ink._on(), k = core.still ? 0.5 : (t % 2.6) / 2.6; for (const j of [0, 0.5]) { const q = core.still ? 0.4 : (k + j) % 1; g.globalAlpha = 1 - q; ink.dot(...FIRST, { r: 8 + 40 * q, fill: null, ring: "#fff", width: 2 }); } g.globalAlpha = 1; ink.dot(...FIRST, { r: 4, fill: "#fff" }); }
     // The ways of what was found stay on the Earth, in the visitor's ink.
     if (!this.beneath?.on) for (const q of this.kept) if (q.at[0] !== tale?.run.lat || q.at[1] !== tale?.run.lon) { ink.path(q.way, { color: "rgba(242,85,155,0.75)", width: 1.4 }); ink.dot(...q.at, { r: 2.6, fill: "#f2559b" }); }
@@ -207,7 +228,7 @@ export class Quiet {
     }
     if (this.aim && !this.beneath?.on) { ink.dot(cam.lat, cam.lon, { r: 13, fill: null, ring: "#f2559b", width: 2 }); ink.dot(cam.lat, cam.lon, { r: 2, fill: "#f2559b" }); }
     if (core.afloat?.thing) this._others();
-    this._town(ink); if (!phone) this._stand(dt, ink); else if (this.moved) { this.moved = false; this.box.style.removeProperty("transform"); }
+    if (!phone) this._stand(dt, ink); else if (this.moved) { this.moved = false; this.box.style.removeProperty("transform"); }
   }
   // The words stand on the water next to the dye, on the side where there is room, and a thin line leads to it.
   _stand(dt, ink) {
@@ -216,8 +237,8 @@ export class Quiet {
     const rad = tale && p ? clamp(((tale.long || 100) / 2 / R_KM / (core.cam.pose ? (core.tilt?.far ?? 0.3) : core.cam.dist - 1) / (2 * TAN)) * H, 30, 0.3 * W) : 0;
     // Rather on the side the dye did not come from: its way should stay in sight.
     if (p && tale && !this.beneath?.on) { const o = core.locate(tale.run.lat, tale.run.lon), d = o ? o[0] - p[0] : 0; if (Math.abs(d) > rad + 40) this.side = d > 0 ? -1 : 1; }
-    if (p) { if (this.side > 0 ? p[0] + rad + 60 + w > W - 28 : p[0] - rad - 60 - w < 28) this.side = p[0] + rad + 60 + w <= W - 28 ? 1 : -1; to = [this.side > 0 ? p[0] + rad + 60 : p[0] - rad - 60 - w, clamp(p[1] - h / 2, 70, H - h - 130)]; to[0] = clamp(to[0], 28, W - w - 28); }
-    else to = tale ? this.at || [W * 0.62, H * 0.4] : [(W - w) / 2, H - h - (this.shelf.hidden ? 26 : 128)];
+    if (p) { if (this.side > 0 ? p[0] + rad + 60 + w > W - 28 : p[0] - rad - 60 - w < 28) this.side = p[0] + rad + 60 + w <= W - 28 ? 1 : -1; to = [this.side > 0 ? p[0] + rad + 60 : p[0] - rad - 60 - w, clamp(p[1] - h / 2, 70, H - h - 150)]; to[0] = clamp(to[0], 28, W - w - 28); }
+    else to = tale ? this.at || [W * 0.62, H * 0.4] : [(W - w) / 2, H - h - (this.shelf.hidden ? (this.world.line.hidden ? 26 : 76) : 168)];
     const k = !this.at || core.still ? 1 : 1 - Math.exp(-dt * 6); this.at = this.at ? [this.at[0] + (to[0] - this.at[0]) * k, this.at[1] + (to[1] - this.at[1]) * k] : to; this.moved = true; box.style.setProperty("transform", `translate(${this.at[0].toFixed(1)}px, ${this.at[1].toFixed(1)}px)`); box.classList.toggle("beside", !!tale);
     if (p && tale) { const g = ink._on(), y = this.at[1] + 20, x = this.side > 0 ? this.at[0] - 12 : this.at[0] + w + 12, q = this._nearest(x, y) || p, d = Math.hypot(q[0] - x, q[1] - y); if (d > 26) { const f = (d - 14) / d; g.setLineDash([]); g.strokeStyle = "rgba(243,246,247,0.55)"; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (q[0] - x) * f, y + (q[1] - y) * f); g.stroke(); } }
   }
@@ -225,7 +246,7 @@ export class Quiet {
   _beside(dt, ink) {
     const { box } = this, W = innerWidth, H = innerHeight, w = box.offsetWidth || 320, h = box.offsetHeight || 120, to = [Math.max(32, 0.045 * W), clamp(0.46 * H - h / 2, 96, Math.max(96, H - h - 150))], k = !this.at || this.core.still ? 1 : 1 - Math.exp(-dt * 6);
     this.at = this.at ? [this.at[0] + (to[0] - this.at[0]) * k, this.at[1] + (to[1] - this.at[1]) * k] : to; this.moved = true; box.style.setProperty("transform", `translate(${this.at[0].toFixed(1)}px, ${this.at[1].toFixed(1)}px)`); box.classList.add("beside");
-    const a = this.anchor, p = a && !this.core.cam.fly && this.core.locate(...a.at); if (!p) return; const x = this.at[0] + w + 12, y = this.at[1] + 20, d = Math.hypot(p[0] - x, p[1] - y), f = (d - a.rad) / d; if (d < a.rad + 20 || p[0] < x) return;
+    const a = this.anchor, p = a && (a.xy ? a.xy() : !this.core.cam.fly && this.core.locate(...a.at)); if (!p) return; const x = this.at[0] + w + 12, y = this.at[1] + 20, d = Math.hypot(p[0] - x, p[1] - y), f = (d - a.rad) / d; if (d < a.rad + 20 || p[0] < x) return;
     const g = ink._on(); g.setLineDash([]); g.strokeStyle = "rgba(243,246,247,0.55)"; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (p[0] - x) * f, y + (p[1] - y) * f); g.stroke();
   }
   // The speck of the dye that is nearest to a place on the screen: the line from the words ends there, not in the empty middle of a curl.
@@ -233,11 +254,6 @@ export class Quiet {
     const { core, tale } = this, b = this.beneath?.on ? this.beneath.specks : null, { run } = tale, n = b ? b.n : run.pos.length / 3 / (run.hours + 1), h = clamp(Math.floor(core.S.t - run.t0), 0, run.done), step = Math.max(1, Math.floor(n / 70)); let best = null, d = Infinity;
     for (let i = 0; i < n; i += step) { let q; if (b) { if (!b.live[i]) continue; q = [b.lat[i], b.lon[i]]; } else { const j = 3 * (n * h + i), v = run.pos.subarray(j, j + 3); if (!(v[0] || v[1] || v[2])) continue; q = xyzToLatLon(...v); } const s = core.locate(...q); if (!s) continue; const e = Math.hypot(s[0] - x, s[1] - y); if (e < d) { d = e; best = s; } }
     return best;
-  }
-  // Solid ground stands upright: the one name on land, once something has been found.
-  _town(ink) {
-    const { core } = this, p = this.kept.length && !this.beneath?.on && core.cam.dist > 1.2 && !this.leaving ? core.locate(...NORFOLK) : null, l = core.cam.limb(), show = !!p && !(l && Math.hypot(p[0] - l.x, p[1] - l.y) > 0.94 * l.r); this.town.classList.toggle("off", !show); this.town.tabIndex = show ? 0 : -1; if (!show) return;
-    this.town.style.setProperty("transform", `translate(${(p[0] - 14).toFixed(1)}px, ${(p[1] - 15).toFixed(1)}px) translateX(-100%)`); const g = ink._on(); g.fillStyle = "#04060a"; g.fillRect(p[0] - 5, p[1] - 5, 10, 10); g.fillStyle = "#fff"; g.fillRect(p[0] - 3, p[1] - 3, 6, 6);
   }
 }
 

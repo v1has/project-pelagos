@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import json
 import mimetypes
+import os
 import sys
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -20,6 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")      # numpy is only imported here; a server needs no 300 MB of its workspaces
 from pelagos.artifact import ArtifactError, parse_manifest_bytes  # noqa: E402
 
 # Windows can map .js to text/plain through the registry, which breaks ES modules.

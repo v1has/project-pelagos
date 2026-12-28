@@ -1,11 +1,12 @@
-// The sea itself, in decades. First every tide gauge in the world with a long record, appearing in the year somebody began to read it; its
-// bar is as long as the sea rises there in a year, or falls (PSMSL, web/data/shores/gauges.json). Then five towns, and a street in each
-// (sea-level/). Only what was measured, and measured against the ground: where the ground rises faster than the sea, the sea falls.
+// The sea itself, in decades. Every tide gauge in the world with a long record, on the Earth at night: a pillar begins in the year somebody
+// began to read it and grows by what the sea has risen there since, or goes into the ground where it has fallen (PSMSL, web/data/shores/
+// gauges.json). Only what was measured, and measured against the ground: where the ground rises faster than the sea, the sea falls.
 import { fetchLimited } from "./chunk.js";
+import { Pillars, Lights } from "./veils.js";
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), num = (x, a, b) => typeof x === "number" && Number.isFinite(x) && x >= a && x <= b, txt = (x, n) => typeof x === "string" && !!x && x.length <= n;
 export const TOWNS = [{ id: "norfolk", name: "Norfolk", at: [36.91, -76.29], off: [12, 5] }, { id: "new-orleans", name: "New Orleans", at: [29.97, -90.06], off: [-96, 0] }, { id: "miami", name: "Miami", at: [25.79, -80.16] }, { id: "honolulu", name: "Honolulu", at: [21.31, -157.86] }, { id: "new-york", name: "New York", at: [40.71, -73.99], off: [12, -5] }];
-const FROM = 1850, TO = 2024, SECONDS = 9;
+const FROM = 1850, TO = 2024, SECONDS = 26, TALL = 0.00052;       // seconds for all the years; Earth radii for a millimetre
 
 export function readGauges(d) {
   if (d?.format !== "pelagos-gauges" || d.version !== 1 || !txt(d.source, 300) || !Array.isArray(d.gauges) || !d.gauges.length || d.gauges.length > 3000) throw new Error("gauges.json: unknown format");
@@ -17,46 +18,50 @@ export function saying(q) {
   return [way > 0 ? `The sea rises here by ${pace}: ${cm} cm from ${q.from} to ${q.to}.` : way < 0 ? `The sea falls here by ${pace}: ${cm} cm from ${q.from} to ${q.to}. Most likely the ground rises faster than the sea.` : `Since ${q.from} the sea has hardly changed here.`, way];
 }
 
+// Where one looks from while the years go by, low over the Earth: [year, latitude, longitude, looking towards, lean, distance].
+const WAY = [[1850, 57, 17, -75, 56, 0.4], [1885, 53, 3, -95, 58, 0.5], [1912, 46, -45, -95, 50, 0.85], [1934, 38, -76, -90, 58, 0.62], [1946, 42, -116, -60, 58, 0.62], [1956, 55, -140, -80, 54, 0.6], [1968, 41, 150, -120, 58, 0.6], [1988, 32, 132, -20, 60, 0.42], [2004, 16, 112, -10, 54, 0.7], [2024, 21, 127, 18, 56, 0.72]];
+
 export class RisingStory {
-  constructor(quiet) { Object.assign(this, { quiet, core: quiet.core, on: false, phase: "", year: FROM, wait: 0 }); }
+  constructor(quiet) { Object.assign(this, { quiet, core: quiet.core, on: false, phase: "", year: FROM, night: 0 }); }
   name = "sea";
-  get credit() { return "Measured, no model. Tide gauges: Permanent Service for Mean Sea Level, trends relative to the ground. Not for planning."; }
+  get credit() { return "Measured, no model. Tide gauges: Permanent Service for Mean Sea Level, trends relative to the ground. Night lights: NASA. Not for planning."; }
   say(...a) { this.quiet.say(...a); }
-  far(x) { return this.core.fitted * x; }
 
   async open() {
-    const { core } = this; this.on = true; this.phase = "coming"; this.say("The sea itself.", "Fetching the tide gauges of the world."); core.setPlaying(false); core.setScene({}, { fresh: true }); core.flyTo(56, 16, this.far(0.86), core.still ? 0.01 : 1.6);
-    try { const d = readGauges(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(await fetchLimited("data/shores/gauges.json", 5e5)))); if (!this.on) return false; this.d = d; }
-    catch (e) { console.warn(e); this.phase = "broken"; this.say("The gauges did not come.", "The streets are still there.", TOWNS.map((t) => [t.name, () => this.quiet.toTown(t)])); return false; }
-    core.setGuest({ tap: (ll, x, y) => this.press(ll, x, y), frame: (dt) => this.step(dt) }); this.years(); return true;
+    const { core } = this; this.on = true; this.phase = "coming"; this.hands = core.cam.hands; this.say("The sea itself.", "Not a wave, and not a storm: the level it stands at."); core.setPlaying(false); core.setScene({}, { fresh: true }); this.lights = new Lights(core.gl); this.lights.load(); this._fly(FROM, 2.6); const begun = performance.now();
+    try { const d = readGauges(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(await fetchLimited("data/shores/gauges.json", 5e5)))); if (!this.on) return false; this.d = d; this.pillars = new Pillars(core.gl, d.map((q) => ({ at: q.at, from: q.from, to: q.to, rate: q.mm }))); }
+    catch (e) { console.warn(e); this.phase = "broken"; this.say("The gauges did not come.", "The records could not be loaded."); this.quiet.world.ready(4); return false; }
+    core.setGuest({ tap: (ll, x, y) => this.press(ll, x, y), frame: (dt) => this.step(dt), draw: (view, scale, px) => this.draw(view, px) }); const wait = 2600 - (performance.now() - begun); if (wait > 0 && !core.still) await new Promise((ok) => setTimeout(ok, wait)); if (this.on) this.years(); return true;
   }
-  close() { this.on = false; if (this.core.guest) this.core.setGuest(null); }
+  close() { this.on = false; this.core.untilt(); this.pillars?.dispose(); this.lights?.dispose(); this.pillars = null; if (this.core.guest) this.core.setGuest(null); }
+  _view(y) { let i = 1; while (i < WAY.length - 1 && WAY[i][0] < y) i++; const a = WAY[i - 1], b = WAY[i], x = clamp((y - a[0]) / (b[0] - a[0]), 0, 1), e = 0.5 * x + 0.5 * x * x * (3 - 2 * x), at = a.map((v, k) => v + (k === 2 || k === 3 ? ((b[k] - v + 540) % 360) - 180 : b[k] - v) * e); return [at[1], at[2], at[3], at[4], at[5] * (innerWidth < innerHeight ? 1.45 : 1)]; }
+  _fly(y, seconds) { const [lat, lon, toward, lean, far] = this._view(y); this.core.travel([lat, ((((lon + 180) % 360) + 360) % 360) - 180], { look: { toward, lean, far }, seconds: this.core.still ? 0.01 : seconds }); }
+  get progress() { return this.phase === "years" ? (0.98 * (this.year - FROM)) / (TO - FROM) : this.d ? 1 : 0; }
+  seek(x) { if (!this.d) return; this.quiet.world.wait = null; this.years(FROM + clamp(x, 0, 0.98) * (TO - FROM)); }
 
   // The first gauges stood in the Baltic; from there the view goes west as they are joined by others.
-  years() { Object.assign(this, { phase: "years", year: FROM, wait: this.core.still ? 0 : 1.8 }); this.quiet.anchor = null; }
+  years(from = FROM) { Object.assign(this, { phase: "years", year: from }); this.quiet.anchor = null; this.pillars.choose(-1); if (!this.core.tilt) this._fly(from, 1.6); }
   step(dt) {
-    if (!this.on || this.phase !== "years") return; if (this.wait > 0) { this.wait -= dt; if (this.wait <= 0 && !this.core.cam.held) this.core.flyTo(40, -42, this.far(1), SECONDS); return; } const n = this.d.filter((q) => q.from <= this.year).length; this.year = Math.min(TO, this.year + (dt * (TO - FROM)) / (this.core.still ? 1 : SECONDS));
-    this.quiet.clock(`${Math.floor(this.year)}`, "Somewhere people begin to read, day after day, how high the sea stands at a post.", [["to the end", () => { this.year = TO; }]], `${n} gauge${n === 1 ? "" : "s"}`); if (this.year >= TO) this.all();
+    if (!this.on) return; this.night = Math.min(1, this.night + dt * 0.7); if (this.phase === "years" && this.core.tilt?.x > 0.9) this.quiet.glide(this._view(this.year), dt); if (this.phase !== "years" || this.quiet.paused || !(this.core.tilt?.x > 0.9 || this.core.still || this.core.cam.hands !== this.hands)) return; this.year = Math.min(TO, this.year + (dt * (TO - FROM)) / (this.core.still ? 1 : SECONDS)); const y = Math.floor(this.year), n = this.d.filter((q) => q.from <= y).length;
+    this.quiet.clock(`${y}`, y < 1878 ? "Somewhere people begin to read, day after day, how high the sea stands at a post." : y < 1948 ? "A pillar grows as the sea rises at that place." : y < 1968 ? "Where the ground itself rises, freed of old ice, the sea falls: those go down." : "More and more people read, on every coast.", [], `${n} gauge${n === 1 ? "" : "s"}`); if (this.year >= TO) this.all();
   }
   all() {
-    this.phase = "all"; this.quiet.anchor = null; const up = this.d.filter((q) => q.mm > 0).length, n = this.d.length;
-    this.say("It is coming up.", `At ${up} of ${n} gauges the sea has risen. At ${n - up} it falls, mostly because the ground there rises faster: around the Baltic and in Alaska ice once pressed it down. Press a mark.`, [["stand in a street", () => this.towns(), true]], "A bar up: the sea rises, the longer the faster. A bar down: it falls. Straight lines through 30 years and more.");
+    this.phase = "all"; this.quiet.anchor = null; this.pillars.choose(-1); const up = this.d.filter((q) => q.mm > 0).length, n = this.d.length; this.quiet.world.ready(13);
+    this.say("It is coming up.", `At ${up} of ${n} gauges the sea has risen, typically by a hand's length in a lifetime. What does that do to a city?`, [["stand in a street", () => this.towns()]], "Pillars: what a straight line through 30 years and more adds up to, drawn some 3 000 000 times too tall. Press one.");
   }
-  towns() { const { core } = this; this.phase = "towns"; this.quiet.anchor = null; this.say("Five towns, five reasons.", "Choose one, and pull the sea up there.", TOWNS.map((t) => [t.name, () => this.go(t)])); core.flyTo(30, -108, this.far(core.mobile ? 1 : 0.92), core.still ? 0.01 : 2); }
+  towns() { const { core } = this; this.phase = "towns"; this.quiet.anchor = null; core.untilt(); this.quiet.world.ready(40); this.say("Five streets.", "Choose one, and pull the sea up there.", TOWNS.map((t) => [t.name, () => this.go(t)])); core.flyTo(30, -108, 1 + (core.fitted - 1) * (core.mobile ? 1 : 0.86), core.still ? 0.01 : 2); }
   go(t) { this.phase = "going"; this.quiet.toTown(t); }
 
   press(ll, x, y) {
-    if (!["all", "towns", "one"].includes(this.phase)) return true; const near = (list, d) => { let best = null; for (const q of list) { const p = this.core.locate(...q.at); if (!p) continue; const e = Math.hypot(p[0] - x, p[1] - y); if (e < d) { d = e; best = q; } } return best; };
-    if (this.phase === "towns") { const t = near(TOWNS, 34); if (t) { this.go(t); return true; } } const q = near(this.d, 22); if (!q) { if (this.phase === "one") this.all(); return true; }
-    this.phase = "one"; this.one = q; this.quiet.anchor = { at: q.at, rad: 10 }; this.say(`${q.name}, ${q.land}.`, saying(q)[0], [["all gauges", () => this.all()], ["stand in a street", () => this.towns(), true]], `A straight line through the record, give or take ${q.pm.toFixed(1)} mm a year.`); return true;
+    if (!this.d || !["all", "towns", "one", "years"].includes(this.phase)) return true; const near = (list, d, f) => { let best = null; for (const q of list) { const p = this.core.locate(...q.at); if (!p) continue; const e = f ? f(q, p) : Math.hypot(p[0] - x, p[1] - y); if (e < d) { d = e; best = q; } } return best; };
+    if (this.phase === "towns") { const t = near(TOWNS, 34); if (t) { this.go(t); return true; } } const q = near(this.d, 26); if (!q) { if (this.phase === "one") this.all(); return true; }
+    this.phase = "one"; this.year = TO; this.one = q; this.quiet.world.ready(14); this.pillars.choose(this.d.indexOf(q)); this.quiet.anchor = { at: q.at, rad: 10 }; this.say(`${q.name}, ${q.land}.`, saying(q)[0], [["all gauges", () => this.all()]], `A straight line through the record, give or take ${q.pm.toFixed(1)} mm a year.`); return true;
   }
   key(k) { if (k === "Escape") { this.quiet.leave(); return true; } return false; }
 
+  draw(view, px) { const dim = ["towns", "going"].includes(this.phase) ? 0.35 : 1; this.lights?.draw(view, 0.55 * this.night); this.pillars?.draw(view, this.phase === "coming" ? FROM - 1 : this.year, { tall: TALL, wide: 5.2 * px * clamp(1.4 / (this.core.cam.dist - 0.4), 0.7, 1.6), show: dim }); }
   ink(ink) {
-    if (!this.d) return; const { core } = this, g = ink._on(), k = 6.5 * clamp(1.6 / (core.cam.dist - 0.6), 0.6, 2.4), dim = this.phase === "towns" || this.phase === "going"; g.setLineDash([]); g.lineCap = "butt"; g.globalAlpha = dim ? 0.4 : 1;
-    const bars = [[], []]; for (const q of this.d) { if (q.from > this.year) break; const p = core.locate(...q.at); if (!p) continue; const age = this.phase === "years" ? clamp((this.year - q.from) / 14, 0, 1) : 1; bars[q.mm < 0 ? 1 : 0].push([p[0], p[1], q.mm * k * age]); }
-    g.lineWidth = 2.2; g.strokeStyle = "rgba(255,255,255,0.92)"; g.beginPath(); for (const [x, y, h] of bars[0]) { g.moveTo(x, y); g.lineTo(x, y - Math.max(1.5, h)); } g.stroke(); g.strokeStyle = "rgba(150,166,176,0.95)"; g.beginPath(); for (const [x, y, h] of bars[1]) { g.moveTo(x, y); g.lineTo(x, y + Math.max(1.5, -h)); } g.stroke();
-    g.globalAlpha = 1; if (this.phase === "one") ink.dot(...this.one.at, { r: 6, fill: null, ring: "#fff", width: 1.8 });
-    if (dim) for (const t of TOWNS) { const p = core.locate(...t.at); if (!p) continue; g.fillStyle = "#04060a"; g.fillRect(p[0] - 6, p[1] - 6, 12, 12); g.fillStyle = "#fff"; g.fillRect(p[0] - 4, p[1] - 4, 8, 8); ink.text(t.name, p[0] + (t.off?.[0] ?? 12), p[1] + (t.off?.[1] ?? 0), { size: 15, color: "#fff" }); }
+    if (!["towns", "going"].includes(this.phase)) return; const { core } = this, g = ink._on(); g.setLineDash([]);
+    for (const t of TOWNS) { const p = core.locate(...t.at); if (!p) continue; g.fillStyle = "#fff"; g.beginPath(); g.arc(p[0], p[1], 4, 0, 7); g.fill(); ink.text(t.name, p[0] + (t.off?.[0] ?? 12), p[1] + (t.off?.[1] ?? 0), { size: 15, color: "#fff" }); }
   }
 }

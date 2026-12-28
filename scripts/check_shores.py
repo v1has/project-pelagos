@@ -1,6 +1,6 @@
-"""Walk through what reaches a shore, as a visitor does, with real mouse and touch events: the wave, the oil, the sea itself.
+"""Walk through the scenes of the world as a visitor does, with real mouse and touch events; and through the world itself, hands off and hands on.
 
-    python scripts/check_shores.py [--only 390x844] [--story wave|oil|sea] [--shots folder]
+    python scripts/check_shores.py [--only 390x844] [--story wave|oil|sea|land|roof|level|world] [--shots folder]
 
 At each step nothing may lie on anything else or leave the window, and the words must be the right ones. Exit code 1 on any fault.
 """
@@ -19,7 +19,7 @@ from chrome import Chrome  # noqa: E402
 from run_browser_tests import serve  # noqa: E402
 from serve import ROOT  # noqa: E402
 
-PARTS = ["#mast", "#to-desk", "#away", "#said", "#shores .arrival", "#from"]
+PARTS = ["#mast", "#to-desk", "#away", "#said", "#line", "#marks .town:not(.off)", "#level .tick", "#from"]
 
 
 class Walk:
@@ -37,7 +37,15 @@ class Walk:
             (self.shots / f"{self.tag}-{name}.jpg").write_bytes(base64.b64decode(self.c.call("Page.captureScreenshot", format="jpeg", quality=80)["data"]))
 
     def press(self, name):
-        self.v.press(*self.v.button(name))
+        for i in range(12):         # a word may still be on its way
+            try:
+                at = self.v.button(name)
+                break
+            except TimeoutError:
+                if i == 11:
+                    raise
+                time.sleep(0.3)
+        self.v.press(*at)
         time.sleep(0.15)
 
     def at(self, lat, lon):
@@ -63,20 +71,65 @@ class Walk:
         self.v.press(*self.c.eval("(() => { const b = __page.quiet.act.buoys.find(b => { const p = __pelagos.locate(...b.at); return p && document.elementFromPoint(...p)?.id === 'globe'; }); return __pelagos.locate(...b.at); })()"))
         self.look("buoy", "extra water"); self.press("the whole wave"); self.press("shake the floor somewhere else"); time.sleep(1); self.rest(); self.look("elsewhere")
 
+    def to(self, s, field="s"):
+        """Further on in a scene, without waiting for it."""
+        self.c.eval(f"(() => {{ const a = __page.quiet.act; __page.quiet.world.wait = null; a.{field} = {s}; return true; }})()"); time.sleep(0.9)
+
     def oil(self):
         self.begin("oil"); self.phase("summer"); self.look("begun", "20 April 2010")
-        self.c.eval("(() => { const a = __page.quiet.act; a.wait = 9; a.day = 45; return true; })()"); time.sleep(0.6); self.look("summer", "Found so far")
-        self.press("to the end"); self.phase("counted"); self.rest(); self.look("counted", "dead birds"); self.press("turtles"); self.look("turtles", "turtles were found")
-        self.press("72 hours from anywhere"); self.phase("anywhere"); self.rest(); self.look("anywhere", "From where?")
-        self.at(19.41, -92.33); self.phase("running", wait=30); time.sleep(1); self.look("running", "hours"); self.phase("landed", wait=30); self.rest(); time.sleep(1); self.rest(); self.look("landed", "nine real spills")
-        self.v.press(*self.c.eval("(() => { const b = document.querySelector('#said .acts button').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; })()"))
-        self.phase("month", wait=40); time.sleep(0.3); self.rest(); self.look("month", "one January"); self.press("somewhere else"); self.phase("anywhere")
+        for s, name, words in ((20, "slick", "satellites"), (33, "shut", "Closed"), (46, "shore", "It reaches the land"), (60, "life", "each light is an animal")):
+            self.to(s); self.look(name, words)
+        self.to(73.3); self.phase("counted"); self.rest(); self.look("counted", "dead birds"); self.press("and the turtles?"); self.look("turtles", "turtles were found")
+        self.c.eval("(__page.quiet.world.wait.then(), true)"); self.phase("landed", wait=40); self.rest(); time.sleep(0.6); self.rest(); self.look("landed")
+        self.c.eval("(__page.quiet.world.wait?.then(), true)"); self.phase("month", wait=40); time.sleep(0.3); self.rest(); self.look("month", "out of")
+        self.press("from anywhere else"); self.phase("anywhere"); self.rest(); time.sleep(0.4); self.at(27.0, -90.5); self.phase("running", "landed", wait=30); self.phase("landed", wait=30); self.rest(); self.look("elsewhere")
 
     def sea(self):
-        self.begin("sea"); self.phase("years"); time.sleep(3.5); self.look("years", "gauge"); self.press("to the end"); self.phase("all"); self.rest(12); self.look("all", "gauges the sea has risen")
+        self.begin("sea"); self.phase("years"); time.sleep(3); self.look("years", "gauge"); self.to(2022.5, "year"); self.phase("all"); time.sleep(1); self.rest(12); self.look("all", "the sea has risen")
         self.v.press(*self.c.eval("(() => { const b = __page.quiet.act.d.find(b => { const p = __pelagos.locate(...b.at); return p && document.elementFromPoint(...p)?.id === 'globe'; }); return __pelagos.locate(...b.at); })()"))
-        self.look("one", "mm a year"); self.press("stand in a street"); self.phase("towns"); self.rest(); time.sleep(0.4); self.rest(); self.look("towns", "Five towns")
+        self.look("one", "mm a year"); self.press("all gauges"); time.sleep(0.4); self.press("stand in a street"); self.phase("towns"); self.rest(); time.sleep(0.4); self.rest(); self.look("towns", "Five towns")
         self.press("Miami"); self.c.wait("location.search === '?at=miami' && window.__room?.W && document.body.classList.contains('ready')", 15)
+
+    def land(self):
+        for city, steps in {"amsterdam": ((3, "Every light"), (17, "lower than the sea"), (25, "dry because")), "jakarta": ((13, "sinking"), (26, "wall")), "shanghai": ((10, "bowl"), (20, "stopped")),
+                            "venice": ((16, "Each flash"), (30, "out at sea"), (36, "stays outside")), "mumbai": ((14, "seven islands"),), "new-york": ((14, "half a metre"), (24, "a step"))}.items():
+            self.c.goto(f"{self.url}?shore=land&city={city}"); self.c.wait(f"window.__page?.quiet.act?.phase === 'city' && !!__page.quiet.act.city", 25)
+            for s, words in steps:
+                self.to(s); self.look(f"{city}-{s}", words)
+
+    def roof(self):
+        self.begin("roof"); self.c.wait("__pelagos.tilt?.x > 0.95", 12)
+        for s, words in ((4, "Ganges"), (16, "stands up"), (22, "sea floor"), (30, "Lhasa")):
+            self.to(s); time.sleep(0.8); self.look(f"{s}", words)
+
+    def level(self):
+        self.begin("level")
+        for s, words in ((13, "Twenty thousand"), (29, "All the ice"), (55, "no such water")):
+            self.to(s); time.sleep(0.8); self.look(f"{s}", words)
+        self.v.press(*self.c.eval("(() => { const b = [...document.querySelectorAll('#level .tick')].find(b => b.textContent === '1 000 m').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; })()")); time.sleep(2.5)
+        self.look("by-hand", "no such water"); m = self.c.eval("__pelagos.S.flood")
+        if not 900 < m < 1100:
+            self.bad.append(f"a press on 1 000 m brought the sea to {m} m")
+
+    def world(self):
+        """Nobody touches anything: a drop falls, oil follows it, the Gulf comes. Then a hand takes over, pauses, leaves, wanders and comes back."""
+        c = self.c; c.goto(self.url); c.wait("window.__page && __pelagos.src.ocean?.shown && document.body.classList.contains('ready')"); time.sleep(0.5); self.look("arrival", "the sea.")
+        c.eval("(__page.quiet.world.idle = 14.5, true)"); c.wait("!!__page.quiet.tale", 10); c.wait("__page.quiet.tale?.told && !__pelagos.cam.fly", 25); time.sleep(0.8); self.look("found")
+        c.eval("(__page.quiet.world.wait.left = 0.1, true)"); c.wait("__pelagos.afloat?.facts()?.hours > 20", 25); time.sleep(0.2); self.look("oil-by-itself", "the wind")
+        c.wait("__pelagos.afloat?.facts()?.hours > 70", 40); time.sleep(0.3)
+        if not c.eval("!!__page.quiet.world.wait && !__page.quiet.act"):
+            self.bad.append("the oil had no time to end")
+        self.v.press(*c.eval("(() => { const b = document.querySelector('#hold').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; })()")); c.eval("(__page.quiet.world.wait.left = 0.1, true)"); time.sleep(1.2)
+        if c.eval("!!__page.quiet.act || !__page.quiet.world.paused"):
+            self.bad.append("it went on although it was paused")
+        self.v.press(*c.eval("(() => { const b = document.querySelector('#hold').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; })()")); c.eval("(__page.quiet.world.wait && (__page.quiet.world.wait.left = 0.1), true)"); c.wait("__page.quiet.act?.name === 'oil'", 15); self.phase("summer")
+        self.press("the whole Earth"); c.wait("!__page.quiet.act && !__pelagos.cam.fly", 10); time.sleep(1); self.look("wandering")
+        names = c.eval("[...document.querySelectorAll('#marks .town:not(.off)')].map(b => b.textContent)")
+        if not names:
+            self.bad.append("no place on the Earth can be entered")
+        else:
+            self.press(names[0]); c.wait("!!__page.quiet.act && !['', 'coming', 'flying'].includes(__page.quiet.act.phase)", 25); time.sleep(0.5); self.look("place"); self.press("the whole Earth"); c.wait("!__page.quiet.act && !__pelagos.cam.fly", 10)
+        c.eval("(__page.quiet.world.idle = 27, true)"); c.wait("!!__page.quiet.act", 10)
 
 
 def main() -> int:
@@ -88,7 +141,7 @@ def main() -> int:
             continue
         with Chrome(a.angle) as c:
             c.call("Emulation.setDeviceMetricsOverride", width=w, height=h, deviceScaleFactor=2 if touch else 1, mobile=touch); c.call("Emulation.setTouchEmulationEnabled", enabled=touch, maxTouchPoints=5)
-            for story in ("wave", "oil", "sea"):
+            for story in ("world", "wave", "oil", "sea", "land", "roof", "level"):
                 if a.story not in ("", story):
                     continue
                 c.events.clear(); t = time.monotonic(); walk = Walk(c, Visitor(c, touch), f"http://127.0.0.1:{srv.server_port}/", f"{w}x{h}-{story}", a.shots)

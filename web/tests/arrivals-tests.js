@@ -3,7 +3,6 @@ import { Wave } from "../src/wave.js";
 import { readWave, lifter, ring, spell } from "../src/tsunami.js";
 import { readLife, readPast, area, touched, named, called } from "../src/gulf.js";
 import { readGauges, saying, TOWNS } from "../src/rising.js";
-import { placeOn, THINGS } from "../src/shores.js";
 import { ASHORE } from "../src/drift-engine.js";
 import { angleBetween } from "../src/geo.js";
 import { createContext } from "../src/gl.js";
@@ -56,5 +55,4 @@ export function registerArrivalsTests(test, { assert, close }) {
     assert(saying({ mm: 2, pm: 0.1, from: 1900, to: 2000 })[0].includes("20 cm from 1900 to 2000"), "sum"); refuses(readGauges, d, [(x) => (x.gauges[0][0] = 91), (x) => (x.gauges[1][3] = 2), (x) => x.gauges[2].pop()]);
   });
   test("sea: the five towns on the globe are the five of the room", async () => { const p = (await (await fetch("../sea-level/places.json")).json()).places; assert(p.length === TOWNS.length, "another number"); for (const t of TOWNS) { const q = p.find((x) => x.id === t.id); assert(q && angleBetween(q.at, t.at) * 6371 < 12, t.id); } });
-  test("shores: on the scale each tenfold time has the same length, and the three come in order", () => { close(placeOn(100) - placeOn(10), placeOn(10000) - placeOn(1000), 1e-12, "a decade"); const m = THINGS.map((t) => placeOn(t.span[0])); assert(m[0] < m[1] && m[1] < m[2] && THINGS.every((t) => placeOn(t.span[0]) >= 0 && placeOn(t.span[1]) <= 1), `${m}`); });
 }

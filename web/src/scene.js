@@ -127,7 +127,7 @@ export function easeLook(a, b, dt) {
   const each = (p, q) => p.map((x, i) => to(x, q[i]));
   const weights = Object.fromEntries(SLOTS.map((n) => [n, Math.abs(b.weights[n] - a.weights[n]) < 0.004 ? b.weights[n] : to(a.weights[n], b.weights[n])]));
   const num = (n) => (Math.abs(b[n] - a[n]) < 0.004 ? b[n] : to(a[n], b[n])), disp = each(a.disp, b.disp);
-  const sea = a.sea === b.sea ? b.sea : b.sea < a.sea ? Math.max(b.sea, a.sea - dt * (250 + 0.9 * -a.sea + 900)) : Math.min(b.sea, a.sea + dt * (400 + 1.6 * -a.sea));
+  const sea = a.sea === b.sea ? b.sea : b.sea < a.sea ? Math.max(b.sea, a.sea - dt * (250 + 0.9 * Math.abs(a.sea) + 900)) : Math.min(b.sea, a.sea + dt * (400 + 1.6 * Math.abs(a.sea)));
   return { weights, disp, relief: each(a.relief, b.relief), sea, live: num("live"), clear: num("clear"), shade: num("shade"), wind: num("wind"), ocean: num("ocean"),
     body: b.body || Object.values(weights).some((x) => x > 0) || disp.some((x) => x !== 0) };
 }
