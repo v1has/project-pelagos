@@ -54,7 +54,7 @@ export class Buoys {
       if (performance.now() - began > room) { this.stage.show({ facts: [[TRUE, "ended inside the line", `${n0(held)} of ${n0(n)}`]] }); const left = performance.now(); await new Promise((ok) => requestAnimationFrame(ok)); if (job !== this.job || run.over) return; began = performance.now(); room = Math.min(120, Math.max(16, began - left)); }          // on a slow screen, work as long as a picture takes
     }
     this.tested = { n, held }; this.stage.show({ ask: `${Math.round((100 * held) / n)} of 100 ended inside`, facts: this._score(), acts: this._acts(),
-      say: ["The line is meant to hold 90. Its width was fitted on these very buoys, so this alone proves little.", "The test was on 825 others, in July 2022, which nothing had been fitted on: 85 of 100. A little too sure of itself, and we say so."] });
+      say: ["This line encloses 90% of the model ensemble. These January buoys come from the original fitting period.", "Independent July coverage for this revised error model is still unknown."] });
   }
   toggle() { if (this.sel < 0) return; if (this.playing) this.playing = false; else { if (this.h >= HOURS) this.h = 0; this.playing = true; } }
   _under(x, y, reach) { let best = -1, d = reach; this.list.forEach((b, i) => { const p = this.core.locate(...b.way[0]), l = p ? Math.hypot(p[0] - x, p[1] - y) : 1e9; if (l < d) { d = l; best = i; } }); return best; }
@@ -62,7 +62,7 @@ export class Buoys {
   tap(ll, x, y) { const i = this._under(x, y, 34); if (i >= 0) this.choose(i); }
   frame(dt) {
     const { core } = this, S = core.S; if (S.playing) core.setPlaying(false); if (!this.list.length) return; if (this.playing) { this.h = Math.min(HOURS, this.h + 12 * dt); if (this.h >= HOURS) this.playing = false; } S.t = this.t0 + (this.sel < 0 ? 0 : this.h);
-    if (this.sel >= 0 && this.h >= HOURS && !this.told) { this.told = true; const b = this.list[this.sel], p = this._middle(HOURS), off = core.kmBetween(p, b.way.at(-1)), far = core.kmBetween(b.way[0], b.way.at(-1)); this.stage.show({ ask: b.in ? "Inside the line" : "Outside the line", say: `The buoy went ${n0(far)}\u00a0km. The middle of the model ended ${n0(off)}\u00a0km away from it.${b.in ? "" : " About one in seven does this."}`, facts: this._score(), acts: this._acts() }); }
+    if (this.sel >= 0 && this.h >= HOURS && !this.told) { this.told = true; const b = this.list[this.sel], p = this._middle(HOURS), off = core.kmBetween(p, b.way.at(-1)), far = core.kmBetween(b.way[0], b.way.at(-1)); this.stage.show({ ask: b.in ? "Inside the line" : "Outside the line", say: `The buoy went ${n0(far)}\u00a0km. The middle of the model ended ${n0(off)}\u00a0km away from it.`, facts: this._score(), acts: this._acts() }); }
   }
   _middle(h) { const { r } = this; let a = 0, b = 0, n = 0; const l0 = r.lon[0]; for (let j = 0; j < r.n; j++) if (r.fate[j] === AFLOAT) { a += r.lat[h * r.n + j]; b += ((r.lon[h * r.n + j] - l0 + 540) % 360) - 180; n++; } return [a / n, l0 + b / n]; }
   ink(pen) {

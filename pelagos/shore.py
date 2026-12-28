@@ -72,7 +72,7 @@ class Shore:
 
 
 def read(folder: Path = DIR) -> Shore:
-    d = json.loads((folder / "shore.json").read_text()); z = (folder / "shore.bin.gz").read_bytes()
+    d = json.loads((folder / "shore.json").read_text(encoding="utf-8")); z = (folder / "shore.bin.gz").read_bytes()
     if len(z) != d["bytes"] or hashlib.sha256(z).hexdigest() != d["sha256"]:
         raise ValueError("shore.bin.gz does not match shore.json")
     raw = gzip.decompress(z); n = NLAT * NLON // 8

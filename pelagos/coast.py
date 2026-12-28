@@ -63,7 +63,7 @@ class Coast:
 
 
 def read(folder: Path = DIR) -> Coast:
-    d = json.loads((folder / "coast.json").read_text()); z = (folder / "coast.bin.gz").read_bytes()
+    d = json.loads((folder / "coast.json").read_text(encoding="utf-8")); z = (folder / "coast.bin.gz").read_bytes()
     if d["format"] != "pelagos-coast" or len(z) != d["bytes"] or hashlib.sha256(z).hexdigest() != d["sha256"]:
         raise ValueError("coast.bin.gz does not match coast.json")
     raw = gzip.decompress(z); m, n = d["rings"], d["points"]; k = _unplane(raw, 0, m)

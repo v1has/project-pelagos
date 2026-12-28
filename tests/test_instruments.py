@@ -78,3 +78,9 @@ def test_ftle_matches_two_drops_let_go_side_by_side(strain):
     _, la, lo = release(u, v, [0.0, 48.0], g, [0.0, 0.0], [1.0, 1.1], 0.0, 48.0, out_every_h=48.0)
     grow = distance_km(la[-1, 0], lo[-1, 0], la[-1, 1], lo[-1, 1]) / distance_km(0, 1.0, 0, 1.1)
     assert np.log(grow) / 2 == pytest.approx(0.4, rel=0.02)
+
+
+def test_ftle_in_isotropic_contraction_is_negative(strain):
+    g, u, v = strain
+    at = RegularGrid(-3, .5, 13, -3, .5, 13)
+    assert ftle(-u, v, [0, 48], g, at, 0, 48)[6, 6] == pytest.approx(-.4, rel=.02)

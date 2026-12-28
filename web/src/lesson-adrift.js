@@ -21,7 +21,6 @@ const of100 = (x) => { const n = Math.round(100 * x); return x > 0 && n < 1 ? "f
 const MODEL = ["model", "Currents (HYCOM) and wind (ERA5) of January 2022. An experiment, not a forecast."];
 // Places to begin with, for whom does not want to look for one.
 const SEAS = [["off South Africa", [-34, 26.5], 96], ["off Cornwall", [49.6, -7], 0], ["off Vancouver Island", [48.5, -126.5], 0], ["off Mauritius", [-20.9, 57.9], 48]];      // [name, place, hours after the data begin]
-const FAST = 0.236;            // m/s at the start: the fastest third of the buoys in the test (docs/experiments/adrift-buoys.json)
 const NAMES = { oil: "oil", person: "a person", raft: "a life raft" };
 
 export class Adrift {
@@ -48,7 +47,7 @@ export class Adrift {
     if (!this.ready || this.over) return; const { core, stage } = this, was = this.step; this.step = step; this.idle = 0; this.turn++; this.playing = false; this.proof?.end(); this.proof = null; core.untilt();
     if (step === "where") {
       core.setScene({ surface: "none", current: true, wind: false }); core.S.trail = 0.6; core.S.t = this.first + this.start; core.jump(); if (was) core.home(core.cam.lat, core.cam.lon);
-      stage.show({ step, kind: MODEL, ask: "Where would the oil go?", say: ["The glow is the sea from which oil can reach land within three days. The brighter, the likelier.", `${core.touch ? "Tap" : "Press"} any sea to let oil go there.`], facts: [], now: "",
+      stage.show({ step, kind: MODEL, ask: "Where would the oil go?", say: ["Bright release cells had more model paths touch land in eight January 2022 trials. The glow uses the earlier buoy-error model.", `${core.touch ? "Tap" : "Press"} any sea to let oil go there.`], facts: [], now: "",
         tool: [el("div", { class: "l-places" }, SEAS.map(([name, at, start]) => button(name, () => { this.start = start; this.release(at); })))], acts: [] });
     } else if (step === "drift") { core.setScene({ surface: "none", current: true, wind: false }); core.S.trail = 0.85; if (!this.at) [, this.at, this.start] = SEAS[0]; this._room(); this._near(); this._run(true); }
     else { this.proof = new Buoys(this); this.proof.begin(); }
@@ -93,11 +92,11 @@ export class Adrift {
   _told() {
     const m = this.mine; if (!m || this.step !== "drift") return; const end = this.h >= HOURS - 0.01, key = `${end}|${this.turn}`; if (key === this.told) return; this.told = key;
     const o = m.outline(HOURS), top = m.coasts[0], person = m.how.thing !== "oil", it = person ? NAMES[m.how.thing] : "the oil", p = m.path.at(-1), way = p ? ROSE[Math.round((((Math.atan2((((p[1] - this.at[1] + 540) % 360) - 180) * Math.cos((this.at[0] * Math.PI) / 180), p[0] - this.at[0]) * 180) / Math.PI + 360) % 360) / 45) % 8] : "";
-    const ask = person ? `Search ${n0(Math.round(m.wet(HOURS) / 100) * 100)} km² after three days` : top?.share >= 0.5 ? `Most likely ashore in ${short(top.name)}` : m.ashore >= 0.5 ? `Most likely ashore, perhaps in ${short(top.name)}` : m.ashore >= 0.05 ? `It may reach ${short(top.name)}` : m.ashore > 0 ? "Probably still at sea" : "Still at sea after three days";
+    const ask = person ? `Model spread of ${n0(Math.round(m.wet(HOURS) / 100) * 100)} km² after three days` : top?.share >= 0.5 ? `Most paths reached ${short(top.name)}` : m.ashore >= 0.5 ? `Most paths reached land, including ${short(top.name)}` : m.ashore >= 0.05 ? `It may reach ${short(top.name)}` : m.ashore > 0 ? "Most paths stayed at sea" : "Still at sea after three days";
     const other = this.changed() && this.pin, b = other && other.path.at(-1), gap = b && p ? this.core.kmBetween(p, b) : 0;
     this.stage.show({ ask,
       say: [other ? `The thin line is how it was before your change. The middle now ends ${km(gap)} from there${Math.round(100 * m.ashore) === Math.round(100 * other.ashore) ? "" : `, and ${of100(m.ashore)} of 100 paths reach land, not ${of100(other.ashore)}`}.` : `The middle of ${it} moves ${km(m.moved)} ${way}. Drag the starting point, and the three days are worked out anew.`,
-        `The dashed line allows for what the model does not know. Of 100 real buoys, 85 ended inside such a line${this._speed() > FAST ? ", and only 83 in water as fast as this" : ""}.${person ? " For people and rafts it has not been tested." : ""}`],
+        "The dashed line encloses 90% of simulated positions. In a January check, it held 179 of 213 buoy endpoints. Oil, people and rafts have no calibration here."],
       facts: [...m.coasts.filter((c) => c.share >= 0.02).slice(0, 3).map((c) => [HIT, short(c.name), `${of100(c.share)} of 100, from hour ${c.first}`]), !m.ashore && [null, "paths that touch land", "none"], m.lost > 0.03 && [null, "left the data", `${Math.round(100 * m.lost)} %`]].filter(Boolean),
       acts: [["is this true?", () => this.go("buoys"), true], other && ["compare with this instead", () => { this.pin = this.mine; this.told = null; this._told(); }], other && ["as it was", () => { const { t0, ...h } = other.how; this.how = { ...h }; this.start = t0 - this.first; this.day.put(this.start); this.share.put(this.how.wind ?? 0.025); this._changed(); }]] });
   }
@@ -123,7 +122,7 @@ export class Adrift {
     this.t += dt; if (!this.ready) return; this.idle += dt; const { core } = this, S = core.S;
     if (this.proof) { this.proof.frame(dt); return; }
     if (this.step === "where") {
-      if (S.playing) core.setPlaying(false); const ll = S.hover, r = ll && core.layers?.sample("reach", ...ll), text = !ll || !r ? "" : r[0] < 1 ? "From here, no path touches land." : `From here ${of100(r[0] / 100)} of 100 paths touch land${r[1] ? `, half of those by hour ${Math.round(r[1])}` : ""}.`; if (!core.touch && text !== this.hint) { this.hint = text; this.stage.show({ now: text }); } return;
+      if (S.playing) core.setPlaying(false); const ll = S.hover, r = ll && core.layers?.sample("reach", ...ll), text = !ll || !r ? "" : r[0] < 1 ? "Fewer than one in 100 model paths touched land here." : `From here ${of100(r[0] / 100)} of 100 paths touch land${r[1] ? `, half of those by hour ${Math.round(r[1])}` : ""}.`; if (!core.touch && text !== this.hint) { this.hint = text; this.stage.show({ now: text }); } return;
     }
     const m = this.mine; if (!m) { if (S.playing) core.setPlaying(false); return; } S.loop = [m.how.t0, m.how.t0 + HOURS + 4];
     if (this.playing) { if (!S.playing) core.setPlaying(true); this.h = S.t - m.how.t0; if (this.h >= HOURS) { this.playing = false; this._stand(HOURS); } } else { if (S.playing) core.setPlaying(false); S.t = m.how.t0 + this.h; }
@@ -148,7 +147,6 @@ export class Adrift {
     const sea = h > 0.5 && m.afloat(h); if (sea) this._pushes(pen, sea, h); this._towns(pen, h);
   }
   _read(f, t, at) { const g = f.grid, w = f.at(t), r = (at[0] - g.lat0) / g.dlat, c = ((((at[1] - g.lon0) % 360) + 360) % 360) / g.dlon, i = Math.round(r) * g.nlon + Math.round(c); return [w.u[i], w.v[i]]; }
-  _speed() { return Math.hypot(...this._read(this.films[0], this.mine.how.t0, this.at)); }
   // What carries it at this moment, at the middle: the current, and the wind's share.
   _pushes(pen, here, h) {
     const m = this.mine, t = m.how.still ? m.how.t0 : m.how.t0 + h, [cur, wind] = this.films, what = THINGS[m.how.thing], a = m.how.thing === "oil" && m.how.wind !== null ? m.how.wind : (what.along[0] + what.along[1]) / 2, p = this.core.locate(...here); if (!p) return;

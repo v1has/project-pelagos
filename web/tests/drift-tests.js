@@ -21,6 +21,15 @@ export function registerDriftTests(test, { fx, assert, close }) {
     }
     return [new Film(fx.hours, g, u, v), new Film(fx.hours, g, wu, wv)];
   };
+  test("regional film accepts roundoff and excludes water outside both edges", () => {
+    const grid = {lat0: 0, dlat: 1, nlat: 2, lon0: 179, dlon: 1, nlon: 3};
+    const rows = [Float64Array.of(0, 1, 2, 3, 4, 5)];
+    const film = new Film([0], grid, rows, rows);
+    for (const [lon, value] of [[179-1e-12, 0], [-179+1e-12, 2], [178.99, NaN], [-178.99, NaN]]) {
+      assert(film.covers(0, lon) === Number.isFinite(value), "coverage");
+      assert(Object.is(film.near(0, lon)[0], value), "sample");
+    }
+  });
   const [cur, wind] = fields(), [a0, a1, o0, o1] = fx.land, land = (la, lo) => la >= a0 && la <= a1 && lo >= o0 && lo <= o1;
 
   test("drift: noise, constants and the filled edge of the data are those of pelagos.drift", () => {

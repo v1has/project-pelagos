@@ -128,3 +128,30 @@ def test_disc_is_even():
 
 def test_every_thing_names_its_source():
     assert all(t.source for t in THINGS.values())
+
+
+def test_documented_transport_parameters():
+    import pelagos.drift as model
+    assert model.THINGS["oil"].walk == 10
+    assert model.THINGS["oil"].along == (.01, .04)
+    assert model.THINGS["person"].across == .0054
+    assert model.THINGS["raft"].drift == (-.023, -.036)
+    assert model.DOUBT == model.Doubt(.10, .45, 24)
+
+
+def test_front_has_zero_cross_current_mean_and_integrated_ou_spread():
+    from scripts.check_showcase_transport import front
+    result = front(True, 1)
+    assert result["exits"] == 0
+    assert abs(result["mean_km"]) < 4 * result["se_km"]
+    assert abs(result["sd_km"] / result["release_scale_sd_km"] - 1) < .035
+
+
+def test_regional_longitude_roundoff_at_both_edges():
+    from pelagos.drift import Film
+    from pelagos.geo import RegularGrid
+    grid = RegularGrid(0, 1, 2, 179, 1, 3)
+    values = np.arange(6.).reshape(1, 2, 3)
+    sample = Film([0], grid, values, values).at(0)
+    lon = np.array([179-1e-12, -179+1e-12, 178.99, -178.99])
+    np.testing.assert_allclose(sample(np.zeros(4), lon)[0], [0, 2, np.nan, np.nan])

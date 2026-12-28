@@ -1,0 +1,54 @@
+{
+  "M1_flip_vorticity_metric_term": {
+    "target": "pelagos.diagnostics.relative_vorticity (+u tan/a -> -u tan/a)",
+    "code": "\nimport numpy as np, pelagos.diagnostics as d\nfrom pelagos.geo import EARTH_RADIUS_M\ndef bad_vort(u, v, grid):\n    u, v = np.asarray(u, np.float64), np.asarray(v, np.float64)\n    phi = np.radians(grid.lats)[:, None]\n    out = np.full(u.shape, np.nan)\n    dy = 2 * EARTH_RADIUS_M * np.radians(grid.dlat)\n    with np.errstate(divide='ignore', invalid='ignore'):\n        dx = 2 * EARTH_RADIUS_M * np.cos(phi) * np.radians(grid.dlon)\n        dv = np.roll(v, -1, axis=1) - np.roll(v, 1, axis=1)\n        z = dv[1:-1] / dx[1:-1] - (u[2:] - u[:-2]) / dy - u[1:-1] * np.tan(phi[1:-1]) / EARTH_RADIUS_M\n    out[1:-1] = np.where(np.isfinite(v[1:-1]), z, np.nan)\n    if not grid.periodic_lon: out[:, [0, -1]] = np.nan\n    return out\nd.relative_vorticity = bad_vort\n"
+  },
+  "M2_flip_geostrophic_sign": {
+    "target": "pelagos.diagnostics.geostrophic_velocity (negate u, v)",
+    "code": "import pelagos.diagnostics as d; _o = d.geostrophic_velocity; d.geostrophic_velocity = lambda e, g, g_=9.81: tuple(-x for x in _o(e, g, g_))"
+  },
+  "M3_remove_cos_lat_weighting_in_metrics": {
+    "target": "pelagos.metrics.lat_weights (uniform 1s)",
+    "code": "import numpy as np, pelagos.metrics as m; m.lat_weights = lambda lats: np.ones(len(lats), dtype=np.float64)"
+  },
+  "M4_wrong_earth_radius_10pct_in_advect": {
+    "target": "pelagos.advect.EARTH_RADIUS_M (+10%)",
+    "code": "import pelagos.advect as a; a.EARTH_RADIUS_M = 6_371_000.0 * 1.10"
+  },
+  "M5_drop_airsea_relative_wind_subtraction": {
+    "target": "pelagos.airsea.wind_power (return still-sea twice)",
+    "code": "import pelagos.airsea as a; _o = a.wind_power; a.wind_power = lambda *x: (_o(*x)[1], _o(*x)[1])"
+  },
+  "M6_remove_crosswind_leeway_drift": {
+    "target": "pelagos.drift.THINGS['person'].across (0.0054 -> 0)",
+    "code": "import pelagos.drift as dr; from dataclasses import replace; dr.THINGS['person'] = replace(dr.THINGS['person'], across=0.0)"
+  },
+  "M7_change_drift_ou_memory_to_1000h": {
+    "target": "pelagos.drift.DOUBT.memory_h (24 -> 1000 h)",
+    "code": "import pelagos.drift as dr; dr.DOUBT = dr.Doubt(still=0.10, share=0.45, memory_h=1000.0)"
+  },
+  "M8_clamp_negative_ftle_to_zero": {
+    "target": "pelagos.stretching.ftle (max(0, ftle))",
+    "code": "import numpy as np, pelagos.stretching as st; _o = st.ftle; st.ftle = lambda *a, **kw: np.maximum(0.0, _o(*a, **kw))"
+  },
+  "M9_double_large_pond_drag": {
+    "target": "pelagos.airsea.drag_coefficient (2x)",
+    "code": "import pelagos.airsea as a; _o = a.drag_coefficient; a.drag_coefficient = lambda s: 2.0 * _o(s)"
+  },
+  "M12_oil_walk_10_to_100": {
+    "target": "pelagos.drift.THINGS['oil'].walk (10 -> 100 m2/s)",
+    "code": "import pelagos.drift as dr; from dataclasses import replace; dr.THINGS['oil'] = replace(dr.THINGS['oil'], walk=100.0)"
+  },
+  "M13_oil_windage_zero": {
+    "target": "pelagos.drift.THINGS['oil'].along ((0.01,0.04) -> (0,0))",
+    "code": "import pelagos.drift as dr; from dataclasses import replace; dr.THINGS['oil'] = replace(dr.THINGS['oil'], along=(0.0, 0.0))"
+  },
+  "M14_raft_drift_sign_flip": {
+    "target": "pelagos.drift.THINGS['raft'].drift (flip signs)",
+    "code": "import pelagos.drift as dr; from dataclasses import replace; dr.THINGS['raft'] = replace(dr.THINGS['raft'], drift=(+0.023, +0.036))"
+  },
+  "M15_doubt_zeroed": {
+    "target": "pelagos.drift.DOUBT (still=0, share=0)",
+    "code": "import pelagos.drift as dr; dr.DOUBT = dr.Doubt(still=0.0, share=0.0, memory_h=24.0)"
+  }
+}

@@ -37,6 +37,13 @@ export function fill(u, v, nlat, nlon, cells = 3) {
   }
 }
 // A vector field in time on a regular grid that does not wrap: hours increasing, u and v one array per hour.
+function column(g, lon) {
+  const span = 360 / g.dlon;
+  const c = ((((lon - g.lon0) % 360) + 360) % 360) / g.dlon;
+  if (Math.abs(g.nlon - span) < 1e-6) return c % g.nlon;
+  if (c > span - 1e-6) return 0;
+  return c <= g.nlon - 1 + 1e-6 ? Math.min(c, g.nlon - 1) : NaN;
+}
 export class Film {
   constructor(hours, grid, u, v) { Object.assign(this, { hours, grid, u, v, held: new Map() }); }
   // The field at hour t, blended once for all particles.
@@ -50,15 +57,18 @@ export class Film {
     if (this.held.size * got.u.length > 1.6e6) this.held.clear(); this.held.set(t, got); return got;
   }
   near(lat, lon) { return [...sample(this.grid, { u: this.u[0], v: this.v[0] }, lat, lon)]; }      // the first hour, at a place
-  covers(lat, lon) { const g = this.grid, r = (lat - g.lat0) / g.dlat, c = ((((lon - g.lon0) % 360) + 360) % 360) / g.dlon; return r >= 0 && r <= g.nlat - 1 && c <= g.nlon - 1; }
+  covers(lat, lon) { const g = this.grid, r = (lat - g.lat0) / g.dlat, c = column(g, lon); return r >= -1e-6 && r <= g.nlat - 1 + 1e-6 && Number.isFinite(c); }
 }
 const V = [0, 0];
 function sample(g, f, lat, lon) {
-  const r = (lat - g.lat0) / g.dlat, c = ((((lon - g.lon0) % 360) + 360) % 360) / g.dlon;
-  if (!(r >= 0 && r <= g.nlat - 1 && c <= g.nlon - 1)) { V[0] = V[1] = NaN; return V; }
-  const r0 = Math.min(Math.floor(r), g.nlat - 2), c0 = Math.min(Math.floor(c), g.nlon - 2), fr = r - r0, fc = c - c0, i = r0 * g.nlon + c0, j = i + g.nlon, { u, v } = f;
-  V[0] = (u[i] * (1 - fc) + u[i + 1] * fc) * (1 - fr) + (u[j] * (1 - fc) + u[j + 1] * fc) * fr;
-  V[1] = (v[i] * (1 - fc) + v[i + 1] * fc) * (1 - fr) + (v[j] * (1 - fc) + v[j + 1] * fc) * fr;
+  const row = (lat - g.lat0) / g.dlat, c = column(g, lon);
+  if (!(row >= -1e-6 && row <= g.nlat - 1 + 1e-6 && Number.isFinite(c))) { V[0] = V[1] = NaN; return V; }
+  const r = Math.max(0, Math.min(g.nlat - 1, row)), r0 = Math.min(Math.floor(r), g.nlat - 2);
+  const c0 = Math.abs(g.nlon * g.dlon - 360) < 1e-6 ? Math.floor(c) : Math.min(Math.floor(c), g.nlon - 2), c1 = (c0 + 1) % g.nlon, fr = r - r0, fc = c - c0;
+  const base = r0 * g.nlon, i = base + c0, j = base + c1, n = g.nlon;
+  const {u, v} = f;
+  V[0] = (u[i]*(1-fc) + u[j]*fc)*(1-fr) + (u[i+n]*(1-fc) + u[j+n]*fc)*fr;
+  V[1] = (v[i]*(1-fc) + v[j]*fc)*(1-fr) + (v[i+n]*(1-fc) + v[j+n]*fc)*fr;
   return V;
 }
 
@@ -95,11 +105,13 @@ export function drift(lat0, lon0, t0, hours, current, wind, what, { doubt = null
   }
   const leeway = !!wind && (lo !== 0 || hi !== 0 || what.across !== 0 || what.drift.some(Boolean) || what.scatter.some(Boolean)), keep = doubt ? Math.exp(-1 / doubt.memory) : 0, rest = Math.sqrt(1 - keep * keep);
   let cf = null, wf = null; const at = (t) => { t = frozen ? t0 : t; cf = current && current.at(t); wf = leeway ? wind.at(t) : null; };
+  const amplitude = doubt ? new Float64Array(n).fill(NaN) : null;
   let U = 0, W = 0;
-  const velocity = (i, la, lo_) => {
-    let u = 0, v = 0; if (cf) { sample(current.grid, cf, la, lo_); u = V[0]; v = V[1]; } const ou = u, ov = v;
+  const velocity = (i, la, lo_, releasing = false) => {
+    let u = 0, v = 0; if (cf) { sample(current.grid, cf, la, lo_); u = V[0]; v = V[1]; }
+    if (doubt && releasing && Number.isNaN(amplitude[i])) amplitude[i] = Math.hypot(doubt.still, doubt.share * Math.hypot(u, v));
     if (wf) { sample(wind.grid, wf, la, lo_); const s = Math.hypot(V[0], V[1]), q = s > 1e-6 ? 1 / s : 0, fade = Math.min(1, s), d = along[i] * s + along0[i] * fade, x = across[i] * s + across0[i] * fade; u += (d * V[0] - x * V[1]) * q; v += (d * V[1] + x * V[0]) * q; }
-    if (doubt) { const k = Math.sqrt(doubt.still ** 2 + doubt.share ** 2 * (ou * ou + ov * ov)); u += k * zu[i]; v += k * zv[i]; }
+    if (doubt && Number.isFinite(amplitude[i])) { const k = amplitude[i]; u += k * zu[i]; v += k * zv[i]; }
     U = u; W = v;
   };
   at(t0);
@@ -108,7 +120,7 @@ export function drift(lat0, lon0, t0, hours, current, wind, what, { doubt = null
   const mLat = new Float64Array(n), mLon = new Float64Array(n), half = (sign * dt) / 2;
   for (let k = 1; k <= hours; k++) {
     const t = t0 + sign * (k - 1); at(t);
-    for (let i = 0; i < n; i++) { if (fate[i] || (delay && delay[i] > k - 1 + 1e-9)) continue; velocity(i, lat[i], lon[i]); mLat[i] = lat[i] + (W * half) / DEG_M; mLon[i] = lon[i] + (U * half) / (DEG_M * Math.cos(lat[i] * D)); }
+    for (let i = 0; i < n; i++) { if (fate[i] || (delay && delay[i] > k - 1 + 1e-9)) continue; velocity(i, lat[i], lon[i], true); mLat[i] = lat[i] + (W * half) / DEG_M; mLon[i] = lon[i] + (U * half) / (DEG_M * Math.cos(lat[i] * D)); }
     at(t + sign * 0.5);
     for (let i = 0; i < n; i++) {
       if (!fate[i] && !(delay && delay[i] > k - 1 + 1e-9)) {

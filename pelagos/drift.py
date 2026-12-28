@@ -100,8 +100,14 @@ class Film:
         def sample(lat, lon):
             r = (lat - g.lat0) / g.dlat
             c = np.mod(lon - g.lon0, 360.0) / g.dlon
-            out = ~np.isfinite(r) | ~np.isfinite(c) | (r < 0) | (r > g.nlat - 1) | (~np.array(g.periodic_lon) & (c > g.nlon - 1))
+            if not g.periodic_lon:
+                span = 360.0 / g.dlon
+                c = np.where(c > span - 1e-6, c - span, c)
+            out = ~np.isfinite(r) | ~np.isfinite(c) | (r < -1e-6) | (r > g.nlat - 1 + 1e-6) | ((not g.periodic_lon) & ((c < -1e-6) | (c > g.nlon - 1 + 1e-6)))
             r, c = np.where(out, 0.0, r), np.where(out, 0.0, c)
+            r = np.clip(r, 0, g.nlat - 1)
+            if not g.periodic_lon:
+                c = np.clip(c, 0, g.nlon - 1)
             r0 = np.minimum(r.astype(np.int64), g.nlat - 2); c0 = c.astype(np.int64)
             fr, fc = r - r0, c - c0
             if g.periodic_lon:
@@ -150,7 +156,7 @@ THINGS = {
 
 @dataclass(frozen=True)
 class Doubt:
-    """Spread of the unknown velocity: s2 = still2 + (share |u|)2, in m/s; it is remembered for `memory_h` hours."""
+    """Spread of the unknown velocity: s2 = still2 + (share |u at release|)2, in m/s; it is remembered for `memory_h` hours."""
 
     still: float = 0.0
     share: float = 0.0
@@ -211,13 +217,18 @@ def drift(lat, lon, t0_h: float, hours: int, current: Film | None, wind: Film | 
     keep = np.exp(-dt / 3600.0 / doubt.memory_h) if doubt else 0.0
     walk = np.sqrt(2.0 * thing.walk * dt)
 
-    def velocity(la, lo_, t):
+    # A stationary OU velocity error conditional on each particle's release conditions.
+    # Keep its amplitude fixed along that path, including at the RK midpoint.
+    amplitude = np.full(n, np.nan) if doubt else None
+
+    def velocity(la, lo_, t, releasing=None):
         t = t0_h if frozen else t
         if current is None:
             u = v = np.zeros(n)
         else:
             u, v = current.at(t)(la, lo_)
-        ou, ov = u, v
+        if doubt and releasing is not None:
+            amplitude[releasing] = np.hypot(doubt.still, doubt.share * np.hypot(u[releasing], v[releasing]))
         if leeway:
             wu, wv = wind.at(t)(la, lo_)
             s = np.hypot(wu, wv); q = np.where(s > 1e-6, 1.0 / np.maximum(s, 1e-6), 0.0)
@@ -227,7 +238,7 @@ def drift(lat, lon, t0_h: float, hours: int, current: Film | None, wind: Film | 
             u = u + (d * wu - x * wv) * q
             v = v + (d * wv + x * wu) * q
         if doubt:
-            k = np.sqrt(doubt.still ** 2 + doubt.share ** 2 * (ou * ou + ov * ov))
+            k = np.nan_to_num(amplitude)
             u, v = u + k * z[0], v + k * z[1]
         return u, v
 
@@ -241,7 +252,7 @@ def drift(lat, lon, t0_h: float, hours: int, current: Film | None, wind: Film | 
             t = t0_h + sign * (k - 1) * dt / 3600.0; since = (k - 1) * dt / 3600.0
             go = (fate == AFLOAT) & (delay <= since + 1e-9)
             c = np.cos(np.radians(lat))
-            u, v = velocity(lat, lon, t)
+            u, v = velocity(lat, lon, t, go & np.isnan(amplitude) if doubt else None)
             half = sign * dt / 2.0
             la, lo_ = lat + v * half / DEG_M, lon + u * half / (DEG_M * c)
             u, v = velocity(la, lo_, t + sign * dt / 7200.0)
