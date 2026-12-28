@@ -41,4 +41,4 @@ A flash is one tide of 110 cm or more in the town, 1924 to 2025. Which day of th
    * +70 m, all the ice there is: *an upper limit*, thousands of years away ([USGS](https://www.usgs.gov/faqs/how-would-sea-level-change-if-all-glaciers-melted)). In the same breath stands what is expected by 2100: some decimetres to about a metre, two metres cannot be ruled out ([IPCC AR6](https://sealevel.nasa.gov/ipcc-ar6-sea-level-projection-tool/)).
    * above 70 m: *no such water exists*. From there the scale is magenta, the colour of a thought experiment, and the page says how many oceans it would take.
 9. **Bathtub and nothing else.** A level is one height everywhere on today's ground. Under so much water the floor would sink, coasts would move and gravity would shift; none of it is computed.
-10. The shares of land and the oceans of water are counted from the page's own heights, by the page (`hypsometry` in `web/src/climb.js`; test "planet: on the page's own heights").
+10. The shares of land and the oceans of water are counted from the page's own heights, by the page (`hypsometry` in `web/src/climb.js`; test "planet: on the heights of the page").

@@ -6,7 +6,7 @@
 // found. What a scene does is its own business (quiet.js, gulf.js, tsunami.js, rising.js, climb.js); it tells this file through ready().
 // Why it is built this way: docs/design/world-2026-12.md.
 import { el, setChildren } from "./ui.js";
-import { button, setText } from "./parts.js";
+import { button } from "./parts.js";
 import { arc, angleBetween } from "./geo.js";
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -60,7 +60,7 @@ export class World {
 
   // ---------------------------------------------------------------- going on
   // A scene has said what it has to say. It may stand so many seconds more, then something follows: its own next words, or the next scene.
-  ready(seconds, then = null) { this.wait = { left: seconds, all: seconds, then: then || (() => this.next()) }; }
+  ready(seconds, then = null) { this.wait = { left: seconds, all: seconds, then: then || (() => this.next()) }; const id = after(this.at, this.seen); if (id && id !== "water") this.quiet.early(id); }
   touch() { this.idle = 0; if (this.wait) this.wait.left = Math.max(this.wait.left, Math.min(this.wait.all, 9) + 5); }
   next() { const id = after(this.at, this.seen); this.wait = null; if (id) this.go(id); else this.end(); }
   go(id, arg = null) { this.wait = null; this.idle = 0; this.over = false; this.at = id; this.come(); this.show(); if (id === "water") { this.quiet.water(); return Promise.resolve(); } return this.quiet.enter(id, arg); }
@@ -92,7 +92,7 @@ export class World {
   frame(dt, ink) {
     const { core, quiet } = this, open = this.on && !this.act && !quiet.beneath?.on && !quiet.leaving && (this.seen.size > 0 || quiet.kept.length > 0) && !core.cam.map && core.cam.dist > 1.25, l = open ? core.cam.limb() : null, free = [], now = performance.now() / 1000, follow = quiet.tale && !quiet.tale.told; let i = 0;
     for (const m of this.marks) {
-      const p = open && !follow ? core.locate(...m.at) : null, far = p && l ? Math.hypot(p[0] - l.x, p[1] - l.y) / l.r : 2, ok = p && far < 0.95, w = (m.w ||= m.b.offsetWidth || 90), left = p && p[0] < innerWidth / 2, box = p && [left ? p[0] - w - 12 : p[0] + 12, p[1] - 13, left ? p[0] - 12 : p[0] + w + 12, p[1] + 13], room = ok && far < 0.9 && box[0] > 6 && box[2] < innerWidth - 6 && box[1] > 6 && box[3] < innerHeight - 6 && !free.some((f) => f[0] < box[2] && f[2] > box[0] && f[1] < box[3] && f[3] > box[1]) && !this._words(box);
+      const p = open && !follow ? core.locate(...m.at) : null, far = p && l ? Math.hypot(p[0] - l.x, p[1] - l.y) / l.r : 2, ok = p && far < 0.95, w = (m.w ||= m.b.offsetWidth || 90), h = (m.h ||= m.b.offsetHeight || 26) / 2, left = p && p[0] < innerWidth / 2, box = p && [left ? p[0] - w - 12 : p[0] + 12, p[1] - h, left ? p[0] - 12 : p[0] + w + 12, p[1] + h], room = ok && far < 0.9 && box[0] > 6 && box[2] < innerWidth - 6 && box[1] > 6 && box[3] < innerHeight - 6 && !free.some((f) => f[0] < box[2] && f[2] > box[0] && f[1] < box[3] && f[3] > box[1]) && !this._words(box);
       m.b.classList.toggle("off", !room); m.b.tabIndex = room ? 0 : -1; i++; if (!ok) continue; const been = this.seen.has(m.go[0]) && (!m.go[1] || quiet.been?.has(m.go[1])), g = ink._on(), k = core.still ? 0.6 : 0.5 + 0.5 * Math.sin(now * 1.5 + 1.7 * i);
       g.fillStyle = been ? "rgba(255,255,255,0.5)" : `rgba(255,255,255,${0.65 + 0.35 * k})`; g.beginPath(); g.arc(p[0], p[1], been ? 2 : 2.8, 0, 7); g.fill(); if (!been) { g.strokeStyle = `rgba(255,255,255,${0.32 * (1 - k)})`; g.lineWidth = 1; g.beginPath(); g.arc(p[0], p[1], 4 + 7 * k, 0, 7); g.stroke(); }
       if (room) { free.push(box); m.b.style.setProperty("transform", `translate(${box[0].toFixed(1)}px, ${box[1].toFixed(1)}px)`); m.b.classList.toggle("been", !!been); }
@@ -106,4 +106,3 @@ export class World {
     const n = this.way.length / 2, x = (t / L) * 1.3, g = ink._on(); let was = null; g.lineCap = "round"; g.setLineDash([]); for (let i = 0; i < n; i++) { const s = i / (n - 1), a = s <= x ? Math.exp(-(x - s) * 7) * Math.min(1, s * 6) : 0, p = a > 0.02 ? this.core.locate(this.way[2 * i], this.way[2 * i + 1]) : null; if (p && was) { g.strokeStyle = `rgba(214,242,255,${(0.8 * a).toFixed(3)})`; g.lineWidth = 0.6 + 2 * a; g.beginPath(); g.moveTo(...was); g.lineTo(...p); g.stroke(); } was = p; }
   }
 }
-export { setText };

@@ -54,8 +54,8 @@ export function registerWorldTests(test, { assert, close }) {
     const g = { lat0: 0, dlat: 1, nlat: 1, lon0: -180, dlon: 1, nlon: 360 }, d = new Int16Array(720); for (let c = 0; c < 360; c++) d[2 * c] = c < 180 ? -4000 : c < 270 ? 105 : 2005; const h = hypsometry(d, g);
     close(h.share(1000), 0.5, 1e-9, "half the land lies under 1000 m"); close(h.share(70), 0, 1e-9, "none under 70 m"); close(h.share(3000), 1, 1e-9, "all"); close(h.water(1000), (180 * 1000 + 90 * 895) / (180 * 4000), 1e-9, "water for 1000 m"); close(hypsometry(d.map((v) => v / 5), g, 5).water(1000), h.water(1000), 1e-9, "in units of five metres");
   });
-  test("planet: on the page's own heights, 29 of 100 parts are land, and the sea is as deep as the books say", async () => {
-    const L = new Layers(createContext(Object.assign(document.createElement("canvas"), { width: 8, height: 8 })), new DecodePool(1, { useWorkers: false }), { base: "../data/layers" }); await L.load(["ground"]); const g = L.get("ground"), h = hypsometry(g.d, g.grid, g.scales[0]);
+  test("planet: on the heights of the page, a higher sea needs as much water as the books would say", async () => {
+    const L = new Layers(createContext(Object.assign(document.createElement("canvas"), { width: 8, height: 8 })), new DecodePool(1, { useWorkers: false }), { base: "../data/layers" }); await L.load("ground"); const g = L.get("ground"), h = hypsometry(g.d, g.grid, g.scales[0]);
     // Charette and Smith 2010: mean depth 3 682 m. A sea higher by a hundredth of the ocean therefore stands about 37 m higher, less what spreads over the land.
     close(h.water(40), 0.0113, 0.0012, "water for 40 m"); close(h.share(70), 0.09, 0.03, "land below 70 m"); assert(h.share(4500) > 0.98 && h.share(4500) < 1, `${h.share(4500)} below 4 500 m`);
   });

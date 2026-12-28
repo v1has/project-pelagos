@@ -64,7 +64,9 @@ export function named(places) { const m = new Map(); for (const p of places) if 
 export class GulfStory {
   constructor(quiet) { Object.assign(this, { quiet, core: quiet.core, on: false, phase: "", day: 0, t: 0, told: -1, runs: null, hits: [], turn: 0, cache: {}, from: null }); this.cv = el("canvas", { class: "trace dots", width: "640", height: "270", role: "img" }); }
   name = "oil";
-  get credit() { return ["anywhere", "loading", "running", "landed", "month"].includes(this.phase) ? "Currents: HYCOM. Wind: ERA5. Drift: 1 to 4 % of the wind, doubt fitted on drifting buoys. An experiment, not a forecast." : "Records only, no model. Satellite outlines, shoreline surveys, closures, turtles and dolphins: NOAA. Birds: US Fish and Wildlife Service. Between two days with a picture the edges are blended."; }
+  // Near: a scene one leaves by drawing back from it (world.js).
+  get near() { return !["", "coming", "anywhere", "broken"].includes(this.phase); }
+  get credit() { return ["anywhere", "loading", "running", "landed", "month"].includes(this.phase) ? "Currents: HYCOM. Wind: ERA5. Drift: 1 to 4 % of the wind, doubt fitted on drifting buoys. An experiment, not a forecast." : this.core.mobile ? "Records, no model. Satellite outlines, blended from day to day, and surveys: NOAA. Birds: US Fish and Wildlife." : "Records, no model. Satellite outlines, blended from day to day, shore surveys, closures, turtles, dolphins: NOAA. Birds: US Fish and Wildlife."; }
   say(...a) { this.quiet.say(...a); }
 
   async open() {
@@ -157,7 +159,8 @@ export class GulfStory {
     this.say(past?.well ? past.name : past ? `${past.name}, ${past.year}.` : "Oil runs into the sea.", past?.well ? "Where would oil from this place go within 72 hours? Nobody can say it once and for all. One can let it go in a sea that is known: that of January 2022." : past ? `${past.tonnes ? `${n0(past.tonnes)} tonnes of oil were lost ${past.where}.` : `Oil ran into the sea ${past.where}.`} What if it happened in January 2022?` : "Fetching three days of currents and wind.", [], past && !past.well ? "Place: NOAA IncidentNews. Tonnes: ITOPF, with what burned or stayed in the wreck." : ""); core.flyTo(ll[0], ll[1], this.far(0.13), core.still ? 0.01 : 2.4);
     try {
       this.force ||= new Forcing(core.src.ocean, core.src.ref); this.t0 = this.force.first; const T = this.t0 + HOURS, began = performance.now(), [shore] = await Promise.all([loadShore(), this.force.load(this.t0, T, undefined, ll)]); if (turn !== this.turn) return; this.shore = shore; this.landAt = (await core.coastAt(ll[0], ll[1], shore.land)) || shore.land; if (turn !== this.turn) return;
-      const n = core.mobile ? 700 : 1500, r = this._reckon(ll, this.t0, n, 1), hit = touched(r, (la, lo) => shore.name(la, lo)); if (!hit.wet) { this.phase = "anywhere"; this.say("No data here.", "The model leaves this water out. Press the open sea.", [], ""); return; }
+      const n = 1000,      // as many on a phone: the same question gets the same answer
+         r = this._reckon(ll, this.t0, n, 1), hit = touched(r, (la, lo) => shore.name(la, lo)); if (!hit.wet) { this.phase = "anywhere"; this.say("No data here.", "The model leaves this water out. Press the open sea.", [], ""); return; }
       const wait = (past?.well ? 5200 : first || past ? 2600 : 900) - (performance.now() - began); if (wait > 0 && !core.still) await new Promise((ok) => setTimeout(ok, wait)); if (turn !== this.turn) return;
       this.r = r; this.hit = hit; this.hits = hit.places.map((p) => ({ ...p, starts: 0 })); this._show(r, ll); this.phase = "running"; this.t = 0; this.told = -1;
     } catch (e) { console.warn(e); if (turn === this.turn) { this.phase = "anywhere"; this.say("It did not come.", "The sea and the wind of these days could not be loaded. Press again."); } }
@@ -186,7 +189,7 @@ export class GulfStory {
     try {
       await force.load(force.first, last, (s) => { if (turn === this.turn) this.quiet.still(`Was that luck? ${Math.round(100 * s)}%`); }, from); if (turn !== this.turn) return; const runs = [], all = new Map();
       for (let k = 0; k < n; k++) {
-        const r = this._reckon(from, force.first + EVERY * k, core.mobile ? 120 : 240, 100 + k), h = touched(r, (la, lo) => this.shore.name(la, lo)), way = Array.from({ length: 13 }, (_, j) => { const c = [0, 0, 0]; for (let i = 0; i < r.n; i++) if (r.when[i] !== 0) latLonToXyz(r.lat[6 * j * r.n + i], r.lon[6 * j * r.n + i]).forEach((v, q) => (c[q] += v)); const l = Math.hypot(...c) || 1; return xyzToLatLon(...c.map((v) => v / l)); });
+        const r = this._reckon(from, force.first + EVERY * k, 240, 100 + k), h = touched(r, (la, lo) => this.shore.name(la, lo)), way = Array.from({ length: 13 }, (_, j) => { const c = [0, 0, 0]; for (let i = 0; i < r.n; i++) if (r.when[i] !== 0) latLonToXyz(r.lat[6 * j * r.n + i], r.lon[6 * j * r.n + i]).forEach((v, q) => (c[q] += v)); const l = Math.hypot(...c) || 1; return xyzToLatLon(...c.map((v) => v / l)); });
         const few = 0.01 * h.wet; runs.push({ way, share: h.share, first: h.first, land: h.share > 0.01 }); for (const p of h.places) { if (p.n < few && h.share <= 0.01) continue; const key = `${Math.round(p.at[0] * 10)}/${Math.round(p.at[1] * 10)}`, q = all.get(key) || { ...p, n: 0, starts: 0 }; q.starts++; q.n += p.n; q.first = Math.min(q.first, p.first); all.set(key, q); }
         this.runs = runs; this.hits = [...all.values()]; this.quiet.still(`Start ${k + 1} of ${n}`); await new Promise((ok) => requestAnimationFrame(ok)); if (turn !== this.turn) return;
       }

@@ -94,8 +94,6 @@ export class ClimbStory {
   constructor(quiet, name) { Object.assign(this, { quiet, core: quiet.core, name, on: false, phase: "", s: 0, k: 0, turn: 0, shown: 0, want: 0, night: 0, spots: [], free: null }); this.city = new City(quiet.core); }
   get credit() { return this.name === "land" ? "Ground: DeltaDTM, from Copernicus WorldDEM-30 and laser satellites. Streets: OpenStreetMap contributors. Night lights: NASA." : this.name === "roof" ? "Heights: ETOPO 2022 (NOAA), drawn many times too tall." : "A thought experiment on today's ground (ETOPO 2022, NOAA). Coasts and floors would move under such water; here they do not."; }
   say(...a) { this.quiet.say(...a); }
-  // Near: a scene one leaves by drawing back from it.
-  get near() { return this.name !== "level" && this.phase === "city" && false; }
   get list() { return CITIES; }
   get place() { return CITIES[this.k]; }
 
@@ -175,8 +173,8 @@ export class ClimbStory {
     if (auto && s >= 59) { t = "And back."; x = "This is the water there is."; }
     else if (m < -20) { t = m < -100 ? "Twenty thousand years ago it stood here." : "The sea goes down."; x = "So much water lay on the land as ice. One could walk from Siberia to Alaska, and from Malaya to Borneo and Java."; f = "About 130 metres lower than today, read from old corals and shores."; }
     else if (m <= 4) { t = "How high can the sea stand?"; x = "Pull the scale, or watch."; }
-    else if (m <= 78) { t = m > 62 ? "All the ice there is." : "The ice melts."; x = `Antarctica, Greenland and every glacier together hold about 70 metres of sea. ${share} of 100 parts of today's land would lie lower than it.`; f = "It would take thousands of years. By 2100 some decimetres to about a metre are expected, two metres cannot be ruled out."; }
-    else { t = "There is no such water."; x = m > 3800 && m < 5200 ? "Tibet would be an island, and the Andes a chain of rocks." : `${share} of 100 parts of today's land would lie under it.`; f = `It would take ${more < 0.95 ? `${Math.max(1, Math.round(100 * more))}% of today's ocean` : `${more.toFixed(1)} times today's ocean`} on top of today's ocean. Nothing on Earth could bring it. A thought experiment.`; }
+    else if (m <= 78) { t = m > 62 ? "All the ice there is." : "The ice melts."; x = `Antarctica, Greenland and every glacier together hold about 70 metres of sea. About ${share} of 100 parts of today's land would lie lower than it.`; f = "It would take thousands of years. By 2100 some decimetres to about a metre are expected, two metres cannot be ruled out."; }
+    else { t = "There is no such water."; x = m > 3800 && m < 5200 ? "Tibet would be an island, and the Andes a chain of rocks." : `About ${share} of 100 parts of today's land would lie under it.`; f = `It would take ${more < 0.95 ? `${Math.max(1, Math.round(100 * more))}% of today's ocean` : `${more.toFixed(1)} times today's ocean`} on top of today's ocean. Nothing on Earth could bring it. A thought experiment.`; }
     quiet.clock(t, x, [], f);
   }
 

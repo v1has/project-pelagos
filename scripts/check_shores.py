@@ -87,7 +87,7 @@ class Walk:
     def sea(self):
         self.begin("sea"); self.phase("years"); time.sleep(3); self.look("years", "gauge"); self.to(2022.5, "year"); self.phase("all"); time.sleep(1); self.rest(12); self.look("all", "the sea has risen")
         self.v.press(*self.c.eval("(() => { const b = __page.quiet.act.d.find(b => { const p = __pelagos.locate(...b.at); return p && document.elementFromPoint(...p)?.id === 'globe'; }); return __pelagos.locate(...b.at); })()"))
-        self.look("one", "mm a year"); self.press("all gauges"); time.sleep(0.4); self.press("stand in a street"); self.phase("towns"); self.rest(); time.sleep(0.4); self.rest(); self.look("towns", "Five towns")
+        self.look("one", "mm a year"); self.press("all gauges"); time.sleep(0.4); self.press("stand in a street"); self.phase("towns"); self.rest(); time.sleep(0.4); self.rest(); self.look("towns", "Five streets")
         self.press("Miami"); self.c.wait("location.search === '?at=miami' && window.__room?.W && document.body.classList.contains('ready')", 15)
 
     def land(self):
@@ -123,7 +123,16 @@ class Walk:
         if c.eval("!!__page.quiet.act || !__page.quiet.world.paused"):
             self.bad.append("it went on although it was paused")
         self.v.press(*c.eval("(() => { const b = document.querySelector('#hold').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; })()")); c.eval("(__page.quiet.world.wait && (__page.quiet.world.wait.left = 0.1), true)"); c.wait("__page.quiet.act?.name === 'oil'", 15); self.phase("summer")
-        self.press("the whole Earth"); c.wait("!__page.quiet.act && !__pelagos.cam.fly", 10); time.sleep(1); self.look("wandering")
+        if self.v.touch:
+            self.press("the whole Earth")
+        else:                       # drawn back until the whole Earth is in the window, the scene lets go
+            c.wait("!__pelagos.cam.fly", 10)
+            for _ in range(60):
+                c.call("Input.dispatchMouseEvent", type="mouseWheel", x=900, y=400, deltaX=0, deltaY=240)
+                time.sleep(0.06)
+                if c.eval("!__page.quiet.act"):
+                    break
+        c.wait("!__page.quiet.act && !__pelagos.cam.fly", 10); time.sleep(1); self.look("wandering")
         names = c.eval("[...document.querySelectorAll('#marks .town:not(.off)')].map(b => b.textContent)")
         if not names:
             self.bad.append("no place on the Earth can be entered")

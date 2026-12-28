@@ -24,7 +24,7 @@ const WAY = [[1850, 57, 17, -75, 56, 0.4], [1885, 53, 3, -95, 58, 0.5], [1912, 4
 export class RisingStory {
   constructor(quiet) { Object.assign(this, { quiet, core: quiet.core, on: false, phase: "", year: FROM, night: 0 }); }
   name = "sea";
-  get credit() { return "Measured, no model. Tide gauges: Permanent Service for Mean Sea Level, trends relative to the ground. Night lights: NASA. Not for planning."; }
+  get credit() { return this.core.mobile ? "Measured, no model. Tide gauges: PSMSL, relative to the ground. Night lights: NASA. Not for planning." : "Measured, no model. Tide gauges: Permanent Service for Mean Sea Level, trends relative to the ground. Night lights: NASA. Not for planning."; }
   say(...a) { this.quiet.say(...a); }
 
   async open() {
@@ -42,7 +42,7 @@ export class RisingStory {
   // The first gauges stood in the Baltic; from there the view goes west as they are joined by others.
   years(from = FROM) { Object.assign(this, { phase: "years", year: from }); this.quiet.anchor = null; this.pillars.choose(-1); if (!this.core.tilt) this._fly(from, 1.6); }
   step(dt) {
-    if (!this.on) return; this.night = Math.min(1, this.night + dt * 0.7); if (this.phase === "years" && this.core.tilt?.x > 0.9) this.quiet.glide(this._view(this.year), dt); if (this.phase !== "years" || this.quiet.paused || !(this.core.tilt?.x > 0.9 || this.core.still || this.core.cam.hands !== this.hands)) return; this.year = Math.min(TO, this.year + (dt * (TO - FROM)) / (this.core.still ? 1 : SECONDS)); const y = Math.floor(this.year), n = this.d.filter((q) => q.from <= y).length;
+    if (!this.on) return; this.night = Math.min(1, this.night + dt * 0.7); if (["years", "all"].includes(this.phase) && this.core.tilt?.x > 0.9) this.quiet.glide(this._view(this.year), dt); if (this.phase !== "years" || this.quiet.paused || !(this.core.tilt?.x > 0.9 || this.core.still || this.core.cam.hands !== this.hands)) return; this.year = Math.min(TO, this.year + (dt * (TO - FROM)) / (this.core.still ? 1 : SECONDS)); const y = Math.floor(this.year), n = this.d.filter((q) => q.from <= y).length;
     this.quiet.clock(`${y}`, y < 1878 ? "Somewhere people begin to read, day after day, how high the sea stands at a post." : y < 1948 ? "A pillar grows as the sea rises at that place." : y < 1968 ? "Where the ground itself rises, freed of old ice, the sea falls: those go down." : "More and more people read, on every coast.", [], `${n} gauge${n === 1 ? "" : "s"}`); if (this.year >= TO) this.all();
   }
   all() {

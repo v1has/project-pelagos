@@ -28,6 +28,9 @@ const CLUE = {
 const pace = (v) => (v > 1.7 ? "faster than you walk" : v > 1.0 ? "as fast as you walk" : v > 0.55 ? "at a stroll" : "slower than a stroll");
 const times = (x) => { const a = Math.abs(x); return a < 0.8 ? "more than half way round" : a < 1.2 ? "once round" : a < 1.8 ? "about one and a half times round" : a < 2.3 ? "about twice round" : a < 2.8 ? "more than two and a half times round" : `about ${Math.round(a)} times round`; };
 
+// The code of a scene. Called a little early by the story (world.js), so that nobody waits at a door.
+export const bring = (name) => (name === "wave" ? import("./tsunami.js") : name === "sea" ? import("./rising.js") : name === "oil" ? import("./gulf.js") : import("./climb.js"));
+
 export class Quiet {
   constructor(page, { desk }) {
     Object.assign(this, { page, core: page.core, desk, on: false, kept: [], tale: null, at: null, side: 1, beneath: null, talk: "", act: null, anchor: null, view: null, been: new Set() });
@@ -86,7 +89,7 @@ export class Quiet {
   }
   // Watch: the end is known as soon as it is computed; it is said when it is seen to happen.
   _tick() {
-    const { core, tale } = this; setText(this.src, this.act?.credit ?? `${creditText(core)} A model of the sea's surface, not a forecast.`); const l = core.cam.limb(); this.up.hidden = !(core.cam.pose || core.cam.dist < 0.72 * core.fitted) || !!core.cam.fly;
+    const { core, tale } = this; setText(this.src, this.act?.credit ?? `${creditText(core)} A model of the sea's surface, not a forecast.`); const l = core.cam.limb(); this.up.hidden = !this.act && (!(core.cam.pose || core.cam.dist < 0.72 * core.fitted) || !!core.cam.fly);      // out of a scene there is always a way
     if (!tale || this.act || this.beneath?.on) return; const { run } = tale; if (core.dye?.run !== run || run.error) return;
     const now = clamp(Math.floor(core.S.t - run.t0), 0, run.done), x = tale.watch.take(run.pos, run.done); if (!x || !tale.watch.at[now]) return;
     if (run.done === run.hours && !tale.k) { tale.k = findOf(x); tale.end = x; tale.since = run.hours; for (let h = run.hours; h > 3 && findOf(tale.watch.at[h]) === tale.k; h--) tale.since = h; }
@@ -184,9 +187,10 @@ export class Quiet {
 
   // ---------------------------------------------------------------- what reaches a shore: a story of its own on the same Earth
   // It brings open, close, press, key, ink; it speaks through say, points with anchor {at, rad}, and leaves through leave.
+  early(name) { bring(name).catch(() => { /* asked for again when it is needed */ }); }
   async enter(name, arg = null) {
     const { core } = this; if (!this.on) return; if (this.act?.scene === name && this.act.enter) { this.act.enter(arg); return; } const turn = (this.turn_ = (this.turn_ || 0) + 1); this.leaving_ = true; this._drop(); this._up(); core.untilt(); if (name !== "oil") core.washDye(); this.tale = null; this.box.classList.remove("first"); document.body.classList.add("telling");
-    const M = await core.toLoad(() => (name === "wave" ? import("./tsunami.js") : name === "sea" ? import("./rising.js") : name === "oil" ? import("./gulf.js") : import("./climb.js"))); this.leaving_ = false; if (!M || !this.on || turn !== this.turn_) return; core.washDye(); const act = new (M.WaveStory || M.RisingStory || M.GulfStory || M.ClimbStory)(this, name); act.scene = name; this.act = act; this.world.at = name; this.world.come(); this.world.show(); this.page.layout(); await act.open(arg);
+    const M = await core.toLoad(() => bring(name)); this.leaving_ = false; if (!M || !this.on || turn !== this.turn_) return; core.washDye(); const act = new (M.WaveStory || M.RisingStory || M.GulfStory || M.ClimbStory)(this, name); act.scene = name; this.act = act; this.world.at = name; this.world.come(); this.world.show(); this.page.layout(); await act.open(arg);
   }
   // The view goes where a scene wants it, as long as no hand is on the globe; some seconds after the last one it goes on. want(): [lat, lon, distance].
   follow(want, seconds = 0) { this.view = want; const { cam } = this.core; this.hands = cam.hands; if (want && seconds) this.core.flyTo(...want(), this.core.still ? 0.01 : seconds); }
