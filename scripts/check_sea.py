@@ -20,7 +20,7 @@ from run_browser_tests import serve  # noqa: E402
 from serve import ROOT  # noqa: E402
 
 SCREENS = [(1440, 900, False), (1180, 720, False), (1920, 1080, False), (390, 844, True), (360, 640, True), (844, 390, True)]
-SAID = "document.querySelector('#said').innerText"
+SAID = "(document.querySelector('#said')?.innerText || '')"
 # What can be read or pressed must lie inside the window and not on each other.
 FAULTS = """(ids => { const out = [], r = ids.flatMap(q => [...document.querySelectorAll(q)]).filter(e => { const s = getComputedStyle(e); return e.getClientRects().length && s.visibility !== 'hidden' && s.display !== 'none' && (e.innerText || '').trim(); })
   .map(e => [e.id || e.className || e.innerText.slice(0, 20), e.getBoundingClientRect()]);

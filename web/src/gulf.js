@@ -53,7 +53,7 @@ export class GulfStory {
   say(...a) { this.quiet.say(...a); }
 
   async open() {
-    const { core } = this; this.on = true; this.phase = "coming"; this.say("Oil, in days.", "Fetching the records of the summer of 2010."); core.setPlaying(false); this.was = core.S.t; core.setScene({}, { fresh: true }); core.flyTo(28.3, core.mobile ? -88.7 : -89.6, this.far(core.mobile ? 0.2 : 0.23), core.still ? 0.01 : 2.6);
+    const { core } = this; this.on = true; this.phase = "coming"; this.say("Oil, in days.", "Fetching the records of the summer of 2010."); core.setPlaying(false); this.was = core.S.t; core.setScene({}, { fresh: true }); core.flyTo(core.mobile ? 25.8 : 28.3, core.mobile ? -88.7 : -89.6, this.far(core.mobile ? 0.2 : 0.23), core.still ? 0.01 : 2.6);
     const json = async (f, max) => JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(await fetchLimited(f, max)));
     try { const [e, life, past] = await Promise.all([loadEvent("dwh-2010"), json("data/shores/life.json", 2e6).then(readLife), json("data/shores/past.json", 1e5).then(readPast)]); if (!this.on) return false; Object.assign(this, { e, life, past, images: e.layers.images, coast: e.layers.coast }); }
     catch (x) { console.warn(x); this.say("It cannot be shown here.", "The records could not be loaded.", [["back to the sea", () => this.quiet.leave(), true]]); this.phase = "broken"; return false; }
@@ -64,7 +64,7 @@ export class GulfStory {
   far(x) { return 1 + x * (this.core.mobile || innerWidth < innerHeight ? 1.35 : 1); }
 
   // ---------------------------------------------------------------- the summer of 2010
-  summer() { const { core } = this; Object.assign(this, { phase: "summer", day: 0, told: -1, seen: 0, pulses: [], wait: 0, runs: null }); this.dye?.clear(); this.quiet.anchor = { at: [this.e.source.lat, this.e.source.lon], rad: 14 }; core.setScene({}, { fresh: true }); core.flyTo(28.3, core.mobile ? -88.7 : -89.6, this.far(core.mobile ? 0.2 : 0.23), core.still ? 0.01 : 1.8); this._words(); }
+  summer() { const { core } = this; Object.assign(this, { phase: "summer", day: 0, told: -1, seen: 0, pulses: [], wait: 0, runs: null }); this.dye?.clear(); this.quiet.anchor = { at: [this.e.source.lat, this.e.source.lon], rad: 14 }; core.setScene({}, { fresh: true }); core.flyTo(core.mobile ? 25.8 : 28.3, core.mobile ? -88.7 : -89.6, this.far(core.mobile ? 0.2 : 0.23), core.still ? 0.01 : 1.8); this._words(); }
   step(dt) {
     if (!this.on) return; const { core } = this;
     if (this.phase === "summer") {
@@ -109,7 +109,7 @@ export class GulfStory {
   // ---------------------------------------------------------------- 72 hours, anywhere
   anywhere() {
     const { core } = this; this.turn++; this.dye?.clear(); Object.assign(this, { phase: "anywhere", runs: null, hits: [], towns: [], from: null }); this.quiet.anchor = null; core.setScene({ current: true }, { fresh: true }); core.S.t = this.was; core.setPlaying(true); core.flyTo(24, -40, core.fitted, core.still ? 0.01 : 2.6);
-    this.say("From where?", "Press the sea, and oil runs into it there. White rings: places where that happened.", [["back to 2010", () => { core.setPlaying(false); this.count(); core.setScene({}, { fresh: true }); core.flyTo(28.3, core.mobile ? -88.7 : -89.6, this.far(core.mobile ? 0.2 : 0.23), core.still ? 0.01 : 1.8); }]], "An experiment in the sea and the wind of January 2022.");
+    this.say("From where?", "Press the sea, and oil runs into it there. White rings: places where that happened.", [["back to 2010", () => { core.setPlaying(false); this.count(); core.setScene({}, { fresh: true }); core.flyTo(core.mobile ? 25.8 : 28.3, core.mobile ? -88.7 : -89.6, this.far(core.mobile ? 0.2 : 0.23), core.still ? 0.01 : 1.8); }]], "An experiment in the sea and the wind of January 2022.");
   }
   async pour(ll, past = null) {
     const { core } = this; if (!past && core.onLand(...ll)) { if (this.phase === "anywhere") this.say("That is land.", "Press the sea.", [], "An experiment in the sea and the wind of January 2022."); return; } if (this.phase === "running" || this.phase === "loading") return;

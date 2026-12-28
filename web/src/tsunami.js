@@ -41,7 +41,7 @@ const WAY = [[0, 38, 144, 0.36], [0.7, 38, 146, 0.42], [2, 36, 156, 0.75], [4.5,
 export class WaveStory {
   constructor(quiet) { Object.assign(this, { quiet, core: quiet.core, on: false, phase: "", t: 0, show: 0, peak: 0, floor: 0, guess: null, done: new Set(), pulses: [], jolt: null, told: 0, lag: 0 }); this.cv = el("canvas", { class: "trace", width: "640", height: "210", role: "img" }); }
   name = "wave";
-  get credit() { return this.jolt ? "Computed here. A thought experiment." : "White: buoys, tide gauges and people, collected by NOAA. The moving wave: computed here from the earthquake (USGS), open ocean only, not a warning."; }
+  get credit() { return this.jolt ? "Computed here. A thought experiment." : this.core.mobile ? "White: measured (NOAA). The wave: computed here from the earthquake (USGS). Open ocean only, not a warning." : "White: buoys, tide gauges and people, collected by NOAA. The moving wave: computed here from the earthquake (USGS), open ocean only, not a warning."; }
   say(...a) { this.quiet.say(...a); }
 
   async open() {

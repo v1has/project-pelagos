@@ -178,7 +178,7 @@ export class Quiet {
   // It brings open, close, press, key, ink; it speaks through say, points with anchor {at, rad}, and leaves through leave.
   async enter(name) {
     const { core } = this; if (this.act?.name === name || !this.on) return; this._drop(); this._up(); core.untilt(); core.washDye(); this.tale = null; this.box.classList.remove("first"); document.body.classList.add("telling");
-    const M = await core.toLoad(() => (name === "wave" ? import("./tsunami.js") : import("./gulf.js"))); if (!M || !this.on || this.act) return; this.act = name === "wave" ? new M.WaveStory(this) : new M.GulfStory(this); this.shores?.show(name); this.page.layout(); await this.act.open();
+    const M = await core.toLoad(() => (name === "wave" ? import("./tsunami.js") : name === "sea" ? import("./rising.js") : import("./gulf.js"))); if (!M || !this.on || this.act) return; this.act = new (M.WaveStory || M.RisingStory || M.GulfStory)(this); this.shores?.show(name); this.page.layout(); await this.act.open();
   }
   _drop() { if (!this.act) return; const a = this.act; this.act = null; this.anchor = null; a.close(); document.body.classList.remove("telling"); this.shores?.show(null); }
   leave() { this.told_ = true; this.away(); }
@@ -191,7 +191,7 @@ export class Quiet {
   // ---------------------------------------------------------------- leaving a place
   away() { const { core } = this; this._drop(); this._up(); core.untilt(); core.washDye(); this.tale = null; core.setScene({ current: true }, { fresh: true }); core.setPlaying(true); this.page.layout(); core.home(); this._rest(); }
   // To the street where the sea comes up: a page of its own (sea-level/).
-  toTown() { const { core } = this; if (this.leaving) return; this.leaving = true; this._up(); core.washDye(); this.say("Norfolk, Virginia.", "The sea is coming up here."); core.flyTo(...NORFOLK, 1.06, core.still ? 0.01 : 2.2); setTimeout(() => { document.body.classList.add("going"); setTimeout(() => (location.href = "sea-level/"), core.still ? 0 : 450); }, core.still ? 0 : 1900); addEventListener("pageshow", (e) => { if (e.persisted) { this.leaving = false; document.body.classList.remove("going"); this.away(); } }, { once: true }); }
+  toTown(t = { id: "norfolk", name: "Norfolk", at: NORFOLK }) { const { core } = this; if (this.leaving) return; this.leaving = true; this._up(); core.washDye(); this.anchor = null; this.say(`${t.name}.`, "Down to the street."); core.flyTo(...t.at, 1.06, core.still ? 0.01 : 2.2); setTimeout(() => { document.body.classList.add("going"); setTimeout(() => (location.href = `sea-level/?at=${t.id}`), core.still ? 0 : 450); }, core.still ? 0 : 1900); addEventListener("pageshow", (e) => { if (e.persisted) { this.leaving = false; document.body.classList.remove("going"); this.away(); } }, { once: true }); }
 
   // ---------------------------------------------------------------- every frame: marks on the water, and the words beside it
   _frame(dt, ink) {

@@ -1,0 +1,49 @@
+"""The five towns of the sea-level room (scripts/build_places.py), and the other records of what reaches a shore (scripts/build_shores.py)."""
+
+import hashlib
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+from PIL import Image
+
+WEB = Path(__file__).resolve().parents[1] / "web"
+ROOM = json.loads((WEB / "sea-level" / "places.json").read_text(encoding="utf-8"))
+TOWNS = {p["id"]: p for p in ROOM["places"]}
+
+
+def field(pid):
+    return np.asarray(Image.open(WEB / "sea-level" / "places" / f"{pid}.png").convert("RGB")).astype(int)
+
+
+@pytest.mark.parametrize("pid", TOWNS)
+def test_a_town_is_the_file_that_was_built(pid):
+    q = TOWNS[pid]
+    for f in (q["flood"], q["ground"]):
+        raw = (WEB / "sea-level" / "places" / f["file"]).read_bytes(); assert len(raw) == f["bytes"] and hashlib.sha256(raw).hexdigest() == f["sha256"]
+    r = field(pid)[..., 0]; assert set(np.unique(r)) <= {*range(21), 255}; land = (r > 0).sum()
+    assert [round(float(((r > 0) & (r <= 2 * ft)).sum() / land), 4) for ft in np.arange(0, 10.5, 0.5)] == q["covered"]
+    assert max(q["wet_then_dry_places"]) < 0.003 * r.size        # NOAA's own maps dry up again at so few points when the sea rises half a foot
+    assert set(q["expected_cm"]["2100"]) == {"Low", "Intermediate-Low", "Intermediate", "Intermediate-High", "High"}
+
+
+@pytest.mark.parametrize("ft", (1, 3, 6))
+def test_norfolk_is_what_noaa_drew_when_the_first_version_was_frozen(ft):
+    """slr_*ft.png were fetched for the first room, from another service of NOAA, months before."""
+    a = np.asarray(Image.open(WEB / "sea-level" / f"slr_{ft}ft.png").convert("RGBA")); seen = a[..., 3] > 0; green = (a[..., :3] == (85, 255, 0)).all(-1); wet = field("norfolk")[..., 0] <= 2 * ft
+    assert ((seen & ~green) != wet).mean() < 0.002
+
+
+def test_the_gauges_of_the_world_agree_with_noaas_own_trends():
+    """PSMSL and NOAA fit the same records, each in its own way."""
+    g = json.loads((WEB / "data" / "shores" / "gauges.json").read_text(encoding="utf-8"))["gauges"]; near = {"norfolk": "Sewells Point", "new-orleans": "Grand Isle", "honolulu": "Honolulu", "new-york": "New York"}        # Miami is left out: NOAA joins two gauges back to 1931 there, PSMSL has Virginia Key alone, from 1994
+    for pid, name in near.items():
+        q = next(r for r in g if r[7].startswith(name)); assert q[2] == pytest.approx(TOWNS[pid]["gauge"]["mm_a_year"], abs=0.35), name
+
+
+def test_the_animals_of_2010_add_up():
+    d = json.loads((WEB / "data" / "shores" / "life.json").read_text(encoding="utf-8")); r, c = d["found"]["rows"], d["counts"]
+    assert [sum(x[3] == k for x in r) for k in (0, 1, 2)] == [c["birds"] - d["left_out"]["birds without a place or a day"], c["Turtles"], c["Marine_Mammals"]] and c["birds, oil 1"] + c["birds, oil 0"] + c["birds, oil -1"] == c["birds"]
+    assert all(24 < x[1] / 1000 < 34 and -98 < x[2] / 1000 < -78 for x in r)        # birds were collected as far as South Carolina; no oil is recorded on those
+    assert not any(x[5] == 1 for x in r if x[2] / 1000 > -80.5)

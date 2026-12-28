@@ -177,7 +177,7 @@ async function main() {
   // ---------------------------------------------------------------- arriving
   const q = new URLSearchParams(location.search), want = openLink(core), linked = [...q.keys()].some((k) => k !== "autorot");
   // Whoever comes with an address that asks for something gets it; everybody else gets the sea.
-  const shore = ["wave", "oil"].includes(q.get("shore")) ? q.get("shore") : null;      // ?shore=wave: straight to one of the arrivals
+  const shore = ["wave", "oil", "sea"].includes(q.get("shore")) ? q.get("shore") : null;      // ?shore=wave: straight to one of the arrivals
   if ((!linked || shore) && !/^#voyage=/.test(location.hash)) { cam.lon = -57; page.quiet.start(); }
   $("status").hidden = true; body.classList.add("ready"); arrange(); core.start();
   window.__pelagos = core; window.__page = page;

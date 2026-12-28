@@ -136,5 +136,27 @@ def past():
     (OUT / "past.json").write_text(json.dumps({"format": "pelagos-past", "version": 1, "sources": ["Places: NOAA IncidentNews", "Tonnes: ITOPF, Oil Tanker Spill Statistics"], "spills": out}, indent=1) + "\n", "utf-8", newline="\n")
 
 
+LANDS = dict(x.split("=") for x in """ALA=Åland|ARG=Argentina|ASM=American Samoa|ATA=Antarctica|AUS=Australia|BEL=Belgium|BMU=Bermuda|BRA=Brazil|CAN=Canada|CCK=Cocos Islands|CHL=Chile|CHN=China|COK=Cook Islands|CUB=Cuba|DEU=Germany|DNK=Denmark|ECU=Ecuador|ESP=Spain|FIN=Finland|FJI=Fiji|FRA=France|GBR=Great Britain|GEO=Georgia|GRC=Greece|GUM=Guam|HKG=Hong Kong|HRV=Croatia|IND=India|ISL=Iceland|ITA=Italy|JPN=Japan|KIR=Kiribati|KOR=Korea|LTU=Lithuania|MDV=Maldives|MHL=Marshall Islands|MLT=Malta|MUS=Mauritius|MYS=Malaysia|NLD=Netherlands|NOR=Norway|NZL=New Zealand|PAN=Panama|PHL=Philippines|PLW=Palau|PRI=Puerto Rico|PRT=Portugal|PYF=French Polynesia|RUS=Russia|SGP=Singapore|SJM=Svalbard|SWE=Sweden|THA=Thailand|TON=Tonga|TZA=Tanzania|UMI=US islands|URY=Uruguay|USA=USA|VIR=Virgin Islands|VUT=Vanuatu""".split("|"))
+
+
+def gauges():
+    """PSMSL's table of measured trends, relative to the ground: records of 30 years and more that reach 2015, known to 1 mm a year or better.
+
+    curl -L https://psmsl.org/products/trends/trends.txt -o data/arrivals/trends/trends.txt
+    """
+    raw = (ROOT / "data" / "arrivals" / "trends" / "trends.txt").read_text("utf-8", errors="replace"); rows, read, short = [], 0, 0
+    for line in raw.splitlines():
+        m = re.match(r"\s*(\d+)\s+(?:\d+\s+)?(\d+)\s+(\d{4}) - (\d{4})\s+(-?[\d.]+) \+-\s*([\d.]+)\s+[\d.]+\s+\S+\s+\S+\s+\S+\s+(-?[\d.]+)\s+(-?[\d.]+) (\S+) (.*?)\s*$", line)
+        if not m:
+            continue
+        read += 1; i, n, a, b, mm, pm, la, lo, land, name = m.groups()
+        if int(n) < 30 or int(b) < 2015 or float(pm) > 1:
+            short += 1; continue
+        name = re.sub(r"\s+", " ", re.sub(r"\s+([A-Z]|II|III|2|3)$|, [A-Z]{2}$", "", name)).title().replace("'S", "'s"); rows.append([round(float(la), 2), round(float(lo), 2), float(mm), float(pm), int(a), int(b), int(n), name, LANDS[land]])
+    rows.sort(key=lambda r: r[4]); date = re.search(r"Last update (.+)", raw)[1].strip()
+    (OUT / "gauges.json").write_text(json.dumps({"format": "pelagos-gauges", "version": 1, "source": f"Permanent Service for Mean Sea Level (PSMSL), table of relative trends of {date}, https://psmsl.org/products/trends/", "kept": "30 years and more, reaching 2015, standard error at most 1 mm a year", "in_the_table": read, "left_out": short, "columns": ["lat", "lon", "mm a year", "standard error", "from", "to", "years with data", "name", "country"], "gauges": rows}, ensure_ascii=False, separators=(",", ":")) + "\n", "utf-8", newline="\n")
+    print(read, "read,", len(rows), "kept,", sum(r[2] < 0 for r in rows), "falling")
+
+
 if __name__ == "__main__":
-    {"wave": wave, "life": life, "past": past}[sys.argv[1]]()
+    {"wave": wave, "life": life, "past": past, "gauges": gauges}[sys.argv[1]]()
