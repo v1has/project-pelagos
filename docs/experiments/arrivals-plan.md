@@ -56,3 +56,13 @@ No model. Records of what people picked up or counted, each with its day and pla
 * "The computed first arrival" is the moment the model first reaches a tenth of its highest crest at that place within the first 30 hours.
 * NCEI's table prints buoy 55023 at 53.58° E, off Madagascar. It stands in the Coral Sea at 153.58° E and is scored there.
 * The source file gives the corner of each piece of the fault, not its middle. That was settled by comparison with USGS' own displacement file, not with any buoy.
+
+*28 December, before any score of O was computed; seen by then: hours, places and areas of the outlines (they are how the pairs are found), no model:*
+
+* **The same spill** = same country and same named kind of source in the folder's name (ship, power plant or platform, pipeline, natural seep), outlines no more than 10 days apart in a chain, and middles no farther apart than 1 m/s would carry.
+  Outlines of unknown origin (`UO`) are dropped. That leaves nine or ten spills, so a verdict is allowed, but not a strong one.
+* **Start:** 400 places spread evenly over the outline. **End:** the mean of the particles still at sea, against the middle (by area) of the later outline. Nothing is added on the way, though several of these sources kept running.
+  A running source favours staying put; seeps most of all. So the result is given for all spills and without the seeps.
+* **Score of a spill:** the median over its pairs of (km off by the model − km off by staying put); then the mean over spills, 95 % interval from drawing spills again, 10 000 times.
+* **Looks, no verdict:** wind alone, current alone, overlap at 0.02° with the area held fixed, and the angle between where the model says it went and where it went.
+* Wind: ERA5 through the Open-Meteo archive, hourly, 5 × 5 places half a degree apart. Current: HYCOM GOFS 3.1 (GLBy0.08, expt 93.0), surface, 3-hourly, carried 3 cells into the land as before.

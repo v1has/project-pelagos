@@ -11,6 +11,7 @@ import hashlib
 import io
 import json
 import re
+import subprocess
 import sys
 import time
 import urllib.request
@@ -27,9 +28,11 @@ FAULT = "https://earthquake.usgs.gov/product/finite-fault/usp000hvnu/us/15398084
 
 
 def get(url: str, tries: int = 3) -> bytes:
+    if "zenodo" in url:                       # Zenodo turns Python away, and lets curl in
+        return subprocess.run(["curl", "-sSfL", "-m", "300", url], capture_output=True, check=True).stdout
     for k in range(tries):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "curl/8.0" if "zenodo" in url else "Mozilla/5.0"}), timeout=60) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=60) as r:
                 return r.read()
         except Exception:
             if k == tries - 1:
