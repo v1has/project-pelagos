@@ -52,19 +52,19 @@ def coarse_grid(g: RegularGrid, f: int) -> RegularGrid:
                        g.lon0 + g.dlon * (f - 1) / 2, g.dlon * f, nlon)
 
 
-def block_mean(q: np.ndarray, f: int, missing: int = MISSING) -> np.ndarray:
+def block_mean(q: np.ndarray, f: int, missing: int = MISSING, *, independent=False) -> np.ndarray:
     """Block mean of a quantized (2, nlat, nlon) int16 step; missing if < 50 % valid."""
     if f == 1:
         return q
     _, ny, nx = q.shape
     a = q[:, : ny // f * f, : nx // f * f].reshape(2, ny // f, f, nx // f, f)
-    valid = (a[0] != missing) & (a[1] != missing)
-    vals = np.where(valid[None], a.astype(np.float64), 0.0).sum(axis=(2, 4))
-    n = valid.sum(axis=(1, 3))
-    out = np.full((2, ny // f, nx // f), missing, dtype="<i2")
-    ok = n >= MIN_VALID_FRACTION * f * f
-    out[:, ok] = np.clip(np.rint(vals[:, ok] / n[ok]), -32767, 32767).astype("<i2")
-    return out
+    valid = a != missing
+    if not independent:
+        valid = np.broadcast_to(valid.all(axis=0), a.shape)
+    vals = np.where(valid, a, 0).sum(axis=(2, 4), dtype=np.float64)
+    n = valid.sum(axis=(2, 4))
+    means = np.rint(vals / np.maximum(n, 1))
+    return np.where(n >= MIN_VALID_FRACTION * f * f, means, missing).astype("<i2")
 
 
 def encode_chunk(q: np.ndarray) -> bytes:

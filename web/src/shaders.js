@@ -157,20 +157,23 @@ uniform float uStep;         // radians between the samples of a slope
 uniform vec4 uCutS, uCutT;   // cut: towards the viewer and width; along and half length (0: none)
 uniform vec3 uCutM;          // middle of the cut
 // Two int16 channels, bilinear over the corners that have data; z is their share of the weight.
-vec3 pairAt(highp isampler2D t, vec4 grid, ivec2 dims, vec2 so, vec2 ll) {
+vec4 weightedPair(ivec2 q, float weight) {
+  vec2 valid = vec2(notEqual(q, ivec2(-32768)));
+  return vec4(vec2(q) * valid, valid) * weight;
+}
+vec4 pairAt(highp isampler2D t, vec4 grid, ivec2 dims, vec2 so, vec2 ll) {
   float row = clamp((ll.x - grid.x) / grid.y, 0.0, float(dims.x - 1)), col = mod(ll.y - grid.z, 360.0) / grid.w;
   int r0 = min(int(row), dims.x - 2), c0 = int(col) % dims.y, c1 = (c0 + 1) % dims.y;
   float fr = row - float(r0), fc = fract(col);
-  vec3 s = vec3(0.0);
-  ivec2 q = texelFetch(t, ivec2(c0, r0), 0).xy; if (q.x != -32768) s += vec3(q, 1.0) * (1.0 - fr) * (1.0 - fc);
-  q = texelFetch(t, ivec2(c1, r0), 0).xy; if (q.x != -32768) s += vec3(q, 1.0) * (1.0 - fr) * fc;
-  q = texelFetch(t, ivec2(c0, r0 + 1), 0).xy; if (q.x != -32768) s += vec3(q, 1.0) * fr * (1.0 - fc);
-  q = texelFetch(t, ivec2(c1, r0 + 1), 0).xy; if (q.x != -32768) s += vec3(q, 1.0) * fr * fc;
-  return s.z > 0.0 ? vec3(s.xy / s.z * so, s.z) : vec3(0.0);
+  vec4 s = weightedPair(texelFetch(t, ivec2(c0, r0), 0).xy, (1.0-fr)*(1.0-fc))
+         + weightedPair(texelFetch(t, ivec2(c1, r0), 0).xy, (1.0-fr)*fc)
+         + weightedPair(texelFetch(t, ivec2(c0, r0+1), 0).xy, fr*(1.0-fc))
+         + weightedPair(texelFetch(t, ivec2(c1, r0+1), 0).xy, fr*fc);
+  return vec4(s.xy / max(s.zw, vec2(1e-12)) * so, s.zw);
 }
 float raisedAt(vec2 ll, vec3 k) {
   float r = 0.0;
-  if (k.x != 0.0 || k.y != 0.0) { vec3 g = pairAt(uGround, uGridG, uDimsG, uSoG, ll); r += max(g.x, uSea) * k.x + g.y * k.y; }
+  if (k.x != 0.0 || k.y != 0.0) { vec4 g = pairAt(uGround, uGridG, uDimsG, uSoG, ll); r += max(g.x, uSea) * k.x + g.y * k.y; }
   if (k.z != 0.0) r += pairAt(uHeight, uGridH, uDimsH, uSoH, ll).x * k.z;
   return r;
 }

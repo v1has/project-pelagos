@@ -47,7 +47,7 @@ export class Adrift {
     if (!this.ready || this.over) return; const { core, stage } = this, was = this.step; this.step = step; this.idle = 0; this.turn++; this.playing = false; this.proof?.end(); this.proof = null; core.untilt();
     if (step === "where") {
       core.setScene({ surface: "none", current: true, wind: false }); core.S.trail = 0.6; core.S.t = this.first + this.start; core.jump(); if (was) core.home(core.cam.lat, core.cam.lon);
-      stage.show({ step, kind: MODEL, ask: "Where would the oil go?", say: ["Bright release cells had more model paths touch land in eight January 2022 trials. The glow uses the earlier buoy-error model.", `${core.touch ? "Tap" : "Press"} any sea to let oil go there.`], facts: [], now: "",
+      stage.show({ step, kind: MODEL, ask: "Where would the oil go?", say: ["Bright release cells had more model paths touch land across eight January 2022 trials (0.5° grid, January winds only; not a risk map).", `${core.touch ? "Tap" : "Press"} any sea to let oil go there.`], facts: [], now: "",
         tool: [el("div", { class: "l-places" }, SEAS.map(([name, at, start]) => button(name, () => { this.start = start; this.release(at); })))], acts: [] });
     } else if (step === "drift") { core.setScene({ surface: "none", current: true, wind: false }); core.S.trail = 0.85; if (!this.at) [, this.at, this.start] = SEAS[0]; this._room(); this._near(); this._run(true); }
     else { this.proof = new Buoys(this); this.proof.begin(); }
@@ -66,7 +66,7 @@ export class Adrift {
     this.things = pick(Object.entries(NAMES), (k) => this.how.thing === k, (k) => { this.how = { ...this.how, thing: k }; });
     this.ifs = pick([["noWind", "no wind"], ["noCurrent", "no current"], ["still", "a sea held still"]], (k) => this.how[k], (k) => { this.how = { ...this.how, [k]: !this.how[k] }; if (this.how.noWind && this.how.noCurrent) this.how[k === "noWind" ? "noCurrent" : "noWind"] = false; });
     this.day = slider("Let go on", { min: 0, max: this.latest, step: 6, value: this.start, say: (x) => dateOf(this.first + x), set: (x) => { this.start = x; clearTimeout(this.wait); this.wait = setTimeout(() => this._changed(), 60); } });
-    this.share = slider("Share of the wind it takes on", { min: 0, max: 0.06, step: 0.0025, value: how.wind ?? 0.025, real: 0.025, say: (x) => (this.how.wind === null ? "1 to 4 %, usual for oil" : `${(100 * x).toFixed(2).replace(/\.?0+$/, "")} %`), set: (x) => { this.how = { ...this.how, wind: x, noWind: false }; this._changed(); } });
+    this.share = slider("Windage (range midpoint 2.5%)", { min: 0, max: 0.06, step: 0.0025, value: how.wind ?? 0.025, real: 0.025, say: (x) => (this.how.wind === null ? "1 to 4 %, usual for oil" : `${(100 * x).toFixed(2).replace(/\.?0+$/, "")} %`), set: (x) => { this.how = { ...this.how, wind: x, noWind: false }; this._changed(); } });
     this.chart = new Landfall((h) => { this.playing = false; this._stand(h); });
     this.stage.show({ step: "drift", kind: MODEL, ask: "Three days at sea", say: "", facts: [], now: "", acts: [["is this true?", () => this.go("buoys"), true]],
       tool: [el("div", { class: "seg", role: "group", "aria-label": "what is adrift" }, this.things), el("div", { class: "l-if" }, el("span", null, "What if there were"), el("div", { class: "l-picks" }, this.ifs)), this.chart.cv, this.day, this.share] }); this._marks();

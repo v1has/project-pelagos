@@ -60,15 +60,15 @@ void main() {
   vec3 col = mix(vec3(0.012, 0.020, 0.031), vec3(0.066, 0.071, 0.077), land);
   float shadeK = 0.0;                // how much the light matters; 0 is the flat look of globe.js
   if (uW[0] > 0.0) {
-    vec3 t = pairAt(uTouch, uGridT, uDimsT, uSoT, ll);
-    col = mix(col, ramp(0, 0.5 + 0.5 * mix(t.x, t.y, uDiff) / uRangeT), uW[0] * smoothstep(0.4, 0.7, t.z) * (1.0 - land));
+    vec4 t = pairAt(uTouch, uGridT, uDimsT, uSoT, ll);
+    col = mix(col, ramp(0, 0.5 + 0.5 * mix(t.x, t.y, uDiff) / uRangeT), uW[0] * smoothstep(0.4, 0.7, mix(t.z, t.w, uDiff)) * (1.0 - land));
   }
   if (uW[1] > 0.0) {
-    vec3 t = pairAt(uParting, uGridP, uDimsP, uSoP, ll);
-    col = mix(col, ramp(1, (mix(t.x, t.y, uBack) - uRangeP.x) / (uRangeP.y - uRangeP.x)), uW[1] * smoothstep(0.4, 0.7, t.z) * (1.0 - land));
+    vec4 t = pairAt(uParting, uGridP, uDimsP, uSoP, ll);
+    col = mix(col, ramp(1, (mix(t.x, t.y, uBack) - uRangeP.x) / (uRangeP.y - uRangeP.x)), uW[1] * smoothstep(0.4, 0.7, mix(t.z, t.w, uBack)) * (1.0 - land));
   }
   if (uW[2] > 0.0) {
-    vec3 t = pairAt(uHeight, uGridH, uDimsH, uSoH, ll);
+    vec4 t = pairAt(uHeight, uGridH, uDimsH, uSoH, ll);
     float ok = smoothstep(0.4, 0.7, t.z) * (1.0 - land);
     vec3 c = ramp(2, (t.x - uRangeH.x) / (uRangeH.y - uRangeH.x));
     c = mix(c * 0.82, vec3(1.0), 0.34 * contour(t.x, 0.2) * (1.0 - smoothstep(0.0010, 0.0022, length(fwidth(n)))));      // only close in: from afar they are noise
@@ -76,7 +76,7 @@ void main() {
     shadeK = max(shadeK, uW[2] * ok);
   }
   if (uW[3] > 0.0) {
-    vec3 t = pairAt(uGround, uGridG, uDimsG, uSoG, ll);
+    vec4 t = pairAt(uGround, uGridG, uDimsG, uSoG, ll);
     float h = t.x, dry = h - uSea, edge = max(fwidth(h), 1.0);
     vec3 bed = ramp(3, (h - uRangeF.x) / (uRangeF.y - uRangeF.x));
     // Dry land keeps to greys, so that it never looks like more seafloor. Coast from the land mask.
@@ -92,7 +92,7 @@ void main() {
     shadeK = max(shadeK, uW[3] * mix(1.0, uClear, wet));
   }
   if (uW[4] > 0.0) {
-    vec3 t = pairAt(uGround, uGridG, uDimsG, uSoG, ll);
+    vec4 t = pairAt(uGround, uGridG, uDimsG, uSoG, ll);
     vec3 c = ramp(4, 0.5 + 0.5 * t.y / uRangeL);
     c = mix(c, vec3(1.0), 0.25 * contour(t.y, 10.0));
     c = mix(c, c * 0.8 + 0.02, land);

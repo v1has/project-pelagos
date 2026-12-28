@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import json
 import sys
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -50,18 +49,20 @@ def main() -> None:
         far[r] = np.tile(distance_transform_edt(np.tile(share[lo0:hi0] < 0.02, (1, 3)), sampling=(STEP * DEG_M / 1000, STEP * k * DEG_M / 1000))[r - lo0], 1)[720:1440]
     sea = (share < 0.98) & np.isfinite(u) & (far < 450) & (np.abs(la) < 80); CELLS = la[sea], lo[sea]; n = len(CELLS[0]); print(n, "cells", flush=True)
     parts = [slice(i, min(n, i + 3000)) for i in range(0, n, 3000)]; wet, hit, when = np.zeros(n), np.zeros(n), np.full((n, EACH * len(STARTS)), np.nan, np.float32)
-    with ProcessPoolExecutor(4) as pool:
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(4) as pool:
         for s, p, a, b, w in pool.map(job, [(s, p) for s in STARTS for p in parts]):
             wet[p] += a; hit[p] += b; k = STARTS.index(s) * EACH; when[p, k:k + EACH] = w
     chance = np.where(wet >= 40, hit / np.maximum(wet, 1), np.nan)
     with np.errstate(all="ignore"):
-        import warnings; warnings.simplefilter("ignore"); hours = np.where(hit >= 8, np.nanmedian(when, 1), 0.0)
+        import warnings; warnings.simplefilter("ignore"); hours = np.where(hit >= 8, np.nanmedian(when, 1), np.nan)
     a, b = np.full(la.shape, np.nan), np.full(la.shape, np.nan); a[sea], b[sea] = 100 * chance, np.where(np.isfinite(chance), hours, np.nan)
     ok = np.isfinite(a); area = np.cos(np.radians(la)) * (STEP * DEG_M / 1000) ** 2
     stats = {"paths": EACH * len(STARTS), "hours": float(HOURS), "days": float(len(STARTS)), "cells": int(ok.sum()), "area_even_chance_km2": round(float(area[ok & (a >= 50)].sum()), -3), "within_km": 450.0}
     e = layers.write_layer(OUT, "reach", g, a, b, (0.5, 0.25), kind="derived", title="Paths of this model in January 2022 that touch land within three days",
         source="computed by Pelagos from HYCOM GOFS 3.1 currents, ERA5 wind and the Natural Earth coast",
         note="Of 256 paths from each half degree of sea, 32 on each of eight days in January 2022, the share that touches land within 72 hours. Another season has other winds. "
+             "Uses the release-conditioned buoy-error model fitted in January 2022; cells with fewer than 8 beaching paths store missing median hour instead of 0. "
              "Paths of single drops, not amounts of oil and not a map of risk; the engine was tested on drifting buoys. For the oil of 2010 neither it nor NOAA's forecasts could be shown to beat an outline that stays put.",
         valid=["2022-01-01T06:00:00Z", "2022-01-11T06:00:00Z"], names=("chance", "hours"), units=("percent", "h"), stats=stats)
     ix = json.loads((OUT / "index.json").read_text(encoding="utf-8")); ix["layers"] = [x for x in ix["layers"] if x["name"] != "reach"] + [e]

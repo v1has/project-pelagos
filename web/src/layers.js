@@ -56,13 +56,13 @@ export function samplePair(d, g, scales, lat, lon) {
   const row = Math.min(g.nlat - 1, Math.max(0, (lat - g.lat0) / g.dlat));
   const col = ((((lon - g.lon0) % 360) + 360) % 360) / g.dlon;
   const r0 = Math.min(g.nlat - 2, Math.floor(row)), fr = row - r0, c = Math.floor(col), fc = col - c;
-  let a = 0, b = 0, w = 0;
+  let a = 0, b = 0, wa = 0, wb = 0;
   for (const [r, cc, k] of [[r0, c, (1 - fr) * (1 - fc)], [r0, c + 1, (1 - fr) * fc], [r0 + 1, c, fr * (1 - fc)], [r0 + 1, c + 1, fr * fc]]) {
     const i = 2 * (r * g.nlon + (cc % g.nlon));
-    if (d[i] === MISSING) continue;
-    a += k * d[i]; b += k * d[i + 1]; w += k;
+    if (d[i] !== MISSING) { a += k * d[i]; wa += k; }
+    if (d[i + 1] !== MISSING) { b += k * d[i + 1]; wb += k; }
   }
-  return w < 0.5 ? null : [(a / w) * scales[0], (b / w) * scales[1]];
+  return wa < 0.5 && wb < 0.5 ? null : [wa >= 0.5 ? a / wa * scales[0] : NaN, wb >= 0.5 ? b / wb * scales[1] : NaN];
 }
 
 export class Layers {

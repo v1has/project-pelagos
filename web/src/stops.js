@@ -24,12 +24,12 @@ export const STOPS = [
   {
     id: "touch", label: "touch", time: "play", needs: ["push"], look: "touch",
     title: "Where the wind pushes the sea",
-    text: (s) => `Amber: the wind feeds the current. Blue: the current runs against the wind and is slowed, over ${Math.round(100 * s.push.braking_area_share)} % of the sea. A ten-day mean.`,
+    text: (s) => `Amber shows positive wind work. Blue shows stress opposing the surface current, over ${Math.round(100 * s.push.braking_area_share)} % of the sea. Ten-day mean at 0 m. This uncoupled estimate includes ice-covered waters and uses a drag law extended to light winds.`,
   },
   {
     id: "currents", label: "currents", time: "play", needs: [],
     title: "The sea is never still",
-    text: (s, t) => `Currents at the surface, January 2022. ${t.hold} the water to pour in dye, and see where it goes.`,
+    text: (s, t) => `Trails show the flow at the displayed hour in January 2022. ${t.hold} the water to pour in dye, and see where it goes.`,
   },
   {
     id: "parting", label: "parting", time: "window", needs: ["stretch"], look: "parting",

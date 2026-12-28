@@ -74,7 +74,7 @@ export function mountPanels(core, host, { onChange = () => {}, place: also = () 
     const c = core.cut; if (!c?.active || c.closing) return;
     const z = c.profile.map((p) => p.ground).filter((v) => v < 0), real = c.goal === 1, n = c.quakes.length, below = !c.below ? "" : ` ${c.below === n ? "All" : n0(c.below)} of them lie deeper than this picture reaches.`;
     setText(cutTitle, `${km(c.f.km)} through the Earth`);
-    setText(cutText, real ? `Nothing is exaggerated now. The ocean is the film along the top. ${n ? `The rings are the ${n0(n)} earthquakes of one month (magnitude 4.5 and above) within ${c.quakeKm} km of the cut, at their depth.${below}` : "No earthquake of the listed month lies near this cut."}`
+    setText(cutText, real ? `Nothing is exaggerated now. The ocean is the film along the top. ${n ? `The rings are the ${n0(n)} earthquakes from 19 Nov–19 Dec 2026 (M4.5+), projected from up to ${c.quakeKm} km on either side at their measured depth.${below}` : "No listed earthquake from 19 Nov–19 Dec 2026 lies within 200 km of this cut."}`
       : !z.length ? "All of it land. Pull a thread across an ocean to see the water stand on its floor."
         : `The water is ${n0(-z.reduce((a, b) => a + b, 0) / z.length)} m deep on average and ${n0(-Math.min(...z))} m at most, averaged over ${core.cellKm()} km and drawn ${n0(c.goal)} times too tall. Its colour only means depth: these data say nothing about the water below the surface.`);
     setText(cutProbe, probed ? `${fmtLat(probed.lat)} ${fmtLon(probed.lon)}: ${probed.ground < 0 ? `seafloor ${n0(-probed.ground)} m down` : `land, ${n0(probed.ground)} m up`}` : "");

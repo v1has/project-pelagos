@@ -47,7 +47,11 @@ export function registerSoundingTests(test, { fx, assert, close }) {
     const c = layers(gl, true); await c.load("ground");
     assert(c.get("ground").grid.dlat > g.dlat, "phones should stay on the coarse level");
     const d = new Int16Array([10, 1, -32768, 0, 20, 2, -32768, 0]), G = { lat0: 0, dlat: 1, nlat: 2, lon0: 0, dlon: 180, nlon: 2 };
-    assert(samplePair(d, G, [1, 1], 0, 135) === null && Math.abs(samplePair(d, G, [1, 1], 0.5, 45)[0] - 15) < 1e-9, "mostly missing cells have no value, others the mean of what is there");
+    const half = samplePair(d, G, [1, 1], 0, 135), mid = samplePair(d, G, [1, 1], 0.5, 45);
+    assert(half && Number.isNaN(half[0]) && Math.abs(half[1] - 0.25) < 1e-9, "independent channel validity keeps valid channel 1 when channel 0 is missing");
+    assert(Math.abs(mid[0] - 15) < 1e-9 && Math.abs(mid[1] - 1.125) < 1e-9, "valid cells average independently with each channel's own weights");
+    const bothMissing = new Int16Array([10, 1, -32768, -32768, 20, 2, -32768, -32768]);
+    assert(samplePair(bothMissing, G, [1, 1], 0, 135) === null, "mostly missing cells across both channels return null");
   });
 
   test("layers: a damaged file is refused and may be asked for again", async () => {

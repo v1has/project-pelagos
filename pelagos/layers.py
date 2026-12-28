@@ -46,11 +46,9 @@ def quantize(a, scale: float) -> np.ndarray:
 def write_layer(out: Path, name: str, grid: RegularGrid, a, b, scales, factors=(1,), **meta) -> dict:
     """Write one layer's files; returns its index entry. meta: kind, title, source, note, valid, names, units, stats."""
     q = np.stack([quantize(a, scales[0]), quantize(b, scales[1])])
-    missing = (q == MISSING).any(0)
-    q[:, missing] = MISSING                   # a cell has both channels or neither, as for vectors
     levels = []
     for f in factors:
-        blob = webpack.encode_chunk(webpack.block_mean(q, f))
+        blob = webpack.encode_chunk(webpack.block_mean(q, f, independent=True))
         file = f"{name}.L{f}.bin.gz"
         (out / file).write_bytes(blob)
         levels.append({"factor": f, "grid": webpack.coarse_grid(grid, f).to_dict(), "file": file,

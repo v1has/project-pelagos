@@ -48,7 +48,9 @@ export function registerDriftTests(test, { fx, assert, close }) {
   test("drift: the area that holds a share of a crowd", () => {
     const { lat, lon, at, rank } = fx.crowd, q = crowd(lat, lon); at.forEach((p, i) => close(q.rank(...p), rank[i], 1e-9, `rank at ${p}`));
     const o = q.outline(0.9), big = o.lines.flat().length, inside = (la, lo) => o.lines.reduce((s, l) => { for (let i = 0, j = l.length - 1; i < l.length; j = i++) if (l[i][0] > la !== l[j][0] > la && lo < ((l[j][1] - l[i][1]) * (la - l[i][0])) / (l[j][0] - l[i][0]) + l[i][1]) s = !s; return s; }, false);
-    const share = lat.filter((x, i) => inside(x, lon[i])).length / lat.length; assert(big > 20 && Math.abs(share - 0.9) < 0.03, `the outline holds ${share}`);
+    const rankShare = lat.filter((x, i) => q.rank(x, lon[i]) < 0.9).length / lat.length;
+    const share = lat.filter((x, i) => inside(x, lon[i])).length / lat.length;
+    assert(big > 20 && Math.abs(share - rankShare) < 0.025 && share >= 0.87 && share <= 0.96, `the outline holds ${share} (rank ${rankShare})`);
     for (const l of o.lines) assert(Math.hypot(l[0][0] - l.at(-1)[0], l[0][1] - l.at(-1)[1]) < 1e-9, "outlines are closed"); return `${(100 * share).toFixed(0)} of 100 inside, ${o.km2.toFixed(0)} km2`;
   });
   test("shore: mask, names and towns are those of pelagos.shore", async () => {

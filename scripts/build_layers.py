@@ -63,16 +63,19 @@ def ground():
     n = bilinear(n, gn, *mesh(g))
     area = np.cos(np.radians(g.lats))[:, None] * np.ones((1, g.nlon))
     sea = z < 0
-    stats = {"deepest_m": float(z.min()), "highest_m": float(z.max()), "geoid_min_m": float(n.min()), "geoid_max_m": float(n.max()),
+    stats = {"source_deepest_m": float(z.min()), "source_highest_m": float(z.max()),
              "mean_depth_m": round(float(-(z * area)[sea].sum() / area[sea].sum()))}
     # 0.1 degree would be 12 MB for detail finer than the currents; 0.2 degree is 3 MB.
     g2 = coarse_grid(g, 2)
     z, n = (x[:2 * g2.nlat, :2 * g2.nlon].reshape(g2.nlat, 2, g2.nlon, 2).mean((1, 3)) for x in (z, n))
+    stored_z, stored_n = np.rint(z / 10) * 10, np.rint(n / .05) * .05
+    stats.update(deepest_m=float(stored_z.min()), highest_m=float(stored_z.max()),
+                 geoid_min_m=float(stored_n.min()), geoid_max_m=float(stored_n.max()))
     return layers.write_layer(OUT, "ground", g2, z, n, (10.0, 0.05), (3, 1), kind="compilation", title="Seafloor, land and geoid",
         source="SRTM15+ v2.7 (Tozer et al. 2019) and EGM2008 (Pavlis et al. 2012), through GMT's data server",
         note="Depths are ship soundings where ships have been; most of the ocean floor is inferred from satellite gravity. "
              "Averaged over 0.2 degrees, about 22 km, which rounds off trenches and peaks: the Challenger Deep is about 10 900 m in reality. "
-             "The geoid is a gravity model fitted to satellite and surface measurements.",
+             "Stored elevation rounds to 10 m. The unpaired north-pole source row is omitted. The last stored centre is 89.85 N.",
         valid=[], names=("elevation", "geoid"), units=("m", "m"), stats=stats)
 
 
