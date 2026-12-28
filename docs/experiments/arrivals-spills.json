@@ -1,0 +1,1000 @@
+{
+ "plan": "docs/experiments/arrivals-plan.md, O",
+ "outlines": "iMAGINE, Zenodo 11354663, CC BY-NC 4.0",
+ "all": {
+  "spills": 9,
+  "pairs": 49,
+  "Adrift minus staying put, km": [
+   10.8,
+   1.27,
+   22.07
+  ],
+  "closer in": 4,
+  "overlap, difference": -0.056,
+  "median angle": 67,
+  "verdict": "farther"
+ },
+ "without seeps": {
+  "spills": 7,
+  "pairs": 44,
+  "Adrift minus staying put, km": [
+   4.27,
+   -2.19,
+   14.37
+  ],
+  "closer in": 4,
+  "overlap, difference": 0.0,
+  "median angle": 56,
+  "verdict": "too few"
+ },
+ "spills": [
+  {
+   "spill": "IDN 2019-07",
+   "kind": "platform or pipeline",
+   "pairs": 13,
+   "difference, km": -4.02,
+   "staying put, km": 11.126,
+   "Adrift, km": 10.064,
+   "angle": 18.79,
+   "wind alone, km": 5.352,
+   "current alone, km": 6.508,
+   "overlap, staying put": 0.0,
+   "overlap, Adrift": 0.0,
+   "every pair": [
+    {
+     "start": "20190716-1900-IDN-PL-A-01-S1",
+     "end": "20190717-0700-IDN-PL-A-01-S1",
+     "hours": 12.0,
+     "km2": [
+      12,
+      58
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 11.202,
+     "Adrift, km": 8.588,
+     "angle": 46.991,
+     "wind alone, km": 8.392,
+     "current alone, km": 8.658,
+     "overlap, staying put": 0.0,
+     "overlap, Adrift": 0.0
+    },
+    {
+     "start": "20190716-1900-IDN-PL-A-01-S1",
+     "end": "20190717-1700-IDN-PL-A-01-S1",
+     "hours": 22.0,
+     "km2": [
+      12,
+      86
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 14.398,
+     "Adrift, km": 6.231,
+     "angle": 19.203,
+     "wind alone, km": 5.682,
+     "current alone, km": 7.965,
+     "overlap, staying put": 0.0,
+     "overlap, Adrift": 0.056
+    },
+    {
+     "start": "20190716-1900-IDN-PL-A-01-S1",
+     "end": "20190718-0200-IDN-PL-A-01-S1",
+     "hours": 31.0,
+     "km2": [
+      12,
+      122
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 18.691,
+     "Adrift, km": 10.693,
+     "angle": 21.391,
+     "wind alone, km": 7.562,
+     "current alone, km": 9.121,
+     "overlap, staying put": 0.0,
+     "overlap, Adrift": 0.0
+    },
+    {
+     "start": "20190716-1900-IDN-PL-A-01-S1",
+     "end": "20190718-1114-IDN-PL-B-01-S1",
+     "hours": 40.2,
+     "km2": [
+      12,
+      18
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 12.903,
+     "Adrift, km": 20.281,
+     "angle": 14.223,
+     "wind alone, km": 3.36,
+     "current alone, km": 8.555,
+     "overlap, staying put": 0.0,
+     "overlap, Adrift": 0.0
+    },
+    {
+     "start": "20190716-2100-IDN-PL-A-01-S1",
+     "end": "20190717-1700-IDN-PL-A-01-S1",
+     "hours": 20.0,
+     "km2": [
+      36,
+      86
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 11.126,
+     "Adrift, km": 5.863,
+     "angle": 18.79,
+     "wind alone, km": 3.287,
+     "current alone, km": 6.254,
+     "overlap, staying put": 0.0,
+     "overlap, Adrift": 0.143
+    },
+    {
+     "start": "20190716-2100-IDN-PL-A-01-S1",
+     "end": "20190718-0200-IDN-PL-A-01-S1",
+     "hours": 29.0,
+     "km2": [
+      36,
+      122
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 15.408,
+     "Adrift, km": 10.064,
+     "angle": 21.185,
+     "wind alone, km": 5.352,
+     "current alone, km": 7.668,
+     "overlap, staying put": 0.0,
+     "overlap, Adrift": 0.0
+    },
+    {
+     "start": "20190716-2100-IDN-PL-A-01-S1",
+     "end": "20190718-1114-IDN-PL-B-01-S1",
+     "hours": 38.2,
+     "km2": [
+      36,
+      18
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 9.604,
+     "Adrift, km": 19.859,
+     "angle": 13.972,
+     "wind alone, km": 5.285,
+     "current alone, km": 9.612,
+     "overlap, staying put": 0.1,
+     "overlap, Adrift": 0.0
+    },
+    {
+     "start": "20190717-0200-IDN-PL-A-01-S1",
+     "end": "20190717-1700-IDN-PL-A-01-S1",
+     "hours": 15.0,
+     "km2": [
+      50,
+      86
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 6.862,
+     "Adrift, km": 2.845,
+     "angle": 7.012,
+     "wind alone, km": 2.755,
+     "current alone, km": 2.838,
+     "overlap, staying put": 0.08,
+     "overlap, Adrift": 0.286
+    },
+    {
+     "start": "20190717-0200-IDN-PL-A-01-S1",
+     "end": "20190718-0200-IDN-PL-A-01-S1",
+     "hours": 24.0,
+     "km2": [
+      50,
+      122
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 11.156,
+     "Adrift, km": 4.461,
+     "angle": 7.494,
+     "wind alone, km": 2.23,
+     "current alone, km": 4.489,
+     "overlap, staying put": 0.029,
+     "overlap, Adrift": 0.25
+    },
+    {
+     "start": "20190717-0200-IDN-PL-A-01-S1",
+     "end": "20190718-1114-IDN-PL-B-01-S1",
+     "hours": 33.2,
+     "km2": [
+      50,
+      18
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 5.528,
+     "Adrift, km": 14.912,
+     "angle": 9.045,
+     "wind alone, km": 7.505,
+     "current alone, km": 5.917,
+     "overlap, staying put": 0.167,
+     "overlap, Adrift": 0.0
+    },
+    {
+     "start": "20190717-0700-IDN-PL-A-01-S1",
+     "end": "20190718-0200-IDN-PL-A-01-S1",
+     "hours": 19.0,
+     "km2": [
+      58,
+      122
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 8.062,
+     "Adrift, km": 2.917,
+     "angle": 7.832,
+     "wind alone, km": 1.883,
+     "current alone, km": 3.207,
+     "overlap, staying put": 0.156,
+     "overlap, Adrift": 0.423
+    },
+    {
+     "start": "20190717-0700-IDN-PL-A-01-S1",
+     "end": "20190718-1114-IDN-PL-B-01-S1",
+     "hours": 28.2,
+     "km2": [
+      58,
+      18
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 3.37,
+     "Adrift, km": 13.633,
+     "angle": 52.489,
+     "wind alone, km": 9.442,
+     "current alone, km": 4.648,
+     "overlap, staying put": 0.067,
+     "overlap, Adrift": 0.0
+    },
+    {
+     "start": "20190717-1700-IDN-PL-A-01-S1",
+     "end": "20190718-1114-IDN-PL-B-01-S1",
+     "hours": 18.2,
+     "km2": [
+      86,
+      18
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 1.653,
+     "Adrift, km": 13.458,
+     "angle": 139.815,
+     "wind alone, km": 8.191,
+     "current alone, km": 6.508,
+     "overlap, staying put": 0.0,
+     "overlap, Adrift": 0.0
+    }
+   ]
+  },
+  {
+   "spill": "PER 2020-03",
+   "kind": "platform or pipeline",
+   "pairs": 1,
+   "difference, km": 32.95,
+   "staying put, km": 7.573,
+   "Adrift, km": 40.518,
+   "angle": 138.342,
+   "wind alone, km": 5.642,
+   "current alone, km": 45.892,
+   "overlap, staying put": 0.0,
+   "overlap, Adrift": 0.0,
+   "every pair": [
+    {
+     "start": "20200330-1554-PER-PL-B-01-S2",
+     "end": "20200331-2343-PER-PL-B-01-S1",
+     "hours": 31.8,
+     "km2": [
+      33,
+      2
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 7.573,
+     "Adrift, km": 40.518,
+     "angle": 138.342,
+     "wind alone, km": 5.642,
+     "current alone, km": 45.892,
+     "overlap, staying put": 0.0,
+     "overlap, Adrift": 0.0
+    }
+   ]
+  },
+  {
+   "spill": "TUN 2020-06",
+   "kind": "ship",
+   "pairs": 1,
+   "difference, km": 4.28,
+   "staying put, km": 2.78,
+   "Adrift, km": 7.062,
+   "angle": 13.882,
+   "wind alone, km": 5.103,
+   "current alone, km": 0.446,
+   "overlap, staying put": 0.0,
+   "overlap, Adrift": 0.0,
+   "every pair": [
+    {
+     "start": "20200606-1711-TUN-SH-A-01-S1",
+     "end": "20200607-0513-TUN-SH-A-01-S1",
+     "hours": 12.0,
+     "km2": [
+      51,
+      7
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 2.78,
+     "Adrift, km": 7.062,
+     "angle": 13.882,
+     "wind alone, km": 5.103,
+     "current alone, km": 0.446,
+     "overlap, staying put": 0.0,
+     "overlap, Adrift": 0.0
+    }
+   ]
+  },
+  {
+   "spill": "USA 2020-07",
+   "kind": "natural seep",
+   "pairs": 3,
+   "difference, km": 35.7,
+   "staying put, km": 5.387,
+   "Adrift, km": 39.436,
+   "angle": 135.372,
+   "wind alone, km": 13.334,
+   "current alone, km": 30.86,
+   "overlap, staying put": 0.0,
+   "overlap, Adrift": 0.0,
+   "every pair": [
+    {
+     "start": "20200803-1656-USA-NL-A-01-S2",
+     "end": "20200805-1646-USA-NL-A-02-S2",
+     "hours": 47.8,
+     "km2": [
+      12,
+      48
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 3.736,
+     "Adrift, km": 39.436,
+     "angle": 135.372,
+     "wind alone, km": 14.878,
+     "current alone, km": 30.86,
+     "overlap, staying put": 0.077,
+     "overlap, Adrift": 0.0
+    },
+    {
+     "start": "20200805-1646-USA-NL-A-02-S2",
+     "end": "20200808-1656-USA-NL-A-01-S2",
+     "hours": 72.2,
+     "km2": [
+      48,
+      25
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 5.387,
+     "Adrift, km": 42.943,
+     "angle": 152.56,
+     "wind alone, km": 8.077,
+     "current alone, km": 49.982,
+     "overlap, staying put": 0.0,
+     "overlap, Adrift": 0.0
+    },
+    {
+     "start": "20200808-1656-USA-NL-A-01-S2",
+     "end": "20200810-0001-USA-NL-B-01-S1",
+     "hours": 31.1,
+     "km2": [
+      25,
+      19
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 9.089,
+     "Adrift, km": 6.503,
+     "angle": 21.681,
+     "wind alone, km": 13.334,
+     "current alone, km": 7.203,
+     "overlap, staying put": 0.0,
+     "overlap, Adrift": 0.0
+    }
+   ]
+  },
+  {
+   "spill": "QAT 2020-10",
+   "kind": "natural seep",
+   "pairs": 2,
+   "difference, km": 31.61,
+   "staying put, km": 2.224,
+   "Adrift, km": 33.838,
+   "angle": 161.452,
+   "wind alone, km": 19.909,
+   "current alone, km": 16.146,
+   "overlap, staying put": 0.5,
+   "overlap, Adrift": 0.0,
+   "every pair": [
+    {
+     "start": "20201021-0709-QAT-NL-B-01-S2",
+     "end": "20201023-0659-QAT-NL-B-01-S2",
+     "hours": 47.8,
+     "km2": [
+      2,
+      2
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 1.262,
+     "Adrift, km": 34.989,
+     "angle": 169.02,
+     "wind alone, km": 23.354,
+     "current alone, km": 14.202,
+     "overlap, staying put": 1.0,
+     "overlap, Adrift": 0.0
+    },
+    {
+     "start": "20201023-0659-QAT-NL-B-01-S2",
+     "end": "20201026-0722-QAT-NL-B-01-S2",
+     "hours": 72.4,
+     "km2": [
+      2,
+      2
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 3.187,
+     "Adrift, km": 32.687,
+     "angle": 153.885,
+     "wind alone, km": 16.464,
+     "current alone, km": 18.091,
+     "overlap, staying put": 0.0,
+     "overlap, Adrift": 0.0
+    }
+   ]
+  },
+  {
+   "spill": "QAT 2020-10",
+   "kind": "platform or pipeline",
+   "pairs": 1,
+   "difference, km": -1.57,
+   "staying put, km": 11.52,
+   "Adrift, km": 9.952,
+   "angle": 7.828,
+   "wind alone, km": 3.793,
+   "current alone, km": 5.639,
+   "overlap, staying put": 0.0,
+   "overlap, Adrift": 0.0,
+   "every pair": [
+    {
+     "start": "20201023-1432-QAT-PL-B-04-S1",
+     "end": "20201026-0223-QAT-PL-B-01-S1",
+     "hours": 59.9,
+     "km2": [
+      6,
+      33
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 11.52,
+     "Adrift, km": 9.952,
+     "angle": 7.828,
+     "wind alone, km": 3.793,
+     "current alone, km": 5.639,
+     "overlap, staying put": 0.0,
+     "overlap, Adrift": 0.0
+    }
+   ]
+  },
+  {
+   "spill": "NLD 2021-06",
+   "kind": "ship",
+   "pairs": 4,
+   "difference, km": -3.7,
+   "staying put, km": 52.466,
+   "Adrift, km": 54.422,
+   "angle": 67.014,
+   "wind alone, km": 45.789,
+   "current alone, km": 51.156,
+   "overlap, staying put": 0.0,
+   "overlap, Adrift": 0.0,
+   "every pair": [
+    {
+     "start": "20210607-0606-NLD-SH-C-01-S1",
+     "end": "20210608-0558-NLD-SH-C-01-S1",
+     "hours": 23.9,
+     "km2": [
+      1,
+      79
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 77.556,
+     "Adrift, km": 75.039,
+     "angle": 73.229,
+     "wind alone, km": 76.014,
+     "current alone, km": 76.766,
+     "overlap, staying put": 0.0,
+     "overlap, Adrift": 0.0
+    },
+    {
+     "start": "20210607-0606-NLD-SH-C-01-S1",
+     "end": "20210609-1056-NLD-SH-C-01-S2",
+     "hours": 52.8,
+     "km2": [
+      1,
+      123
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 7.389,
+     "Adrift, km": 33.806,
+     "angle": 146.877,
+     "wind alone, km": 18.408,
+     "current alone, km": 20.515,
+     "overlap, staying put": 0.0,
+     "overlap, Adrift": 0.0
+    },
+    {
+     "start": "20210607-1106-NLD-SH-C-01-S2",
+     "end": "20210609-1056-NLD-SH-C-01-S2",
+     "hours": 47.8,
+     "km2": [
+      21,
+      123
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 27.376,
+     "Adrift, km": 22.491,
+     "angle": 50.647,
+     "wind alone, km": 19.818,
+     "current alone, km": 25.545,
+     "overlap, staying put": 0.0,
+     "overlap, Adrift": 0.0
+    },
+    {
+     "start": "20210608-0558-NLD-SH-C-01-S1",
+     "end": "20210609-1056-NLD-SH-C-01-S2",
+     "hours": 29.0,
+     "km2": [
+      79,
+      123
+     ],
+     "still at sea": 0.91,
+     "staying put, km": 84.408,
+     "Adrift, km": 78.33,
+     "angle": 60.799,
+     "wind alone, km": 71.76,
+     "current alone, km": 91.483,
+     "overlap, staying put": 0.03,
+     "overlap, Adrift": 0.0
+    }
+   ]
+  },
+  {
+   "spill": "TTO 2021-08",
+   "kind": "power plant or port",
+   "pairs": 3,
+   "difference, km": -0.79,
+   "staying put, km": 10.097,
+   "Adrift, km": 8.687,
+   "angle": 55.961,
+   "wind alone, km": 4.363,
+   "current alone, km": 12.817,
+   "overlap, staying put": 0.031,
+   "overlap, Adrift": 0.083,
+   "every pair": [
+    {
+     "start": "20210810-0951-TTO-PP-B-01-S1",
+     "end": "20210810-2217-TTO-PP-B-01-S1",
+     "hours": 12.4,
+     "km2": [
+      86,
+      74
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 5.641,
+     "Adrift, km": 4.854,
+     "angle": 43.16,
+     "wind alone, km": 1.124,
+     "current alone, km": 6.213,
+     "overlap, staying put": 0.031,
+     "overlap, Adrift": 0.1
+    },
+    {
+     "start": "20210810-0951-TTO-PP-B-01-S1",
+     "end": "20210811-1439-TTO-PP-A-01-S2",
+     "hours": 28.8,
+     "km2": [
+      86,
+      119
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 14.947,
+     "Adrift, km": 14.652,
+     "angle": 57.396,
+     "wind alone, km": 5.305,
+     "current alone, km": 17.201,
+     "overlap, staying put": 0.024,
+     "overlap, Adrift": 0.0
+    },
+    {
+     "start": "20210810-2217-TTO-PP-B-01-S1",
+     "end": "20210811-1439-TTO-PP-A-01-S2",
+     "hours": 16.4,
+     "km2": [
+      74,
+      119
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 10.097,
+     "Adrift, km": 8.687,
+     "angle": 55.961,
+     "wind alone, km": 4.363,
+     "current alone, km": 12.817,
+     "overlap, staying put": 0.083,
+     "overlap, Adrift": 0.083
+    }
+   ]
+  },
+  {
+   "spill": "SYR 2021-08",
+   "kind": "platform or pipeline",
+   "pairs": 21,
+   "difference, km": 2.71,
+   "staying put, km": 29.679,
+   "Adrift, km": 35.523,
+   "angle": 115.865,
+   "wind alone, km": 36.666,
+   "current alone, km": 34.045,
+   "overlap, staying put": 0.062,
+   "overlap, Adrift": 0.01,
+   "every pair": [
+    {
+     "start": "20210824-0343-SYR-PL-B-01-S1",
+     "end": "20210825-0334-SYR-PL-B-01-S1",
+     "hours": 23.8,
+     "km2": [
+      24,
+      123
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 11.765,
+     "Adrift, km": 16.56,
+     "angle": 126.811,
+     "wind alone, km": 10.133,
+     "current alone, km": 19.516,
+     "overlap, staying put": 0.194,
+     "overlap, Adrift": 0.0
+    },
+    {
+     "start": "20210824-1533-SYR-PL-B-01-S1",
+     "end": "20210825-0334-SYR-PL-B-01-S1",
+     "hours": 12.0,
+     "km2": [
+      70,
+      123
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 2.649,
+     "Adrift, km": 5.363,
+     "angle": 163.188,
+     "wind alone, km": 2.266,
+     "current alone, km": 6.88,
+     "overlap, staying put": 0.371,
+     "overlap, Adrift": 0.231
+    },
+    {
+     "start": "20210825-0334-SYR-PL-B-01-S1",
+     "end": "20210828-0831-SYR-PL-A-01-S2",
+     "hours": 77.0,
+     "km2": [
+      123,
+      673
+     ],
+     "still at sea": 0.39,
+     "staying put, km": 29.679,
+     "Adrift, km": 40.721,
+     "angle": 124.924,
+     "wind alone, km": 39.99,
+     "current alone, km": 33.002,
+     "overlap, staying put": 0.138,
+     "overlap, Adrift": 0.01
+    },
+    {
+     "start": "20210828-0831-SYR-PL-A-01-S2",
+     "end": "20210829-1541-SYR-PL-B-01-S1",
+     "hours": 31.2,
+     "km2": [
+      673,
+      1064
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 47.727,
+     "Adrift, km": 56.756,
+     "angle": 169.241,
+     "wind alone, km": 56.185,
+     "current alone, km": 49.557,
+     "overlap, staying put": 0.062,
+     "overlap, Adrift": 0.007
+    },
+    {
+     "start": "20210902-0830-SYR-PL-A-01-S2",
+     "end": "20210904-1541-SYR-PL-B-01-S1",
+     "hours": 55.2,
+     "km2": [
+      397,
+      755
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 45.888,
+     "Adrift, km": 65.076,
+     "angle": 172.466,
+     "wind alone, km": 54.943,
+     "current alone, km": 63.455,
+     "overlap, staying put": 0.04,
+     "overlap, Adrift": 0.007
+    },
+    {
+     "start": "20210902-0830-SYR-PL-A-01-S2",
+     "end": "20210905-0343-SYR-PL-B-01-S1",
+     "hours": 67.2,
+     "km2": [
+      397,
+      525
+     ],
+     "still at sea": 0.99,
+     "staying put, km": 9.355,
+     "Adrift, km": 29.293,
+     "angle": 151.634,
+     "wind alone, km": 22.999,
+     "current alone, km": 34.045,
+     "overlap, staying put": 0.199,
+     "overlap, Adrift": 0.041
+    },
+    {
+     "start": "20210902-0830-SYR-PL-A-01-S2",
+     "end": "20210905-0840-SYR-PL-A-01-S2",
+     "hours": 72.2,
+     "km2": [
+      397,
+      238
+     ],
+     "still at sea": 0.99,
+     "staying put, km": 90.34,
+     "Adrift, km": 111.596,
+     "angle": 170.731,
+     "wind alone, km": 95.328,
+     "current alone, km": 118.126,
+     "overlap, staying put": 0.0,
+     "overlap, Adrift": 0.0
+    },
+    {
+     "start": "20210904-1541-SYR-PL-B-01-S1",
+     "end": "20210905-0343-SYR-PL-B-01-S1",
+     "hours": 12.0,
+     "km2": [
+      755,
+      525
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 37.081,
+     "Adrift, km": 35.523,
+     "angle": 47.554,
+     "wind alone, km": 36.666,
+     "current alone, km": 36.271,
+     "overlap, staying put": 0.036,
+     "overlap, Adrift": 0.053
+    },
+    {
+     "start": "20210904-1541-SYR-PL-B-01-S1",
+     "end": "20210905-0840-SYR-PL-A-01-S2",
+     "hours": 17.0,
+     "km2": [
+      755,
+      238
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 49.157,
+     "Adrift, km": 49.35,
+     "angle": 90.726,
+     "wind alone, km": 48.701,
+     "current alone, km": 51.257,
+     "overlap, staying put": 0.029,
+     "overlap, Adrift": 0.008
+    },
+    {
+     "start": "20210904-1541-SYR-PL-B-01-S1",
+     "end": "20210906-0334-SYR-PL-B-01-S1",
+     "hours": 35.9,
+     "km2": [
+      755,
+      217
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 61.248,
+     "Adrift, km": 55.096,
+     "angle": 60.288,
+     "wind alone, km": 60.634,
+     "current alone, km": 54.921,
+     "overlap, staying put": 0.013,
+     "overlap, Adrift": 0.066
+    },
+    {
+     "start": "20210904-1541-SYR-PL-B-01-S1",
+     "end": "20210907-0830-SYR-PL-A-01-S2",
+     "hours": 64.8,
+     "km2": [
+      755,
+      201
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 51.163,
+     "Adrift, km": 39.717,
+     "angle": 50.921,
+     "wind alone, km": 52.223,
+     "current alone, km": 34.394,
+     "overlap, staying put": 0.03,
+     "overlap, Adrift": 0.026
+    },
+    {
+     "start": "20210905-0343-SYR-PL-B-01-S1",
+     "end": "20210906-0334-SYR-PL-B-01-S1",
+     "hours": 23.8,
+     "km2": [
+      525,
+      217
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 24.691,
+     "Adrift, km": 20.223,
+     "angle": 47.842,
+     "wind alone, km": 26.874,
+     "current alone, km": 19.136,
+     "overlap, staying put": 0.227,
+     "overlap, Adrift": 0.04
+    },
+    {
+     "start": "20210905-0343-SYR-PL-B-01-S1",
+     "end": "20210907-0830-SYR-PL-A-01-S2",
+     "hours": 52.8,
+     "km2": [
+      525,
+      201
+     ],
+     "still at sea": 0.99,
+     "staying put, km": 14.112,
+     "Adrift, km": 13.018,
+     "angle": 43.821,
+     "wind alone, km": 20.43,
+     "current alone, km": 3.277,
+     "overlap, staying put": 0.184,
+     "overlap, Adrift": 0.006
+    },
+    {
+     "start": "20210905-0840-SYR-PL-A-01-S2",
+     "end": "20210907-0830-SYR-PL-A-01-S2",
+     "hours": 47.8,
+     "km2": [
+      238,
+      201
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 96.505,
+     "Adrift, km": 85.265,
+     "angle": 60.222,
+     "wind alone, km": 101.574,
+     "current alone, km": 78.282,
+     "overlap, staying put": 0.0,
+     "overlap, Adrift": 0.0
+    },
+    {
+     "start": "20210906-0334-SYR-PL-B-01-S1",
+     "end": "20210907-0830-SYR-PL-A-01-S2",
+     "hours": 28.9,
+     "km2": [
+      217,
+      201
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 11.34,
+     "Adrift, km": 15.419,
+     "angle": 101.632,
+     "wind alone, km": 12.775,
+     "current alone, km": 15.206,
+     "overlap, staying put": 0.182,
+     "overlap, Adrift": 0.01
+    },
+    {
+     "start": "20210910-1541-SYR-PL-B-01-S1",
+     "end": "20210911-1533-SYR-PL-B-01-S1",
+     "hours": 23.9,
+     "km2": [
+      4,
+      1
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 56.483,
+     "Adrift, km": 54.336,
+     "angle": 70.926,
+     "wind alone, km": 60.1,
+     "current alone, km": 53.139,
+     "overlap, staying put": 0.0,
+     "overlap, Adrift": 0.0
+    },
+    {
+     "start": "20210910-1541-SYR-PL-B-01-S1",
+     "end": "20210912-0335-SYR-PL-B-01-S1",
+     "hours": 35.9,
+     "km2": [
+      4,
+      65
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 46.899,
+     "Adrift, km": 44.365,
+     "angle": 70.076,
+     "wind alone, km": 52.686,
+     "current alone, km": 45.305,
+     "overlap, staying put": 0.0,
+     "overlap, Adrift": 0.0
+    },
+    {
+     "start": "20210911-1533-SYR-PL-B-01-S1",
+     "end": "20210912-0335-SYR-PL-B-01-S1",
+     "hours": 12.0,
+     "km2": [
+      1,
+      65
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 9.735,
+     "Adrift, km": 11.832,
+     "angle": 115.865,
+     "wind alone, km": 8.542,
+     "current alone, km": 13.026,
+     "overlap, staying put": 0.0,
+     "overlap, Adrift": 0.0
+    },
+    {
+     "start": "20210917-0343-SYR-PL-B-01-S1",
+     "end": "20210918-0334-SYR-PL-B-01-S1",
+     "hours": 23.8,
+     "km2": [
+      59,
+      82
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 1.378,
+     "Adrift, km": 8.425,
+     "angle": 168.654,
+     "wind alone, km": 5.238,
+     "current alone, km": 6.595,
+     "overlap, staying put": 0.296,
+     "overlap, Adrift": 0.094
+    },
+    {
+     "start": "20210917-0830-SYR-PL-A-01-S2",
+     "end": "20210918-0334-SYR-PL-B-01-S1",
+     "hours": 19.1,
+     "km2": [
+      110,
+      82
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 1.359,
+     "Adrift, km": 7.829,
+     "angle": 138.916,
+     "wind alone, km": 4.028,
+     "current alone, km": 6.397,
+     "overlap, staying put": 0.306,
+     "overlap, Adrift": 0.205
+    },
+    {
+     "start": "20210917-1533-SYR-PL-B-01-S1",
+     "end": "20210918-0334-SYR-PL-B-01-S1",
+     "hours": 12.0,
+     "km2": [
+      44,
+      82
+     ],
+     "still at sea": 1.0,
+     "staying put, km": 4.271,
+     "Adrift, km": 7.035,
+     "angle": 177.057,
+     "wind alone, km": 5.239,
+     "current alone, km": 6.351,
+     "overlap, staying put": 0.148,
+     "overlap, Adrift": 0.069
+    }
+   ]
+  }
+ ]
+}

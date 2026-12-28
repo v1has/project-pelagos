@@ -38,8 +38,13 @@ export function touched(r, name = () => "") {
   for (let i = 0; i < r.n; i++) { if (r.when[i] === 0) continue; wet++; if (r.fate[i] !== ASHORE) continue; ashore++; const at = [r.lat[r.hours * r.n + i], r.lon[r.hours * r.n + i]], k = `${Math.round(at[0] * 10)}/${Math.round(at[1] * 10)}`, q = out.get(k) || { at, n: 0, first: Infinity, name: name(...at) || "" }; q.n++; if (r.when[i] < q.first) { q.first = r.when[i]; q.at = at; } first = Math.min(first, r.when[i]); out.set(k, q); }
   return { wet, share: wet ? ashore / wet : 0, first: ashore ? first : null, places: [...out.values()] };
 }
+// "Brown Pelican" -> "A brown pelican."; proper names keep their capital, and a bird nobody could name is "A gull.".
+export function called(name) {
+  const bare = name.replace(/^Unidentified /, "").replace(/, kind unknown$/, "").replace(/^Dolphin, genus Stenella$/, "Dolphin of the genus Stenella"), low = bare.split(" ").map((w) => (/^(American|Audubon's|Baltimore|Canada|Caspian|Cory's|Eurasian|European|Forster's|Kemp's|Manx|Stenella|Virginia|Wilson's)$/.test(w) ? w : w.toLowerCase())).join(" ");
+  return `${/^([aeio]|un)/i.test(low) && !/^(eur)/i.test(low) ? "An" : "A"} ${low}.`;
+}
 // Coasts by name, the most touched first.
-export function named(places) { const m = new Map(); for (const p of places) if (p.name) m.set(p.name, (m.get(p.name) || 0) + p.n); return [...m].sort((a, b) => b[1] - a[1]).map(([n]) => n.replace(/, [^,]*$/, (c) => c)); }
+export function named(places) { const m = new Map(); for (const p of places) if (p.name) m.set(p.name, (m.get(p.name) || 0) + p.n); return [...m].sort((a, b) => b[1] - a[1]).map(([n]) => n); }
 
 export class GulfStory {
   constructor(quiet) { Object.assign(this, { quiet, core: quiet.core, on: false, phase: "", day: 0, t: 0, told: -1, seen: 0, pulses: [], runs: null, hits: [], turn: 0, cache: {}, from: null }); this.cv = el("canvas", { class: "trace dots", width: "640", height: "270", role: "img" }); }
@@ -48,7 +53,7 @@ export class GulfStory {
   say(...a) { this.quiet.say(...a); }
 
   async open() {
-    const { core } = this; this.on = true; this.phase = "coming"; this.say("Oil, in days.", "Fetching the records of the summer of 2010."); core.setPlaying(false); this.was = core.S.t; core.setScene({}, { fresh: true }); core.flyTo(28.3, -88.7, this.far(0.2), core.still ? 0.01 : 2.6);
+    const { core } = this; this.on = true; this.phase = "coming"; this.say("Oil, in days.", "Fetching the records of the summer of 2010."); core.setPlaying(false); this.was = core.S.t; core.setScene({}, { fresh: true }); core.flyTo(28.3, core.mobile ? -88.7 : -89.6, this.far(core.mobile ? 0.2 : 0.23), core.still ? 0.01 : 2.6);
     const json = async (f, max) => JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(await fetchLimited(f, max)));
     try { const [e, life, past] = await Promise.all([loadEvent("dwh-2010"), json("data/shores/life.json", 2e6).then(readLife), json("data/shores/past.json", 1e5).then(readPast)]); if (!this.on) return false; Object.assign(this, { e, life, past, images: e.layers.images, coast: e.layers.coast }); }
     catch (x) { console.warn(x); this.say("It cannot be shown here.", "The records could not be loaded.", [["back to the sea", () => this.quiet.leave(), true]]); this.phase = "broken"; return false; }
@@ -59,7 +64,7 @@ export class GulfStory {
   far(x) { return 1 + x * (this.core.mobile || innerWidth < innerHeight ? 1.35 : 1); }
 
   // ---------------------------------------------------------------- the summer of 2010
-  summer() { const { core } = this; Object.assign(this, { phase: "summer", day: 0, told: -1, seen: 0, pulses: [], wait: 0, runs: null }); this.dye?.clear(); this.quiet.anchor = { at: [this.e.source.lat, this.e.source.lon], rad: 14 }; core.setScene({}, { fresh: true }); core.flyTo(28.3, -88.7, this.far(0.2), core.still ? 0.01 : 1.8); this._words(); }
+  summer() { const { core } = this; Object.assign(this, { phase: "summer", day: 0, told: -1, seen: 0, pulses: [], wait: 0, runs: null }); this.dye?.clear(); this.quiet.anchor = { at: [this.e.source.lat, this.e.source.lon], rad: 14 }; core.setScene({}, { fresh: true }); core.flyTo(28.3, core.mobile ? -88.7 : -89.6, this.far(core.mobile ? 0.2 : 0.23), core.still ? 0.01 : 1.8); this._words(); }
   step(dt) {
     if (!this.on) return; const { core } = this;
     if (this.phase === "summer") {
@@ -95,7 +100,7 @@ export class GulfStory {
     if (["anywhere", "landed", "month"].includes(this.phase)) { const s = this.past.map((p) => [p, this.core.locate(...p.at)]).filter((q) => q[1]).map(([p, q]) => [Math.hypot(q[0] - x, q[1] - y), p]).sort((a, b) => a[0] - b[0])[0]; const hit = this.phase === "anywhere" && s && s[0] < 22 ? s[1] : null; if (hit || ll) this.pour(hit ? hit.at : ll, hit); return true; }
     if (this.phase !== "counted" || !ll) return true; const more = [["what was found", () => this.count(), true], ["72 hours from anywhere", () => this.anywhere()]]; let best = null, d = 14;
     for (const f of this.life.found) { const p = this.core.locate(...f.at); if (!p) continue; const q = Math.hypot(p[0] - x, p[1] - y); if (q < d) { d = q; best = f; } }
-    if (best) { this.quiet.anchor = { at: best.at, rad: 9 }; const h = DAY0 + 24 * best.day + 12; this.say(`${/^[AEIOU]/.test(best.name) ? "An" : "A"} ${best.name.replace(/^([A-Z])([a-z' -]+)/, (m) => (/^(American|Wilson|Cory|Kemp|Virginia|Audubon|Forster)/.test(m) ? m : m.toLowerCase()))}.`, `Found ${dayOf(h, true)}${best.kind ? (best.alive === 1 ? ", alive" : best.alive === 0 ? ", dead" : "") : ", dead"}. ${best.oil === 1 ? "Oil was seen on it." : best.oil === 0 ? "No oil was seen on it." : "The record does not say whether there was oil on it."}`, more, best.kind ? "NOAA, animals found until October 2010." : "US Fish and Wildlife Service, birds collected in 2010 and 2011."); return true; }
+    if (best) { this.quiet.anchor = { at: best.at, rad: 9 }; const h = DAY0 + 24 * best.day + 12; this.say(called(best.name), `Found ${dayOf(h, true)}${best.kind ? (best.alive === 1 ? ", alive" : best.alive === 0 ? ", dead" : "") : ", dead"}. ${best.oil === 1 ? "Oil was seen on it." : best.oil === 0 ? "No oil was seen on it." : "The record does not say whether there was oil on it."}`, more, best.kind ? "NOAA, animals found until October 2010." : "US Fish and Wildlife Service, birds collected in 2010 and 2011."); return true; }
     if (this.core.onLand(...ll)) { this.say("Land.", "Press the water or a mark.", more); return true; } const s = seenAt(this.images, ...ll, inside); this.quiet.anchor = { at: ll, rad: 10 };
     this.say(s.n ? `Oil, in ${s.n} image${s.n > 1 ? "s" : ""}.` : "No oil in any image.", s.n ? `First seen here on ${dayOf(s.first)}, last on ${dayOf(s.last)}.` : "That does not mean there was none: an image shows only the strip it crossed.", more, `${s.of} outlines drawn by NOAA from single satellite images.`); return true;
   }
@@ -103,12 +108,12 @@ export class GulfStory {
 
   // ---------------------------------------------------------------- 72 hours, anywhere
   anywhere() {
-    const { core } = this; this.turn++; this.dye?.clear(); Object.assign(this, { phase: "anywhere", runs: null, hits: [], from: null }); this.quiet.anchor = null; core.setScene({ current: true }, { fresh: true }); core.S.t = this.was; core.setPlaying(true); core.flyTo(24, -40, core.fitted, core.still ? 0.01 : 2.6);
-    this.say("From where?", "Press the sea, and oil runs into it there. White rings: places where that happened.", [["back to 2010", () => { core.setPlaying(false); this.count(); core.setScene({}, { fresh: true }); core.flyTo(28.3, -88.7, this.far(0.2), core.still ? 0.01 : 1.8); }]], "An experiment in the sea and the wind of January 2022.");
+    const { core } = this; this.turn++; this.dye?.clear(); Object.assign(this, { phase: "anywhere", runs: null, hits: [], towns: [], from: null }); this.quiet.anchor = null; core.setScene({ current: true }, { fresh: true }); core.S.t = this.was; core.setPlaying(true); core.flyTo(24, -40, core.fitted, core.still ? 0.01 : 2.6);
+    this.say("From where?", "Press the sea, and oil runs into it there. White rings: places where that happened.", [["back to 2010", () => { core.setPlaying(false); this.count(); core.setScene({}, { fresh: true }); core.flyTo(28.3, core.mobile ? -88.7 : -89.6, this.far(core.mobile ? 0.2 : 0.23), core.still ? 0.01 : 1.8); }]], "An experiment in the sea and the wind of January 2022.");
   }
   async pour(ll, past = null) {
     const { core } = this; if (!past && core.onLand(...ll)) { if (this.phase === "anywhere") this.say("That is land.", "Press the sea.", [], "An experiment in the sea and the wind of January 2022."); return; } if (this.phase === "running" || this.phase === "loading") return;
-    const turn = ++this.turn, first = !this.force; Object.assign(this, { phase: "loading", from: ll, spill: past, runs: null, hits: [], t: 0 }); this.dye?.clear(); this.quiet.anchor = { at: ll, rad: 16 }; core.setPlaying(false);
+    const turn = ++this.turn, first = !this.force; Object.assign(this, { phase: "loading", from: ll, spill: past, runs: null, hits: [], towns: [], t: 0 }); this.dye?.clear(); this.quiet.anchor = { at: ll, rad: 16 }; core.setPlaying(false);
     this.say(past ? `${past.name}, ${past.year}.` : "Oil runs into the sea.", past ? `${past.tonnes ? `${n0(past.tonnes)} tonnes of oil were lost ${past.where}.` : `Oil ran into the sea ${past.where}.`} What if it happened in January 2022?` : "Fetching three days of currents and wind.", [], past ? "Place: NOAA IncidentNews. Tonnes: ITOPF, with what burned or stayed in the wreck." : ""); core.flyTo(ll[0], ll[1], this.far(0.13), core.still ? 0.01 : 2.4);
     try {
       this.force ||= new Forcing(core.src.ocean, core.src.ref); this.t0 = this.force.first; const T = this.t0 + HOURS, began = performance.now(), [shore] = await Promise.all([loadShore(), this.force.load(this.t0, T, undefined, ll)]); if (turn !== this.turn) return; this.shore = shore; this.landAt = (await core.coastAt(ll[0], ll[1], shore.land)) || shore.land; if (turn !== this.turn) return;
@@ -124,17 +129,20 @@ export class GulfStory {
   }
   _clock() { const h = Math.floor(this.t); if (h === this.told) return; this.told = h; const s = this.hit.first, near = this.hits.filter((p) => p.first <= h); this.quiet.clock(`${h} hours`, near.length ? `The first specks touch land: ${near.sort((a, b) => a.first - b.first)[0].name || "a coast"}.` : "Current and wind take it along. The cloud is as wide as our doubt, not as the oil.", [], s === null || h < s ? "" : `${Math.round((100 * near.reduce((a, p) => a + p.n, 0)) / this.hit.wet)} of 100 specks belong to coasts it has reached.`); }
   _landed() {
-    this.phase = "landed"; const { hit, r } = this, names = named(hit.places), mid = this._middle(r), far = R_KM * angleBetween(this.from, mid), acts = [["one answer is luck: ask fifteen times", () => this.month(), true], ["somewhere else", () => this.anywhere()]], doubt = "The sea and wind of three days in January 2022. Not a forecast, and no map of danger. Of a light oil two established models have 64 and 41 of 100 parts left after three days; this one takes nothing away.";
-    if (hit.first === null) this.say("It stays at sea.", `After three days it is ${far < 15 ? "hardly anywhere else" : `${km(far)} away`}, spread over ${km(this._spread(r, mid))}.`, acts, doubt); else this.say(`Land after ${hit.first} hours.`, `Within three days ${Math.max(1, Math.round(100 * hit.share))} of 100 specks touch a coast: ${names.slice(0, 3).join("; ") || "one without a name in our data"}.`, acts, doubt);
+    this.phase = "landed"; const { hit, r } = this, names = named(hit.places), near = (this.towns = this._towns(hit.places)), mid = this._middle(r), far = R_KM * angleBetween(this.from, mid), acts = [[`was that luck? ask ${this.starts()} times`, () => this.month(), true], ["somewhere else", () => this.anywhere()]], doubt = "One possible way, not a forecast and no map of danger. Tried on nine real spills, this model came no closer than saying that oil stays where it is. It also takes nothing away: of a light oil, two established models have 64 and 41 of 100 parts left after three days.";
+    if (hit.first === null) this.say("It stays at sea.", `After three days it is ${far < 15 ? "hardly anywhere else" : `${km(far)} away`}, spread over ${km(this._spread(r, mid))}.`, acts, doubt); else this.say(hit.first <= 1 ? "Land, almost at once." : `Land after ${hit.first} hours.`, `Within three days ${Math.max(1, Math.round(100 * hit.share))} of 100 specks touch a coast: ${names.slice(0, 3).join("; ") || "one without a name in our data"}.${near.length ? ` People live there: ${near.map((t) => t[0]).join(", ")}.` : ""}`, acts, doubt);
     this._frameAll([this.from, mid, ...hit.places.map((p) => p.at)]);
   }
   _middle(r) { const c = [0, 0, 0]; for (let i = 0; i < r.n; i++) if (r.when[i] !== 0) latLonToXyz(r.lat[HOURS * r.n + i], r.lon[HOURS * r.n + i]).forEach((v, k) => (c[k] += v)); const l = Math.hypot(...c) || 1; return xyzToLatLon(...c.map((v) => v / l)); }
   _spread(r, mid) { const d = []; for (let i = 0; i < r.n; i++) if (r.when[i] !== 0) d.push(R_KM * angleBetween(mid, [r.lat[HOURS * r.n + i], r.lon[HOURS * r.n + i]])); d.sort((a, b) => a - b); return 2 * (d[Math.floor(0.9 * d.length)] || 0); }
   _frameAll(all) { const far = Math.max(40, ...all.map((p) => R_KM * angleBetween(this.from, p))); if (this.core.still || this.core.cam.fly) return; this.core.flyTo(this.from[0], this.from[1], this.far(clamp((2.9 * far) / R_KM, 0.1, 0.9)), 1.6); }
 
+  starts() { const { force } = this; return Math.max(1, Math.min(STARTS, Math.floor((force.last - HOURS - force.first) / EVERY) + 1)); }
+  // The largest towns within 15 km of a coast it touched, the largest first.
+  _towns(places, most = 2) { const m = new Map(); for (const p of places.slice(0, 300)) for (const t of this.shore.near(p.at[0], p.at[1], 15)) m.set(t[0], t); return [...m.values()].sort((a, b) => b[3] - a[3]).slice(0, most); }
   // The same place, a start every twelve hours for a week: how much of the answer was the weather of one day?
   async month() {
-    const { core, force, from } = this, turn = ++this.turn; this.phase = "loading"; const last = Math.min(force.last, force.first + EVERY * (STARTS - 1) + HOURS), n = Math.max(1, Math.min(STARTS, Math.floor((last - HOURS - force.first) / EVERY) + 1)); this.say("Again, twelve hours later.", "Fetching ten days of sea and wind."); 
+    const { core, force, from } = this, turn = ++this.turn; this.phase = "loading"; const n = this.starts(), last = force.first + EVERY * (n - 1) + HOURS; this.say("Again, twelve hours later.", "Fetching ten days of sea and wind."); 
     try {
       await force.load(force.first, last, (s) => { if (turn === this.turn) this.quiet.still(`Ten days: ${Math.round(100 * s)}%`); }, from); if (turn !== this.turn) return; const runs = [], all = new Map();
       for (let k = 0; k < n; k++) {
@@ -142,9 +150,9 @@ export class GulfStory {
         const few = 0.01 * h.wet; runs.push({ way, share: h.share, first: h.first, land: h.share > 0.01 }); for (const p of h.places) { if (p.n < few && h.share <= 0.01) continue; const key = `${Math.round(p.at[0] * 10)}/${Math.round(p.at[1] * 10)}`, q = all.get(key) || { ...p, n: 0, starts: 0 }; q.starts++; q.n += p.n; q.first = Math.min(q.first, p.first); all.set(key, q); }
         this.runs = runs; this.hits = [...all.values()]; this.quiet.still(`Start ${k + 1} of ${n}`); await new Promise((ok) => requestAnimationFrame(ok)); if (turn !== this.turn) return;
       }
-      this.phase = "month"; this.dye?.clear(); const land = runs.filter((r) => r.land).length, by = new Map(); for (const [k] of all) { const p = all.get(k); if (p.name) by.set(p.name, Math.max(by.get(p.name) || 0, p.starts)); } const top = [...by].sort((a, b) => b[1] - a[1]).slice(0, 3);
+      this.phase = "month"; this.towns = this._towns(this.hits); this.dye?.clear(); const land = runs.filter((r) => r.land).length, by = new Map(); for (const [k] of all) { const p = all.get(k); if (p.name) by.set(p.name, Math.max(by.get(p.name) || 0, p.starts)); } const top = [...by].sort((a, b) => b[1] - a[1]).slice(0, 3);
       const acts = [["somewhere else", () => this.anywhere(), true], ["the first one again", () => this.pour(from, this.spill)]], fine = `${n} starts, twelve hours apart, in one January. Another season has other winds. An experiment, not a map of danger.`;
-      this.say(land === 0 ? "Never a coast." : land === n ? "Every time a coast." : `${land} times out of ${n}.`, land === 0 ? "Fifteen times it stays at sea for three days." : `${land === n ? "Whenever it had begun, some of it touches land within three days" : "So often some of it touches land within three days; the other times it stays at sea"}. Most often: ${top.map(([a, b]) => `${a} (${b})`).join("; ") || "coasts without a name in our data"}.`, acts, fine); this._frameAll([...runs.map((r) => r.way.at(-1)), ...this.hits.map((p) => p.at)]);
+      this.say(land === 0 ? "Never a coast." : land === n ? "Every time a coast." : `${land} times out of ${n}.`, land === 0 ? `${n} times it stays at sea for three days.` : `${land === n ? "Whenever it had begun, some of it touches land within three days" : "So often some of it touches land within three days; the other times it stays at sea"}. Most often: ${top.map(([a, b]) => `${a} (${b})`).join("; ") || "coasts without a name in our data"}.`, acts, fine); this._frameAll([...runs.map((r) => r.way.at(-1)), ...this.hits.map((p) => p.at)]);
     } catch (e) { console.warn(e); if (turn === this.turn) { this.phase = "landed"; this.say("It did not come.", "Ten days of sea and wind could not be loaded.", [["again", () => this.month(), true], ["somewhere else", () => this.anywhere()]]); } }
   }
 
@@ -157,11 +165,12 @@ export class GulfStory {
       if (!over) DRAW.shapes(ink, this.images, { t: h, last: 60 }); DRAW.marks(ink, this.coast, { t: over ? Infinity : h }); if (!over && this.day < 88) { const k = core.still ? 0.4 : (now / 1700) % 1; g.globalAlpha = 1 - k; ink.dot(this.e.source.lat, this.e.source.lon, { r: 5 + 16 * k, fill: null, ring: "#fff", width: 1.6 }); g.globalAlpha = 1; } ink.dot(this.e.source.lat, this.e.source.lon, { r: 3.4, fill: "#fff", ring: "#04060a" });
       this._animals(g, over ? Infinity : this.day); this.pulses = this.pulses.filter((p) => now - p.born < 700); for (const p of this.pulses) { const k = (now - p.born) / 700; g.globalAlpha = 1 - k; ink.dot(...p.at, { r: 2 + 9 * k, fill: null, ring: "#fff", width: 1.2 }); } g.globalAlpha = 1; return;
     }
-    if (this.phase === "anywhere") { for (const p of this.past) { const q = ink.dot(...p.at, { r: 5, fill: "rgba(4,6,10,0.6)", ring: "#fff", width: 1.8 }); if (q && !(core.cam.fly || core.mobile)) ink.text(`${p.name} ${p.year}`, q[0] + 10, q[1], { size: 12.5, color: "#dfe5e8" }); } return; }
+    if (this.phase === "anywhere") { const free = []; for (const p of this.past) { const q = ink.dot(...p.at, { r: 5, fill: "rgba(4,6,10,0.6)", ring: "#fff", width: 1.8 }); if (q && !core.mobile && !free.some((f) => Math.abs(f[1] - q[1]) < 17 && Math.abs(f[0] - q[0]) < 150) && free.push(q)) ink.text(`${p.name} ${p.year}`, q[0] + 10, q[1], { size: 12.5, color: "#dfe5e8" }); } return; }
     if (!this.from) return; const all = this.runs ? this.runs.length : 0;
     // Coasts it touched: what a visitor let happen is magenta; the more of the starts, the heavier.
     for (const p of this.hits) { if (!this.runs && p.first > this.t) continue; const s = this.runs ? p.starts / all : clamp(p.n / this.hit.wet / 0.05, 0.2, 1); ink.dot(...p.at, { r: 2.4 + 4.4 * Math.sqrt(s), fill: `rgba(242,85,155,${0.45 + 0.5 * s})`, ring: "#04060a", width: 0.8 }); }
     if (this.runs) for (const r of this.runs) { ink.path(r.way, { color: `rgba(242,85,155,${r.land ? 0.9 : 0.5})`, width: 1.5, halo: false }); ink.dot(...r.way.at(-1), { r: 3, fill: r.land ? MINE : "#04060a", ring: MINE, width: 1.4 }); }
+    if (["landed", "month"].includes(this.phase)) for (const t of this.towns) { const q = core.locate(t[1], t[2]); if (q) { ink.dot(t[1], t[2], { r: 2.4, fill: "#fff" }); ink.text(t[0], q[0] + 8, q[1], { size: 13, color: "#fff" }); } }
     ink.dot(...this.from, { r: 6, fill: "#04060a", ring: this.spill ? "#fff" : MINE, width: 2 });
   }
   // Seven thousand marks: their places on the screen are worked out again only when the view has moved.
