@@ -71,7 +71,7 @@ def main() -> int:
             t0 = time.perf_counter()
             c.events.clear()
             try:
-                c.goto(f"http://127.0.0.1:{srv.server_port}/?autorot=0")
+                c.goto(f"http://127.0.0.1:{srv.server_port}/?autorot=0&desk")
                 for js in steps:
                     c.wait(js, 30)
                 print(f"ok    {name} ({time.perf_counter() - t0:.1f} s)")
@@ -133,7 +133,7 @@ def main() -> int:
         case("no artifacts: says how to get one", empty, [f"{status}.includes('No forecast artifacts')"])
 
         case("a lost graphics context is reported", good,
-             [ready, "(__pelagos.gl.getExtension('WEBGL_lose_context').loseContext(), true)", f"{status}.includes('Reload') && getComputedStyle(document.getElementById('globe')).visibility === 'hidden'"])
+             [ready, "(__pelagos.gl.getExtension('WEBGL_lose_context').loseContext(), true)", f"{status}.includes('coming back') && getComputedStyle(document.getElementById('globe')).visibility === 'hidden'"])
 
         sid = c.call("Page.addScriptToEvaluateOnNewDocument", source=NO_WEBGL2)["identifier"]
         case("no WebGL2: says so", good, [f"{status}.includes('WebGL2 is not available')"])

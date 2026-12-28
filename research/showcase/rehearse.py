@@ -111,7 +111,7 @@ def run_core_pass(c: Chrome, base: str, which: str, width: int, height: int, tim
             gl_errors.append(f"{name}: WebGL error {gl}")
         timings.setdefault(name, []).append(round((time.perf_counter() - s) * 1000))
 
-    c.goto(f"{base}/index.html?autorot=0")
+    c.goto(f"{base}/index.html?autorot=0&desk")
     c.wait("window.__pelagos && document.body.classList.contains('ready')", 60)
     time.sleep(1.5)
 

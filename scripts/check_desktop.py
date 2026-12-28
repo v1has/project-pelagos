@@ -112,7 +112,7 @@ def run(c: Chrome, url: str, screen, shots: str | None, bad: list[str]) -> None:
     c.call("Emulation.setDeviceMetricsOverride", width=w, height=h, deviceScaleFactor=1, mobile=False)
     c.call("Emulation.setEmulatedMedia", features=[{"name": "prefers-reduced-motion", "value": motion}])
     c.events.clear()
-    c.goto(url + "?autorot=0")
+    c.goto(url + "?autorot=0&desk")
     c.wait("window.__page && !!__pelagos.src.ocean?.shown")
     c.eval(HELPERS)
     c.eval("T.still()")

@@ -129,7 +129,7 @@ def run(profile: dict, web: Path, art: Path, every: bool = True) -> dict:
                     peak[t] = max(peak[t], private(t))
         base = {t: private(t) for t in procs}
         th = threading.Thread(target=watch, daemon=True)
-        c.goto(f"http://127.0.0.1:{srv.server_port}/?autorot=0")
+        c.goto(f"http://127.0.0.1:{srv.server_port}/?autorot=0&desk")
         c.wait("!!(window.__bench && window.__pelagos)", 180)
         # A navigation may have moved the page to a new renderer process.
         procs.update({t: [psutil.Process(i) for i in ids] for t, ids in c.pids().items() if t in procs})

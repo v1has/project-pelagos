@@ -166,7 +166,7 @@ export class Dye {
   // Each speck is drawn as a soft blot a few times wider than the space between specks, so that
   // together they look like ink. pxPerRad: scale of the picture at the surface, device pixels.
   draw(view, t, pxPerRad, px = 1) {
-    const r = this.run, prog = r && this._prog(shaped(view));
+    const r = this.run, prog = r && !this.hidden && this._prog(shaped(view));
     if (!prog) return;
     const gl = this.gl, { p, u } = prog, [k, w] = this._when(t), step = 12 * this.n;
     gl.useProgram(p);

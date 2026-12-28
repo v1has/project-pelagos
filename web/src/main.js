@@ -14,6 +14,7 @@ import { Hotspots } from "./hotspots.js";
 import { placeOf } from "./places.js";
 import { drawKey } from "./key.js";
 import { corona, equator } from "./corona.js";
+import { Quiet } from "./quiet.js";
 
 const PHONE = matchMedia("(max-width: 820px), (max-height: 520px)"), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const status = (t, bad) => { $("status").textContent = t; $("status").classList.toggle("bad", !!bad); if (bad) $("status").hidden = false; };
@@ -66,6 +67,10 @@ async function main() {
     const w = innerWidth, h = innerHeight, phone = PHONE.matches, land = phone && w > h, { open } = page, busy = ["cut", "lab", "lesson"].includes(open);
     body.classList.toggle("phone", phone); body.classList.toggle("land", land); body.classList.toggle("tall", phone && !land);
     let room, fill = 1, dial = null;
+    if (page.quiet?.on) {        // the quiet page: the whole Earth and nothing beside it
+      const got = page.quiet.kept.length > 0, r = phone && !land ? Math.min(0.47 * w, 0.36 * h) : land ? 0.46 * h : Math.min((got ? 0.35 : 0.43) * h, 0.46 * w), x = land ? w - r - 24 : w / 2, y = (phone ? (land ? 0.48 : got ? 0.36 : 0.42) : got ? 0.385 : 0.46) * h; core.setRoom({ x: x - r, y: y - r, w: 2 * r, h: 2 * r }, { now });
+      dials.layout({ side: "bottom", centre: null, edge: 0, radius: 200, visible: false }); arcs.layout([0, h], 152, false); walls = []; right = w - 20; return;
+    }
     // Where the answers would run into the key, the description gives way.
     crowd();
     if (page.section) { room = page.section.room(); fill = 0.94; }
@@ -98,7 +103,7 @@ async function main() {
   }
   // What names on the globe must not cover.
   function measure() {
-    crowd();
+    if (page.quiet?.on) return; crowd();
     walls = ["mast", "head", "panel", "foot", "tools", "try", "voyage", "hint", ...(body.classList.contains("tall") ? ["dial"] : [])].filter((id) => $(id).offsetWidth && !$(id).hidden && getComputedStyle($(id)).visibility !== "hidden").map((id) => box(rect(id)));
     right = PHONE.matches ? (innerWidth > innerHeight ? rect("tabs").left - 130 : innerWidth - 6) : arcs.visible ? (arcs.G ? arcs.G.x : innerWidth - 190) - 8 : innerWidth - 20;
   }
@@ -131,7 +136,7 @@ async function main() {
 
   // ---------------------------------------------------------------- assembling
   const arcs = new Arcs(core, $("arcs"), cats), dials = new Dial(core, $("dial"), $("tabs"), [...cats, tools], { onTab: (c) => { body.dataset.tab = c.id; } });
-  const spots = new Hotspots(core, $("names"), { here: () => page.here, visit, walls: () => walls, right: () => right, off: () => !!(cam.map || core.cut?.active || core.lab?.active || core.guest || page.section || core.sound || (PHONE.matches && page.open)) });
+  const spots = new Hotspots(core, $("names"), { here: () => page.here, visit, walls: () => walls, right: () => right, off: () => !!(page.quiet?.on || cam.map || core.cut?.active || core.lab?.active || core.guest || page.section || core.sound || (PHONE.matches && page.open)) });
   lettering.then(() => { spots.measure(); layout(); });
   const toolButtons = TOOLS.map((t) => { const b = button(t.label, t.start, { title: t.hint, ...(t.on ? { "aria-pressed": "false" } : {}) }); return [t, b]; });
   setChildren($("tools"), toolButtons.map(([, b]) => b));
@@ -145,6 +150,7 @@ async function main() {
   wireClock(core, { play: $("play"), scrub: $("scrub"), label: $("date"), speed: $("speed") });
   mountSplit(core);
   wireKeys(core, (k) => {
+    if (page.quiet?.on) return page.quiet.key(k);
     if (k === "Escape") { if (hint.cancel) hint.cancel(); else if (page.section) page.section.leave(); else if (page.voyage) page.voyage.leave(); else if (core.sound) core.endSound(); else if (cam.map) core.setMap(false); else if (core.tilt) core.untilt(); else core.home(); return true; }
     const i = "1234567890".indexOf(k); if (i >= 0 && VIEWS[i] && !page.section) { view(VIEWS[i].id); return true; }
     return false;
@@ -154,16 +160,24 @@ async function main() {
   core.on("sound", (l) => { $("sounding").hidden = !l; if (!l) setChildren($("sounding")); layout(); say(); });
   for (const e of ["loaded", "trouble", "cut", "lab", "play", "map"]) core.on(e, say);
   core.on("tick", () => { const l = cam.limb(); body.classList.toggle("close", !PHONE.matches && (!l || l.x - l.r < 250)); drawKey(core, $("key")); measure(); adjust(); });
-  core.on("frame", (dt, ink) => equator(core, ink));
-  core.on("frame", (dt, ink) => corona(core, ink, dt, !PHONE.matches && !page.open && !page.section && !page.voyage && !core.cut?.active, walls));
+  core.on("frame", (dt, ink) => { if (!page.quiet?.on) equator(core, ink); });
+  core.on("frame", (dt, ink) => corona(core, ink, dt, !PHONE.matches && !page.quiet?.on && !page.open && !page.section && !page.voyage && !core.cut?.active, walls));
 
   const arrange = () => { spots.measure(); layout(true); say(); layout(true); };
   addEventListener("resize", arrange); new ResizeObserver(() => layout()).observe($("foot"));
   for (const id of ["head", "panel", "voyage"]) new ResizeObserver(() => { if (PHONE.matches) layout(); else measure(); }).observe($(id));
   document.fonts?.ready.then(() => spots.measure());
 
+  // ---------------------------------------------------------------- the quiet page, and the desk with all instruments
+  const openDesk = (first = true) => { page.quiet.stop(); page.fromSea = !first; history.replaceState(history.state, "", "?desk"); arrange(); if (first) hint(core.touch ? "Turn the Earth with a finger. Tap a name to go there. Hold the sea to pour dye." : "Drag the Earth. Press a name to go there. Hold the sea to pour dye."); };
+  const openSea = () => { page.fromSea = false; if (core.lesson) core.lesson.leave(false); if (page.section) page.section.leave(false); if (page.voyage) page.voyage.leave(); leaveAll(); core.untilt(); hint(null); page.here = null; core.setWind("pred"); history.replaceState(history.state, "", location.pathname); page.quiet.start(); arrange(); core.home(); };
+  page.quiet = new Quiet(page, { desk: openDesk }); $("mast").addEventListener("click", () => { if (!page.quiet.on) openSea(); }); $("mast").after(button("", openSea, { id: "to-sea" })); $("to-sea").append("back", el("span", null, " to the sea"));
+  core.on("lesson", (h) => { if (!h && page.fromSea) setTimeout(() => { if (!core.lesson && page.fromSea) openSea(); }, 0); });      // who came from the sea goes back to the sea
+
   // ---------------------------------------------------------------- arriving
   const q = new URLSearchParams(location.search), want = openLink(core), linked = [...q.keys()].some((k) => k !== "autorot");
+  // Whoever comes with an address that asks for something gets it; everybody else gets the sea.
+  if (!linked && !/^#voyage=/.test(location.hash)) { cam.lon = -57; page.quiet.start(); }
   $("status").hidden = true; body.classList.add("ready"); arrange(); core.start();
   window.__pelagos = core; window.__page = page;
   if (q.get("autorot") === "0") { S.turn = false; core.turning(); }
@@ -172,6 +186,6 @@ async function main() {
   else if (q.has("voyage")) startVoyage(Math.max(0, (parseInt(q.get("voyage"), 10) || 1) - 1));
   else if (want) begin(want);
   else if (!linked && !core.still) { const to = cam.lon; cam.dist = core.fitted * 1.3; cam.lon = to + 42; core.flyTo(cam.lat, to, core.fitted, 2.8); }
-  if (!linked && !location.hash) { hint(core.touch ? "Turn the Earth with a finger. Tap a name to go there. Hold the sea to pour dye." : "Drag the Earth. Press a name to go there. Hold the sea to pour dye."); const n = cam.hands; const t = setInterval(() => { const busy = S.picked || page.open || page.section || page.voyage; if (cam.hands > n + 1 || busy) { clearInterval(t); setTimeout(() => { if (!hint.cancel) hint(null); }, busy ? 0 : 2500); } }, 250); }
+  if (q.has("desk")) { hint(core.touch ? "Turn the Earth with a finger. Tap a name to go there. Hold the sea to pour dye." : "Drag the Earth. Press a name to go there. Hold the sea to pour dye."); const n = cam.hands; const t = setInterval(() => { const busy = S.picked || page.open || page.section || page.voyage; if (cam.hands > n + 1 || busy) { clearInterval(t); setTimeout(() => { if (!hint.cancel) hint(null); }, busy ? 0 : 2500); } }, 250); }
 }
 main().catch((e) => { console.error(e); status(e.message, true); });

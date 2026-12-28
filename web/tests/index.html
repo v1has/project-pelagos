@@ -31,6 +31,8 @@ import { registerUnifiedTests } from "./unified-tests.js";
 import { registerDriftTests } from "./drift-tests.js";
 import { registerAdriftTests } from "./adrift-tests.js";
 import { registerEventTests } from "./event-tests.js";
+import { registerQuietTests } from "./quiet-tests.js";
+import { registerRoomTests } from "./room-tests.js";
 
 const log = document.getElementById("log");
 const results = [];
@@ -145,7 +147,7 @@ registerTouchTests(test, assert);
 registerSoundingTests(test, { fx, assert, close });
 registerSceneTests(test, { fx, assert, close });
 registerUnifiedTests(test, { fx, assert, close });
-registerDriftTests(test, { fx: dfx, assert, close }); registerAdriftTests(test, { assert, close }); registerEventTests(test, { assert, close, fx: await (await fetch("event-fixture.json")).json() });
+registerDriftTests(test, { fx: dfx, assert, close }); registerAdriftTests(test, { assert, close }); registerEventTests(test, { assert, close, fx: await (await fetch("event-fixture.json")).json() }); registerQuietTests(test, { assert, close }); registerRoomTests(test, { assert, close });
 
 let pass = 0, fail = 0;
 for (const [name, fn] of results) {

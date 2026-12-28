@@ -12,6 +12,7 @@
 <link rel="preload" href="fonts/geologica-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="src/base.css">
 <link rel="stylesheet" href="src/style.css">
+<link rel="stylesheet" href="src/quiet.css">
 <!-- every module main.js imports, so they load together (tests/test_web_page.py) -->
 <link rel="modulepreload" href="src/main.js">
 <link rel="modulepreload" href="src/core.js">
@@ -27,6 +28,8 @@
 <link rel="modulepreload" href="src/places.js">
 <link rel="modulepreload" href="src/key.js">
 <link rel="modulepreload" href="src/corona.js">
+<link rel="modulepreload" href="src/quiet.js">
+<link rel="modulepreload" href="src/finds.js">
 <link rel="modulepreload" href="src/gl.js">
 <link rel="modulepreload" href="src/globe.js">
 <link rel="modulepreload" href="src/particles.js">
@@ -53,7 +56,7 @@
 <body>
 <canvas id="globe" aria-label="Interactive globe. Drag to turn, press a place to ask about it, hold the sea to pour dye."></canvas>
 <nav id="names" aria-label="Places on the globe"></nav>
-<header id="mast">Pelagos</header>
+<button id="mast" title="back to the quiet sea">Pelagos</button>
 <main id="side">
   <section id="head" aria-label="What is shown">
     <p id="kicker"></p>

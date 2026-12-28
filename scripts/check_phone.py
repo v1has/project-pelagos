@@ -100,7 +100,7 @@ def run(c: Chrome, url: str, screen, shots: str | None, bad: list[str], touch: b
     c.call("Emulation.setTouchEmulationEnabled", enabled=True, maxTouchPoints=5)
     c.call("Page.setFontSizes", fontSizes={"standard": font, "fixed": font})
     c.call("Emulation.setEmulatedMedia", features=[{"name": "prefers-reduced-motion", "value": "no-preference" if (w, h, font) in MOVING else "reduce"}])
-    c.goto(url + "?autorot=0")
+    c.goto(url + "?autorot=0&desk")
     c.wait("window.__page && __pelagos.src.ocean?.shown")
     c.eval(HELPERS)
     c.eval("T.still()")

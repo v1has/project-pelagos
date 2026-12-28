@@ -1,0 +1,223 @@
+// The quiet page: an Earth, and one thing to do. Press the sea and dye goes in; it goes where the water goes. The page watches
+// that dye (finds.js) and says what has happened to it when it has happened, beside it, on the water. What a visitor finds is
+// kept as a small picture of their own dye. Nothing is explained beforehand, nothing has a next button; the names come last.
+// All instruments of the observatory are one word away (main.js).
+import { el, setChildren } from "./ui.js";
+import { $, button, km, setText, creditText } from "./parts.js";
+import { write } from "./hand.js";
+import { angleBetween, xyzToLatLon, EARTH_RADIUS_M } from "./geo.js";
+import { TAN } from "./camera.js";
+import { PLACES } from "./places.js";
+import { Watch, findOf } from "./finds.js";
+
+const R_KM = EARTH_RADIUS_M / 1000, PATCH = 50, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+// Every story is the same five days, so that two of them can be compared, and the moment of the sea heights (5 January, 12 UTC) lies in it.
+export const STORY = { begin: Date.UTC(2022, 0, 3, 12) / 3.6e6, hours: 120 }, HEIGHTS = Date.UTC(2022, 0, 5, 12) / 3.6e6;
+// Where the ring on the water invites the first press: a wheel of water off Georgia, beside the Gulf Stream. Of 140 places tried between
+// 24 and 52 degrees north it is the plainest: 2.7 times round in five days, and its water stays together (docs/design/press-2026-12.md).
+export const FIRST = [31, -77.5];
+export const KINDS = ["ring", "river", "thread", "parted", "shore", "still"];
+const NAME = { ring: "a wheel", river: "a river", thread: "a thread", parted: "a parting", shore: "a landing", still: "still water" };
+// What one might try next: a way of reading the bright lines on the water, never a place.
+const CLUE = {
+  ring: "Somewhere the bright lines close into circles. Try the middle of one.", river: "Some of the water shines white all along. Try it.", thread: "Try the edge between bright water and dark.",
+  parted: "Try the gap between two circles.", shore: "Try close to a coast.", still: "Try where nothing shines.",
+};
+const NORFOLK = [36.91, -76.29];
+const pace = (v) => (v > 1.7 ? "faster than you walk" : v > 1.0 ? "as fast as you walk" : v > 0.55 ? "at a stroll" : "slower than a stroll");
+const times = (x) => { const a = Math.abs(x); return a < 0.8 ? "more than half way round" : a < 1.2 ? "once round" : a < 1.8 ? "about one and a half times round" : a < 2.3 ? "about twice round" : a < 2.8 ? "more than two and a half times round" : `about ${Math.round(a)} times round`; };
+
+export class Quiet {
+  constructor(page, { desk }) {
+    Object.assign(this, { page, core: page.core, desk, on: false, kept: [], tale: null, at: null, side: 1, beneath: null, talk: "" });
+    const { core } = this;
+    this.title = el("h2"); this.text = el("p"); this.small = el("p", { class: "fine" }); this.acts = el("div", { class: "acts" });
+    this.box = el("section", { id: "said", "aria-label": "What the sea did", "aria-live": "polite" }, this.title, this.text, this.acts, this.small);
+    this.shelf = el("nav", { id: "shelf", "aria-label": "What you have found", hidden: "" }); this.slots = KINDS.map((k) => { const cv = el("canvas", { width: "96", height: "96", "aria-hidden": "true" }), name = el("span"), b = button("", () => this.back(k), { class: "slot", disabled: "", "aria-label": "not found yet" }); setChildren(b, cv, name); return { k, b, cv, name }; }); setChildren(this.shelf, this.slots.map((s) => s.b));
+    this.town = button("Norfolk", () => this.toTown(), { class: "town off", title: "Where the sea is coming up" }); this.up = button("the whole Earth", () => this.away(), { id: "away", hidden: "" });
+    this.root = el("div", { id: "quiet", hidden: "" }, this.box, this.shelf, this.town, this.up, button("all instruments", () => this.desk(), { id: "to-desk" }), this.src = el("p", { id: "from" }));
+    document.body.append(this.root);
+    core.on("dye", () => this.on && this._dye()); core.on("tick", () => this.on && this._tick()); core.on("frame", (dt, ink) => this.on && this._frame(dt, ink));
+  }
+
+  start() {
+    const { core } = this; this.on = true; this.root.hidden = false; document.body.classList.add("open-sea"); core.S.story = STORY; this.speed = core.S.speed; core.S.speed = 8; core.S.trail = 1; core.tapped = (ll) => this.press(ll);
+    core.washDye(); core.setPicked(null); core.setScene({ current: true }, { fresh: true }); if (core.dye) core.dye.hidden = false; this._rest();
+  }
+  stop() {
+    const { core } = this; this._up(); this.on = false; this.root.hidden = true; document.body.classList.remove("open-sea"); core.S.story = null; core.tapped = null; core.S.speed = this.speed; core.washDye(); this.tale = null; core.home(); core.setPlaying(true);
+  }
+
+  // ---------------------------------------------------------------- words
+  say(title, text, acts = [], fine = "") {
+    const key = `${title}|${text}|${fine}|${acts.map((a) => a[0] ?? a.textContent)}`; if (key === this.talk) return; const fresh = title !== this.title.textContent; this.talk = key;
+    setText(this.title, title); setText(this.text, text); setText(this.small, fine); setChildren(this.acts, acts.map((a) => (Array.isArray(a) ? button(a[0], a[1], a[2] ? { class: "main" } : null) : a))); if (fresh) write(this.title, 360, this.core.still);
+  }
+  // Nothing in the water. The first words are the only instruction there is.
+  _rest() {
+    const n = this.kept.length, press = this.core.touch ? "Touch" : "Press"; this.box.classList.toggle("first", !n && !this.landed);
+    if (!n && !this.tried) this.say(`${press} the sea.`, "");
+    else this.say(n >= KINDS.length ? "You can read the sea now." : `${press} the sea again.`, this._clue(), n >= KINDS.length ? [["all instruments", () => this.desk(), true]] : []);
+  }
+  _clue() { const left = KINDS.filter((k) => !this.kept.some((t) => t.k === k)); return left.length ? CLUE[left[0]] : "Bright is fast, a circle is a wheel, a gap between circles pulls things apart. Everything that measures it is behind the next word."; }
+
+  // ---------------------------------------------------------------- a press
+  press(ll) {
+    const { core } = this; if (!ll) return true; this.aim = false; if (!this.tried && R_KM * angleBetween(ll, FIRST) < 260) ll = FIRST;
+    if (this.beneath?.on) this._up();
+    if (core.onLand(...ll)) { this._aside("That is land.", "The sea is everywhere else."); return true; }
+    if (!core.pourable(...ll)) { this._aside("No data here.", "The model leaves this water out. It does not mean that it is still."); return true; }
+    this.tried = true; core.pour(...ll, PATCH); return true;
+  }
+  // A word in passing: with dye in the water the story goes on underneath, and is taken up again.
+  _aside(title, text) { if (!this.tale) { this.say(title, text); return; } if (this.tale.told || this.beneath?.on) return; this.say(title, text); this.quietly = performance.now() + 2200; }
+  _dye() {
+    const run = this.core.dye?.run; if (!run) { if (this.tale) { this._up(); this.tale = null; this._rest(); } return; }
+    if (this.tale?.run !== run) { this.box.classList.remove("first"); this.tale = { run, watch: new Watch(run.pos.length / 3 / (run.hours + 1), 6), k: null, told: false, hands: this.core.cam.hands, way: [] }; this.say("Dye.", "It goes where the water goes."); this.core.S.speed = 8; }
+    if (run.error === "land") { this.tale = null; this.say("Too close to the land.", "Try a little further out."); this.core.washDye(); }
+  }
+  // Watch: the end is known as soon as it is computed; it is said when it is seen to happen.
+  _tick() {
+    const { core, tale } = this; setText(this.src, `${creditText(core)} A model of the sea's surface, not a forecast.`); const l = core.cam.limb(); this.up.hidden = !(core.cam.pose || core.cam.dist < 0.72 * core.fitted) || !!core.cam.fly;
+    if (!tale || this.beneath?.on) return; const { run } = tale; if (core.dye?.run !== run || run.error) return;
+    const now = clamp(Math.floor(core.S.t - run.t0), 0, run.done), x = tale.watch.take(run.pos, run.done); if (!x || !tale.watch.at[now]) return;
+    if (run.done === run.hours && !tale.k) { tale.k = findOf(x); tale.end = x; tale.since = run.hours; for (let h = run.hours; h > 3 && findOf(tale.watch.at[h]) === tale.k; h--) tale.since = h; }
+    const m = tale.watch.at[now]; tale.now = m; if (m.mid) { tale.mid = xyzToLatLon(...m.mid); tale.long = m.long; }
+    this._follow(m);
+    if (core.S.t >= run.t0 + (run.shown ?? run.hours) - 0.02 && run.done === run.hours) core.setPlaying(false);      // the story ends where it ends
+    if (tale.told || now < 1 || performance.now() < (this.quietly || 0)) return;
+    if (tale.k && now >= Math.min(tale.since + 2, run.hours)) { tale.told = true; this._tell(); }
+    else this.say("Dye.", now < 20 ? "It goes where the water goes." : `Day ${Math.floor(now / 24) + 1}. ${m.moved < 15 ? "It has hardly moved." : `It is ${km(m.moved)} from where you let it go.`}`);
+  }
+  // The view goes with the dye, as long as the visitor does not hold the globe.
+  _follow(m) {
+    const { cam } = this.core, { tale } = this; if (cam.fly || cam.pose || cam.held || !m.mid) return; if (cam.hands !== tale.hands) return; tale.base ??= cam.dist;
+    const need = 1 + m.long / R_KM / (2 * TAN * (this.page.phone() ? 0.3 : 0.4)), [lat, lon] = tale.mid; cam.goal = [clamp(lat, -80, 80), lon, Math.max(tale.base, need)];
+  }
+
+  // ---------------------------------------------------------------- what it was
+  _tell() {
+    const { tale, core } = this, { k, end: x, run } = tale, days = Math.round(run.hours / 24), new_ = KINDS.includes(k) && !this.kept.some((t) => t.k === k), near = PLACES.filter((p) => p.with.includes("cspeed") && p.id !== "caspian").map((p) => [R_KM * angleBetween(p.at, tale.mid), p]).sort((a, b) => a[0] - b[0])[0];
+    if (KINDS.includes(k)) this._keep(tale);
+    const name = near && near[0] < 650 && (k === "river" || k === "ring") ? ` On the map, this is ${/rings|storms/.test(near[1].name) ? "" : "near "}the ${near[1].name}.` : "", v = (1000 * x.moved) / (3600 * run.hours), acts = [];
+    if (["ring", "river"].includes(k) && Math.abs(tale.mid[0]) > 9) acts.push(["look beneath it", () => this.look(), true]);
+    if (["still", "shore", "drift", "thread"].includes(k) && core.src.ref) acts.push(["what if it were not water?", () => this.other(), k !== "thread"]);
+    const [title, text] = {
+      ring: ["It goes round.", `Your dye has gone ${times(x.turns)} in five days, and is only ${km(x.moved)} from where you let it go. You have found a wheel of water.${name}`],
+      river: ["It runs.", `${km(x.moved)} in five days, day and night, ${pace(v)}. There is a river here, without banks, in the middle of the sea.${name}`],
+      thread: ["It is drawn out.", `It was ${km(2 * PATCH)} across. Now it is ${km(x.long)} long. The two marks went in side by side.`],
+      parted: ["It comes apart.", "One patch went in, and there are two. Between them the sea pulls both ways."],
+      shore: ["It meets the land.", `${Math.round(100 * x.ashore)} of 100 specks have reached a coast. The model leaves them where they touch it.`],
+      still: ["It hardly moves.", `${x.moved < 10 ? "Less than 10 km" : km(x.moved)} in five days. About a quarter of the sea is like this.`],
+      drift: ["It drifts.", `${km(x.moved)} in ${days === 5 ? "five" : days} days, and it is losing its shape. ${this._clue()}`],
+    }[k] || ["It is gone.", "It has left the data."];
+    if (k === "thread" || k === "parted") this._pair(); this.say(title, text, acts, new_ && this.kept.length < KINDS.length && this.kept.length > 0 ? this._clue() : "");
+  }
+  // Two specks that began next to each other and ended furthest apart.
+  _pair() {
+    const { tale } = this, { run } = tale, n = run.pos.length / 3 / (run.hours + 1), at = (h, i) => { const j = 3 * (n * h + i); return [run.pos[j], run.pos[j + 1], run.pos[j + 2]]; }, d = (a, b) => R_KM * Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); let best = null;
+    for (let i = 0; i < n; i += 3) { const a = at(0, i), a1 = at(run.hours, i); if (!(a1[0] || a1[1] || a1[2])) continue; for (let j = i + 1; j < n; j += 7) { const b1 = at(run.hours, j); if (!(b1[0] || b1[1] || b1[2])) continue; const e = d(a1, b1); if (best && e <= best.e) continue; const s = d(a, at(0, j)); if (s < 9 && s > 0) best = { i, j, e, s }; } }
+    if (best) tale.pair = best;
+  }
+  _keep(tale) {
+    if (this.kept.some((t) => t.k === tale.k)) return; const { run } = tale; this.kept.push({ k: tale.k, at: [run.lat, run.lon], way: tale.watch.at.filter((x) => x?.mid).map((x) => xyzToLatLon(...x.mid)) });
+    const s = this.slots.find((q) => q.k === tale.k); portrait(s.cv, run, tale.end.mid); setText(s.name, NAME[tale.k]); s.b.disabled = false; s.b.setAttribute("aria-label", `${NAME[tale.k]}: see it again`); s.b.classList.add("got"); this.shelf.hidden = false; s.b.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }
+  back(k) { const t = this.kept.find((q) => q.k === k); if (t) { this._up(); this.core.setScene({ current: true }, { fresh: true }); this.core.pour(...t.at, PATCH); } }
+
+  // ---------------------------------------------------------------- what if
+  other() {
+    const { core } = this, { tale } = this; tale.told = true; tale.hands = core.cam.hands; const pick = (id, name) => { const b = button(name, () => { core.letGo(id, 72).then((o) => { if (o) this._others(); }); setText(this.text, "Fetching the wind of these days…"); }, { "aria-pressed": "false" }); b.dataset.id = id; return b; };
+    this.things = [pick("raft", "a raft"), pick("person", "a person"), pick("oil", "oil")]; this.say("What if it were not water?", "Let something else go at the same place, in the same hour. The wind pushes it, the dye it cannot reach.", this.things);
+  }
+  _others() {
+    const { core } = this, f = core.afloat?.facts(); if (!f || !this.things?.[0].isConnected) return; for (const b of this.things) b.setAttribute("aria-pressed", `${b.dataset.id === f.thing}`);
+    const it = { oil: "The oil", person: "The person", raft: "The raft" }[f.thing], land = f.land > 0.005 ? ` ${f.land < 0.01 ? "Fewer than 1" : Math.round(100 * f.land)} of 100 specks have reached a coast.` : "";
+    setText(this.title, f.hours < 6 ? "Now the wind." : "That is the wind."); setText(this.text, f.hours < 6 || f.km === null ? "Both began at the same place." : `After ${Math.round(f.hours)} hours ${it.toLowerCase()} is ${km(f.km)} from the dye.${land}`);
+    if (!this.sure) this.sure = button("how sure is this?", () => { const r = core.dye.run, q = { at: [r.lat, r.lon], t0: r.t0, thing: core.afloat.thing, still: r.frozen }; this.desk(false); this.page.begin("adrift", q); }); if (!this.sure.isConnected) this.acts.append(this.sure); this.talk = "";
+  }
+
+  // ---------------------------------------------------------------- beneath
+  async look() {
+    const { core, tale } = this, h = clamp(HEIGHTS - tale.run.t0, 0, tale.run.hours), m = tale.watch.at[h], mid = xyzToLatLon(...m.mid); this.say("Beneath it…", "Fetching the height of the sea.");
+    const B = await core.toLoad(() => import("./beneath.js")); if (!B || !this.on || this.tale !== tale) return; this.beneath ||= new B.Beneath(core); const ok = await this.beneath.open(B.placesOf(tale.run, h, core.mobile ? 2 : 3), mid, Math.max(120, m.long)); if (this.tale !== tale) { this._up(); return; }
+    if (!ok) { this._up(); this.say("It cannot be shown here.", "The heights of the sea are missing."); return; }
+    const { over, across } = this.beneath.relief(mid), cm = (v) => (v >= 0.95 ? `${v.toFixed(1)} m` : `${Math.round((100 * v) / 5) * 5} cm`), ring = tale.k === "ring" && Math.abs(over) >= 0.05;
+    this.hold ||= this._holder();
+    this.say(ring ? (over > 0 ? "There is a hill beneath it." : "There is a hollow beneath it.") : "The sea leans here.", `${ring ? `The water in the middle stands ${cm(Math.abs(over))} ${over > 0 ? "higher" : "lower"} than the water around.` : `One side stands ${cm(across)} higher than the other.`} Why does it not run ${ring && over < 0 ? "in" : "down"}?`, [this.hold, ["back to the dye", () => this.again()]], "Drawn 200 000 times too tall. Heights from the same model, 5 January 2022.");
+  }
+  // A button that is held, not pressed: as long as the hand is on it, the Earth stands still.
+  _holder() {
+    const b = el("button", { class: "main hold" }, "hold the Earth still"), set = (v) => { const w = this.beneath; if (!w?.on || w.held === v) return; if (v) w.again(); w.held = v; b.classList.toggle("on", v); b.setAttribute("aria-pressed", `${v}`); navigator.vibrate?.(v ? 20 : 8); this._held(v); };
+    b.addEventListener("pointerdown", (e) => { try { b.setPointerCapture(e.pointerId); } catch { /* synthetic */ } set(true); }); for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(n, () => set(false));
+    b.addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter")) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) set(true); } }); b.addEventListener("keyup", () => set(false)); b.addEventListener("blur", () => set(false)); b.addEventListener("contextmenu", (e) => e.preventDefault()); return b;
+  }
+  // Only the words change; the button under the hand stays where it is.
+  _held(v) {
+    this.talk = ""; setText(this.title, v ? "The Earth stands still." : "It turns again."); write(this.title, 360, this.core.still);
+    setText(this.text, v ? "Nothing turns the water aside now. It runs straight down." : "The water sets off downhill, and the turning Earth turns it aside until it runs along the slope. So it goes round, and the hill stays.");
+    setText(this.small, "A thought experiment: a few rules on the model's sea, the hill held in place."); 
+  }
+  again() { const { tale } = this; this._up(); this.core.setScene({ current: true }, { fresh: true }); this.core.replay(); this.core.travel(tale.mid, { dist: tale.base || 1.3 }); tale.told = false; this.talk = ""; }
+  _up() { if (this.beneath?.on) { this.beneath.close(); if (this.on) this.core.setScene({ current: true }, { fresh: true }); } }
+
+  // The sea without a mouse: the arrows turn the Earth under a ring in the middle, Enter presses there.
+  key(k) {
+    const { cam } = this.core, way = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [1, 0], ArrowDown: [-1, 0] }[k], [lat, lon, dist] = cam.goal || [cam.lat, cam.lon, cam.dist];
+    if (k === "Escape") { this.away(); return true; }
+    if (way && !this.beneath?.on && !cam.fly) { const s = clamp(8 * (dist - 1), 1.5, 10); this.aim = true; if (this.tale) this.tale.hands = NaN; cam.goal = [clamp(lat + s * way[0], -75, 75), lon + (s * way[1]) / Math.max(0.4, Math.cos((lat * Math.PI) / 180)), dist]; return true; }
+    if (k === "Enter" && !/^(BUTTON|A)$/.test(document.activeElement?.tagName) && !this.beneath?.on && !cam.fly) { const at = this.aim ? [cam.lat, ((((cam.lon + 180) % 360) + 360) % 360) - 180] : this.tried ? null : FIRST; this.aim = false; if (at) this.press(at); return true; }
+    return false;
+  }
+
+  // ---------------------------------------------------------------- leaving a place
+  away() { const { core } = this; this._up(); core.untilt(); core.washDye(); this.tale = null; core.setScene({ current: true }, { fresh: true }); core.setPlaying(true); this.page.layout(); core.home(); this._rest(); }
+  // To the street where the sea comes up: a page of its own (sea-level/).
+  toTown() { const { core } = this; if (this.leaving) return; this.leaving = true; this._up(); core.washDye(); this.say("Norfolk, Virginia.", "The sea is coming up here."); core.flyTo(...NORFOLK, 1.06, core.still ? 0.01 : 2.2); setTimeout(() => { document.body.classList.add("going"); setTimeout(() => (location.href = "sea-level/"), core.still ? 0 : 450); }, core.still ? 0 : 1900); addEventListener("pageshow", (e) => { if (e.persisted) { this.leaving = false; document.body.classList.remove("going"); this.away(); } }, { once: true }); }
+
+  // ---------------------------------------------------------------- every frame: marks on the water, and the words beside it
+  _frame(dt, ink) {
+    const { core, tale } = this, { cam } = core, phone = this.page.phone(), t = performance.now() / 1000;
+    if (!this.tried && !core.cam.fly) { const g = ink._on(), k = core.still ? 0.5 : (t % 2.6) / 2.6; for (const j of [0, 0.5]) { const q = core.still ? 0.4 : (k + j) % 1; g.globalAlpha = 1 - q; ink.dot(...FIRST, { r: 8 + 40 * q, fill: null, ring: "#fff", width: 2 }); } g.globalAlpha = 1; ink.dot(...FIRST, { r: 4, fill: "#fff" }); }
+    // The ways of what was found stay on the Earth, in the visitor's ink.
+    if (!this.beneath?.on) for (const q of this.kept) if (q.at[0] !== tale?.run.lat || q.at[1] !== tale?.run.lon) { ink.path(q.way, { color: "rgba(242,85,155,0.75)", width: 1.4 }); ink.dot(...q.at, { r: 2.6, fill: "#f2559b" }); }
+    if (tale && !this.beneath?.on) {
+      const now = core.S.t - tale.run.t0, way = []; for (let h = 0; h <= Math.min(now, tale.watch.h); h += 2) { const x = tale.watch.at[h]; if (x?.mid) way.push(xyzToLatLon(...x.mid)); }
+      if (way.length > 1) { if (tale.mid) way.push(tale.mid); ink.path(way, { color: "#f2559b", width: 1.6 }); } ink.dot(tale.run.lat, tale.run.lon, { r: 4, fill: null, ring: "#f2559b", width: 1.6 });
+      if (tale.pair && tale.told && !this.things?.[0].isConnected) { const { run, pair } = tale, n = run.pos.length / 3 / (run.hours + 1), h = clamp(Math.floor(now), 0, run.done), p = [pair.i, pair.j].map((i) => xyzToLatLon(...run.pos.subarray(3 * (n * h + i), 3 * (n * h + i) + 3))); ink.path(p, { color: "#fff", width: 1.2, dash: [2, 4] }); for (const q of p) ink.dot(...q, { r: 5, fill: "#fff", ring: "#04060a", width: 1.5 }); }
+    }
+    if (this.aim && !this.beneath?.on) { ink.dot(cam.lat, cam.lon, { r: 13, fill: null, ring: "#f2559b", width: 2 }); ink.dot(cam.lat, cam.lon, { r: 2, fill: "#f2559b" }); }
+    if (core.afloat?.thing) this._others();
+    this._town(ink); if (!phone) this._stand(dt, ink); else if (this.moved) { this.moved = false; this.box.style.removeProperty("transform"); }
+  }
+  // The words stand on the water next to the dye, on the side where there is room, and a thin line leads to it.
+  _stand(dt, ink) {
+    const { core, tale, box } = this, mid = this.beneath?.on ? this.beneath.mid : tale?.mid ?? (tale && [tale.run.lat, tale.run.lon]), W = innerWidth, H = innerHeight, p = mid && !core.cam.fly && core.locate(...mid), w = box.offsetWidth || 300, h = box.offsetHeight || 90; let to;
+    const rad = tale && p ? clamp(((tale.long || 100) / 2 / R_KM / (core.cam.pose ? (core.tilt?.far ?? 0.3) : core.cam.dist - 1) / (2 * TAN)) * H, 30, 0.3 * W) : 0;
+    // Rather on the side the dye did not come from: its way should stay in sight.
+    if (p && tale && !this.beneath?.on) { const o = core.locate(tale.run.lat, tale.run.lon), d = o ? o[0] - p[0] : 0; if (Math.abs(d) > rad + 40) this.side = d > 0 ? -1 : 1; }
+    if (p) { if (this.side > 0 ? p[0] + rad + 60 + w > W - 28 : p[0] - rad - 60 - w < 28) this.side = p[0] + rad + 60 + w <= W - 28 ? 1 : -1; to = [this.side > 0 ? p[0] + rad + 60 : p[0] - rad - 60 - w, clamp(p[1] - h / 2, 70, H - h - 130)]; to[0] = clamp(to[0], 28, W - w - 28); }
+    else to = tale ? this.at || [W * 0.62, H * 0.4] : [(W - w) / 2, H - h - (this.shelf.hidden ? 26 : 128)];
+    const k = !this.at || core.still ? 1 : 1 - Math.exp(-dt * 6); this.at = this.at ? [this.at[0] + (to[0] - this.at[0]) * k, this.at[1] + (to[1] - this.at[1]) * k] : to; this.moved = true; box.style.setProperty("transform", `translate(${this.at[0].toFixed(1)}px, ${this.at[1].toFixed(1)}px)`); box.classList.toggle("beside", !!tale);
+    if (p && tale) { const g = ink._on(), y = this.at[1] + 20, x = this.side > 0 ? this.at[0] - 12 : this.at[0] + w + 12, q = this._nearest(x, y) || p, d = Math.hypot(q[0] - x, q[1] - y); if (d > 26) { const f = (d - 14) / d; g.setLineDash([]); g.strokeStyle = "rgba(243,246,247,0.55)"; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (q[0] - x) * f, y + (q[1] - y) * f); g.stroke(); } }
+  }
+  // The speck of the dye that is nearest to a place on the screen: the line from the words ends there, not in the empty middle of a curl.
+  _nearest(x, y) {
+    const { core, tale } = this, b = this.beneath?.on ? this.beneath.specks : null, { run } = tale, n = b ? b.n : run.pos.length / 3 / (run.hours + 1), h = clamp(Math.floor(core.S.t - run.t0), 0, run.done), step = Math.max(1, Math.floor(n / 70)); let best = null, d = Infinity;
+    for (let i = 0; i < n; i += step) { let q; if (b) { if (!b.live[i]) continue; q = [b.lat[i], b.lon[i]]; } else { const j = 3 * (n * h + i), v = run.pos.subarray(j, j + 3); if (!(v[0] || v[1] || v[2])) continue; q = xyzToLatLon(...v); } const s = core.locate(...q); if (!s) continue; const e = Math.hypot(s[0] - x, s[1] - y); if (e < d) { d = e; best = s; } }
+    return best;
+  }
+  // Solid ground stands upright: the one name on land, once something has been found.
+  _town(ink) {
+    const { core } = this, p = this.kept.length && !this.beneath?.on && core.cam.dist > 1.2 && !this.leaving ? core.locate(...NORFOLK) : null, l = core.cam.limb(), show = !!p && !(l && Math.hypot(p[0] - l.x, p[1] - l.y) > 0.94 * l.r); this.town.classList.toggle("off", !show); this.town.tabIndex = show ? 0 : -1; if (!show) return;
+    this.town.style.setProperty("transform", `translate(${(p[0] - 14).toFixed(1)}px, ${(p[1] - 15).toFixed(1)}px) translateX(-100%)`); const g = ink._on(); g.fillStyle = "#04060a"; g.fillRect(p[0] - 5, p[1] - 5, 10, 10); g.fillStyle = "#fff"; g.fillRect(p[0] - 3, p[1] - 3, 6, 6);
+  }
+}
+
+// A small picture of the dye as it was in the end, north up, as large as it fits: what is kept is what really happened.
+export function portrait(cv, run, mid) {
+  const g = cv.getContext("2d"), S = cv.width, n = run.pos.length / 3 / (run.hours + 1), o = mid, s = Math.hypot(o[0], o[2]) || 1e-9, e = [o[2] / s, 0, -o[0] / s], no = [o[1] * e[2] - o[2] * e[1], o[2] * e[0] - o[0] * e[2], o[0] * e[1] - o[1] * e[0]], pts = [];
+  for (let i = 0; i < n; i++) for (let h = run.hours; h >= 0; h--) { const j = 3 * (n * h + i), q = [run.pos[j], run.pos[j + 1], run.pos[j + 2]]; if (!(q[0] || q[1] || q[2])) continue; pts.push([q[0] * e[0] + q[1] * e[1] + q[2] * e[2], q[0] * no[0] + q[1] * no[1] + q[2] * no[2], Math.sqrt((i + 0.5) / n)]); break; }
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), k = (0.84 * S) / Math.max(x1 - x0, y1 - y0, 1e-9); g.clearRect(0, 0, S, S);
+  for (const [x, y, q] of pts) { const c = [255, Math.round(237 - 145 * q * q), Math.round(199 - 122 * q * q)]; g.fillStyle = `rgba(${c},0.5)`; g.beginPath(); g.arc(S / 2 + (x - (x0 + x1) / 2) * k, S / 2 - (y - (y0 + y1) / 2) * k, 1.7, 0, 7); g.fill(); }
+}

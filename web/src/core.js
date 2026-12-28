@@ -37,7 +37,9 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
 
   const gl = createContext(canvas);
   let lost = false;
-  canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); lost = true; canvas.style.setProperty("visibility", "hidden"); status("The browser reset the graphics context.\nReload the page to continue.", true); });      // a browser may paint the dead canvas white
+  canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); lost = true; canvas.style.setProperty("visibility", "hidden"); status("The browser reset the graphics.\nThe sea is coming back.", true); });
+  // It comes back by itself, but only once in a row: where the graphics fail again at once, a page that reloads for ever would be worse than one that says so.
+  canvas.addEventListener("webglcontextrestored", () => { if (history.state?.again && performance.now() < 60000) { status("The browser reset the graphics again.\nReload the page to continue, or close other programs first.", true); return; } history.replaceState({ ...history.state, again: 1 }, ""); location.reload(); });      // a browser may paint the dead canvas white
   status("loading basemap");
   const [basemap, cat] = await Promise.all([loadBasemap("assets/basemap.bin"), fetch("artifacts/index.json").then((r) => (r.ok ? r.json() : { artifacts: [] })).catch(() => ({ artifacts: [] }))]);
   const mobile = Math.min(innerWidth, innerHeight) < 600, touch = matchMedia("(pointer: coarse)").matches, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -69,7 +71,8 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
   const S = {
     t: t0, playing: t1 > t0, speed: 6, loop: null, scene: makeScene({ current: true }), windSrc: "pred",
     tall: { hills: SHAPES.hills.tall[0], floor: SHAPES.floor.tall[0], level: SHAPES.level.tall[0] },      // times too tall
-    picked: null, hover: null, trail: 1, turn: true, reading: false,      // trail: how strongly moving particles show; reading: the page keeps asking for values
+    picked: null, hover: null, trail: 1, turn: true, reading: false, story: null,      // trail: how strongly moving particles show; reading: the page keeps asking for values;
+                                                                                              // story {begin, hours}: every dye begins then and is followed so long
   };
   const cam = new Camera(canvas); cam.smooth = !still;
   let look = sceneLook(S.scene, S.tall), mats = null, jumped = false, guest = null, sound = null;
@@ -314,7 +317,7 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
     if (lab?.active) lab.close();
     const D = await toLoad(PARTS.dye); if (!D) return;
     dye ||= new D.Dye(gl, { n: mobile ? 1000 : 2400 });
-    const last = field.times.at(-1), begin = window ? window[0] : frozen ? S.t : clamp(Math.round(S.t), field.times[0], Math.max(field.times[0], last - DYE_HOURS)), hours = Math.round(Math.min(DYE_HOURS, last - begin));
+    const last = field.times.at(-1), tale = !window && !frozen && S.story, begin = tale ? clamp(tale.begin, field.times[0], last - 1) : window ? window[0] : frozen ? S.t : clamp(Math.round(S.t), field.times[0], Math.max(field.times[0], last - DYE_HOURS)), hours = Math.round(Math.min(tale ? tale.hours : DYE_HOURS, last - begin));
     if (hours < 1) return;
     dyeClock = linger = 0;
     if (!frozen) { S.t = begin; S.loop = [begin, begin + hours]; setPlaying(true); jumped = true; }
@@ -446,7 +449,7 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
   cam.onTap = (x, y) => {
     if (!mats) return;
     const ll = pickAt(x, y);
-    if (guest?.tap?.(ll, x, y)) return;
+    if (guest?.tap?.(ll, x, y) || core.tapped?.(ll, x, y)) return;
     if (cut?.active) { emit("probe", cut.locate(x, y, mats), x, y); return; }
     if (lab?.active) { if (ll) lab.click(...ll); return; }
     setPicked(ll);
