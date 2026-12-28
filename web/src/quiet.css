@@ -2,7 +2,8 @@
 #mast { cursor: pointer; padding: 6px; margin: -6px; pointer-events: auto; } #mast::after { content: none; }
 body.open-sea :is(#arcs, #tools, #try, #foot, #side, #dial, #tabs, #hint, #names, #sounding, #to-sea) { display: none !important; }
 #quiet { position: fixed; inset: 0; z-index: 5; pointer-events: none; } #quiet button { pointer-events: auto; }
-#to-sea { position: fixed; left: 118px; top: 16px; z-index: 4; } body.crowded:not(.phone) #to-sea { display: none; } body.phone #to-sea { left: 14px; top: 0; font-size: 0.95rem; } body.phone #to-sea span, body.phone:has(#voyage:not([hidden]), #paper:not([hidden]), #hint:not([hidden])) #to-sea { display: none; }
+#to-sea { white-space: pre; position: fixed; left: 118px; top: 16px; z-index: 4; } body.crowded:not(.phone) #to-sea { display: none; } body.phone #to-sea { left: 14px; top: 0; font-size: 0.95rem; } body.phone #to-sea span, body.phone:has(#voyage:not([hidden]), #paper:not([hidden]), #hint:not([hidden])) #to-sea { display: none; }
+@media (min-width: 1700px) { #said { font-size: 1.22rem; width: 390px; } #said h2 { font-size: 3rem; } #said p { font-size: 1.4rem; } #said .fine { font-size: 1.2rem; } #said .acts { font-size: 1.4rem; } }
 body.going canvas, body.going #quiet { opacity: 0; transition: opacity 0.45s; }
 
 #said { position: absolute; left: 0; top: 0; width: 320px; display: grid; gap: 9px; justify-items: start; text-shadow: 0 0 10px var(--bg), 0 0 4px var(--bg), 0 0 2px var(--bg); will-change: transform; }
@@ -24,5 +25,5 @@ body.phone #said, body.phone #said:not(.beside) { left: 20px; right: 20px; top: 
 body.phone #said h2 { font-size: 2rem; } body.phone #said.first h2 { font-size: 2.5rem; } body.phone #said p { font-size: 1.12rem; }
 body.phone #quiet::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 46%; background: linear-gradient(transparent, rgba(4, 6, 10, 0.86) 45%); z-index: -1; }
 body.phone #shelf { bottom: 42px; gap: 2px; } body.phone .slot { width: 57px; min-height: 0; } body.phone .slot canvas { width: 40px; height: 40px; } body.phone .slot span { font-size: 0.82rem; }
-body.phone #from { left: 20px; right: 20px; bottom: 8px; width: auto; font-size: 0.8rem; line-height: 1.25; } body.phone #to-desk { right: 18px; top: 12px; } body.phone #away { left: 18px; top: 52px; } body.phone.open-sea #mast { display: inline-flex; left: 18px; top: 18px; z-index: 6; }
+body.phone #from { left: 20px; right: 20px; bottom: 8px; width: auto; font-size: 0.8rem; line-height: 1.25; } body.phone #to-desk { right: 18px; top: 12px; } body.phone #away { left: 18px; top: 57px; } body.phone.open-sea #mast { display: inline-flex; left: 18px; top: 18px; z-index: 6; }
 body.phone.land #said, body.phone.land #said:not(.beside) { left: 18px; right: auto; width: 40%; bottom: 74px; } body.phone.land #quiet::before { height: auto; top: 0; right: 55%; background: linear-gradient(90deg, rgba(4, 6, 10, 0.86) 60%, transparent); } body.phone.land #shelf { left: auto; right: 14px; transform: none; bottom: 6px; } body.phone.land #from { right: 55%; } body.phone.land #said, body.phone.land #said:not(.beside) { bottom: 48px; }

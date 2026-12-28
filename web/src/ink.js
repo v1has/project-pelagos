@@ -70,7 +70,7 @@ export class Ink {
   }
 
   // An arrow on the screen from p by v pixels.
-  arrow(p, v, { color = "#fff", width = 2, head = 8, label = null, dash = [], size } = {}) {
+  arrow(p, v, { color = "#fff", width = 2, head = 8, label = null, dash = [], size, drop = 0 } = {}) {
     const l = Math.hypot(...v); if (!p || l < 1) return;
     const g = this._on(), q = [p[0] + v[0], p[1] + v[1]], u = [v[0] / l, v[1] / l], k = Math.min(head, l * 0.7);
     const body = (w, c) => {
@@ -80,7 +80,7 @@ export class Ink {
     };
     if (!dash.length) body(width + 2.5, "rgba(4,6,10,0.7)");        // dark edge, so that it reads on any colour
     body(width, color);
-    if (label) this.text(label, q[0] + u[0] * 9, q[1] + u[1] * 9, { color, size, align: u[0] > 0.3 ? "left" : u[0] < -0.3 ? "right" : "center", base: u[1] > 0.5 ? "top" : u[1] < -0.5 ? "bottom" : "middle" });
+    if (label) this.text(label, q[0] + u[0] * 9, q[1] + u[1] * 9 + drop, { color, size, align: u[0] > 0.3 ? "left" : u[0] < -0.3 ? "right" : "center", base: u[1] > 0.5 ? "top" : u[1] < -0.5 ? "bottom" : "middle" });
   }
   // The same at a place, along [east, north], `length` pixels long.
   arrowAt(lat, lon, dir, length, o) { const p = this.locate(lat, lon), u = this.heading(lat, lon, dir); if (p && u) this.arrow(p, [u[0] * length, u[1] * length], o); }

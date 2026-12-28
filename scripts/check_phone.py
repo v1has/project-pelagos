@@ -328,21 +328,23 @@ def main() -> int:
     a = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     srv, failed = serve(a.artifacts), 0
-    with Chrome(a.angle, window=(1000, 1000)) as c:
-        for s in SCREENS:
-            label = f"{s[0]}x{s[1]} @{s[2]}, text {s[3] * 100 // 16}%" + ("" if (s[0], s[1], s[3]) in MOVING else ", still")
-            if a.only and not label.startswith(a.only):
-                continue
-            bad: list[str] = []
-            t0 = time.perf_counter()
+    for s in SCREENS:
+        label = f"{s[0]}x{s[1]} @{s[2]}, text {s[3] * 100 // 16}%" + ("" if (s[0], s[1], s[3]) in MOVING else ", still")
+        if a.only and not label.startswith(a.only):
+            continue
+        bad: list[str] = []
+        t0 = time.perf_counter()
+        # A browser of its own for every screen: in one that had walked through a screen before, Chrome's emulation
+        # sent no touch at all to the next page, unless that page had the very same address.
+        with Chrome(a.angle, window=(1000, 1000)) as c:
             try:
                 run(c, f"http://127.0.0.1:{srv.server_port}/", s, a.shots, bad, a.touch)
             except (RuntimeError, TimeoutError) as e:
                 bad.append(f"stopped: {e}")
-            failed += bool(bad)
-            print(("FAIL  " if bad else "ok    ") + f"{label} ({time.perf_counter() - t0:.0f} s)", flush=True)
-            for b in dict.fromkeys(bad):
-                print("        " + b, flush=True)
+        failed += bool(bad)
+        print(("FAIL  " if bad else "ok    ") + f"{label} ({time.perf_counter() - t0:.0f} s)", flush=True)
+        for b in dict.fromkeys(bad):
+            print("        " + b, flush=True)
     return 1 if failed else 0
 
 

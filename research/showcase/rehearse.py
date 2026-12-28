@@ -195,29 +195,27 @@ def run_core_pass(c: Chrome, base: str, which: str, width: int, height: int, tim
 
 
 def check_sea_level(c: Chrome, base: str) -> dict:
+    """Stand on a street, raise the sea to each of NOAA's three heights, open both texts. No request may leave the machine."""
     c.events.clear()
     c.call("Emulation.setDeviceMetricsOverride", width=1440, height=860, deviceScaleFactor=1, mobile=False)
     c.call("Emulation.setTouchEmulationEnabled", enabled=False)
     c.goto(f"{base}/sea-level/index.html")
-    c.wait("document.querySelector('#htf-table tbody tr') !== null", 20)
-    c.wait("document.getElementById('overlay').complete && document.getElementById('overlay').naturalWidth === 1024", 20)
+    c.wait("window.__room?.W && document.body.classList.contains('ready')", 20)
+    said = "document.querySelector('#said').innerText"
+    c.eval("(document.querySelector('#map').focus(), true)")
+    c.call("Input.dispatchKeyEvent", type="keyDown", key="ArrowRight", code="ArrowRight", windowsVirtualKeyCode=39)
+    c.wait("!!__room.mark", 5)
+    c.eval("(document.querySelector('#staff').focus(), true)")
     checked = []
-    for mode in ("slr", "conf"):
-        c.eval(f"document.querySelector('[data-mode=\"{mode}\"]').click(); true")
-        for level in (1, 3, 6):
-            c.eval(f"document.querySelector('[data-level=\"{level}\"]').click(); true")
-            target = f"{mode}_{level}ft.png"
-            c.wait(f"document.getElementById('overlay').src.endsWith({target!r}) && document.getElementById('overlay').complete && document.getElementById('overlay').naturalWidth === 1024", 15)
-            checked.append(target)
-    badge = c.eval("document.getElementById('map-badge').textContent")
+    for level in (1, 3, 6):
+        c.call("Input.dispatchKeyEvent", type="keyDown", key="PageUp", code="PageUp", windowsVirtualKeyCode=33)
+        c.wait(f"__room.level === {level} && __room.shown === {level} && document.querySelector('#staff').getAttribute('aria-valuetext').includes(\"NOAA's map\")", 5)
+        checked.append(f"{level} ft")
+    words = c.eval(said)
+    c.eval("(document.querySelector('#left-out').click(), true)")
+    c.wait(f"{said}.includes('Not a forecast')", 5)
     errors, outside = collect_errors(c)
-    return {
-        "page": "/sea-level/index.html",
-        "layers_verified": checked,
-        "final_badge": badge,
-        "outside_requests": outside,
-        "errors": errors,
-    }
+    return {"page": "/sea-level/index.html", "levels_verified": checked, "said_at_6_ft": words, "outside_requests": outside, "errors": errors}
 
 
 def main() -> int:

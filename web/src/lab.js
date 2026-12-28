@@ -135,7 +135,7 @@ export class Lab {
   _link(params) {
     const u = new URL(location.href);
     for (const k of ["lab", "at", "t"]) { if (params[k]) u.searchParams.set(k, params[k]); else u.searchParams.delete(k); }
-    history.replaceState(null, "", u.href.replaceAll("%2C", ",").replaceAll("%3A", ":"));
+    history.replaceState(null, "", u.href.replaceAll("%2C", ",").replaceAll("%3A", ":").replace(/=(?=&|#|$)/g, ""));
   }
 
   openLink() {

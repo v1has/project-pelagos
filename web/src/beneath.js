@@ -64,7 +64,7 @@ export class Beneath {
   again() { this.specks = new Specks(this.slopes, this.from); this.hours = 0; }
   _place() { const { specks: s, pos } = this, n = s.n; for (let i = 0; i < n; i++) { const p = s.live[i] ? latLonToXyz(s.lat[i], s.lon[i]) : [0, 0, 0]; pos.set(p, 3 * i); pos.set(p, 3 * (n + i)); } }
   _frame(dt) {
-    if (!this.on) return; dt = Math.min(dt, 0.05); this.spin += ((this.held ? 0 : 1) - this.spin) * (1 - Math.exp(-dt * 7)); if (this.held && this.spin < 0.004) this.spin = 0;
+    if (!this.on) return; dt = Math.min(dt, 0.1); this.spin += ((this.held ? 0 : 1) - this.spin) * (1 - Math.exp(-dt * 7)); if (this.held && this.spin < 0.004) this.spin = 0;
     this.specks.step(PACE * dt, this.spin); this.hours += PACE * dt; this._place(); const gl = this.core.gl; gl.bindBuffer(gl.ARRAY_BUFFER, this.dye.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.pos);
   }
   // How far down the hill the specks have come since they were let go, metres: the median.

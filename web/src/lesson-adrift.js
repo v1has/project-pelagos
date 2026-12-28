@@ -150,8 +150,10 @@ export class Adrift {
   // What carries it at this moment, at the middle: the current, and the wind's share.
   _pushes(pen, here, h) {
     const m = this.mine, t = m.how.still ? m.how.t0 : m.how.t0 + h, [cur, wind] = this.films, what = THINGS[m.how.thing], a = m.how.thing === "oil" && m.how.wind !== null ? m.how.wind : (what.along[0] + what.along[1]) / 2, p = this.core.locate(...here); if (!p) return;
-    const read = (f) => this._read(f, t, here);
-    for (const [on, v, k, color, name] of [[!m.how.noCurrent, read(cur), 1, "#ffffff", "current"], [!m.how.noWind && a > 0, read(wind), a, HUE.push, "wind"]]) { const s = Math.hypot(...v) * k; if (!on || !(s > 0.02)) continue; pen.arrowAt(...here, v, clamp(170 * s, 14, 95), { color, width: 2, label: name, size: 13 }); }
+    const read = (f) => this._read(f, t, here); let was = null;
+    for (const [on, v, k, color, name] of [[!m.how.noCurrent, read(cur), 1, "#ffffff", "current"], [!m.how.noWind && a > 0, read(wind), a, HUE.push, "wind"]]) { const s = Math.hypot(...v) * k; if (!on || !(s > 0.02)) continue; const l = clamp(170 * s, 14, 95), u = pen.heading(...here, v), tip = u && [u[0] * (l + 9), u[1] * (l + 9)];
+      const near = was && tip && Math.abs(tip[0] - was[0]) < 62 && Math.abs(tip[1] - was[1]) < 16, drop = near ? (tip[1] >= was[1] ? 1 : -1) * 16 - (tip[1] - was[1]) : 0;      // wind and current the same way: the two words stand below each other
+      pen.arrowAt(...here, v, l, { color, width: 2, label: name, size: 13, drop }); was = tip; }
   }
   _towns(pen, h) {
     const m = this.mine; if (!m.coasts.length) return; if (m !== this.townsOf) { this.townsOf = m; this.towns = []; for (const c of m.coasts.filter((x) => x.share >= 0.05).slice(0, 4)) { const t = this.shore.near(c.lat, c.lon, 45)[0]; if (t && !this.towns.some((x) => x.t === t)) this.towns.push({ t, first: c.first }); } }

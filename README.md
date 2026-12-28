@@ -50,6 +50,7 @@ warning, and the wind and ocean fields come from separate models, not a coupled 
 | Phone layout: a ring of choices under the thumb, sheets, exact touch rotation and pinch | **implemented**; checked at nine emulated screen sizes and with text up to 200 %, [not yet on a physical phone](docs/visualization.md#phones) |
 | The observatory: any colour, shape and movement combined; named places; sections beside the globe; dye, cuts, the sounding line; two experiments; a voyage in eight stations | **implemented, tested and on the public site** ([design](docs/design/unified-2026-12.md), [what each view can and cannot say](docs/instruments.md), [roadmap](docs/roadmap.md)) |
 | One gesture for dye, oil, a person and a raft; 72 h of drift with doubt, on one shared coast; the oil of 2010 as a past event (`pelagos/drift.py`, `pelagos/coast.py`, `pelagos/events.py`) | **implemented and tested on an experimental branch**; browser and Python agree; not on the public site |
+| The quiet page: press the sea, and it says what became of the dye; what lies beneath it; a sea-level room for Norfolk on NOAA's maps ([design](docs/design/press-2026-12.md)) | **implemented and tested on an experimental branch**; not on the public site |
 | Publishing pipeline, public/admin separation, [threat model](docs/threat-model.md) | implemented; [the public site](https://v1has.github.io/project-pelagos/) is static |
 | Wind-conditioning ocean experiment | draft plan only (M6) |
 | Cinematic export | pending (M7; low-res preview first) |
