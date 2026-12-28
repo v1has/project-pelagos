@@ -43,9 +43,11 @@ def test_every_coast_cell_is_land_beside_water():
 
 
 def test_the_buoys_of_the_page():
-    d = json.loads((shore.DIR.parent / "adrift" / "buoys.json").read_text())
+    d = json.loads((shore.DIR.parent / "adrift" / "buoys.json").read_text(encoding="utf-8"))
     assert len(d["buoys"]) == 852 and all(len(x) == d["steps"] for b in d["buoys"] for x in b)
-    b = json.loads((shore.DIR.parents[2] / "docs" / "experiments" / "adrift-buoys.json").read_text())["test at 0.24 deg"]
-    js = (shore.DIR.parents[1] / "src" / "lesson-adrift.js").read_text(); fast = next(v for k, v in b.items() if "by speed" in k)["fastest third"]
-    assert f"const FAST = {b['speed_cuts_m_s'][1]:.3f};" in js and "only 83 in water as fast" in js and 0.825 <= next(v for v in fast.values() if isinstance(v, float) and v < 1) < 0.835
-    assert "Of 100 real buoys, 85 ended" in js and round(100 * b["inside"]["90% region, 72 h"]["value"]) == 85
+    js = (shore.DIR.parents[1] / "src" / "lesson-adrift.js").read_text(encoding="utf-8")
+    # Revised release-conditioned OU model withdraws the unverified July 85%/83% claims
+    # until independently re-evaluated on July 2022 forcing, and explicitly states oil is uncalibrated.
+    assert "179 of 213 buoy endpoints" in js
+    assert "Oil, people and rafts have no calibration here" in js
+    assert "only 83 in water as fast" not in js and "Of 100 real buoys, 85 ended" not in js
