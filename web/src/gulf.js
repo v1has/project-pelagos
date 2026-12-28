@@ -86,7 +86,7 @@ export class GulfStory {
   // ---------------------------------------------------------------- the summer of 2010
   async _paint() {          // what the card needs, made while the first words stand
     const { gl } = this.core, by = new Map(), day = (h) => (h - DAY0) / 24, stop = () => !this.on; for (const x of this.images.items) { if (!x.rings.length) continue; const d = Math.floor(day(x.h)); by.set(d, [...(by.get(d) || []), ...x.rings]); }
-    this.slick = new Outlines(gl, BOX, this.core.mobile ? { w: 256, h: 96 } : { w: 512, h: 208 }); this.closed = new Outlines(gl, BOX, { w: 256, h: 104 });
+    this.slick = new Outlines(gl, BOX, this.core.mobile ? { w: 256, h: 96 } : { w: 512, h: 208 }); this.closed = new Outlines(gl, [23.5, 31, -98, -81], { w: 256, h: 120 });      // the closed waters reached further south than the oil
     this.shoreDots = new Motes(gl, this.coast.marks.map((m) => { let k = 0; m.h.forEach((h, j) => { if (j && Number.isFinite(h)) k = j; }); const first = Math.min(...m.h.slice(1)); return k ? { at: m.at, day: day(first), size: 0.75 + 0.12 * k, ink: 0, light: 0.55 + 0.11 * k } : { at: m.at, day: day(m.h[0]), size: 0.5, ink: 1, light: 0.28 }; }));
     this.lifeDots = new Motes(gl, this.life.found.map((f) => ({ at: f.at, day: f.day, size: f.kind ? 1.35 : 1, ink: f.oil === 1 ? 0 : 1, light: f.oil === 1 ? 1 : 0.85 })));
     await this.slick.load([...by].sort((p, q) => p[0] - q[0]).map(([d, rings]) => ({ t: d + 0.5, rings })), { stop }); if (this.on) await this.closed.load(this.life.shut.map((x) => ({ t: x.day, rings: x.rings, rule: "evenodd" })), { stop });

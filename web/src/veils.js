@@ -55,12 +55,15 @@ export class Outlines extends Veil {
   constructor(gl, box, { w = 384, h = 256 } = {}) {
     super(gl, `
 uniform sampler2DArray uDays; uniform sampler2D uFirst; uniform vec4 uBox; uniform float uA, uB, uW, uSure, uNow, uStain, uKind, uPx; uniform vec3 uIn, uOut;
+// The day of the first oil is a number per cell, so not the days but what follows from them is blended between the four nearest cells.
+float by(ivec2 c) { float d = texelFetch(uFirst, clamp(c, ivec2(0), textureSize(uFirst, 0) - 1), 0).r * 255.0; return d < 254.5 ? smoothstep(0.0, 1.5, uNow - d) : 0.0; }
+float stained(vec2 at) { vec2 p = at * vec2(textureSize(uFirst, 0)) - 0.5, f = fract(p); ivec2 c = ivec2(floor(p)); return mix(mix(by(c), by(c + ivec2(1, 0)), f.x), mix(by(c + ivec2(0, 1)), by(c + 1), f.x), f.y); }
 void main() {
   vec3 q = place(); if (q.z < 0.0) discard; vec2 at = vec2((q.y - uBox.z) / (uBox.w - uBox.z), (uBox.y - q.x) / (uBox.y - uBox.x)); if (any(lessThan(at, vec2(0.0))) || any(greaterThan(at, vec2(1.0)))) discard;
   vec2 m = mix(texture(uDays, vec3(at, uA)).rg, texture(uDays, vec3(at, uB)).rg, uW); float e = max(fwidth(m.r), 0.02), body = smoothstep(0.5 - e, 0.5 + e, m.r), rim = 1.0 - smoothstep(0.0, 1.6 * uPx * e, abs(m.r - 0.5) - e);
   vec4 c;
   if (uKind < 0.5) {               // oil: a lit rim, darker towards the middle, and the faint stain of everywhere it has ever been seen
-    float seen = texture(uFirst, at).r * 255.0, stain = seen < 254.5 ? smoothstep(0.0, 1.5, uNow - seen) : 0.0; vec3 oil = mix(uOut, uIn, smoothstep(0.55, 1.0, m.g));
+    float stain = smoothstep(0.2, 0.8, stained(at)); vec3 oil = mix(uOut, uIn, smoothstep(0.55, 1.0, m.g));
     float a = body * (0.50 + 0.26 * uSure); c = vec4(oil * a, a); c += vec4(uOut * 1.25, 0.6) * rim * 0.55 * uSure; float g = smoothstep(0.12, 0.5, m.g) * (1.0 - body); c += vec4(uOut * 0.22 * g, 0.0); c = c + vec4(uOut * 0.13, 0.13) * stain * uStain * (1.0 - c.a);
   } else {                         // a closed water: darkened, ruled with fine lines, and an edge
     float s = fract((gl_FragCoord.x + gl_FragCoord.y) / (11.0 * uPx)), rule = 1.0 - smoothstep(0.06, 0.14, abs(s - 0.5)); float a = body * (0.16 + 0.16 * rule); c = vec4(uOut * a, a) + vec4(uOut, 1.0) * rim * 0.8;
