@@ -41,10 +41,12 @@ export class Quiet {
   }
 
   start() {
+    document.getElementById("globe").setAttribute("aria-label", "Interactive globe. Drag or use the arrow keys to turn it, press the sea or Enter to let dye go.");
     const { core } = this; this.on = true; this.root.hidden = false; document.body.classList.add("open-sea"); core.S.story = STORY; this.speed = core.S.speed; core.S.speed = 8; core.S.trail = 1; core.tapped = (ll) => this.press(ll);
     core.washDye(); core.setPicked(null); core.setScene({ current: true }, { fresh: true }); if (core.dye) core.dye.hidden = false; this._rest();
   }
   stop() {
+    document.getElementById("globe").setAttribute("aria-label", "Interactive globe. Drag to turn, press a place to ask about it, hold the sea to pour dye.");
     const { core } = this; this._up(); this.on = false; this.root.hidden = true; document.body.classList.remove("open-sea"); core.S.story = null; core.tapped = null; core.S.speed = this.speed; core.washDye(); this.tale = null; core.home(); core.setPlaying(true);
   }
 
