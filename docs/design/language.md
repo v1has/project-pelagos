@@ -16,7 +16,7 @@ the science did not change.
 | What can be pressed is a piece of scale | the scale bar in the margin | a word on a small divided bar. Hollow: can be taken. Filled: is taken. White: the way on |
 | Magenta is the visitor's ink | chart corrections and tracks are printed or drawn in magenta | choices, transects, guesses, needles of the arcs; nothing that Pelagos says by itself |
 | Blue on land is low ground | blue is shallow water on a chart | ground lower than a level that is named beside it; not a flood |
-| A wave runs from violet to white | none: chosen so that height reads without the hue | trough violet, still water black, crest turquoise to white ([one world](world-2026-12.md)) |
+| A wave is cream above and blue below | none | crest cream, still water black, trough blue; the same two hues in the light on its slopes ([one world](world-2026-12.md)) |
 | Colour comes from the data | | no accent colour. All other colours are ramps, and each has its key |
 | Solid, dashed, dotted | surveyed, approximate and supposed coastlines | *measured*, *model*, *thought experiment*, always with the words |
 | A lead shows where one is | the weight of a sounding line | scenes of an experiment, the sounding line, the crosshair of a section |

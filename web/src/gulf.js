@@ -61,20 +61,27 @@ export function called(name) {
 // Coasts by name, the most touched first.
 export function named(places) { const m = new Map(); for (const p of places) if (p.name) m.set(p.name, (m.get(p.name) || 0) + p.n); return [...m].sort((a, b) => b[1] - a[1]).map(([n]) => n); }
 
+// The records of 2010, read once. The story asks for them while the scene before still stands (quiet.early): reading takes a tenth of a second
+// or two, and that should not fall into a flight.
+let records = null;
+export function warm() {
+  const json = async (f, max) => JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(await fetchLimited(f, max)));
+  records ||= Promise.all([loadEvent("dwh-2010"), json("data/shores/life.json", 2e6).then(readLife), json("data/shores/past.json", 1e5).then(readPast)]); records.catch(() => { records = null; }); return records;
+}
+
 export class GulfStory {
   constructor(quiet) { Object.assign(this, { quiet, core: quiet.core, on: false, phase: "", day: 0, t: 0, told: -1, runs: null, hits: [], turn: 0, cache: {}, from: null }); this.cv = el("canvas", { class: "trace dots", width: "640", height: "270", role: "img" }); }
   name = "oil";
   // Near: a scene one leaves by drawing back from it (world.js).
   get near() { return !["", "coming", "anywhere", "broken"].includes(this.phase); }
-  get credit() { return ["anywhere", "loading", "running", "landed", "month"].includes(this.phase) ? "Currents: HYCOM. Wind: ERA5. Drift: 1 to 4 % of the wind, doubt fitted on drifting buoys. An experiment, not a forecast." : this.core.mobile ? "Records, no model. Satellite outlines, blended from day to day, and surveys: NOAA. Birds: US Fish and Wildlife." : "Records, no model. Satellite outlines, blended from day to day, shore surveys, closures, turtles, dolphins: NOAA. Birds: US Fish and Wildlife."; }
+  get credit() { return ["anywhere", "loading", "running", "landed", "month"].includes(this.phase) ? "Currents: HYCOM. Wind: ERA5. Drift: 1 to 4 % of the wind, doubt fitted on drifting buoys. An experiment, not a forecast." : this.core.mobile ? "Records, no model. Satellite outlines of three days at a time, blended, and surveys: NOAA. Birds: US Fish and Wildlife." : "Records, no model. Satellite outlines of three days at a time, blended, shore surveys, closures, turtles, dolphins: NOAA. Birds: US Fish and Wildlife."; }
   say(...a) { this.quiet.say(...a); }
 
   async open() {
     const { core } = this; this.on = true; this.phase = "coming"; this.was = core.S.t; const begun = performance.now(), way = !core.still && angleBetween([core.cam.lat, core.cam.lon], [31, -77.5]) < 0.2;
     // The dye went in beside the Gulf Stream. Its water comes around Florida, out of the Gulf of Mexico: one goes there against the current.
     if (way) { this.say("Follow the water back.", "Upstream, around Florida, into the Gulf of Mexico."); core.setScene({ current: true }, { fresh: true }); core.flyTo(24.4, -81.6, this.far(0.3), 3.6); } else { this.say("The Gulf of Mexico.", ""); core.flyTo(...this._start(), 2.6); }
-    const json = async (f, max) => JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(await fetchLimited(f, max)));
-    try { const [e, life, past] = await Promise.all([loadEvent("dwh-2010"), json("data/shores/life.json", 2e6).then(readLife), json("data/shores/past.json", 1e5).then(readPast)]); if (!this.on) return false; Object.assign(this, { e, life, past, images: e.layers.images, coast: e.layers.coast }); }
+    try { const [e, life, past] = await warm(); if (!this.on) return false; Object.assign(this, { e, life, past, images: e.layers.images, coast: e.layers.coast }); }
     catch (x) { console.warn(x); this.say("It cannot be shown here.", "The records could not be loaded.", [["back to the sea", () => this.quiet.leave(), true]]); this.phase = "broken"; return false; }
     for (const s of this.life.shut) s.km2 = s.rings.reduce((a, r) => a + area(r), 0);
     core.setGuest({ tap: (ll, x, y) => this.press(ll, x, y), draw: (view, scale, px) => this.draw(view, scale, px), frame: (dt) => this.step(dt), ...(this.coastPlace ? { coastPlace: this.coastPlace } : {}) }); this._paint().catch((x) => console.warn(x)); const wait = (way ? 3300 : 0) - (performance.now() - begun); if (wait > 0) await new Promise((ok) => setTimeout(ok, wait)); if (!this.on) return false; if (this.phase === "coming") this.summer(); return true;
@@ -89,10 +96,10 @@ export class GulfStory {
     this.slick = new Outlines(gl, BOX, this.core.mobile ? { w: 256, h: 96 } : { w: 512, h: 208 }); this.closed = new Outlines(gl, [23.5, 31, -98, -81], { w: 256, h: 120 });      // the closed waters reached further south than the oil
     this.shoreDots = new Motes(gl, this.coast.marks.map((m) => { let k = 0; m.h.forEach((h, j) => { if (j && Number.isFinite(h)) k = j; }); const first = Math.min(...m.h.slice(1)); return k ? { at: m.at, day: day(first), size: 0.75 + 0.12 * k, ink: 0, light: 0.55 + 0.11 * k } : { at: m.at, day: day(m.h[0]), size: 0.5, ink: 1, light: 0.28 }; }));
     this.lifeDots = new Motes(gl, this.life.found.map((f) => ({ at: f.at, day: f.day, size: f.kind ? 1.35 : 1, ink: f.oil === 1 ? 0 : 1, light: f.oil === 1 ? 1 : 0.85 })));
-    await this.slick.load([...by].sort((p, q) => p[0] - q[0]).map(([d, rings]) => ({ t: d + 0.5, rings })), { stop }); if (this.on) await this.closed.load(this.life.shut.map((x) => ({ t: x.day, rings: x.rings, rule: "evenodd" })), { stop });
+    await this.slick.load([...by].sort((p, q) => p[0] - q[0]).map(([d, rings]) => ({ t: d + 0.5, rings })), { stop, keep: 3 }); if (this.on) await this.closed.load(this.life.shut.map((x) => ({ t: x.day, rings: x.rings, rule: "evenodd" })), { stop });
   }
   summer(from = 0) {
-    const { core } = this; Object.assign(this, { phase: "summer", s: from, told: "", runs: null, light: this.light || [0, 0, 0, 0], asked: 0 }); this.dye?.clear(); core.setScene({}, { fresh: true }); core.setPlaying(false); this.quiet.anchor = null;
+    const { core } = this; core.melt(1.2); Object.assign(this, { phase: "summer", s: from, told: "", runs: null, light: this.light || [0, 0, 0, 0], asked: 0 }); this.dye?.clear(); core.setScene({}, { fresh: true }); core.setPlaying(false); this.quiet.anchor = null;
     this.quiet.follow(() => this._view(), 2.6); this._words();
   }
   // Where the camera wants to be: from the view of one beat into that of the next, without a stop.
@@ -113,7 +120,7 @@ export class GulfStory {
     const { b, day } = beatAt(this.s), d = Math.max(0, Math.floor(day)), key = `${b.id}${d}`; if (key === this.told) return; this.told = key; const { quiet, life } = this, date = b.id === "rig" ? "20 April 2010." : `${dayOf(DAY0 + 24 * d + 12, true)}.`, thousand = (x) => `${n0(x / 1000)} thousand km²`; let text = "", small = "";
     if (b.id === "rig") text = "In the Gulf of Mexico a drilling rig explodes. Eleven people die.";
     else if (b.id === "well") text = "From the broken well, 1 500 metres down, oil runs into the sea.";
-    else if (b.id === "oil") { const c = this.slick?.covers(day) || 0; text = c > 132e3 ? "By now oil has been seen, at one time or another, on more water than Greece has land." : c > 41300 ? "By now oil has been seen, at one time or another, on more water than Switzerland has land." : "Orange: oil on the water, as satellites saw it."; small = c > 1500 ? `Seen so far on ${thousand(c)}.` : ""; }
+    else if (b.id === "oil") { const c = this.slick?.covers(day) || 0; text = c > 132e3 ? "By now oil has been seen, at one time or another, on more water than Greece has land." : c > 41300 ? "By now oil has been seen, at one time or another, on more water than Switzerland has land." : "Orange: where satellites saw oil within the last three days."; small = c > 1500 ? `Seen so far on ${thousand(c)}.` : ""; }
     else if (b.id === "shut") { const s = this._shut(day); text = "Fishing is forbidden, further and further out."; small = s ? `Closed: ${thousand(s.km2)} of sea.` : ""; }
     else if (b.id === "shore") { let n = 0; for (const m of this.coast.marks) if (Math.min(...m.h.slice(1)) <= DAY0 + 24 * day) n++; text = "It reaches the land. Each spark is a piece of shore where people walking it found oil."; small = `${n0(n)} places so far.`; }
     else if (b.id === "life") { const k = [0, 0, 0]; for (const f of life.found) { if (f.day > day) break; k[f.kind]++; } text = "And each light is an animal that somebody found. Orange, if there was oil on it."; small = `${k.map((x, i) => `${n0(x)} ${KIND[i]}`).join(", ")}.`; }
@@ -150,12 +157,12 @@ export class GulfStory {
   // The same well, in the sea and the wind this page has: the question the summer leaves behind.
   async here() { this.runs = null; await this.pour([this.e.source.lat, this.e.source.lon], { well: true, name: "And from here?", at: [this.e.source.lat, this.e.source.lon] }); }
   anywhere() {
-    const { core } = this; this.turn++; this.dye?.clear(); Object.assign(this, { phase: "anywhere", runs: null, hits: [], towns: [], from: null }); this.quiet.anchor = null; core.setScene({ current: true }, { fresh: true }); core.S.t = this.was; core.setPlaying(true); core.flyTo(24, -40, core.fitted, core.still ? 0.01 : 2.6);
+    const { core } = this; core.melt(); this.turn++; this.dye?.clear(); Object.assign(this, { phase: "anywhere", runs: null, hits: [], towns: [], from: null }); this.quiet.anchor = null; core.setScene({ current: true }, { fresh: true }); core.S.t = this.was; core.setPlaying(true); core.flyTo(24, -40, core.fitted, core.still ? 0.01 : 2.6);
     this.say("From where?", "Press the sea, and oil runs into it there. White rings: places where that has happened.", [], "An experiment in the sea and the wind of January 2022."); this.quiet.follow(null); this.quiet.world?.ready(30);
   }
   async pour(ll, past = null) {
     const { core } = this; if (!past && core.onLand(...ll)) { if (this.phase === "anywhere") this.say("That is land.", "Press the sea.", [], "An experiment in the sea and the wind of January 2022."); return; } if (this.phase === "running" || this.phase === "loading") return;
-    const turn = ++this.turn, first = !this.force; Object.assign(this, { phase: "loading", from: ll, spill: past, runs: null, hits: [], towns: [], t: 0 }); this.dye?.clear(); this.quiet.anchor = { at: ll, rad: 16 }; if (!core.S.scene?.current) core.setScene({ current: true }, { fresh: true }); core.setPlaying(false);
+    const turn = ++this.turn, first = !this.force; core.melt(1.2); Object.assign(this, { phase: "loading", from: ll, spill: past, runs: null, hits: [], towns: [], t: 0 }); this.dye?.clear(); this.quiet.anchor = { at: ll, rad: 16 }; if (!core.S.scene?.current) core.setScene({ current: true }, { fresh: true }); core.setPlaying(false);
     this.say(past?.well ? past.name : past ? `${past.name}, ${past.year}.` : "Oil runs into the sea.", past?.well ? "Where would oil from this place go within 72 hours? Nobody can say it once and for all. One can let it go in a sea that is known: that of January 2022." : past ? `${past.tonnes ? `${n0(past.tonnes)} tonnes of oil were lost ${past.where}.` : `Oil ran into the sea ${past.where}.`} What if it happened in January 2022?` : "Fetching three days of currents and wind.", [], past && !past.well ? "Place: NOAA IncidentNews. Tonnes: ITOPF, with what burned or stayed in the wreck." : ""); core.flyTo(ll[0], ll[1], this.far(0.13), core.still ? 0.01 : 2.4);
     try {
       this.force ||= new Forcing(core.src.ocean, core.src.ref); this.t0 = this.force.first; const T = this.t0 + HOURS, began = performance.now(), [shore] = await Promise.all([loadShore(), this.force.load(this.t0, T, undefined, ll)]); if (turn !== this.turn) return; this.shore = shore; this.landAt = (await core.coastAt(ll[0], ll[1], shore.land)) || shore.land; if (turn !== this.turn) return;
@@ -193,7 +200,7 @@ export class GulfStory {
         const few = 0.01 * h.wet; runs.push({ way, share: h.share, first: h.first, land: h.share > 0.01 }); for (const p of h.places) { if (p.n < few && h.share <= 0.01) continue; const key = `${Math.round(p.at[0] * 10)}/${Math.round(p.at[1] * 10)}`, q = all.get(key) || { ...p, n: 0, starts: 0 }; q.starts++; q.n += p.n; q.first = Math.min(q.first, p.first); all.set(key, q); }
         this.runs = runs; this.hits = [...all.values()]; this.quiet.still(`Start ${k + 1} of ${n}`); await new Promise((ok) => requestAnimationFrame(ok)); if (turn !== this.turn) return;
       }
-      this.phase = "month"; this.towns = this._towns(this.hits); this.dye?.clear(); const land = runs.filter((r) => r.land).length, by = new Map(); for (const [k] of all) { const p = all.get(k); if (p.name) by.set(p.name, Math.max(by.get(p.name) || 0, p.starts)); } const top = [...by].sort((a, b) => b[1] - a[1]).slice(0, 3);
+      core.melt(); this.phase = "month"; this.towns = this._towns(this.hits); this.dye?.clear(); const land = runs.filter((r) => r.land).length, by = new Map(); for (const [k] of all) { const p = all.get(k); if (p.name) by.set(p.name, Math.max(by.get(p.name) || 0, p.starts)); } const top = [...by].sort((a, b) => b[1] - a[1]).slice(0, 3);
       this.quiet.world?.ready(12); const acts = [["from anywhere else", () => this.anywhere()]], fine = `${n} starts, twelve hours apart, in one January. Another season has other winds. An experiment, not a map of danger.`;
       this.say(land === 0 ? "Never a coast." : land === n ? "Every time a coast." : `${land} times out of ${n}.`, land === 0 ? `${n} times it stays at sea for three days.` : `${land === n ? "Whenever it had begun, some of it touches land within three days" : "So often some of it touches land within three days; the other times it stays at sea"}. Most often: ${top.map(([a, b]) => `${a} (${b})`).join("; ") || "coasts without a name in our data"}.`, acts, fine); this._frameAll([...runs.map((r) => r.way.at(-1)), ...this.hits.map((p) => p.at)]);
     } catch (e) { console.warn(e); if (turn === this.turn) { this.phase = "landed"; this.say("It did not come.", "Ten days of sea and wind could not be loaded.", [["from anywhere else", () => this.anywhere(), true]]); } }

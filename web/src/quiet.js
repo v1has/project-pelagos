@@ -187,9 +187,9 @@ export class Quiet {
 
   // ---------------------------------------------------------------- what reaches a shore: a story of its own on the same Earth
   // It brings open, close, press, key, ink; it speaks through say, points with anchor {at, rad}, and leaves through leave.
-  early(name) { bring(name).catch(() => { /* asked for again when it is needed */ }); }
+  early(name) { bring(name).then((M) => M.warm?.()).catch(() => { /* asked for again when it is needed */ }); }
   async enter(name, arg = null) {
-    const { core } = this; if (!this.on) return; if (this.act?.scene === name && this.act.enter) { this.act.enter(arg); return; } const turn = (this.turn_ = (this.turn_ || 0) + 1); this.leaving_ = true; this._drop(); this._up(); core.untilt(); if (name !== "oil") core.washDye(); this.tale = null; this.box.classList.remove("first"); document.body.classList.add("telling");
+    const { core } = this; if (!this.on) return; core.melt(); if (this.act?.scene === name && this.act.enter) { this.act.enter(arg); return; } const turn = (this.turn_ = (this.turn_ || 0) + 1); this.leaving_ = true; this._drop(); this._up(); core.untilt(); if (name !== "oil") core.washDye(); this.tale = null; this.box.classList.remove("first"); document.body.classList.add("telling");
     const M = await core.toLoad(() => bring(name)); this.leaving_ = false; if (!M || !this.on || turn !== this.turn_) return; core.washDye(); const act = new (M.WaveStory || M.RisingStory || M.GulfStory || M.ClimbStory)(this, name); act.scene = name; this.act = act; this.world.at = name; this.world.come(); this.world.show(); this.page.layout(); await act.open(arg);
   }
   // The view goes where a scene wants it, as long as no hand is on the globe; some seconds after the last one it goes on. want(): [lat, lon, distance].
@@ -214,7 +214,7 @@ export class Quiet {
   // Back to the first scene, with everything that was found; and the end of the story, which is the same place, all of it open.
   water() { const known = this.tried; this.away(false); if (known) { this.presses = 0; this.press(FIRST); } }
   finale() { this.away(false); this.world.at = "level"; this.world.show(); this.say("One water.", "It carries for days, it strikes within hours, it climbs for lifetimes. Now it is yours: press the sea, or a light.", [["all instruments", () => this.desk()]]); }
-  away(left = true) { const { core } = this; if (left && this.act) this.world.left(); this.turn_ = (this.turn_ || 0) + 1; this.world.wait = null; this.told_ = 0; this.adrift = false; this._drop(); this._up(); core.untilt(); core.washDye(); this.tale = null; core.setScene({ current: true }, { fresh: true }); core.setPlaying(true); this.page.layout(); core.home(); this._rest(); }
+  away(left = true) { const { core } = this; core.melt(); if (left && this.act) this.world.left(); this.turn_ = (this.turn_ || 0) + 1; this.world.wait = null; this.told_ = 0; this.adrift = false; this._drop(); this._up(); core.untilt(); core.washDye(); this.tale = null; core.setScene({ current: true }, { fresh: true }); core.setPlaying(true); this.page.layout(); core.home(); this._rest(); }
   // To the streets where the sea comes up: a page of its own (sea-level/).
   toTown(t) { const { core } = this; if (this.leaving) return; this.leaving = true; this._up(); core.washDye(); this.anchor = null; setTimeout(() => { document.body.classList.add("going"); setTimeout(() => (location.href = `sea-level/?at=${t.id}`), core.still ? 0 : 450); }, core.still ? 0 : 200); addEventListener("pageshow", (e) => { if (e.persisted) { this.leaving = false; document.body.classList.remove("going"); this.away(); } }, { once: true }); }
 

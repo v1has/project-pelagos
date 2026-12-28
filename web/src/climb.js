@@ -35,7 +35,7 @@ export const CITIES = [
   { id: "shanghai", name: "Shanghai", at: [31.225, 121.49], long: 28, from: [0.5, 0.52],
     keys: [[0, { x: 0, y: 0, bearing: 24, lean: 10, far: 34 }], [7, { x: -1.5, y: 0, bearing: 30, lean: 34, far: 24 }], [17, { x: -2.5, y: 0.6, bearing: 66, lean: 70, far: 14 }], [28, { x: 0, y: 0, bearing: 96, lean: 40, far: 26 }]],
     words: [[0, "Shanghai.", "It sank too, and earlier."], [7, "A bowl under the old city.", "By 1965 the middle had gone down by as much as 2.6 metres, for the same reason: wells. Blue: ground lower than two metres above the sea."], [17, "Then it almost stopped.", "Fewer wells, and water was put back into the ground. In 1965 it sank by 38 millimetres a year, since then by 7 or less.", FINE]],
-    set(c, s) { c.level = 2; c.mark = 0.9 * up(s, 7, 11); c.tall = 0.04 + 0.16 * up(s, 7, 15); c.floor = 0; } },
+    set(c, s) { c.level = 2; c.mark = 0.9 * up(s, 7, 11); c.tall = 0.04 + 0.08 * up(s, 7, 15); c.floor = 0; } },
   { id: "venice", name: "Venice", at: [45.437, 12.335], long: 38, from: [0.49, 0.5],
     keys: [[0, { x: 0, y: 0.2, bearing: -8, lean: 14, far: 14 }], [6, { x: 0, y: 0, bearing: -22, lean: 56, far: 7.4 }], [24, { x: 0.4, y: -0.3, bearing: 28, lean: 60, far: 6.4 }], [38, { x: 0.6, y: -0.6, bearing: 48, lean: 46, far: 10 }]],
     words: [[0, "Venice.", "High tide has always come into the streets here. Now and then."], [6, null, null], [25, null, null], [34, "Now it stays outside.", "Since 2020 gates rise from the bottom of the lagoon when the sea does. They have to be shut more and more often.", "Tides of 110 cm and more, measured. ISPRA and the city of Venice."]],
@@ -57,7 +57,7 @@ export const CITIES = [
 const line = (g, a, b, c, d) => { g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); }, label = (ink, t, x, y, align) => ink.text(t, x, y, { size: 13.5, color: "#fff", align });
 function person(g, x, y, h) { const r = 0.085 * h; g.fillStyle = "#fff"; g.beginPath(); g.arc(x, y - h + r, r, 0, 7); g.fill(); g.save(); g.lineCap = g.lineJoin = "round"; g.strokeStyle = "#fff"; g.lineWidth = 0.12 * h; line(g, x, y - 0.74 * h, x, y - 0.47 * h); g.lineWidth = 0.065 * h; line(g, x, y - 0.47 * h, x - 0.07 * h, y - 0.03 * h); line(g, x, y - 0.47 * h, x + 0.07 * h, y - 0.03 * h); line(g, x - 0.05 * h, y - 0.74 * h, x - 0.13 * h, y - 0.45 * h); line(g, x + 0.05 * h, y - 0.74 * h, x + 0.13 * h, y - 0.45 * h); g.restore(); }
 function post(ink, c, at, show, draw) {
-  if (show < 0.02) return; const [x, y] = c.km(at), p = c.locate(x, y, c.height(x, y) || 0); if (!p) return; const g = ink._on(), lift = innerHeight * 0.1, px = clamp(p[0] + 30, 90, innerWidth - 230), py = clamp(p[1] - lift, 240, innerHeight - 170); g.save(); g.globalAlpha = show; g.setLineDash([]); g.lineCap = "round"; g.strokeStyle = "rgba(255,255,255,0.55)"; g.lineWidth = 1; line(g, p[0], p[1], px + 20, py + 4); g.beginPath(); g.arc(p[0], p[1], 4, 0, 7); g.fillStyle = "#fff"; g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 1.4; draw(g, px, py, 1); g.restore();
+  if (show < 0.02) return; const [x, y] = c.km(at), p = c.locate(x, y, c.stand(x, y)); if (!p) return; const g = ink._on(), lift = innerHeight * 0.1, px = clamp(p[0] + 30, 90, innerWidth - 230), py = clamp(p[1] - lift, 240, innerHeight - 170); g.save(); g.globalAlpha = show; g.setLineDash([]); g.lineCap = "round"; g.strokeStyle = "rgba(255,255,255,0.55)"; g.lineWidth = 1; line(g, p[0], p[1], px + 20, py + 4); g.beginPath(); g.arc(p[0], p[1], 4, 0, 7); g.fillStyle = "#fff"; g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 1.4; draw(g, px, py, 1); g.restore();
 }
 // A hundred years of tides as a row of small strokes: one for each year, as long as there were tides that came in.
 function bars(ink, year, W, H, show) {
@@ -148,7 +148,7 @@ export class ClimbStory {
 
   // ---------------------------------------------------------------- up to the plateau
   roof() {
-    const { core } = this; this.phase = "roof"; this.s = 0; this.told = ""; this.tall0 ??= core.S.tall.floor; core.S.tall.floor = 14; core.S.flood = 0; core.setScene({ surface: "floor", shape: "floor" }, { fresh: true }); const w = WAY[0]; core.travel([w[1], w[2]], { look: { toward: w[3], lean: w[4], far: w[5] * this._wide() }, seconds: core.still ? 0.01 : 3 }); this.say(ROOF[0][1], ROOF[0][2]); return true;
+    const { core } = this; core.melt(1.2); this.phase = "roof"; this.s = 0; this.told = ""; this.tall0 ??= core.S.tall.floor; core.S.tall.floor = 14; core.S.flood = 0; core.setScene({ surface: "floor", shape: "floor" }, { fresh: true }); const w = WAY[0]; core.travel([w[1], w[2]], { look: { toward: w[3], lean: w[4], far: w[5] * this._wide() }, seconds: core.still ? 0.01 : 3 }); this.say(ROOF[0][1], ROOF[0][2]); return true;
   }
   _wide() { return innerWidth < innerHeight ? 1.7 : 1; }
   height(lat, lon) { const { d, grid: g, scales } = this.ground, r = clamp((lat - g.lat0) / g.dlat, 0, g.nlat - 1.001), c = (((lon - g.lon0) / g.dlon) % g.nlon + g.nlon) % g.nlon, i = Math.floor(r), j = Math.floor(c), a = r - i, b = c - j, v = (y, x) => d[2 * (y * g.nlon + (x % g.nlon))] * scales[0]; return (v(i, j) * (1 - b) + v(i, j + 1) * b) * (1 - a) + (v(i + 1, j) * (1 - b) + v(i + 1, j + 1) * b) * a; }
@@ -159,7 +159,7 @@ export class ClimbStory {
 
   // ---------------------------------------------------------------- the sea at any height
   level() {
-    const { core, quiet } = this; this.phase = "level"; this.s = 0; this.told = ""; this.free = null; this.sums ||= hypsometry(this.ground.d, this.ground.grid, this.ground.scales[0]); this.tall0 ??= core.S.tall.floor; core.S.tall.floor = 12; if (core.tilt) core.untilt(); core.setScene({ surface: "floor", shape: "floor" }, { fresh: true }); core.S.flood = 0; document.body.classList.add("level");
+    const { core, quiet } = this; core.melt(1.2); this.phase = "level"; this.s = 0; this.told = ""; this.free = null; this.sums ||= hypsometry(this.ground.d, this.ground.grid, this.ground.scales[0]); this.tall0 ??= core.S.tall.floor; core.S.tall.floor = 12; if (core.tilt) core.untilt(); core.setScene({ surface: "floor", shape: "floor" }, { fresh: true }); core.S.flood = 0; document.body.classList.add("level");
     if (!this.scale) { this.range = el("input", { type: "range", min: "0", max: "1000", step: "1", "aria-label": "how high the sea stands" }); this.range.addEventListener("input", () => { this.free = fromScale(this.range.value / 1000); if (Math.abs(this.free) < 4) this.free = 0; quiet.world.touch(); this.told = ""; }); this.scale = el("div", { id: "level" }, el("div", { class: "marks" }, MARKS.map(([m, t]) => { const b = button(t, () => { this.free = m; quiet.world.touch(); this.told = ""; }, { class: "tick" }); b.style.setProperty("--y", `${100 * toScale(m)}%`); return b; })), this.range); this.out = el("b"); this.scale.append(this.out); quiet.root.append(this.scale); }
     this.hands = core.cam.hands; quiet.follow(() => { const [a, b, x] = track(TIDE, this.s), e = ease(x); let d = ((b[3] - a[3] + 540) % 360) - 180; return [a[2] + (b[2] - a[2]) * e, a[3] + d * e, 1 + (core.fitted - 1) * (a[4] + (b[4] - a[4]) * e)]; }, 2.4); return true;
   }
@@ -194,6 +194,6 @@ export class ClimbStory {
       const top = TOPS.find((t) => s >= t[0] && s < t[1]); if (top) mast(top[2], top[3], top[4], top[5]); else mast(tilt.lat, tilt.lon, `${n0(this.up > 200 ? Math.round(this.up / 50) * 50 : Math.round(this.up / 5) * 5)} m`); return;
     }
     if (this.name !== "land" || this.shown < 0.6 || !this.city.c) return; const now = performance.now(); this.place.ink?.(ink, this.city, this.s, innerWidth, innerHeight); this.spots = this.spots.filter((q) => now - q.born < 6000);
-    for (const q of this.spots) { const p = this.city.locate(q.at[0], q.at[1], q.h); if (!p) continue; const g = ink._on(); g.globalAlpha = Math.min(1, (6000 - (now - q.born)) / 700); g.fillStyle = "#fff"; g.beginPath(); g.arc(p[0], p[1], 3.5, 0, 7); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 1.2; g.setLineDash([]); line(g, p[0], p[1], p[0], p[1] - 34); ink.text(q.t, p[0] + 7, p[1] - 32, { size: 15, color: "#fff" }); g.globalAlpha = 1; }
+    for (const q of this.spots) { const p = this.city.locate(q.at[0], q.at[1], this.city.stand(...q.at)); if (!p) continue; const g = ink._on(); g.globalAlpha = Math.min(1, (6000 - (now - q.born)) / 700); g.fillStyle = "#fff"; g.beginPath(); g.arc(p[0], p[1], 3.5, 0, 7); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 1.2; g.setLineDash([]); line(g, p[0], p[1], p[0], p[1] - 34); ink.text(q.t, p[0] + 7, p[1] - 32, { size: 15, color: "#fff" }); g.globalAlpha = 1; }
   }
 }

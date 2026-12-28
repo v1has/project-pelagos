@@ -1,7 +1,8 @@
 // The engine under every Pelagos page: data, the clock, the scene and its transitions, instruments
 // and what a hand on the globe does. It knows nothing of the page around it. A page listens to
 // events, sets scenes and says how much of the screen the globe may have (docs/architecture.md).
-import { createContext, rgbaTexture } from "./gl.js";
+import { createContext, rgbaTexture, program, bindTex } from "./gl.js";
+import { HEADER, QUAD_VS } from "./shaders.js";
 import { Globe, loadBasemap } from "./globe.js";
 import { ParticleLayer } from "./particles.js";
 import { Camera, FOV } from "./camera.js";
@@ -529,6 +530,18 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
     return a && b ? field(a, { ...o, soB: b.so, b0: b.f0, b1: b.f1 }) : null;
   }
   let last = started, lastUI = 0, split = 0.5;
+  // Between two scenes: the last picture is kept and fades over the first ones of what follows, so that nothing goes out from one frame to the next.
+  let melting = null, meltBy = null;
+  function melt(seconds = 0.9) {
+    if (lost || !mats || document.hidden) return; const t = melting?.tex || gl.createTexture(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.copyTexImage2D(gl.TEXTURE_2D, 0, gl.RGB, 0, 0, canvas.width, canvas.height, 0);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    gl.bindTexture(gl.TEXTURE_2D, null); melting = { tex: t, left: 1, seconds };
+  }
+  function drawMelt(dt) {
+    if (!melting) return; melting.left -= Math.min(dt, 0.04) / melting.seconds; if (melting.left <= 0) { gl.deleteTexture(melting.tex); melting = null; return; }
+    meltBy ||= { ...program(gl, QUAD_VS, `${HEADER}uniform sampler2D uTex; uniform vec2 uView; uniform float uShow; out vec4 o; void main() { o = vec4(texture(uTex, gl_FragCoord.xy / uView).rgb, uShow); }`), vao: gl.createVertexArray() }; const x = melting.left, { p, u, vao } = meltBy;
+    gl.useProgram(p); gl.bindVertexArray(vao); gl.uniform1i(u.uTex, bindTex(gl, 0, melting.tex)); gl.uniform2f(u.uView, canvas.width, canvas.height); gl.uniform1f(u.uShow, x * x * (3 - 2 * x)); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.bindVertexArray(null);
+  }
   function frame(now) {
     if (lost) return;
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
@@ -608,6 +621,7 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
     if (thread) globe.drawPath(mats, thread, [1, 0.93, 0.8, 0.9]);
     if (pouring) globe.drawPath(mats, circle(...pouring.at, pourKm()), [1, 0.6, 0.45, 0.95]);
     if (cut?.active) cut.draw(mats, px);
+    drawMelt(dt);
     ink.begin();
     if (cut?.active) cutMarks();
     if (S.picked && !cut?.active) ink.dot(...S.picked, { r: 11, fill: null, ring: "#f1ead9", width: 1.3 });
@@ -627,7 +641,7 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
   }
 
   const core = { gl, cam, src, S, W, O, t0, t1, pool, globe, windLayer, oceanLayer, ink, errors, mobile, touch, still, hasData: !!(W || O), catalogEmpty: !pick.wind && !pick.ocean,
-    on, emit, setScene, setView, prepare, loadLayers, loadEarth, span, timed, setPlaying, go, setWind, startSound, endSound, onLand, uv, value, stateOf, readings, distribution, zonal, ramp, credits, inkFor, pourable, pour, washDye, dyeFacts, letGo, replay, coastAt, dyeTime: () => (dye?.run ? dyeTime() : S.t),
+    on, emit, melt, setScene, setView, prepare, loadLayers, loadEarth, span, timed, setPlaying, go, setWind, startSound, endSound, onLand, uv, value, stateOf, readings, distribution, zonal, ramp, credits, inkFor, pourable, pour, washDye, dyeFacts, letGo, replay, coastAt, dyeTime: () => (dye?.run ? dyeTime() : S.t),
     travel, remember, tiltTo, untilt, openCut, closeCut, cellKm, openLab, makeLab, setRoom, setOpening, home, flyTo, setMap, turning, setPicked, locate, pickAt, setGuest, pull, kmBetween: (a, b) => R_KM * angleBetween(a, b), toLoad, month, offset,
     setSplit: (x) => (split = clamp(x, 0.02, 0.98)), setTall: (k, v) => { S.tall[k] = clamp(v, 1, SHAPES[k].tall[1]); emit("scene", S.scene); },
     jump: () => (jumped = true), stepWeights: () => timeWeights(src.ocean.times, S.t), start: () => { clock(); prepare(S.scene); turning(); requestAnimationFrame(frame); } };

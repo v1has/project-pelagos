@@ -110,7 +110,7 @@ export class WaveStory {
     this.phase = "after"; this.quiet.world.ready(17); this.quiet.anchor = null; this.wave.collect(true); this.field = this.wave.read(); const { cam } = this.core; if (cam.hands === this.hands) this.core.flyTo(...(this.jolt ? [this.jolt[0] * 0.4, this.jolt[1], this.core.fitted] : [12, 178, this.core.fitted]), this.core.still ? 0.01 : 2.2);
     const s = this.d.stats, hold = (this.hold ||= this._holder());
     if (this.jolt) this.say("It would have come this way.", "Bright: where the wave was highest. Press the sea to ask when it would have come and how high it would have been.", [hold, ["shake another place", () => this.elsewhere()], ["back to 2011", () => this.back()]], "A thought experiment. The same jolt as in 2011, moved here. Nothing is said about coasts.");
-    else this.say("It did not go everywhere alike.", "White: where the wave was highest, all day long; violet: where it was lowest. What drew these beams? Press a white mark to see what a buoy felt.", [hold, ["shake the floor somewhere else", () => this.elsewhere()]], `Computed without having seen a buoy. At ${s["buoys used"]} buoys its height is off by a factor of ${s["W1 median factor"].toFixed(1)} at the median, its hour by ${s["W3 median error of time, %"].toFixed(1)}%. A plain ring that was fitted to the buoys does about as well on height (${s["ring, median factor"].toFixed(1)}): the beams follow from the sea floor, and the buoys are too few to prove them.`);
+    else this.say("It did not go everywhere alike.", "Bright: where the wave was highest, all day long. What drew these beams? Press a white mark to see what a buoy felt.", [hold, ["shake the floor somewhere else", () => this.elsewhere()]], `Computed without having seen a buoy. At ${s["buoys used"]} buoys its height is off by a factor of ${s["W1 median factor"].toFixed(1)} at the median, its hour by ${s["W3 median error of time, %"].toFixed(1)}%. A plain ring that was fitted to the buoys does about as well on height (${s["ring, median factor"].toFixed(1)}): the beams follow from the sea floor, and the buoys are too few to prove them.`);
   }
   // As long as the hand is on it, the floor of the sea shows through.
   _holder() {
@@ -149,8 +149,10 @@ export class WaveStory {
     if (!ran || this.floor) return; const T = after ? HOURS : t;
     // Coasts: a bar as tall as the water came up there, as somebody measured it, once the wave has been there.
     if (t > 0.45) { const g = ink._on(), grow = clamp((t - 0.45) / 0.35, 0, 1), k = 1.7 * clamp(1.5 / (core.cam.dist - 0.6), 0.6, 2.2); g.setLineDash([]); g.lineCap = "butt"; g.strokeStyle = "rgba(255,255,255,0.8)"; g.lineWidth = 1.3; g.beginPath(); for (const c of this.coast) { const near = c.at[1] > 128 && c.at[1] < 147 && c.at[0] > 30; if (c.came === null ? !near && T < HOURS - 0.5 : c.came / 60 > T) continue; const p = core.locate(...c.at); if (!p) continue; g.moveTo(p[0], p[1]); g.lineTo(p[0], p[1] - Math.max(2.5, c.h * k * (near ? grow : 1))); } g.stroke(); }
-    for (const b of this.buoys) { const came = b.came / 60 <= T; ink.dot(...b.at, { r: came ? 3.6 : 3, fill: came ? SEEN : "#04060a", ring: came ? "#04060a" : "rgba(255,255,255,0.75)", width: 1.3 }); }
-    this.pulses = this.pulses.filter((p) => now - p.born < 1600); const g = ink._on(); for (const p of this.pulses) { const k = (now - p.born) / 1600; g.globalAlpha = 1 - k; ink.dot(...p.at, { r: 4 + 26 * k, fill: null, ring: SEEN, width: 2 }); } g.globalAlpha = 1;
+    // Not on the words at the edges of the window.
+    const free = (at) => { const p = core.locate(...at), H = innerHeight, W = innerWidth; return !!p && !(p[1] < 100 && (p[0] > W - 140 || p[0] < 160)) && p[1] < H - 62; };
+    for (const b of this.buoys) { if (!free(b.at)) continue; const came = b.came / 60 <= T; ink.dot(...b.at, { r: came ? 3.6 : 3, fill: came ? SEEN : "#04060a", ring: came ? "#04060a" : "rgba(255,255,255,0.75)", width: 1.3 }); }
+    this.pulses = this.pulses.filter((p) => now - p.born < 1600); const g = ink._on(); for (const p of this.pulses) { if (!free(p.at)) continue; const k = (now - p.born) / 1600; g.globalAlpha = 1 - k; ink.dot(...p.at, { r: 4 + 26 * k, fill: null, ring: SEEN, width: 2 }); } g.globalAlpha = 1;
   }
 }
 // A place `a` (an angle) from o along the great circle through p; and p turned around o by some degrees.

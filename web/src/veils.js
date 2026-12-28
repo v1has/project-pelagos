@@ -71,14 +71,15 @@ void main() {
   o = c * uShow * smoothstep(0.0, 0.2, q.z);
 }`); Object.assign(this, { box, w, h, days: [], area: [], covered: [] }); this.tex = gl.createTexture(); this.first = gl.createTexture();
   }
-  // Drawn small and blurred here, a few per frame, so that nothing halts meanwhile. sure: hours for which an image speaks.
-  async load(frames, { gap = 1.5, stop = () => false } = {}) {
+  // Drawn small and blurred here, a few per frame, so that nothing halts meanwhile. keep: days for which an image goes on speaking. A
+  // satellite sees a strip; on some days it missed nearly all of the oil, and the slick went out and came back.
+  async load(frames, { gap = 1.5, keep = 0, stop = () => false } = {}) {
     const { gl, w, h, box: [s, n, a, b] } = this, cv = document.createElement("canvas"); cv.width = w; cv.height = h; const g = cv.getContext("2d", { willReadFrequently: true }), F = frames.length; this.gap = gap;
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RG8, w, h, F); const first = new Uint8Array(w * h).fill(255), cell = new Float32Array(h).map((_, r) => ((((b - a) / w) * 111.195) * ((n - s) / h) * 111.195 * Math.cos(((n - ((r + 0.5) * (n - s)) / h) * Math.PI) / 180)));
-    let all = 0, began = performance.now();
+    let all = 0, began = performance.now(); const late = [];
     for (let k = 0; k < F; k++) {
       g.fillStyle = "#000"; g.fillRect(0, 0, w, h); g.fillStyle = "#fff"; g.beginPath(); for (const r of frames[k].rings) { r.forEach(([la, lo], i) => { const x = ((lo - a) / (b - a)) * w, y = ((n - la) / (n - s)) * h; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); } g.fill(frames[k].rule || "nonzero");
-      const px = g.getImageData(0, 0, w, h).data, m = new Uint8Array(w * h); let km2 = 0; for (let i = 0; i < m.length; i++) { m[i] = px[4 * i]; if (m[i] > 127) { const c = cell[(i / w) | 0]; km2 += c; if (first[i] === 255) { first[i] = Math.max(0, Math.min(254, Math.floor(frames[k].t))); all += c; } } } this.area.push(km2); this.covered.push(all);
+      const px = g.getImageData(0, 0, w, h).data, m = new Uint8Array(w * h); let km2 = 0; for (let i = 0; i < m.length; i++) { m[i] = px[4 * i]; if (m[i] > 127) { const c = cell[(i / w) | 0]; km2 += c; if (first[i] === 255) { first[i] = Math.max(0, Math.min(254, Math.floor(frames[k].t))); all += c; } } } this.area.push(km2); this.covered.push(all); if (keep) { late.push([frames[k].t, m.slice()]); while (frames[k].t - late[0][0] >= keep) late.shift(); for (const [, o] of late) for (let i = 0; i < m.length; i++) if (o[i] > m[i]) m[i] = o[i]; km2 = 0; for (let i = 0; i < m.length; i++) if (m[i] > 127) km2 += cell[(i / w) | 0]; this.area[k] = km2; }
       const soft = blur(m, w, h, 1), wide = blur(soft, w, h, 5), out = new Uint8Array(2 * w * h); for (let i = 0; i < m.length; i++) { out[2 * i] = soft[i]; out[2 * i + 1] = wide[i]; }
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, k, w, h, 1, gl.RG, gl.UNSIGNED_BYTE, out); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
       if (performance.now() - began > 9) { await new Promise((ok) => setTimeout(ok, 0)); if (stop()) return false; began = performance.now(); }
@@ -88,7 +89,7 @@ void main() {
     this.days = frames.map((f) => f.t); return true;
   }
   // Between which two pictures a day lies, how far, and how sure one can be.
-  at(t) { const { days } = this, F = days.length; let k = 0; while (k < F - 2 && days[k + 1] <= t) k++; const a = days[k], b = days[Math.min(F - 1, k + 1)], x = b > a ? Math.min(1, Math.max(0, (t - a) / (b - a))) : 0, near = Math.min(Math.abs(t - a), Math.abs(b - t)); return { a: k, b: Math.min(F - 1, k + 1), w: x * x * (3 - 2 * x), sure: Math.max(0.25, 1 - Math.max(0, near - this.gap / 2) / 3), before: t < days[0] ? Math.max(0, 1 - (days[0] - t) / 1.2) : 1 }; }
+  at(t) { const { days } = this, F = days.length; let k = 0; while (k < F - 2 && days[k + 1] <= t) k++; const a = days[k], b = days[Math.min(F - 1, k + 1)], x = b > a ? Math.min(1, Math.max(0, (t - a) / (b - a))) : 0, near = Math.min(Math.abs(t - a), Math.abs(b - t)); return { a: k, b: Math.min(F - 1, k + 1), w: x, sure: Math.max(0.25, 1 - Math.max(0, near - this.gap / 2) / 3), before: t < days[0] ? Math.max(0, 1 - (days[0] - t) / 1.2) : 1 }; }
   covers(t) { let v = 0; for (let k = 0; k < this.days.length && this.days[k] <= t; k++) v = this.covered[k]; return v; }
   draw(view, t, { show = 1, kind = 0, stain = 1, px = 1, inner = [0.32, 0.10, 0.03], outer = [1, 0.54, 0.24] } = {}) {
     if (!this.days.length || show <= 0.01 || view.flat) return; const { gl } = this, q = this.at(t), u = this.begin(view, show * (kind ? 1 : q.before)); gl.uniform1i(u.uDays, 0); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex); gl.uniform1i(u.uFirst, bindTex(gl, 1, this.first));
@@ -97,10 +98,11 @@ void main() {
   dispose() { const { gl } = this; gl.deleteTexture(this.tex); gl.deleteTexture(this.first); gl.deleteProgram(this.p.p); }
 }
 // Three passes of a running mean are nearly a bell. r: cells to each side.
-export function blur(a, w, h, r) {
+export function blur(a, w, h, r) { return Uint8Array.from(mean(a, w, h, r), (v) => Math.round(v)); }
+export function mean(a, w, h, r) {
   let p = Float32Array.from(a), q = new Float32Array(a.length); const n = 2 * r + 1;
   for (let k = 0; k < 2; k++) for (const [len, lines, step, next] of [[w, h, 1, w], [h, w, w, 1]]) { for (let l = 0; l < lines; l++) { const o = l * next; let s = 0; for (let i = -r; i <= r; i++) s += p[o + Math.min(len - 1, Math.max(0, i)) * step]; for (let i = 0; i < len; i++) { q[o + i * step] = s / n; s += p[o + Math.min(len - 1, i + r + 1) * step] - p[o + Math.max(0, i - r) * step]; } } [p, q] = [q, p]; }
-  return Uint8Array.from(p, (v) => Math.round(v));
+  return p;
 }
 
 // ------------------------------------------------------------------ marks that light up on their day
