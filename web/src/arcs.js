@@ -116,7 +116,7 @@ export class Arcs {
       if (moved || p.on !== on) {
         p.on = on; p.head.setAttribute("aria-expanded", `${on}`); p.n.classList.toggle("open", on); p.n.style.setProperty("--full", full.toFixed(3));
         // Each word takes the room its stretch of the ring has, and its size from that.
-        const lay = (b, a, z, tall) => { const h0 = S(a), h1 = S(z), h = (h0 + h1) / 2, big = clamp(((h1 - h0) / (z - a)) ** 0.8, 0.8, 1.45), high = Math.max(tall, z - a > 1 ? (h1 - h0) / big : 0); b.mid = (a + z) / 2; b.style.setProperty("transform", `translate(${(X(h) + 22 + 9 * (big - 1)).toFixed(1)}px, ${(h - high / 2).toFixed(1)}px) scale(${big.toFixed(3)})`); b.style.setProperty("height", `${high.toFixed(1)}px`); };
+        const lay = (b, a, z, tall) => { const h0 = S(a), h1 = S(z), h = (h0 + h1) / 2, big = Math.min(clamp(((h1 - h0) / (z - a)) ** 0.8, 0.8, 1.45), Math.max(0.8, (innerWidth - 21 - X(h)) / ((b.w ||= b.offsetWidth || 90) + 9))), high = Math.max(tall, z - a > 1 ? (h1 - h0) / big : 0); b.mid = (a + z) / 2; b.style.setProperty("transform", `translate(${(X(h) + 22 + 9 * (big - 1)).toFixed(1)}px, ${(h - high / 2).toFixed(1)}px) scale(${big.toFixed(3)})`); b.style.setProperty("height", `${high.toFixed(1)}px`); };
         if (on) lay(p.head, y0, y0 + HEAD, HEAD); else lay(p.head, y0, y0 + FOLDED, FOLDED);
         p.items.forEach((b, i) => { const a = y0 + HEAD + i * row; if (row > 1) lay(b, a, a + row, 0); b.classList.toggle("gone", full < 0.03); b.tabIndex = full < 0.5 ? -1 : 0; });
       }
