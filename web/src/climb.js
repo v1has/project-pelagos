@@ -65,8 +65,9 @@ function post(ink, c, at, show, draw) {
 }
 // The way from one place to the next, over the Earth: up until the globe is in view, along while it turns, and down. x: 0 to 1; low, end: heights at
 // the two ends, top: in between, in radii of the Earth. Returns [latitude, longitude, height, how much of the way is behind].
+const GROW = 2.4;      // seconds in which the houses rise; they begin while one still comes down
 export function voyage([a, b], [c, d], low, end, top, x) {
-  const go = ease((x - 0.2) / 0.56), up = ease(x / 0.36), down = ease((x - 0.6) / 0.4), h = Math.exp(Math.log(low) + (Math.log(top) - Math.log(low)) * up + (Math.log(end) - Math.log(top)) * down); return [a + (c - a) * go, b + (((((d - b + 540) % 360) + 360) % 360) - 180) * go, h, go];
+  const go = ease((x - 0.1) / 0.72), up = ease(x / 0.42), down = ease((x - 0.52) / 0.48), h = Math.exp(Math.log(low) + (Math.log(top) - Math.log(low)) * up + (Math.log(end) - Math.log(top)) * down); return [a + (c - a) * go, b + (((((d - b + 540) % 360) + 360) % 360) - 180) * go, h, go];
 }
 // A hundred years of tides as a row of small strokes: one for each year, as long as there were tides that came in.
 function bars(ink, year, W, H, show) {
@@ -132,20 +133,20 @@ export class ClimbStory {
     const { core, city, quiet } = this, turn = ++this.turn, c = CITIES[k], from = this.shown > 0.3 && city.c ? city.c : null, was = this.phase === "city" ? this.k : -1, got = City.fetch(c.id); got.catch(() => {});
     if (from) { core.cam.lat = from.at[0]; core.cam.lon = from.at[1]; } core.cam.pose = core.cam.fly = core.cam.goal = null; document.body.classList.remove("city"); quiet.follow(null); quiet.anchor = null;
     const at = from ? from.at : [core.cam.lat, core.cam.lon], far = angleBetween(at, c.at); Object.assign(this, { k, phase: "flying", s: 0, told: "", spots: [], mine: false, held: false, wet: 0, wide: innerWidth < innerHeight ? 1.5 : 1 });
-    this.trip = { from: at, to: c.at, old: from && { ...city.view }, low: from ? city.view.far / R_KM : core.cam.dist - 1, end: this.at(0).far / R_KM, top: (core.fitted - 1) * clamp(0.62 + 0.3 * far, 0.7, 0.96), x: 0, sec: core.still ? 0.01 : 5.4 + 1.1 * Math.min(2, far), hands: core.cam.hands, next: null, put: false, was, line: !!from };
+    this.trip = { from: at, to: c.at, old: from && { ...city.view }, low: from ? city.view.far / R_KM : core.cam.dist - 1, end: this.at(0).far / R_KM, top: (core.fitted - 1) * clamp(0.36 + 0.36 * far, 0.5, 0.92), x: from ? 0 : 0.1, sec: core.still ? 0.01 : 3.7 + 0.8 * Math.min(2, far), hands: core.cam.hands, next: null, put: false, was, line: !!from };
     if (far > 0.02) { const km = Math.round((far * R_KM) / 100) * 100; this.say(`On to ${c.name}.`, from ? `${n0(km)} km from here.` : ""); } else this.words();
     let data; try { data = await got; } catch (e) { console.warn(e); if (turn === this.turn) { this.trip = null; this.phase = "broken"; this.shown = city.show = 0; this.say(c.name, "The city could not be loaded.", []); quiet.world.ready(3, () => this.next(), this._city()); } return; } if (turn !== this.turn || !this.on) return;
     if (this.trip) this.trip.next = data; await this.until(() => !this.trip, turn); if (turn !== this.turn || !this.on) return;
     this.phase = "city"; this.hand = { eye: [0, 0, 0], target: [0, 0, 0], up: [0, 1, 0], mix: 0, turn: (dx, dy) => { const v = this.city.view; v.bearing -= dx * 0.25; v.lean = clamp(v.lean - dy * 0.18, 4, 84); this.mine = true; }, zoom: (z) => this.zoom(z) }; core.cam.pose = this.hand; document.body.classList.add("city"); quiet.been.add(c.id); this.words();
   }
   _fly(dt, run) {
-    const { core, city, trip: t } = this, { cam } = core; if (run) { const wait = !t.next && t.x < 0.62; t.x = Math.min(wait ? 0.58 : t.next ? 1 : t.x, t.x + dt / t.sec); }
+    const { core, city, trip: t } = this, { cam } = core; if (run) { const wait = !t.next && t.x < 0.54; t.x = Math.min(wait ? 0.5 : t.next ? 1 : t.x, t.x + dt / t.sec); }
     if (cam.hands !== t.hands && t.x < 0.6) { t.hands = cam.hands; if (!t.old || t.x > 0.3) { t.old = null; t.from = [cam.lat, cam.lon]; t.low = cam.dist - 1; t.x = 0; } }      // a hand has turned the globe: it goes on from there
     if (cam.held) return; const [lat, lon, h, gone] = voyage(t.from, t.to, t.low, t.end, t.top, t.x); cam.lat = clamp(lat, -85, 85); cam.lon = lon; cam.dist = 1 + h; cam.vLat = cam.vLon = 0; cam.fly = cam.goal = cam.wheel = null; cam.lastInput = performance.now(); t.gone = gone;
     const away = (v, near) => clamp(1 - Math.log(v / Math.max(1.36 * city.c.km, 1.05 * near)) / Math.log(4.5), 0, 1), flat = (v, q) => { const w = { x: 0, y: 0, z: 0, bearing: 0, lean: 0, far: h * R_KM }, b = v.bearing - 360 * Math.round(v.bearing / 360); for (const n of ["x", "y", "z", "lean"]) w[n] = (v[n] || 0) * q; w.bearing = b * q; return w; };
     if (t.old && t.x < 0.5) { const q = 1 - ease(t.x / 0.2); city.look(flat(t.old, q)); this.own = q; this.shown = ease(away(h * R_KM, t.low * R_KM)); }
     else if (t.next && !t.put) { t.put = true; this.shown = 0; city.put(t.next); city.from = this.place.from; city.grow = 0; this.grown = 0; }
-    if (t.put) { const q = ease((t.x - 0.84) / 0.16); city.look(flat(this.at(0), q)); this.own = q; this.shown = ease(away(h * R_KM, t.end * R_KM)); this.place.set(city, 0); if (this.shown > 0.08) this.grown += 2 * dt; city.grow = clamp(this.grown / 3.5, 0, 1.2); if (t.x > 0.7) this.words(); }
+    if (t.put) { const q = ease((t.x - 0.84) / 0.16); city.look(flat(this.at(0), q)); this.own = q; this.shown = ease(away(h * R_KM, t.end * R_KM)); this.place.set(city, 0); if (this.shown > 0.03) this.grown += 2 * dt; city.grow = clamp(this.grown / GROW, 0, 1.2); if (t.x > 0.74) this.words(); }
     if (t.x >= 1 && t.put) { this.trip = null; this.shown = 1; this.own = 1; } city.show = this.shown; this.want = 1;
   }
   async until(ok, turn) { while (this.on && turn === this.turn && !ok()) await new Promise((r) => setTimeout(r, 60)); }
@@ -172,7 +173,7 @@ export class ClimbStory {
   step(dt) {
     if (!this.on) return; const { core, quiet, city } = this, still = core.still; this.night = this.name === "land" ? Math.min(1, this.night + dt * 0.8) : 0; const idle = quiet.world.idle, run = !quiet.paused && !this.held && dt > 0;
     if (this.name === "land") {
-      if (this.trip) { this._fly(dt, !quiet.paused && dt > 0); return; } if (this.phase !== "city") return; this.shown = city.show = 1; if (run) this.s = Math.min(this.long, this.s + dt); city.glow = 0; city.sheet = 0; city.grow = clamp((this.grown + this.s) / 3.5, 0, 1.2); this.place.set(city, this.s); if (this.held) { this.wet = Math.min(1, (this.wet || 0) + dt * 0.7); } else this.wet = Math.max(0, (this.wet || 0) - dt); if (this.wet > 0) { city.mark = this.wet; city.level = this.place.hold[1]; city.low = [0.10, 0.36, 0.85]; city.edge = MAGENTA; } else { city.low = [0.12, 0.40, 0.95]; city.edge = [0.75, 0.92, 1]; }
+      if (this.trip) { this._fly(dt, !quiet.paused && dt > 0); return; } if (this.phase !== "city") return; this.shown = city.show = 1; if (run) this.s = Math.min(this.long, this.s + dt); city.glow = 0; city.sheet = 0; city.grow = clamp((this.grown + this.s) / GROW, 0, 1.2); this.place.set(city, this.s); if (this.held) { this.wet = Math.min(1, (this.wet || 0) + dt * 0.7); } else this.wet = Math.max(0, (this.wet || 0) - dt); if (this.wet > 0) { city.mark = this.wet; city.level = this.place.hold[1]; city.low = [0.10, 0.36, 0.85]; city.edge = MAGENTA; } else { city.low = [0.12, 0.40, 0.95]; city.edge = [0.75, 0.92, 1]; }
       if (!this.mine || idle > 7) { const want = this.at(still ? this.place.words.map((w) => w[0]).find((t) => t > this.s) ?? this.long : this.s), e = this.mine ? 1 - Math.exp(-dt * 1.1) : still ? 1 : 1 - Math.exp(-dt * 2.4); for (const q in want) city.view[q] += (want[q] - city.view[q]) * e; if (this.mine && Math.abs(want.far - city.view.far) < 0.02 * want.far) this.mine = false; } this.words(); if (this.s >= this.long && !quiet.world.wait) quiet.world.ready(this.place.hold || this.place.street ? 9 : 3, () => this.next(), this._city()); return;
     }
     if (!this.phase) return;      // the heights are still on their way
