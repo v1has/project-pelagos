@@ -1,6 +1,7 @@
-// The Earth belongs to the visitor, and one story runs through it. When the page opens, the light goes down once and one button stands in it:
-// the way into the story. Whoever takes it is led: do nothing, and it goes on. Whoever does not, or leaves it later, is free: nothing happens
-// by itself any more, every light on the Earth can be entered and left, and the way back into the story stays where the button went.
+// The Earth belongs to the visitor, and one story runs through it. When the page opens, the instruments unfold around the Earth (unfold.js),
+// then the light goes down once and one button stands in it: the way into the story. Whoever takes it is led: the instruments fold up, and if
+// one does nothing, it goes on. Whoever does not, or leaves it later, has the open Earth: nothing happens by itself there, every light on it
+// can be entered and left, and the way back into the story stays where the button went.
 //
 // Nobody has to look for that way. It is one button, at one place. In the story it says what comes, and when a scene has said what it has to
 // say it lights up and fills, and then it presses itself. Everything else that can be pressed is a side road.
@@ -24,19 +25,20 @@ export const SCORE = [
   { id: "level", name: "any height of the sea", span: "a thought", wide: 1.2 },
 ];
 // What lies on the Earth. Each belongs to a scene and can be entered from anywhere, before the story comes to it or after.
+// kind: what one finds there, for the names on the open Earth (hotspots.js).
 export const LANDMARKS = [
-  { id: "gulf", name: "the summer of 2010", at: [28.74, -88.37], go: ["oil"] },
-  { id: "japan", name: "11 March 2011", at: [38.3, 142.4], go: ["wave"] },
+  { id: "summer", name: "the summer of 2010", at: [28.74, -88.37], go: ["oil"], kind: "an oil spill" },
+  { id: "japan", name: "11 March 2011", at: [38.3, 142.4], go: ["wave"], kind: "a wave" },
   { id: "amsterdam", name: "Amsterdam", at: [52.37, 4.9], go: ["land", "amsterdam"] },
   { id: "jakarta", name: "Jakarta", at: [-6.15, 106.83], go: ["land", "jakarta"] },
   { id: "shanghai", name: "Shanghai", at: [31.23, 121.48], go: ["land", "shanghai"] },
   { id: "venice", name: "Venice", at: [45.44, 12.33], go: ["land", "venice"] },
   { id: "mumbai", name: "Mumbai", at: [18.95, 72.84], go: ["land", "mumbai"] },
   { id: "new-york", name: "New York", at: [40.71, -74.0], go: ["land", "new-york"] },
-  { id: "lhasa", name: "Lhasa", at: [29.65, 91.13], go: ["roof"] },
+  { id: "lhasa", name: "Lhasa", at: [29.65, 91.13], go: ["roof"], kind: "the highest land" },
 ];
 export const WANDER = 26, SOON = 10, LATE = 20, ASK = 14;       // seconds: in the story, without a hand and without a scene, until it goes on; how long before that one sees it coming; until a scene is late; how long the light stays down
-export const BEGIN = "begin the story", BACK = "back to the story", OUT = "back to the Earth";
+export const BEGIN = "begin the story", BACK = "back to the story", OUT = "back to the Earth", FREE = "explore the Earth";
 
 // The next scene that has not been seen, after one; the first unseen if none is left behind it; null when all have been.
 export function after(id, seen, order = SCORE.map((s) => s.id)) { const i = order.indexOf(id), rest = [...order.slice(i + 1), ...order.slice(0, Math.max(0, i))]; return rest.find((x) => !seen.has(x)) ?? null; }
@@ -47,21 +49,25 @@ export class World {
     this.hold = button("", () => this.pause(!this.paused), { id: "hold", "aria-label": "pause the story" }); this.hold.append(el("i", { "aria-hidden": "true" }));
     this.parts = SCORE.map((s) => { const b = button("", (e) => this.jump(s.id, e), { class: "part", title: `${s.name}, ${s.span}` }); b.style.setProperty("--wide", `${s.wide}`); setChildren(b, el("span", { class: "name" }, s.name), el("span", { class: "span" }, s.span), el("i", { "aria-hidden": "true" })); return [s.id, b, b.lastChild]; });
     this.line = el("nav", { id: "line", "aria-label": "The story: press a part to go there", hidden: "" }, this.hold, el("div", { class: "film" }, this.parts.map((p) => p[1])));
-    this.on_ = button("", () => this.forward(), { id: "on", hidden: "" });
+    this.on_ = button("", () => (this.on ? this.forward() : this.quiet.page.toStory()), { id: "on" });
     this.marks = LANDMARKS.map((m) => ({ ...m, b: button(m.name, () => this.visit(...m.go), { class: "town off" }) })); this.sky = el("nav", { id: "marks", "aria-label": "Places on the Earth" }, this.marks.map((m) => m.b));
     this.veil = el("div", { id: "veil", "aria-hidden": "true" }); this.ask = el("div", { id: "ask" }, el("p", null, "A drop of dye, an oil spill, a great wave, the rising sea. About ten minutes."), button("look around first", () => this.lift()));
+    this.lead = el("div", { id: "lead" }, this.veil, this.ask, this.on_);      // over the open Earth and over the closed one
     // Any hand anywhere is a hand: the story waits for it. A mouse that only moves is nobody's wish.
     const touch = (e) => { if (this.invited && !this.on_.contains(e.target) && !(e.type === "keydown" && ["Tab", "Shift", "Enter", " "].includes(e.key))) this.lift(); this.touch(); }; for (const e of ["pointerdown", "wheel", "keydown"]) addEventListener(e, touch, { capture: true, passive: true });
     addEventListener("pointerdown", () => { this.held = true; }, { capture: true, passive: true }); for (const e of ["pointerup", "pointercancel", "blur"]) addEventListener(e, () => { this.held = false; }, { capture: true, passive: true });      // as long as a finger is down, nothing goes on under it
   }
-  start() { this.on = true; this.idle = 0; this.over = false; this.on_.hidden = false; document.body.classList.add("lined"); }
+  start() { this.on = true; this.idle = 0; this.over = false; document.body.classList.add("lined"); }
   // The light goes down, and one button stands in it. It is the same button that waits in the corner afterwards: one sees it go there.
-  invite() {
-    if (!this.on || this.begun || this.act || this.quiet.tried || this.invited) return; const b = this.on_, w = innerWidth, h = innerHeight; this._guide(); b.style.setProperty("transition", "none"); const r = b.getBoundingClientRect(), k = Math.min(1.7, (0.8 * w) / Math.max(1, r.width));
+  // greet: what is said when it has been declined.
+  invite(greet = "") {
+    if (this.on || this.begun || this.invited || this.quiet.page.open || this.quiet.page.section || this.core.guest) return; this.greet = greet; const b = this.on_, w = innerWidth, h = innerHeight; this._guide(); b.style.setProperty("transition", "none"); const r = b.getBoundingClientRect(), k = Math.min(1.7, (0.8 * w) / Math.max(1, r.width));
     b.style.setProperty("--dx", `${(w / 2 - r.left - r.width / 2).toFixed(1)}px`); b.style.setProperty("--dy", `${(0.44 * h - r.top - r.height / 2).toFixed(1)}px`); b.style.setProperty("--k", k.toFixed(2)); this.ask.style.setProperty("top", `${(0.44 * h + (r.height * k) / 2 + 22).toFixed(1)}px`);
     this.invited = true; this.idle = 0; document.body.classList.add("invited"); b.offsetWidth; b.style.removeProperty("transition");
   }
-  lift() { if (!this.invited) return; this.invited = false; this.idle = 0; document.body.classList.remove("invited"); }
+  lift() { if (!this.invited) return; this.invited = false; this.idle = 0; document.body.classList.remove("invited"); if (!this.on && this.greet) setTimeout(() => { if (!this.on) this.quiet.page.greet(this.greet); }, 900); }
+  // The open Earth: the button stands there too, and the light comes back by itself.
+  outside(dt) { this._guide(); if (!this.invited) return; this.idle += Math.min(dt, 0.1); if (this.idle > ASK && !this.core.still) this.lift(); }
   // Taken away from the middle of a scene, to the instruments: it is where one comes back to.
   stop() { if (this.act && !this.seen.has(this.at) && !this.thread) { const c = this.act.place; this.cut = { id: this.at, arg: c?.id ?? null, label: `back to ${c?.name ?? this._name(this.at)}` }; } this._rejoin(); this.on = false; this.free = true; this.lift(); this.hush(); this.wait = null; this.held = false; }
   come() { if (!this.line.hidden) return; this.line.hidden = false; this.show(); this.quiet.page.layout(); }
@@ -103,7 +109,7 @@ export class World {
   _rejoin() { const { thread: t } = this; if (t) { this.at = t.at; this.cut = t.cut; this.thread = null; } }
   // A press on it. Twice in a row by accident is once.
   forward() { const now = performance.now(); if (now - (this.went || -1e4) < 450) return; this.went = now; const w = this.way(); this.pause(false); this.wait = null; this.idle = 0; w.go(); this._guide(); }
-  _guide() { if (this.on_.hidden) return; const w = this.way(), b = this.on_; if (b.textContent !== w.label) b.textContent = w.label; b.classList.toggle("lit", w.lit); b.style.setProperty("--x", `${(100 * w.x).toFixed(1)}%`); }
+  _guide() { const w = this.way(), b = this.on_; if (b.textContent !== w.label) b.textContent = w.label; b.classList.toggle("lit", w.lit); b.style.setProperty("--x", `${(100 * w.x).toFixed(1)}%`); }
   again() { this.lift(); this.seen.clear(); this.over = false; this.go("water"); }
   // To a page of its own and back (sea-level/): the place in the story goes along.
   keep() { let to = this._to(); if (!this.begun) to = { id: "water", arg: null, label: OUT }; else if (this.free && to) to = { ...to, label: BACK }; if (this._whole) this.seen.add(this.at); try { sessionStorage.setItem("pelagos-story", JSON.stringify({ at: this.thread?.at ?? this.at, cut: (this.thread ?? this).cut ?? null, seen: [...this.seen], been: [...this.quiet.been], begun: this.begun, next: to })); } catch { /* no storage: then it begins anew */ } }
@@ -122,11 +128,12 @@ export class World {
     if (!this._whole) { if (!this.thread) this.cut = this.act.rest(); } else if (early) this.cut = { id: this.at, arg: null, label: BACK, x }; else this.seen.add(this.at);
     this._rejoin(); this.free = true; this.hush(); this.show();
   }
-  end() { this.over = this.free = true; this.thread = this.cut = null; this.quiet.finale(); }
+  // The last words; then everything unfolds, and the Earth is the visitor's.
+  end() { this.over = this.free = true; this.thread = this.cut = null; this.quiet.finale(); this.wait = { left: 14, all: 14, base: 14, then: () => this.quiet.away(), label: FREE }; }
   pause(on) { if (on === this.paused) return; this.paused = on; document.body.classList.toggle("paused", on); this.hold.setAttribute("aria-label", on ? "go on with the story" : "pause the story"); this.hold.setAttribute("aria-pressed", `${on}`); const { core } = this; if (on) { this.ran = core.S.playing; core.setPlaying(false); } else if (this.ran) core.setPlaying(true); this.idle = 0; }
 
   key(k) {
-    if (k === "n" && !this.on_.hidden) { this.forward(); return true; } if (this.line.hidden) return false;
+    if (k === "n") { this.forward(); return true; } if (this.line.hidden) return false;
     if (k === " ") { this.pause(!this.paused); return true; } if (k === "PageDown") { this.forward(); return true; }
     if (k === "p" || k === "PageUp") { this.pause(false); const i = SCORE.findIndex((s) => s.id === this.at), early = (this.act?.progress ?? 0) < 0.12; this.go(SCORE[Math.max(0, i - (early ? 1 : 0))].id); return true; } return false;
   }
@@ -139,8 +146,7 @@ export class World {
 
   tick(dt) {
     if (this.on) this._guide(); if (!this.on || this.paused || document.hidden) return; const { quiet, core } = this, still = core.still; this.idle += dt; if (core.cam.held || this.held) this.idle = 0;
-    if (this.invited && this.idle > ASK && !still) this.lift();      // no answer is one too
-    if (this.free && !this.act && !this.thread) return; this.fill(this.act?.progress ?? quiet.told_ ?? 0); if ((this.act?.progress >= 1 || this.wait) && this._whole) this.seen.add(this.at);
+    if (this.free && !this.act && !this.thread && !this.over) return; this.fill(this.act?.progress ?? quiet.told_ ?? 0); if ((this.act?.progress >= 1 || this.wait) && this._whole) this.seen.add(this.at);
     this._late(dt);
     if (this.wait) { if (still || this.held) return; this.wait.left -= dt; const w = this.wait; if (w.left <= 0) { this.wait = null; w.then(); } return; }
     // In the story, but in no scene, with nothing in the water, and no hand for a while: on.
@@ -151,7 +157,7 @@ export class World {
 
   // ---------------------------------------------------------------- what lies on the Earth
   frame(dt, ink) {
-    const { core, quiet } = this, open = this.on && !this.act && !quiet.beneath?.on && !quiet.leaving && !this.on_.hidden && !core.cam.map && core.cam.dist > 1.25, l = open ? core.cam.limb() : null, free = [], now = performance.now() / 1000, follow = quiet.tale && !quiet.tale.told; let i = 0;
+    const { core, quiet } = this, open = this.on && !this.act && !quiet.beneath?.on && !quiet.leaving && !core.cam.map && core.cam.dist > 1.25, l = open ? core.cam.limb() : null, free = [], now = performance.now() / 1000, follow = quiet.tale && !quiet.tale.told; let i = 0;
     for (const m of this.marks) {
       const p = open && !follow ? core.locate(...m.at) : null, far = p && l ? Math.hypot(p[0] - l.x, p[1] - l.y) / l.r : 2, ok = p && far < 0.95, w = (m.w ||= m.b.offsetWidth || 90), h = (m.h ||= m.b.offsetHeight || 26) / 2, left = p && p[0] < innerWidth / 2, box = p && [left ? p[0] - w - 12 : p[0] + 12, p[1] - h, left ? p[0] - 12 : p[0] + w + 12, p[1] + h], room = ok && far < 0.9 && box[0] > 6 && box[2] < innerWidth - 6 && box[1] > 6 && box[3] < innerHeight - 6 && !free.some((f) => f[0] < box[2] && f[2] > box[0] && f[1] < box[3] && f[3] > box[1]) && !this._words(box);
       m.b.classList.toggle("off", !room); m.b.tabIndex = room ? 0 : -1; i++; if (!ok) continue; const been = m.go[1] ? quiet.been.has(m.go[1]) : this.seen.has(m.go[0]), g = ink._on(), k = core.still ? 0.6 : 0.5 + 0.5 * Math.sin(now * 1.5 + 1.7 * i);
@@ -160,7 +166,7 @@ export class World {
     }
     if (open && !follow && this.begun && !this.over && !core.still && this.idle > 3) this._comet(dt, ink); else this.comet = 0;
   }
-  _words(b) { return [this.quiet.box, this.on_, this.quiet.up, ...this.quiet.root.querySelectorAll("#to-desk")].some((e) => { const r = e.getBoundingClientRect(); return b[0] < r.right + 6 && b[2] > r.left - 6 && b[1] < r.bottom + 4 && b[3] > r.top - 4; }); }
+  _words(b) { return [this.quiet.box, this.on_, this.quiet.seed].some((e) => { const r = e.getBoundingClientRect(); return b[0] < r.right + 6 && b[2] > r.left - 6 && b[1] < r.bottom + 4 && b[3] > r.top - 4; }); }
   // The guide: no arrow and no marker, but a run of light over the water towards where the story goes on, now and then, from the middle of the view.
   _comet(dt, ink) {
     const go = this._to(), to = go && LANDMARKS.find((m) => m.go[0] === go.id && (!go.arg || m.go[1] === go.arg))?.at, { cam } = this.core; if (!to) return; const T = 7, L = 3.2; this.comet += dt; const t = this.comet % T; if (t < dt || !this.route) { const from = [cam.lat, cam.lon]; this.route = angleBetween(from, to) > 0.05 ? arc(from, to, 90) : null; } if (!this.route || t > L) return;

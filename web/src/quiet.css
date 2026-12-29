@@ -1,8 +1,10 @@
 /* The quiet page (quiet.js): an Earth, a sentence on the water, and what one has found. */
 #mast { cursor: pointer; padding: 6px; margin: -6px; pointer-events: auto; } #mast::after { content: none; }
-body.open-sea :is(#arcs, #tools, #try, #foot, #side, #dial, #tabs, #hint, #names, #sounding, #to-sea) { display: none !important; }
+body.open-sea :is(#arcs, #tools, #try, #foot, #side, #dial, #tabs, #hint, #names, #sounding) { display: none !important; }
 #quiet { position: fixed; inset: 0; z-index: 5; pointer-events: none; } #quiet button { pointer-events: auto; }
-#to-sea { white-space: pre; position: fixed; left: 118px; top: 16px; z-index: 4; } body.crowded:not(.phone) #to-sea { display: none; } body.phone #to-sea { left: 14px; top: 0; font-size: 0.95rem; } body.phone #to-sea span, body.phone:has(#voyage:not([hidden]), #paper:not([hidden]), #hint:not([hidden])) #to-sea { display: none; }
+/* The way on, and the light that goes down for it, lie over the open Earth and over the closed one. */
+#lead { position: fixed; inset: 0; z-index: 7; pointer-events: none; } #lead button { pointer-events: auto; } body.folding :is(#side, #foot, #tools, #try, #arcs, #names, #dial, #tabs) { pointer-events: none; }
+body:not(.open-sea):is(.quiet, .drawn, [data-panel=lesson]):not(.invited) #on { visibility: hidden; }
 @media (min-width: 1700px) { #said { font-size: 1.22rem; width: 390px; } #said h2 { font-size: 3rem; } #said p { font-size: 1.4rem; } #said .fine { font-size: 1.2rem; } #said .acts { font-size: 1.4rem; } }
 body.going canvas, body.going #quiet { opacity: 0; transition: opacity 0.45s; }
 
@@ -20,14 +22,14 @@ body.lined:not(.phone) #shelf { bottom: 72px; }
 .slot:disabled { opacity: 1; } .slot.got canvas { border-color: transparent; } .slot span { font-size: 0.95rem; line-height: 1.2; color: var(--ink); min-height: 1.2em; white-space: nowrap; } .slot.got:hover span { color: #fff; } .slot.got:hover canvas { border: 1.5px solid var(--yours); }
 
 .town { position: absolute; left: 0; top: 0; color: #fff; white-space: nowrap; font-weight: 460; font-size: 1.05rem; text-shadow: 0 0 6px var(--bg), 0 0 3px var(--bg); } .town.off { visibility: hidden; }
-#to-desk { position: absolute; right: 32px; top: 20px; } #away { position: absolute; left: 32px; top: 60px; }
+#seed { position: absolute; left: 0; top: 0; white-space: nowrap; color: #fff; text-shadow: 0 0 8px var(--bg), 0 0 4px var(--bg), 0 0 2px var(--bg); }
 #from { position: absolute; left: 32px; bottom: 22px; width: 218px; color: var(--dim); font-size: 0.92rem; line-height: 1.4; }
 
 body.phone #said, body.phone #said:not(.beside) { left: 20px; right: 20px; top: auto; bottom: 134px; width: auto; justify-items: start; text-align: left; }
 body.phone #said h2 { font-size: 2rem; } body.phone #said.first h2 { font-size: 2.5rem; } body.phone #said p { font-size: 1.12rem; }
 body.phone #quiet::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 46%; background: linear-gradient(transparent, rgba(4, 6, 10, 0.86) 45%); z-index: -1; }
 body.phone #shelf { bottom: 42px; gap: 2px; } body.phone .slot { width: 57px; min-height: 0; } body.phone .slot canvas { width: 40px; height: 40px; } body.phone .slot span { font-size: 0.82rem; }
-body.phone #from { left: 20px; right: 20px; bottom: 8px; width: auto; font-size: 0.8rem; line-height: 1.25; } body.phone #to-desk { right: 18px; top: 12px; } body.phone #away { left: 18px; top: 57px; } body.phone.open-sea #mast { display: inline-flex; left: 18px; top: 18px; z-index: 6; }
+body.phone #from { left: 20px; right: 20px; bottom: 8px; width: auto; font-size: 0.8rem; line-height: 1.25; } body.phone.open-sea #mast { display: inline-flex; left: 18px; top: 18px; z-index: 6; }
 body.phone.land #said, body.phone.land #said:not(.beside) { left: 18px; right: auto; width: 40%; bottom: 74px; } body.phone.land #quiet::before { height: auto; top: 0; right: 55%; background: linear-gradient(90deg, rgba(4, 6, 10, 0.86) 60%, transparent); } body.phone.land #shelf { left: auto; right: 14px; transform: none; bottom: 6px; } body.phone.land #from { right: 55%; } body.phone.land #said, body.phone.land #said:not(.beside) { bottom: 48px; }
 
 /* The story (world.js): one thin line, a part for each scene; it fills as the scene goes on. Names come when one looks at it. */
@@ -54,11 +56,17 @@ body.paused #hold i { background: #fff; clip-path: polygon(0 0, 100% 50%, 0 100%
 #level input { position: absolute; inset: -10px 0; width: 34px; height: calc(100% + 20px); margin: 0; writing-mode: vertical-lr; direction: rtl; -webkit-appearance: none; appearance: none; background: none; cursor: ns-resize; pointer-events: auto; touch-action: none; }
 #level input::-webkit-slider-runnable-track { background: none; width: 34px; } #level input::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 20px; border: 0; background: linear-gradient(transparent 8px, #fff 8px 12px, transparent 12px); } #level input::-moz-range-track { background: none; } #level input::-moz-range-thumb { width: 30px; height: 4px; border: 0; border-radius: 0; background: #fff; }
 #level .tick { position: absolute; right: 38px; bottom: var(--y); transform: translateY(50%); min-height: 0; padding: 3px 0; white-space: nowrap; font-size: 0.95rem; color: var(--ink); } #level .tick, #level b { text-shadow: 0 0 6px var(--bg), 0 0 3px var(--bg), 0 0 2px var(--bg); } #level .tick:hover { color: #fff; } #level .tick::after { content: none; } #level b { position: absolute; left: 40px; bottom: var(--y); transform: translateY(50%); white-space: nowrap; font-size: 1.05rem; font-weight: 460; color: #fff; } body.unreal #level b { color: var(--yours); }
-body.city:not(.phone) #quiet::before { content: ""; position: absolute; left: 0; top: 90px; bottom: 0; width: 36%; background: linear-gradient(90deg, rgba(4, 6, 10, 0.9) 35%, transparent); z-index: -1; }
+body:is(.city, .sailing):not(.phone) #quiet::before { content: ""; position: absolute; left: 0; top: 90px; bottom: 0; width: 36%; background: linear-gradient(90deg, rgba(4, 6, 10, 0.9) 35%, transparent); z-index: -1; }
 body.telling #shelf { display: none; } #said .trace { width: 300px; height: auto; display: block; }
 body.phone #line { left: 12px; right: 212px; transform: none; width: auto; bottom: 36px; gap: 4px; } body.phone #line .part span { display: none; } body.phone #said, body.phone #said:not(.beside) { bottom: 40px; } body.phone.lined #said, body.phone.lined #said:not(.beside) { bottom: 96px; } body.phone.lined:not(.telling) #shelf { bottom: 90px; } body.phone.lined:not(.telling):not(.land) #said { bottom: 172px; } body.phone #level { right: 58px; top: 12vh; height: 40vh; } @media (max-height: 700px) { body.phone:not(.land) #level { height: 34vh; } } body.phone #level .tick { font-size: 0.85rem; } body.phone #level b { left: 32px; font-size: 0.95rem; }
 body.phone.land #level { top: 74px; height: calc(100vh - 176px); } body.phone.land #level .tick { padding: 0; line-height: 1.1; font-size: 0.8rem; }
 body.phone.land #line { left: 52%; right: 212px; bottom: 12px; }
 /* A phone on its side: a story's words get the left half from top to bottom. */
 body.phone.land.telling #said, body.phone.land.telling #said:not(.beside) { width: 49%; bottom: 40px; gap: 4px; } body.phone.land.telling #said h2 { font-size: 1.5rem; } body.phone.land.telling #said p { font-size: 0.98rem; line-height: 1.32; } body.phone.land.telling #said .fine { font-size: 0.8rem; line-height: 1.25; } body.phone.land.telling #said .acts { font-size: 1rem; gap: 2px 16px; padding: 0; }
-body.phone.land.telling #said .trace { width: 156px; } body.phone.land.telling #away { left: 104px; top: 5px; } body.phone.land.telling #quiet::before { right: 48%; } body.phone.land.telling #from { right: 50%; }
+body.phone.land.telling #said .trace { width: 156px; } body.phone.land.telling #quiet::before { right: 48%; } body.phone.land.telling #from { right: 50%; }
+
+/* The journey (travel.js): in place of the line of the story the floor of the sea along the way, with a line let down at each of the eight places. */
+#trip { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(46vw, 720px); height: 58px; display: flex; } #trip canvas { position: absolute; inset: 0; width: 100%; height: 100%; } #trip button { position: relative; flex: 1; min-width: 0; min-height: 0; height: 100%; padding: 0; } #trip button::after { content: none; }
+#trip span { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); white-space: nowrap; font-size: 0.95rem; line-height: 1.2; color: #fff; opacity: 0; transition: opacity 0.25s; pointer-events: none; text-shadow: 0 0 6px var(--bg), 0 0 3px var(--bg); } #trip button:is([aria-current=step], :hover, :focus-visible) span { opacity: 1; } #trip:hover button[aria-current=step]:not(:hover) span { opacity: 0; }
+body.sailing #line { display: none; } body.phone #trip { left: 14px; right: 190px; width: auto; transform: none; bottom: 36px; height: 40px; } body.phone #trip span { display: none; } body.phone.land #trip { left: 52%; right: 200px; bottom: 10px; }
+body.sailing:not(.phone) #quiet::before { top: 0; } body.sailing:not(.phone) #quiet::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 150px; background: linear-gradient(transparent, rgba(4, 6, 10, 0.8) 60%); z-index: -1; }

@@ -6,8 +6,11 @@ import { el, setChildren } from "./ui.js";
 import { SURFACES, formatValue } from "./scene.js";
 import { setText } from "./parts.js";
 import { PLACES } from "./places.js";
+import { LANDMARKS } from "./world.js";
 import { matter, style } from "./hand.js";
 
+// The lights of the story stand on the open Earth too, as long as it is the moving sea one looks at. go: the scene one enters there.
+export const LIGHTS = LANDMARKS.map((m) => ({ ...m, rank: 1.4, with: ["cspeed"], note: m.kind ?? "a city by the sea" }));
 export const shownQuantity = (s) => (s.surface !== "none" ? s.surface : s.current && s.sea > -20 ? "cspeed" : s.wind ? "wspeed" : null);
 // Order in which places get their label: the one visited, then what suits the colour, then rank. 0: not now.
 export function weigh(p, { quantity, here, near }) {
@@ -23,7 +26,7 @@ export class Hotspots {
   // page: {here(), visit(place), off() -> bool, walls() -> boxes nothing may cover, right() -> the last usable x}
   constructor(core, box, page) {
     Object.assign(this, { core, box, page, t: 1, most: 6 });
-    this.tags = PLACES.map((p) => { const b = el("button", { class: "tag off", tabindex: "-1" }, el("b", null, p.name), el("span")); b.addEventListener("click", () => page.visit(p)); return { p, b, on: 0, flip: false, want: false }; });
+    this.tags = [...PLACES, ...LIGHTS].map((p) => { const b = el("button", { class: "tag off", tabindex: "-1" }, el("b", null, p.name), el("span")); b.addEventListener("click", () => page.visit(p)); return { p, b, on: 0, flip: false, want: false }; });
     setChildren(box, this.tags.map((t) => t.b));
     core.on("frame", (dt, ink) => this.frame(dt, ink));
     const tap = core.cam.onTap, c = core.cam.canvas; let hot = null;
@@ -38,7 +41,7 @@ export class Hotspots {
   }
   measure() { for (const t of this.tags) t.w = 0; }
   _decide(quantity, here) {
-    const { core, page } = this, { cam } = core, limb = cam.limb(), near = cam.pose ? 1.6 : core.fitted / cam.dist, right = page.right(), taken = [...page.walls()], most = this.most + (near > 1.4 ? 3 : 0); let n = 0;
+    const { core, page } = this, { cam } = core, limb = cam.limb(), near = cam.pose ? 1.6 : core.fitted / cam.dist, right = page.right(), taken = [...page.walls()], most = this.most + (near > 1.4 ? 3 : quantity === "cspeed" ? 2 : 0); let n = 0;
     const order = this.tags.map((t) => ({ t, k: weigh(t.p, { quantity, here, near }) })).map((o) => ({ ...o, k: o.k && o.k + (o.t.want ? 1.5 : 0) })).sort((a, b) => b.k - a.k);       // a name that is there stays if it can
     for (const { t, k } of order) {
       const at = !k || n >= most ? null : core.locate(...t.p.at); t.want = false;
@@ -64,7 +67,7 @@ export class Hotspots {
       const me = t.p === here; t.b.classList.toggle("left", t.flip); t.b.classList.toggle("here", me); t.b.style.setProperty("opacity", t.on.toFixed(2));
       t.b.style.setProperty("transform", `translate(${(at[0] + (t.flip ? -14 : 14)).toFixed(1)}px, ${(at[1] - 15).toFixed(1)}px)${t.flip ? " translateX(-100%)" : ""}`);
       const g = ink._on(); g.globalAlpha = t.on; ink.dot(...t.p.at, { r: me ? 4.5 : 2.8, fill: me ? "#f2559b" : "#f3f6f7", ring: "rgba(4,6,10,0.8)", width: 1.5 });
-      if (t.p.lesson && !me) ink.dot(...t.p.at, { r: 7, fill: null, ring: "rgba(243,246,247,0.9)", width: 1.2 });
+      if ((t.p.lesson || t.p.go) && !me) ink.dot(...t.p.at, { r: 7, fill: null, ring: "rgba(243,246,247,0.9)", width: 1.2 });
       g.globalAlpha = 1;
     }
   }
@@ -74,6 +77,7 @@ export class Hotspots {
       if (!t.want) continue;
       const speed = kind === "water" ? core.value("cspeed", ...t.p.at, false) : kind === "air" ? core.value("wspeed", ...t.p.at, false) : NaN, w = style(kind, speed), key = `${w.slope}|${w.weight}`;
       if (key !== t.key) { t.key = key; t.b.style.setProperty("--slope", `${w.slope}deg`); t.b.style.setProperty("--weight", `${w.weight}`); }
+      if (t.p.go) { setText(t.b.lastChild, t.p.note); continue; }
       const n = t.b.lastChild, was = n.textContent, v = id ? core.value(id, ...t.p.at, false) : NaN, st = id ? core.stateOf(v, ...t.p.at) : { state: "none" };
       setText(n, st.state === "loading" ? was : Number.isFinite(v) ? `${formatValue(id, v)} ${SURFACES[id].unit}` : st.state === "gap" ? "no data here" : "");
       if (n.textContent.length !== was.length) t.w = 0;

@@ -39,8 +39,8 @@ body:not(.phone)::before { content: ""; position: fixed; left: 0; top: 0; bottom
 
 /* ---------------------------------------------------------------- instruments above, invitations below */
 #tools { position: fixed; right: 32px; top: 18px; display: flex; z-index: 5; transition: opacity 0.35s; } #tools button { padding: 3px 22px 11px 0; color: var(--ink); text-shadow: 0 0 6px var(--bg), 0 0 3px var(--bg); } #tools button + button::after { border-left: none; } #tools button:last-child { padding-right: 10px; }
-#try { position: fixed; right: 32px; bottom: 18px; display: flex; gap: 20px; align-items: stretch; z-index: 5; transition: opacity 0.35s; } #try button { width: 132px; padding: 0 0 13px; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 1px; } #try small { color: var(--dim); font-size: 0.92rem; } #try b { font-size: 1.2rem; line-height: 1.2; font-weight: 400; color: var(--bone); } #try button:hover b { color: #fff; }
-#try .go b { color: #fff; } #try .go::after { border-color: #fff; }      /* the way into the story: white, as everywhere */
+#try { position: fixed; right: 292px; bottom: 18px; display: flex; gap: 28px; align-items: stretch; z-index: 5; transition: opacity 0.35s; } #try button { width: 132px; padding: 0 0 13px; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 1px; } #try small { color: var(--dim); font-size: 0.92rem; } #try b { font-size: 1.2rem; line-height: 1.2; font-weight: 400; color: var(--bone); } #try button:hover b { color: #fff; }
+#try .go { width: 208px; } #try .go b { color: #fff; font-size: 1.6rem; white-space: nowrap; } #try .go::after { border-color: #fff; }      /* the journey: the first of the things to do here */
 
 /* ---------------------------------------------------------------- names on the globe */
 #names .tag { position: absolute; left: 0; top: 0; padding: 1px 3px; white-space: nowrap; color: #d4d9de; line-height: 1.15; min-height: 0; pointer-events: none; text-shadow: 0 0 7px var(--bg), 0 0 4px var(--bg), 0 0 2px var(--bg), 0 0 2px var(--bg); } canvas.name { cursor: pointer; }
@@ -60,7 +60,7 @@ body[data-panel=cut] #panel .panel { width: 290px; } #cut h2 { font-size: 2.05re
 
 /* Something has the page: what does not belong to it steps out. */
 body[data-panel=lesson] :is(#foot, #tools, #try, #names) { opacity: 0; visibility: hidden; } body.quiet #try { opacity: 0; visibility: hidden; }
-body.drawn :is(#tools, #try, #names, #head, #voyage, #mast) { opacity: 0; visibility: hidden; }
+body.drawn :is(#tools, #try, #names, #head, #mast) { opacity: 0; visibility: hidden; }
 
 @media (max-width: 1180px) { #title { font-size: 1.95rem; } #side { width: 220px; } #text, #remark { max-width: 206px; } #panel .panel { width: 214px; } #foot { width: 232px; } #now select { display: none; } #try { gap: 14px; } #try button { width: 108px; } #tools button { padding-right: 13px; } }
 @media (max-height: 760px) { #title { font-size: 1.95rem; } #key { height: 62px; } #side { top: 52px; gap: 10px; } #foot { gap: 5px; bottom: 12px; } }
@@ -146,44 +146,32 @@ body[data-panel=lesson]:not(.phone) #side { top: 0; bottom: 0; left: 0; width: 4
 .l-if { display: grid; gap: 6px; } .l-if > span { color: #fff; } .l-slide[hidden] { display: none; }
 .l-goals { list-style: none; padding: 0; display: grid; gap: 3px; } .l-goals li { color: var(--ink); padding-left: 20px; position: relative; } .l-goals li::before { content: ""; position: absolute; left: 0; top: 0.5em; width: 13px; height: 5px; border: 1px solid var(--rule); } .l-goals li.done { color: var(--bone); } .l-goals li.done::before { background: var(--yours); border-color: var(--yours); }
 .l-facts { display: grid; gap: 3px; } .l-facts > div { display: flex; justify-content: space-between; gap: 14px; } .l-facts dt { color: var(--dim); } .l-facts dd { color: #fff; text-align: right; } .l-dot { display: inline-block; width: 13px; height: 4px; vertical-align: middle; background: var(--c); margin-right: 8px; }
-.l-acts, .l-places { display: flex; flex-wrap: wrap; gap: 8px 20px; } .l-foot { display: flex; align-items: flex-end; gap: 8px 20px; flex-wrap: wrap; padding-top: 4px; } .l-foot .l-acts { flex: 1; } :is(.l-back, .l-skip) { color: var(--dim); } :is(.l-back, .l-skip, #voyage .l-leave)::after { height: 1px; border-width: 0 0 1px; }
+.l-acts, .l-places { display: flex; flex-wrap: wrap; gap: 8px 20px; } .l-foot { display: flex; align-items: flex-end; gap: 8px 20px; flex-wrap: wrap; padding-top: 4px; } .l-foot .l-acts { flex: 1; } :is(.l-back, .l-skip) { color: var(--dim); } :is(.l-back, .l-skip)::after { height: 1px; border-width: 0 0 1px; }
 .phone .l-kind { order: -1; } .phone .l-kind span, .phone .l-say p:nth-child(n+3), .tall .l-goals li.done, .tall .l-goals li:not(.done) ~ li:not(.done) { display: none; } .tall .l-steps button:not([aria-current]) { font-size: 0; min-height: 34px; } .tall .l-steps button[aria-current] { white-space: nowrap; overflow: visible; }
 .phone .l-head { order: -2; } .phone .l-steps { order: -1; } .phone .l-kind { position: absolute; right: 88px; top: 16px; font-size: 0.85rem; } .phone .l-head > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: calc(100% - 210px); }
 .phone .l-foot { position: sticky; bottom: calc(-16px - env(safe-area-inset-bottom)); background: #080c13; padding: 6px 0; margin-bottom: -10px; }  .phone .l-foot button { white-space: nowrap; } .phone .l-slide input { height: 34px; } .phone .l-widths { max-height: 104px; }
 .phone #panel #lesson.panel { gap: 7px; } .phone #lesson h2 { font-size: 1.42rem; margin: 0; } .phone .l-kind { font-size: 0.9rem; } .phone .l-steps button { font-size: 0.85rem; min-height: 38px; align-content: start; } .phone .l-bench { grid-template-columns: 118px 1fr; } .phone .l-pair { grid-template-columns: 104px 1fr; } .phone .l-say { font-size: 1rem; line-height: 1.42; }
 
-/* ---------------------------------------------------------------- the voyage: a card beside the globe (voyage.js) */
-.sailing #head, .sailing #try { display: none; } body[data-panel=lesson] #voyage { display: none; }
-#voyage { order: -1; display: grid; gap: 11px; width: 300px; text-shadow: 0 0 8px var(--bg), 0 0 3px var(--bg); } #voyage[hidden] { display: none; } #voyage h2 { font-size: 2.05rem; line-height: 1.06; color: var(--bone); text-wrap: balance; } #voyage .v-say { line-height: 1.5; font-size: 1.06rem; color: var(--ink); } #voyage .l-head > span { white-space: nowrap; } #voyage .l-leave { color: var(--dim); white-space: nowrap; }
-#voyage .l-slide b { color: var(--bone); font-size: 1.1rem; } #voyage > :empty { display: none; } #voyage .l-foot { justify-content: flex-start; } #voyage .l-acts { flex: 0 1 auto; } #voyage .l-acts button { text-align: left; }
-.v-way { position: relative; display: flex; height: 72px; } .v-way canvas { position: absolute; inset: 0; width: 100%; height: 100%; } .v-way button { flex: 1; min-width: 0; height: 100%; justify-content: center; align-items: flex-start; display: flex; color: var(--dim); line-height: 1.2; } .v-way button.done { color: var(--ink); } .v-way button[aria-current=step] { color: #fff; font-weight: 650; } .v-way button:hover { color: #fff; background: linear-gradient(90deg, transparent, rgba(147, 160, 168, 0.16), transparent); }
-body[data-panel=place].sailing .v-say { display: none; }
-@media (max-width: 1180px) { #voyage { width: 228px; } #voyage h2 { font-size: 1.7rem; } }
-.phone #voyage { position: fixed; z-index: 6; width: auto; background: #080c13; gap: 8px; text-shadow: none; } .phone #voyage h2 { font-size: 1.42rem; } .phone #voyage .v-say { font-size: 1rem; line-height: 1.42; } .phone.sailing :is(#dial, #tabs, #foot) { visibility: hidden; } .phone #voyage .l-foot { position: static; margin: 0; } .phone #voyage .l-foot { flex-wrap: wrap; }
-.tall #voyage { left: 0; right: 0; bottom: 0; padding: 8px 18px calc(12px + env(safe-area-inset-bottom)); max-height: 62vh; overflow-y: auto; }
-.land .v-way { margin: 0 calc(-16px - env(safe-area-inset-right)) 0 -18px; padding-right: env(safe-area-inset-right); }
-.land #voyage { right: 0; top: 0; bottom: 0; width: min(48.5vw, 400px); padding: 10px calc(16px + env(safe-area-inset-right)) 10px 18px; overflow-y: auto; align-content: start; }
-body[data-station=ridge] #adjust label:nth-of-type(2) { display: none; }
 body.drawn:not(.phone) #hint { left: 23vw; top: 22px; bottom: auto; max-width: 36vw; } body.drawn:not(.phone) #foot { z-index: 5; background: rgba(4, 6, 10, 0.72); padding: 10px; margin: 0 0 -8px -10px; box-sizing: content-box; }
-.tall:has(#hint:not([hidden])) #text { visibility: hidden; } .phone #voyage .l-head > span { max-width: none; }
+.tall:has(#hint:not([hidden])) #text { visibility: hidden; }
 .phone .l-steps button { position: relative; } .phone .l-steps button::after { content: ""; position: absolute; inset: -4px 0; height: auto; border: none; background: none; }
 .phone :is(#hint button, .l-back, #now > button, #panel .head button) { min-width: 40px; }
-.phone :is(#voyage, #panel .panel, #paper) { grid-template-columns: minmax(0, 1fr); } .phone #title { font-size: min(1.72rem, 8.8vw); }
+.phone :is(#panel .panel, #paper) { grid-template-columns: minmax(0, 1fr); } .phone #title { font-size: min(1.72rem, 8.8vw); }
 /* Larger text asked for (the em of a media query is the visitor's own size): one thing per row, and the words of figures stay small enough for them. */
 @media (max-width: 18em), (max-height: 17em) {
-  .phone :is(.l-head, #voyage .l-foot, .s-acts, #now, .phone .l-foot) { flex-wrap: wrap; } .phone .l-foot { position: static; } .phone .l-kind { position: static; order: 0; } .phone .l-head > span { max-width: none; white-space: normal; } .phone #voyage .l-head > span { white-space: normal; }
+  .phone :is(.l-head, .s-acts, #now, .phone .l-foot) { flex-wrap: wrap; } .phone .l-foot { position: static; } .phone .l-kind { position: static; order: 0; } .phone .l-head > span { max-width: none; white-space: normal; }
   .phone #place .rows { grid-template-columns: minmax(0, 1fr); } .phone :is(.l-bench, .l-pair) { grid-template-columns: minmax(0, 1fr); } .phone .l-bench .l-fig, .phone .l-pair .l-fig { max-width: 150px; } .phone .l-picks button, .phone .l-foot button { white-space: normal; }
   #dial .d-item { font-size: min(1.12rem, 4.4vw) !important; } #dial .d-item.mid { font-size: min(1.3rem, 5.2vw) !important; } .phone .tag { font-size: min(1rem, 4vw); } .land #dial .d-item, .land #dial .d-item.mid { font-size: 14px !important; } .land #tabs button { font-size: 13px !important; } .land #title { font-size: 1.15rem; }
   .phone #now { height: auto; } .phone #adjust label { grid-template-columns: minmax(0, 1fr); gap: 0; } .phone #sources { display: none; } .phone #hint { font-size: min(1.15rem, 5vw); } .phone #split span { font-size: 4.4vw; }
   .phone :is(.band button, .hair .val, .hair .where, .level span) { font-size: 12px; } .phone .s-pick { font-size: min(1.08rem, 3.85vw); } .phone :is(.s-leave, .s-next) { font-size: min(1rem, 4vw); padding: 4px 8px; } .phone .s-acts button { font-size: min(0.95rem, 3.6vw); }
-  .phone #cut h2, .phone #lesson h2, .phone #voyage h2 { font-size: min(1.42rem, 7.2vw); } #lab .kv { grid-template-columns: minmax(0, 1fr); }
+  .phone #cut h2, .phone #lesson h2{ font-size: min(1.42rem, 7.2vw); } #lab .kv { grid-template-columns: minmax(0, 1fr); }
 }
 .tight .also { display: none; } .tight .level span { white-space: nowrap; } .land #scrub { min-width: 44px; }
-@media (max-width: 379px) and (orientation: portrait) { .phone .l-foot .l-back { display: none; } .phone #voyage .l-foot .l-back { display: inline-block; } .phone .l-foot .l-acts button { padding-left: 9px; padding-right: 9px; } .phone #voyage .l-foot { gap: 4px 12px; } }      /* the bars above lead back as well */
+@media (max-width: 379px) and (orientation: portrait) { .phone .l-foot .l-back { display: none; } .phone .l-foot .l-acts button { padding-left: 9px; padding-right: 9px; } }      /* the bars above lead back as well */
 .phone .seg { flex-wrap: wrap; } .phone .seg button { min-width: 44px; } .phone #foot { min-width: 0; grid-template-columns: minmax(0, 1fr); } .phone #place .row button { min-width: 36px; }
 .land #hint { top: 84px; left: calc(12px + env(safe-area-inset-left)); right: auto; transform: none; width: min(46vw, 400px); } .land #dial .d-item { font-size: 1rem; width: 106px; } .land #dial .d-item.mid { font-size: 1.15rem; }
 .land .l-foot { bottom: -10px; margin-bottom: -10px; } @media (max-width: 620px) { .land .l-head > span { visibility: hidden; } }
-@media (min-width: 14.01em) and (min-height: 17.01em) { .phone .l-foot { position: sticky !important; } .phone #voyage .l-foot { position: static !important; } }      /* below this size the sheet is read from top to bottom */
-body.crowded :is(#text, #remark) { display: none; } body.cramped #adjust, body.cramped #voyage:has(.l-now:not(:empty)) .v-say { display: none; } body.crowded #panel .panel { gap: 4px; } body.crowded #place .row { padding: 0; } body.crowded #place .row i { display: none; } body.crowded #place button { padding-top: 3px; padding-bottom: 3px; }
+@media (min-width: 14.01em) and (min-height: 17.01em) { .phone .l-foot { position: sticky !important; } }      /* below this size the sheet is read from top to bottom */
+body.crowded :is(#text, #remark) { display: none; } body.cramped #adjust{ display: none; } body.crowded #panel .panel { gap: 4px; } body.crowded #place .row { padding: 0; } body.crowded #place .row i { display: none; } body.crowded #place button { padding-top: 3px; padding-bottom: 3px; }
 body.close:not(.phone) #try::before { content: ""; position: absolute; z-index: -1; inset: -34px -40px -40px -70px; background: linear-gradient(to top, rgba(4, 6, 10, 0.86) 55%, transparent), linear-gradient(to right, transparent, rgba(4, 6, 10, 0.5) 22%); mask-image: linear-gradient(to right, transparent, #000 16%); }
 @media (max-height: 360px) { .land #title { font-size: 1.12rem; } .land #hint { top: 62px; font-size: 13px; padding: 8px 12px; } }

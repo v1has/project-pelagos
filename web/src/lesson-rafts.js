@@ -12,8 +12,8 @@ import { HUE, Widths, Around } from "./diagram.js";
 import { slider } from "./stage.js";
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), D = Math.PI / 180, LETTER = "ABCD", FLOATS = 8, MOST = 4;
-const THREE = [[38, -68], [34.2, -62], [39, -60]], HOURS = 72;      // in the fastest water, in a still patch, beside a bend
-const km = (x) => (x < 10 ? `${x.toFixed(1)} km` : `${n0(x)} km`);
+export const THREE = [[38, -68], [34.2, -62], [39, -60]];      // in the fastest water, in a still patch, beside a bend
+const HOURS = 72, km = (x) => (x < 10 ? `${x.toFixed(1)} km` : `${n0(x)} km`);
 const button = (text, fn, props = null) => { const b = el("button", props, text); b.addEventListener("click", fn); return b; };
 
 export class Rafts {

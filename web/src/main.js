@@ -1,6 +1,7 @@
 // The observatory: one large Earth, the choices on its edge (arcs.js, on a phone dial.js), names of
 // places on it (hotspots.js), words and the map key in the corners a circle leaves free. Section,
-// experiments and the voyage are ways of using the same globe; their code comes when they are opened.
+// experiments are ways of using the same globe; their code comes when they are opened.
+// The Earth is open or closed (unfold.js): open, all this stands around it; closed, a story runs on it (quiet.js, world.js).
 import { createCore } from "./core.js";
 import { SHAPES, VIEWS, DRAINED, viewLike, titleOf, remarks, clockOf, needsOcean } from "./scene.js";
 import { $, button, setText, mountPanels, mountSplit, wireClock, wireKeys, openLink, beginLesson, creditText, troubleText, about, askLine, hint, LESSONS } from "./parts.js";
@@ -15,6 +16,7 @@ import { placeOf } from "./places.js";
 import { drawKey } from "./key.js";
 import { corona, equator } from "./corona.js";
 import { Quiet } from "./quiet.js";
+import { Unfold } from "./unfold.js";
 
 const FRONT = LESSONS.filter((l) => l.front);
 const PHONE = matchMedia("(max-width: 820px), (max-height: 520px)"), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -24,8 +26,9 @@ const rect = (id) => $(id).getBoundingClientRect(), box = (r) => [r.left, r.top,
 async function main() {
   const core = await createCore({ canvas: $("globe"), inkCanvas: $("ink"), status }), { S, cam } = core, body = document.body;
   if (core.catalogEmpty) { status("No forecast artifacts found.\nGenerate or download one, place it in artifacts/<id>/, and reload.", true); return; }
-  // open: the panel that is out. here: the place one has gone to. section, voyage: set while they run.
-  const page = { core, open: null, here: null, section: null, voyage: null, layout, visit, view, say, phone: () => PHONE.matches, startSection, begin, leaveAll };
+  // open: the panel that is out. here: the place one has gone to. section: set while it runs.
+  const page = { core, open: null, here: null, section: null, layout, visit, view, say, phone: () => PHONE.matches, startSection, begin, leaveAll, explore, toStory, into }, fold = (page.fold = new Unfold(core));
+  core.on("frame", (dt, ink) => { if (!page.quiet?.on) fold.before(dt, ink); });      // before all that is drawn around the globe; and after it, below
   let follow = [], choosing = false, walls = [], right = innerWidth;
 
   // ---------------------------------------------------------------- what can be started
@@ -39,13 +42,13 @@ async function main() {
   ];
   const cats = categories(core, { here: () => page.here, view, visit });
   const tools = { id: "tools", label: "Tools", act: true, current: () => TOOLS.find((t) => t.on?.())?.id ?? null, choose: (id) => [...TOOLS, ...TRY].find((t) => t.id === id).start(),
-    items: [{ id: "story", label: "The story", mark: true }, ...FRONT.map((l) => ({ id: l.id, label: l.ask, mark: true })), ...TOOLS.map((t) => ({ id: t.id, label: t.label, mark: true }))] };
-  const TRY = [{ id: "story", start: () => toStory() }, ...FRONT.map((l) => ({ id: l.id, start: () => begin(l.id) }))];
+    items: [{ id: "travel", label: "Travel", mark: true }, ...FRONT.map((l) => ({ id: l.id, label: l.ask, mark: true })), ...TOOLS.map((t) => ({ id: t.id, label: t.label, mark: true }))] };
+  const TRY = [{ id: "travel", start: () => into("travel") }, ...FRONT.map((l) => ({ id: l.id, start: () => begin(l.id) }))];
 
   // ---------------------------------------------------------------- going somewhere
   function leaveAll() { if (core.cut?.active) core.closeCut(); if (core.lab?.active) core.lab.close(); if (core.sound) core.endSound(); if (cam.map) core.setMap(false); }
   function visit(p, { pick = true } = {}) {
-    if (!p) return;
+    if (!p) return; if (p.go) { into(...p.go); return; }
     choosing = true; page.here = p; leaveAll(); core.washDye();
     core.setScene(p.scene, { fresh: true });
     core.travel(p.at, { dist: p.far, look: p.look ? { ...p.look, far: p.look.far * (PHONE.matches ? 1.35 : 1) } : null });
@@ -58,8 +61,7 @@ async function main() {
     if (page.section || opening) return;
     opening = true; const M = await core.toLoad(() => import("./section.js")); opening = false; if (M) M.openSection(page, $("paper"), o);
   }
-  async function startVoyage(at) { const M = await core.toLoad(() => import("./voyage.js")); if (M) M.startVoyage(page, $("voyage"), at); }
-  page.startVoyage = startVoyage; answer(document);
+  answer(document);
 
   // ---------------------------------------------------------------- composition
   // The Earth is as large as the window allows and runs out of it above and below. On a phone its lower
@@ -79,9 +81,9 @@ async function main() {
       const left = open === "lesson" ? 432 : 0;
       if (open === "lesson") room = { x: left, y: 0, w: w - left, h };
       else if (open === "cut") room = { x: w * 0.2, y: 70, w: w * 0.76, h: h - 190 };
-      else { const r = Math.min(0.56 * h, 0.325 * w), x = w * 0.525 + (open || page.voyage ? 18 : 0); room = { x: x - r, y: h / 2 - r, w: 2 * r, h: 2 * r }; }
-    } else if (open || page.voyage) {       // a sheet is out: the Earth has what is above it, or beside it
-      const s = rect(open ? "panel" : "voyage"), air = land ? { x: 0, y: 0, w: Math.max(0.4 * w, s.left), h } : { x: 0, y: 44, w, h: Math.max(0.28 * h, s.top - 44) };
+      else { const r = Math.min(0.56 * h, 0.325 * w), x = w * 0.525 + (open ? 18 : 0); room = { x: x - r, y: h / 2 - r, w: 2 * r, h: 2 * r }; }
+    } else if (open) {       // a sheet is out: the Earth has what is above it, or beside it
+      const s = rect("panel"), air = land ? { x: 0, y: 0, w: Math.max(0.4 * w, s.left), h } : { x: 0, y: 44, w, h: Math.max(0.28 * h, s.top - 44) };
       const r = busy && open !== "cut" ? Math.min(air.w, air.h) / 2 : 0.5 * Math.min(air.w * 1.06, air.h * 1.06); room = { x: air.x + air.w / 2 - r, y: air.y + air.h / 2 - r, w: 2 * r, h: 2 * r };
     } else if (land) {
       const edge = rect("tabs").left - 138, r = Math.min(0.56 * h, 0.5 * (edge - 20)); room = { x: edge - 2 * r, y: h / 2 - r, w: 2 * r, h: 2 * r }; dial = { side: "right", centre: [edge - r, h / 2], edge, radius: r };
@@ -98,14 +100,14 @@ async function main() {
     measure();
   }
   function crowd() {
-    body.classList.remove("crowded", "cramped"); if (PHONE.matches || page.section || !(page.open || page.voyage)) return;
-    const full = () => Math.max(rect("panel").bottom, rect("voyage").bottom) > rect("foot").top - 8;
+    body.classList.remove("crowded", "cramped"); if (PHONE.matches || page.section || !page.open) return;
+    const full = () => rect("panel").bottom > rect("foot").top - 8;
     if (full()) { body.classList.add("crowded"); if (full()) body.classList.add("cramped"); }
   }
   // What names on the globe must not cover.
   function measure() {
     if (page.quiet?.on) return; crowd();
-    walls = ["mast", "head", "panel", "foot", "tools", "try", "voyage", "hint", ...(body.classList.contains("tall") ? ["dial"] : [])].filter((id) => $(id).offsetWidth && !$(id).hidden && getComputedStyle($(id)).visibility !== "hidden").map((id) => box(rect(id)));
+    walls = ["mast", "head", "panel", "foot", "tools", "try", "hint", ...(body.classList.contains("tall") ? ["dial"] : [])].filter((id) => $(id).offsetWidth && !$(id).hidden && getComputedStyle($(id)).visibility !== "hidden").map((id) => box(rect(id)));
     right = PHONE.matches ? (innerWidth > innerHeight ? rect("tabs").left - 130 : innerWidth - 6) : arcs.visible ? (arcs.G ? arcs.G.x : innerWidth - 190) - 8 : innerWidth - 20;
   }
 
@@ -141,11 +143,11 @@ async function main() {
   lettering.then(() => { spots.measure(); layout(); });
   const toolButtons = TOOLS.map((t) => { const b = button(t.label, t.start, { title: t.hint, ...(t.on ? { "aria-pressed": "false" } : {}) }); return [t, b]; });
   setChildren($("tools"), toolButtons.map(([, b]) => b));
-  // Beneath the Earth stand three ways to begin, no more: two experiments, and the story. What the story tells itself (2010, the hill in the
-  // sea) and the older voyage are not offered twice; they keep their addresses, and the hill its place on the Gulf Stream.
-  const storyButton = button("", () => toStory(), { class: "go" });
-  const nameStory = () => { const b = page.quiet?.world.begun; setChildren(storyButton, el("small", null, b ? "where you left it" : "about ten minutes"), el("b", null, b ? "Back to the story" : "Begin the story")); };
-  setChildren($("try"), FRONT.map((l) => { const b = button("", () => begin(l.id), { title: l.hint, class: "q" }); setChildren(b, el("small", null, "try it"), el("b", null, l.ask)); return b; }), storyButton);
+  // Beneath the Earth stands the journey, and beside it one experiment. The rafts, the hill in the sea and the rest are stops on the journey, what
+  // the story tells is in the story, and the way into the story is the one button in the corner (world.js): nothing is offered twice.
+  const travel = button("", () => into("travel"), { class: "go", title: "Eight places, and at each something to find, to guess or to do." });
+  const nameTravel = () => { const t = page.quiet?.trip, n = t?.done.size ?? 0; setChildren(travel, el("small", null, n && n < 8 ? `${n} of 8 places seen` : "eight places, eight questions"), el("b", null, n && n < 8 ? "Travel on" : "Travel the Earth")); };
+  setChildren($("try"), travel, FRONT.map((l) => { const b = button("", () => begin(l.id), { title: l.hint, class: "q" }); setChildren(b, el("small", null, "try it"), el("b", null, l.ask)); return b; }));
   const panels = mountPanels(core, $("panel"), { onChange: (k) => { page.open = k; layout(); say(); }, sure: (run, thing) => begin("adrift", { at: [run.lat, run.lon], t0: run.t0, thing, still: run.frozen }), place: (ll) => {
     const at = page.here && ll === page.here.at ? page.here : null;
     return [at?.lesson && ["try it yourself", () => begin(at.lesson), true], ["section through here", () => startSection(at?.section ? { id: at.section } : { through: ll }), !at?.lesson]];
@@ -154,7 +156,8 @@ async function main() {
   mountSplit(core);
   wireKeys(core, (k) => {
     if (page.quiet?.on) return page.quiet.key(k);
-    if (k === "Escape") { if (hint.cancel) hint.cancel(); else if (page.section) page.section.leave(); else if (page.voyage) page.voyage.leave(); else if (core.sound) core.endSound(); else if (cam.map) core.setMap(false); else if (core.tilt) core.untilt(); else core.home(); return true; }
+    if (k === "n" && !page.section) { toStory(); return true; }
+    if (k === "Escape") { if (hint.cancel) hint.cancel(); else if (page.section) page.section.leave(); else if (core.sound) core.endSound(); else if (cam.map) core.setMap(false); else if (core.tilt) core.untilt(); else core.home(); return true; }
     const i = "1234567890".indexOf(k); if (i >= 0 && VIEWS[i] && !page.section) { view(VIEWS[i].id); return true; }
     return false;
   });
@@ -164,36 +167,49 @@ async function main() {
   for (const e of ["loaded", "trouble", "cut", "lab", "play", "map"]) core.on(e, say);
   core.on("tick", () => { const l = cam.limb(); body.classList.toggle("close", !PHONE.matches && (!l || l.x - l.r < 250)); drawKey(core, $("key")); measure(); adjust(); });
   core.on("frame", (dt, ink) => { if (!page.quiet?.on) equator(core, ink); });
-  core.on("frame", (dt, ink) => corona(core, ink, dt, !PHONE.matches && !page.quiet?.on && !page.open && !page.section && !page.voyage && !core.cut?.active, walls));
+  core.on("frame", (dt, ink) => corona(core, ink, dt, !PHONE.matches && !page.quiet?.on && !page.open && !page.section && !core.cut?.active, walls));
 
   const arrange = () => { spots.measure(); layout(true); say(); layout(true); };
   addEventListener("resize", arrange); new ResizeObserver(() => layout()).observe($("foot"));
-  for (const id of ["head", "panel", "voyage"]) new ResizeObserver(() => { if (PHONE.matches) layout(); else measure(); }).observe($(id));
+  for (const id of ["head", "panel"]) new ResizeObserver(() => { if (PHONE.matches) layout(); else measure(); }).observe($(id));
   document.fonts?.ready.then(() => spots.measure());
 
-  // ---------------------------------------------------------------- the quiet page, and the desk with all instruments
-  const openDesk = (first = true) => { page.quiet.stop(); page.fromSea = !first; history.replaceState(history.state, "", "?desk"); nameStory(); if (first) { leaveAll(); view("currents"); core.setPlaying(true); } arrange(); if (first) hint(core.touch ? "Turn the Earth with a finger. Tap a name to go there. Hold the sea to pour dye." : "Drag the Earth. Press a name to go there. Hold the sea to pour dye."); };
-  const openSea = () => { page.fromSea = false; if (core.lesson) core.lesson.leave(false); if (page.section) page.section.leave(false); if (page.voyage) page.voyage.leave(); leaveAll(); core.untilt(); hint(null); page.here = null; core.setWind("pred"); history.replaceState(history.state, "", location.pathname); page.quiet.start(); arrange(); core.home(); };
-  const toStory = () => { openSea(); page.quiet.world.forward(); };
-  page.quiet = new Quiet(page, { desk: openDesk }); nameStory(); $("mast").addEventListener("click", () => { if (!page.quiet.on) openSea(); }); $("mast").after(button("", openSea, { id: "to-sea" })); $("to-sea").append("back", el("span", null, " to the sea"));
-  core.on("lesson", (h) => { if (!h && page.fromSea) setTimeout(() => { if (!core.lesson && page.fromSea) openSea(); }, 0); });      // who came from the sea goes back to the sea
+  // ---------------------------------------------------------------- open and closed
+  const GREET = core.touch ? "Turn the Earth with a finger. Tap a name to go there. Hold the sea to pour dye." : "Drag the Earth. Press a name to go there. Hold the sea to pour dye.";
+  const settle = () => { layout(); say(); layout(); };
+  // Out of the story or a journey: the instruments unfold around the Earth that is there.
+  function explore() { page.quiet.stop(); history.replaceState(history.state, "", "?desk"); nameTravel(); fold.shut(); leaveAll(); view("currents"); core.setPlaying(true); settle(); fold.open(); }
+  // Into it: they fold up, and what was open is put away. then(): what begins on the closed Earth.
+  function close(then) {
+    if (page.quiet.on) { then(); return; } if (fold.to === 0) return; hint.cancel?.(); hint(null); if (core.lesson) core.lesson.leave(false); if (page.section) page.section.leave(false); leaveAll(); core.setPicked(null);
+    fold.close(() => { core.untilt(); page.here = null; core.setWind("pred"); history.replaceState(history.state, "", location.pathname); page.quiet.start(); layout(); core.home(); then(); });
+  }
+  function toStory() { close(() => page.quiet.world.forward()); }
+  function into(name, arg = null) { close(() => page.quiet.world.visit(name, arg)); }
+  page.quiet = new Quiet(page); nameTravel(); $("mast").addEventListener("click", () => { if (page.quiet.on) return; if (core.lesson) core.lesson.leave(false); if (page.section) page.section.leave(false); leaveAll(); view("currents"); core.home(); });
+  core.on("frame", (dt, ink) => { fold.after(ink); if (!page.quiet.on) page.quiet.world.outside(dt); });
 
   // ---------------------------------------------------------------- arriving
   const q = new URLSearchParams(location.search), want = openLink(core), linked = [...q.keys()].some((k) => !["autorot", "on"].includes(k)), back = q.has("on") || performance.getEntriesByType("navigation")[0]?.type === "back_forward";
-  // Whoever comes with an address that asks for something gets it; everybody else gets the sea.
-  const shore = ["oil", "wave", "sea", "land", "roof", "level"].includes(q.get("shore")) ? q.get("shore") : null;      // ?shore=wave: straight into a scene of the story; &city=venice
-  if ((!linked || shore) && !/^#voyage=/.test(location.hash)) { cam.lon = -57; if (back) page.quiet.world.recall(); page.quiet.start(); if (q.has("on")) history.replaceState(history.state, "", shore ? `?shore=${shore}` : location.pathname); }      // from a street (sea-level/): the story knows where it was
+  // Whoever comes with an address that asks for something gets it; everybody else sees the Earth open.
+  // ?voyage=3: the old address of the journey's third place.
+  const shore = q.has("voyage") ? "travel" : ["water", "oil", "wave", "sea", "land", "roof", "level", "travel"].includes(q.get("shore")) ? q.get("shore") : null;      // ?shore=wave: straight into a scene of the story; &city=venice
+  const plain = (!linked || shore); if (plain) { cam.lon = -57; if (back) page.quiet.world.recall(); if (q.has("on")) history.replaceState(history.state, "", shore ? `?shore=${shore}` : location.pathname); }      // from a street (sea-level/): the story knows where it was
+  if (shore) page.quiet.start(); else if (!linked) { view("currents"); if (!back) fold.shut(); } nameTravel();
   $("status").hidden = true; body.classList.add("ready"); arrange(); core.start();
   window.__pelagos = core; window.__page = page;
   if (q.get("autorot") === "0") { S.turn = false; core.turning(); }
-  if (shore) { page.quiet.tried = true; page.quiet.world.go(shore, q.get("city")); }
+  if (shore) { page.quiet.tried = true; if (shore === "travel") page.quiet.world.visit(shore, q.get("at") ?? q.get("voyage")); else page.quiet.world.go(shore, q.get("city")); }
   else if (q.get("place")) visit(placeOf(q.get("place")));
   else if (q.has("section")) startSection({ id: q.get("section") });
-  else if (q.has("voyage")) startVoyage(Math.max(0, (parseInt(q.get("voyage"), 10) || 1) - 1));
   else if (want) begin(want);
   else if (!linked && !core.still) { const to = cam.lon; cam.dist = core.fitted * 1.3; cam.lon = to + 42; core.flyTo(cam.lat, to, core.fitted, 2.8); }
-  // First the Earth alone, for a moment; then the light goes down and the story offers itself.
-  if (page.quiet.on && !shore && !back && !want) setTimeout(() => page.quiet.world.invite(), core.still ? 600 : 3200);
-  if (q.has("desk")) { hint(core.touch ? "Turn the Earth with a finger. Tap a name to go there. Hold the sea to pour dye." : "Drag the Earth. Press a name to go there. Hold the sea to pour dye."); const n = cam.hands; const t = setInterval(() => { const busy = S.picked || page.open || page.section || page.voyage; if (cam.hands > n + 1 || busy) { clearInterval(t); setTimeout(() => { if (!hint.cancel) hint(null); }, busy ? 0 : 2500); } }, 250); }
+  // First the Earth alone, with a short line at its equator; everything unfolds out of that; then the light goes down once, and the story offers itself.
+  if (plain && !shore && !back) setTimeout(() => fold.open(() => setTimeout(() => page.quiet.world.invite(GREET), core.still ? 300 : 900)), core.still ? 0 : 1100);
+  if (q.has("desk")) greet(GREET);
+  // The code of the instruments comes while nobody waits for it, so that a line that breaks later breaks nothing here.
+  setTimeout(() => { for (const f of [() => import("./section.js"), () => import("./cut.js"), () => import("./lab.js"), () => import("./lessons.js"), () => import("./travel.js")]) f().catch(() => { /* asked for again when it is needed */ }); }, 4000);
+  function greet(text) { hint(text); const n = cam.hands, t = setInterval(() => { const busy = S.picked || page.open || page.section || page.quiet.on; if (cam.hands > n + 1 || busy) { clearInterval(t); setTimeout(() => { if (!hint.cancel) hint(null); }, busy ? 0 : 2500); } }, 250); }
+  page.greet = greet;
 }
 main().catch((e) => { console.error(e); status(e.message, true); });
