@@ -1,9 +1,11 @@
 // Plastic and the end of the story: what is said is in the data, stands long enough to be read, and the pictures draw what they claim.
-import { BEATS, LONG, begins, at, readPlastic, askedAt, walked, said, KINDS, PATHS } from "../src/plastic.js";
+import { BEATS, LONG, begins, at, readPlastic, askedAt, walked, said, KINDS, PATHS, bent, COAST } from "../src/plastic.js";
 import { Mixed, depthOf, caught, sunk, PIECES, ALL, NET } from "../src/mixed.js";
 import * as last from "../src/last.js";
 import { pitchAt, BELOW } from "../src/fate.js";
 import { Blocks, PITCH, ABOVE } from "../src/block.js";
+import { drawPieces, LOOKS } from "../src/pieces.js";
+import { rowsOf } from "../src/point.js";
 import { reading } from "../src/parts.js";
 import { angleBetween, EARTH_RADIUS_M } from "../src/geo.js";
 import { createContext } from "../src/gl.js";
@@ -13,7 +15,7 @@ export function registerPlasticTests(test, { assert, close }) {
 
   test("plastic: every word stands long enough to be read", async () => {
     const d = await load(); for (const [i, b] of BEATS.entries()) { const [title, text, small] = said(b, d), known = i && said(BEATS[i - 1], d)[2] === small, need = reading(title, text, known ? "" : small); assert(title && text, b.id); assert(b.sec > need - 0.4, `${b.id}: ${b.sec} s for words that take ${need.toFixed(1)}`); }
-    assert(LONG < 175, `${LONG} s`); assert(at(0).b.id === "lego" && at(LONG).b.id === "bags" && at(begins("july") + 0.01).b.id === "july", "the order");
+    assert(LONG < 155, `${LONG} s`); assert(at(0).b.id === "lego" && at(LONG).b.id === "bags" && at(begins("july") + 0.01).b.id === "july", "the order");
   });
   test("plastic: what the page says of five things is in the runs", async () => {
     const { ways } = (await load()).things; assert(ways.foam.three > 99, `foam on land within three days: ${ways.foam.three}`); assert(said(beat("matter"), await load())[1].includes(`${Math.round(ways.bottle.three)} of 100 bottles`), "bottles"); assert(ways.water.ashore === 0 && ways.deep.ashore === 0, "the water never gets there"); assert(Object.keys(KINDS).every((k) => ways[k].way.length === 41), "ten days in steps of six hours");
@@ -28,6 +30,17 @@ export function registerPlasticTests(test, { assert, close }) {
   test("plastic: a place without a net says so, and three models answer for themselves", async () => {
     const d = await load(), q = d.nets.at[0], a = askedAt(d, q[0] + 0.3, q[1] - 0.4); assert(a.nets === q[2] && a.says.length === 3, `${a.nets}`); const b = askedAt(d, -57, -130 + 0.2); assert(b.says.every((v) => v >= 0) && Number.isFinite(b.at[0]), "far south"); assert(d.nets.blank > 0.8 && d.nets.blank < 0.82, `${d.nets.blank}`);
     const w = walked([[0, 0], [0, 10], [0, 20]], 0.75); close(w.at(-1)[1], 15, 1e-9); assert(w.length === 3, "as far as one has come");
+  });
+  test("plastic: a way drawn as a curve goes through every computed place, and every start stands off a coast that has a name", async () => {
+    const d = await load(), way = d.things.ways.bottle.way, c = bent(way); for (const p of way) assert(c.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 1e-6), `${p} is left out`); assert(c.length > 2 * way.length, "no curve");
+    for (const m of d.monsoon) { const at = COAST[m.name]; assert(at && KM * angleBetween(at, m.jan.way[0]) < 200, `${m.name}: too far from its coast`); }
+  });
+  test("plastic: every look draws pieces, not one blot", () => {
+    const list = Array.from({ length: 40 }, (_, i) => ({ at: [60 + 30 * (i % 8), 60 + 30 * Math.floor(i / 8)], seed: (i * 0.618) % 1, way: [[150, 280], [60 + 30 * (i % 8), 60 + 30 * Math.floor(i / 8)]] })); for (const look of Object.keys(LOOKS)) { const cv = Object.assign(document.createElement("canvas"), { width: 300, height: 300 }), g = cv.getContext("2d"); drawPieces({ _on: () => g, locate: (x, y) => [x, y] }, list, look, 1, {}); const px = g.getImageData(0, 0, 300, 300).data; let n = 0; for (let i = 3; i < px.length; i += 4) if (px[i] > 20) n++; assert(n > 40 && n < 25000, `${look}: ${n}`); }
+  });
+  test("a pressed place: what has a number is said, a gap is not, and land is called land", () => {
+    const row = (id, value, unit, more, state = "") => ({ id, value, unit, more, state }), sea = rowsOf([row("ocean", "0.28", "m s\u207b\u00b9", "toward the north"), row("ref", "", "m s\u207b\u00b9", "", "loading"), row("floor", "\u22124\u202f904", "m", "")]);
+    assert(sea.length === 3 && sea[0].join() === "current,0.28 m/s,toward the north" && sea[1][1] === "\u2026" && sea[2].join() === "sea floor,4\u202f904 m,down", JSON.stringify(sea)); const land = rowsOf([row("ocean", "", "", "", "land"), row("floor", "43", "m", "")]); assert(land.length === 1 && land[0].join() === "land,43 m,above the sea", JSON.stringify(land));
   });
   test("plastic: spoiled data are refused", async () => {
     const good = await raw(); for (const spoil of [(d) => { d.version = 2; }, (d) => { d.things.ways.foam.way[3] = [NaN, 1]; }, (d) => { d.monsoon[2].turn = "x"; }, (d) => { d.models.specks.pop(); }, (d) => { d.models.value = d.models.value.slice(8); }, (d) => { d.deep.sink.one.pop(); }, (d) => { d.futures.runs.source.p50.pop(); }]) { const d = structuredClone(good); spoil(d); let no = false; try { readPlastic(d); } catch { no = true; } assert(no, `accepted: ${spoil}`); }

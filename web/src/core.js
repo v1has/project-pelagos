@@ -572,7 +572,7 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
     const windSrc = S.windSrc === "ref" ? src.ref : src.pred, compare = S.windSrc === "both" && S.scene.wind && windOn && !cut?.active;
     const pace = { playing: S.playing, speed: S.speed }, use = (s, shown) => { if (s && (shown || s.needNative)) s.update(S.t, pace); };
     const liveWind = f.live?.[0] === "wind", liveOcean = f.live?.[0] === "ocean";
-    if (!S.picked && !guest?.sample && !S.reading) for (const s of [src.pred, src.ref, src.ocean]) s?.stopSampling();
+    if (!S.picked && !guest?.sample && !S.reading && !S.asking) for (const s of [src.pred, src.ref, src.ocean]) s?.stopSampling();
     use(src.pred, err || (windSrc === src.pred && (windOn || liveWind)));
     use(src.ref, err || compare || (windSrc === src.ref && (windOn || liveWind)));
     use(src.ocean, oceanOn || liveOcean);

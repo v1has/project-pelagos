@@ -11,6 +11,7 @@ import { TAN } from "./camera.js";
 import { PLACES } from "./places.js";
 import { Watch, findOf } from "./finds.js";
 import { World } from "./world.js";
+import { Point } from "./point.js";
 import { foldOf, folded, foldedSmall } from "./corona.js";
 
 const R_KM = EARTH_RADIUS_M / 1000, PATCH = 50, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -41,13 +42,13 @@ export class Quiet {
     this.box = el("section", { id: "said", "aria-label": "What the sea did", "aria-live": "polite" }, this.title, this.text, this.acts, this.small);
     this.shelf = el("nav", { id: "shelf", "aria-label": "What you have found", hidden: "" }); this.slots = KINDS.map((k) => { const cv = el("canvas", { width: "96", height: "96", "aria-hidden": "true" }), name = el("span"), b = button("", () => this.back(k), { class: "slot", disabled: "", "aria-label": "not found yet" }); setChildren(b, cv, name); return { k, b, cv, name }; }); setChildren(this.shelf, this.slots.map((s) => s.b));
     this.seed = button("explore", () => this.away(), { id: "seed", title: "Unfold the instruments: every view, every place, on your own" });
-    this.world = new World(this); this.root = el("div", { id: "quiet", hidden: "" }, this.world.sky, this.box, this.shelf, this.world.line, this.seed, this.src = el("p", { id: "from" }));
+    this.point = new Point(this); this.world = new World(this); this.root = el("div", { id: "quiet", hidden: "" }, this.world.sky, this.box, this.point.box, this.shelf, this.world.line, this.seed, this.src = el("p", { id: "from" }));
     document.body.append(this.root, this.world.lead);
     core.on("dye", () => this.on && !this.act && this._dye()); core.on("tick", () => this.on && this._tick()); core.on("stir", () => this.on && this.world.touch()); core.on("frame", (dt, ink) => this.on && this._frame(dt, ink));
   }
 
   start() {
-    document.getElementById("globe").setAttribute("aria-label", "Interactive globe. Drag or use the arrow keys to turn it, press the sea or Enter to let dye go.");
+    document.getElementById("globe").setAttribute("aria-label", "Interactive globe. Drag or use the arrow keys to turn it, press a place or Enter to ask what is known there, hold the sea to let dye go.");
     const { core } = this; this.on = true; this.root.hidden = false; document.body.classList.add("open-sea"); core.S.story = STORY; this.speed = core.S.speed; core.S.speed = 8; core.S.trail = 1; core.tapped = (ll) => this.press(ll);
     core.washDye(); core.setPicked(null); core.setScene({ current: true }, { fresh: true }); if (core.dye) core.dye.hidden = false; this.world.start(); this._rest();
   }
@@ -70,7 +71,7 @@ export class Quiet {
   _rest() {
     const n = this.kept.length, press = this.core.touch ? "Touch" : "Press"; this.box.classList.toggle("first", !n && !this.landed);
     if (!n && !this.tried) this.say(`${press} the sea.`, "Dye goes in, and it goes where the water goes.");
-    else if (n < KINDS.length) this.say("Look around.", `${press} a light to go there, or the sea to let dye go.`, [], n ? this._clue() : "");
+    else if (n < KINDS.length) this.say("Look around.", `${press} a light to go there, or any place to ask what is known of it. Hold the sea to let dye go.`, [], n ? this._clue() : "");
     else this.say(n >= KINDS.length ? "You can read the sea now." : `${press} the sea again.`, this._clue());
   }
   get paused() { return this.world.paused; }
@@ -79,7 +80,9 @@ export class Quiet {
   _clue() { const left = KINDS.filter((k) => !this.kept.some((t) => t.k === k)); return left.length ? CLUE[left[0]] : "Bright is fast, a circle is a wheel, a gap between circles pulls things apart. Everything that measures it is behind the next word."; }
 
   // ---------------------------------------------------------------- a press
-  press(ll) {
+  // It asks a place. Dye goes in only where it was asked for: by the first words, by the button beside the numbers, or by holding the sea.
+  press(ll, dye = !this.tried) {
+    if (!dye) { if (!this.act && ll) { this.aim = false; this.point.show(ll); } return true; } this.point.hide();
     const { core } = this; if (this.act) return true; if (!ll) return true; this.aim = false; if (!this.tried && R_KM * angleBetween(ll, FIRST) < 260) ll = FIRST;
     if (this.beneath?.on) this._up(); this.world.pause(false); this.world.wait = null; this.presses = (this.presses || 0) + 1; this.asked_ = this.adrift = false;
     if (core.onLand(...ll)) { this._aside("That is land.", "The sea is everywhere else."); return true; }
@@ -89,6 +92,7 @@ export class Quiet {
   // A word in passing: with dye in the water the story goes on underneath, and is taken up again.
   _aside(title, text) { if (!this.tale) { this.say(title, text); return; } if (this.tale.told || this.beneath?.on) return; this.say(title, text); this.quietly = performance.now() + 2200; }
   _dye() {
+    this.point.hide();
     const run = this.core.dye?.run; if (!run) { if (this.tale) { this._up(); this.tale = null; this._rest(); } return; }
     if (this.tale?.run !== run) { this.box.classList.remove("first"); this.tale = { run, watch: new Watch(run.pos.length / 3 / (run.hours + 1), 6), k: null, told: false, hands: this.core.cam.hands, way: [] }; this.say("Dye.", "It goes where the water goes."); this.core.S.speed = 8; }
     if (run.error === "land") { this.tale = null; this.say("Too close to the land.", "Try a little further out."); this.core.washDye(); }
@@ -153,7 +157,7 @@ export class Quiet {
     const { core } = this, f = core.afloat?.facts(); if (!f || !this.things?.[0].isConnected) return; for (const b of this.things) b.setAttribute("aria-pressed", `${b.dataset.id === f.thing}`);
     const it = { oil: "The oil", person: "The person", raft: "The raft" }[f.thing], land = f.land > 0.005 ? ` ${f.land < 0.01 ? "Fewer than 1" : Math.round(100 * f.land)} of 100 specks have reached a coast.` : "";
     const soon = f.hours < 44 || f.km === null; setText(this.title, soon ? "Now the wind." : "That is the wind."); setText(this.text, soon ? `Both began at the same place. The wind pushes only ${it.toLowerCase()}.` : `After ${Math.round(f.hours)} hours ${it.toLowerCase()} is ${km(f.km)} from the dye.${land}`);
-    this.told_ = 0.62 + (0.38 * f.hours) / 72; if (f.hours > 70 && this.heard !== core.afloat.o) { this.heard = core.afloat.o; this.adrift = false; this.world.ready(this.asked_ ? 8 : 14); } else if (f.hours <= 70 && this.heard !== core.afloat.o) this.world.wait = null;
+    this.told_ = 0.62 + (0.38 * f.hours) / 72; if (f.hours > 70 && this.heard !== core.afloat.o) { this.heard = core.afloat.o; this.adrift = false; this.world.ready(this.asked_ ? 4 : 14); } else if (f.hours <= 70 && this.heard !== core.afloat.o) this.world.wait = null;
     if (!this.sure) this.sure = button("how sure is this?", () => { const r = core.dye.run, q = { at: [r.lat, r.lon], t0: r.t0, thing: core.afloat.thing, still: r.frozen }; this.away(); this.page.begin("adrift", q); }); if (!this.sure.isConnected) this.acts.append(this.sure); this.talk = "";
   }
 
@@ -195,7 +199,7 @@ export class Quiet {
   // It brings open, close, press, key, ink; it speaks through say, points with anchor {at, rad}, and leaves through leave.
   early(name) { bring(name).then((M) => M.warm?.()).catch(() => { /* asked for again when it is needed */ }); }
   async enter(name, arg = null) {
-    const { core } = this; if (!this.on) return; core.melt(); if (this.act?.scene === name && this.act.enter) { this.act.enter(arg); return; } const turn = (this.turn_ = (this.turn_ || 0) + 1); this.leaving_ = true; this._drop(); this._up(); core.untilt(); if (name !== "oil") core.washDye(); this.tale = null; this.box.classList.remove("first"); document.body.classList.add("telling");
+    const { core } = this; if (!this.on) return; core.melt(); this.point.hide(); if (this.act?.scene === name && this.act.enter) { this.act.enter(arg); return; } const turn = (this.turn_ = (this.turn_ || 0) + 1); this.leaving_ = true; this._drop(); this._up(); core.untilt(); if (name !== "oil") core.washDye(); this.tale = null; this.box.classList.remove("first"); document.body.classList.add("telling");
     const M = await core.toLoad(() => bring(name)); if (turn !== this.turn_) return; this.leaving_ = false; if (!this.on) return; if (!M) { document.body.classList.remove("telling"); this.say("It cannot be shown here.", "This part of the page could not be loaded."); this.world.ready(8); return; } core.washDye(); const act = new (M.WaveStory || M.RisingStory || M.GulfStory || M.PlasticStory || M.LastStory || M.TravelStory || M.ClimbStory)(this, name); act.scene = name; this.act = act; this.world.at = name; this.world.come(); this.world.show(); this.page.layout(); await act.open(arg);
   }
   // The view goes where a scene wants it, as long as no hand is on the globe; some seconds after the last one it goes on. want(): [lat, lon, distance].
@@ -218,10 +222,10 @@ export class Quiet {
 
   // ---------------------------------------------------------------- leaving a place
   // Back to the first scene, with everything that was found; and the end of the story, which is the same place, all of it open.
-  water() { this.away(false); this.presses = 0; this.press(FIRST); }
+  water() { this.away(false); this.presses = 0; this.press(FIRST, true); }
   finale() { this.away(false); this.world.at = "last"; this.world.show(); this.say("Enough to act on. Not enough to stop asking.", "One Earth, most of it hardly looked at. What would you like to know?"); this.core.home(14, -62); this.spun = this.core.cam.hands; this.spin = -62; }
   // Left by the visitor, everything unfolds around the Earth again.
-  away(left = true) { const { core } = this; core.melt(); if (left && (this.act || this.world.thread)) this.world.left(); else if (left) { this.world.free = true; this.world.hush(); } this.turn_ = (this.turn_ || 0) + 1; this.world.wait = null; this.told_ = 0; this.adrift = false; this._drop(); this._up(); core.untilt(); core.washDye(); this.tale = null; core.setScene({ current: true }, { fresh: true }); core.setPlaying(true); this.page.layout(); core.home(); this._rest(); if (left) this.page.explore(); }
+  away(left = true) { const { core } = this; this.point.hide(); core.melt(); if (left && (this.act || this.world.thread)) this.world.left(); else if (left) { this.world.free = true; this.world.hush(); } this.turn_ = (this.turn_ || 0) + 1; this.world.wait = null; this.told_ = 0; this.adrift = false; this._drop(); this._up(); core.untilt(); core.washDye(); this.tale = null; core.setScene({ current: true }, { fresh: true }); core.setPlaying(true); this.page.layout(); core.home(); this._rest(); if (left) this.page.explore(); }
   // To the streets where the sea comes up: a page of its own (sea-level/).
   toTown(t) { const { core } = this; if (this.leaving) return; this.leaving = true; this.world.wait = null; this.world.keep(); this._up(); core.washDye(); this.anchor = null; setTimeout(() => { document.body.classList.add("going"); setTimeout(() => (location.href = `sea-level/?at=${t.id}`), core.still ? 0 : 450); }, core.still ? 0 : 200); addEventListener("pageshow", (e) => { if (e.persisted) { this.leaving = false; document.body.classList.remove("going"); this.away(); } }, { once: true }); }
 
@@ -238,7 +242,7 @@ export class Quiet {
       if (tale.pair && tale.told && !this.things?.[0].isConnected) { const { run, pair } = tale, n = run.pos.length / 3 / (run.hours + 1), h = clamp(Math.floor(now), 0, run.done), p = [pair.i, pair.j].map((i) => xyzToLatLon(...run.pos.subarray(3 * (n * h + i), 3 * (n * h + i) + 3))); ink.path(p, { color: "#fff", width: 1.2, dash: [2, 4] }); for (const q of p) ink.dot(...q, { r: 5, fill: "#fff", ring: "#04060a", width: 1.5 }); }
     }
     if (this.aim && !this.beneath?.on) { ink.dot(cam.lat, cam.lon, { r: 13, fill: null, ring: "#f2559b", width: 2 }); ink.dot(cam.lat, cam.lon, { r: 2, fill: "#f2559b" }); }
-    if (core.afloat?.thing) this._others();
+    if (core.afloat?.thing) this._others(); this.point.frame(dt, ink, this.world.free);
     if (!phone) this._stand(dt, ink); else if (this.moved) { this.moved = false; this.box.style.removeProperty("transform"); }
   }
   // The way back to the instruments: beside the folded scale at the edge of the Earth where there is room for it, else in the corner, beside a small one.

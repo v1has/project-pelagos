@@ -29,7 +29,7 @@ const KIND = ["birds", "turtles", "dolphins and whales"], BOX = [24.5, 31, -98, 
 export const BEATS = [
   { id: "rig", sec: 7.5, to: 0, view: [28.1, -88.6, 0.2], light: [0, 0, 0, 0] },
   { id: "well", sec: 6.5, to: 12, view: [28.65, -88.4, 0.13], light: [1, 0, 0, 0] },
-  { id: "oil", sec: 16, to: 34, view: [28.1, -88.1, 0.21], light: [1, 0, 0.12, 0] },
+  { id: "oil", sec: 15, to: 34, view: [28.1, -88.1, 0.21], light: [1, 0, 0.12, 0] },
   { id: "shut", sec: 9, to: 45, view: [27.2, -87.6, 0.29], light: [0.6, 1, 0.12, 0] },
   { id: "shore", sec: 11, to: 62, view: [29.45, -89.6, 0.1], light: [0.5, 0, 1, 0] },
   { id: "life", sec: 13, to: 86, view: [29.75, -88.4, 0.14], light: [0.3, 0, 0.35, 1] },
@@ -71,7 +71,7 @@ export function warm() {
   records ||= Promise.all([loadEvent("dwh-2010"), json("data/shores/life.json", 2e6).then(readLife), json("data/shores/past.json", 1e5).then(readPast)]); records.catch(() => { records = null; }); return records;
 }
 
-const LESS = 14, WHERE_TO = "where did the oil go?";
+const LESS = 13, WHERE_TO = "where did the oil go?";
 export class GulfStory {
   constructor(quiet) { Object.assign(this, { quiet, core: quiet.core, on: false, phase: "", day: 0, t: 0, told: -1, runs: null, hits: [], turn: 0, cache: {}, from: null }); this.cv = el("canvas", { class: "trace dots", width: "640", height: "270", role: "img" }); }
   name = "oil";
@@ -125,7 +125,7 @@ export class GulfStory {
     const { b, day } = beatAt(this.s), d = Math.max(0, Math.floor(day)), key = `${b.id}${d}`; if (key === this.told) return; this.told = key; const { quiet, life } = this, date = b.id === "rig" ? "20 April 2010." : `${dayOf(DAY0 + 24 * d + 12, true)}.`, thousand = (x) => `${n0(x / 1000)} thousand km²`; let text = "", small = "";
     if (b.id === "rig") text = "In the Gulf of Mexico a drilling rig explodes. Eleven people die.";
     else if (b.id === "well") text = "From the broken well, 1 500 metres down, oil runs into the sea.";
-    else if (b.id === "oil") { const c = this.slick?.covers(day) || 0; text = c > 132e3 ? "By now oil has been seen, at one time or another, on more water than Greece has land." : c > 41300 ? "By now oil has been seen, at one time or another, on more water than Switzerland has land." : "Orange: where satellites saw oil within the last three days."; small = c > 1500 ? `Seen so far on ${thousand(c)}.` : ""; }
+    else if (b.id === "oil") { const c = this.slick?.covers(day) || 0; text = c > 132e3 ? "Seen by now on more water than Greece has land." : c > 41300 ? "Seen by now on more water than Switzerland has land." : "Orange: where satellites saw oil within the last three days."; small = c > 1500 ? `Seen so far on ${thousand(c)}.` : ""; }
     else if (b.id === "shut") { const s = this._shut(day); text = "Fishing is forbidden, further and further out. In the end more than a third of the American Gulf is closed."; small = s ? `Closed: ${thousand(s.km2)} of sea.` : ""; }
     else if (b.id === "shore") { let n = 0; for (const m of this.coast.marks) if (Math.min(...m.h.slice(1)) <= DAY0 + 24 * day) n++; text = "It reaches the land. Each spark is a piece of shore where people walking it found oil."; small = `${n0(n)} places so far.`; }
     else if (b.id === "life") { const k = [0, 0, 0]; for (const f of life.found) { if (f.day > day) break; k[f.kind]++; } text = "And each light is an animal that somebody found. Orange, if there was oil on it."; small = `${k.map((x, i) => `${n0(x)} ${KIND[i]}`).join(", ")}.`; }

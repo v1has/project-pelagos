@@ -73,3 +73,8 @@ body.sailing:not(.phone) #quiet::before { top: 0; } body.sailing:not(.phone) #qu
 @media (max-height: 360px) { body.phone.land:not(.open-sea) #on { bottom: 48px; } }
 /* The narrowest phones: the source takes three lines, so what stands above it moves up by one. */
 @media (max-width: 350px) { body.phone.open-sea:not(.land) #on { bottom: 58px; } body.phone.open-sea:not(.land) :is(#line, #trip) { bottom: 54px; } body.phone.telling:not(.land) #said, body.phone.telling:not(.land) #said:not(.beside) { bottom: 58px; } body.phone.lined.telling:not(.land) #said, body.phone.lined.telling:not(.land) #said:not(.beside) { bottom: 114px; } }
+/* What is known of a pressed place (point.js): numbers beside it, no card. */
+#point { position: absolute; left: 0; top: 0; z-index: 1; width: max-content; max-width: min(330px, 88vw); display: grid; gap: 6px; text-shadow: 0 0 8px var(--bg), 0 0 4px var(--bg), 0 0 2px var(--bg); } #point[hidden] { display: none; }
+#point::before { content: ""; position: absolute; inset: -22px -26px; z-index: -1; background: radial-gradient(closest-side, rgba(4, 6, 10, 0.82) 55%, transparent); } #point b { font-weight: 400; font-size: 0.98rem; color: var(--ink); } #point dl { margin: 0; display: grid; gap: 3px; }
+#point dl > div { display: grid; grid-template-columns: 82px auto 1fr; column-gap: 10px; align-items: baseline; } #point dt { color: var(--ink); font-size: 1rem; } #point dd { margin: 0; color: #fff; font-size: 1.24rem; white-space: nowrap; } #point i { font-style: normal; color: var(--ink); font-size: 0.95rem; } #point button { justify-self: start; } #point .fine { margin: 2px 0 0; font-size: 0.85rem; color: var(--ink); }
+#point button[hidden] { display: none; }

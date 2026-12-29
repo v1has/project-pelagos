@@ -87,8 +87,8 @@ export class Column {
 // look: "above" is how a satellite sees it; whom: which of the three places is lit, one after the other.
 const calm = { wind: 0, oil: "light" }, blown = { wind: 8, oil: "light" }, fuel = { wind: 8, oil: "bunker" };
 export const BELOW = [
-  { id: "above", sec: 10, h: [0, 0], ...calm }, { id: "calm", sec: 11.5, h: [0, 72], ...calm }, { id: "blow", sec: 8.5, still: 2, h: [0, 72], ...blown }, { id: "two", sec: 11, h: [72, 72], ...blown },
-  { id: "why", sec: 11, h: [72, 72], ...blown }, { id: "fuel", sec: 10.5, still: 0.5, h: [0, 72], ...fuel }, { id: "whom", sec: 12, h: [72, 72], ...blown }, { id: "choose", sec: 11.5, h: [72, 72], ...blown },
+  { id: "above", sec: 10, h: [0, 0], ...calm }, { id: "calm", sec: 11.5, h: [0, 72], ...calm }, { id: "blow", sec: 7, still: 2, h: [0, 72], ...blown }, { id: "two", sec: 9.6, h: [72, 72], ...blown },
+  { id: "why", sec: 11, h: [72, 72], ...blown }, { id: "fuel", sec: 9, still: 0.5, h: [0, 72], ...fuel }, { id: "whom", sec: 10.4, h: [72, 72], ...blown }, { id: "choose", sec: 10.8, h: [72, 72], ...blown },
 ];
 export function pitchAt(id, since, sec) { return PITCH + (ABOVE - PITCH) * (id === "above" ? 1 - ease((since - sec + 2.8) / 2.8) : id === "two" ? ease((since - 1.2) / 2) * (1 - ease((since - sec + 2.6) / 2.4)) : 0); }
 export const WHOM = [["in the air", "who works beside it"], ["afloat", "birds, turtles, coasts"], ["mixed in", "eggs, larvae, the sea floor"]];
@@ -144,7 +144,7 @@ export class Fate {
     const { b, x, h, since } = this._now();
     if (this.part === "below") { const m = this.mine, w = m ? m.wind : b.wind, o = m ? m.oil : b.oil; this.sea.blocks.pitch = m ? PITCH : core.still ? (b.id === "above" ? ABOVE : PITCH) : pitchAt(b.id, since, b.sec); this.lit = !m && b.id === "whom" ? Math.min(2, Math.floor(3 * x)) : null; this.sea.step(dt, TWO.map((k) => partsAt(this.data.ageing.oils[o][k][w], m ? 72 : h)), w, core.still, this.lit); }
     if (this.over) return; const [title, text, small] = this.part === "below" ? saidBelow(b, this.data) : saidTried(b, this.data, h); this.quiet.clock(title, text, [], small);
-    if (this.s >= this.long) { this.over = true; if (this.part === "below") this._yours(title, text, small); this.quiet.world.ready(this.part === "below" ? 6 : 9, this.done, NEXT[this.part], this.part === "below"); }
+    if (this.s >= this.long) { this.over = true; if (this.part === "below") this._yours(title, text, small); this.quiet.world.ready(this.part === "below" ? 2.5 : 9, this.done, NEXT[this.part], this.part === "below"); }
   }
   // The end of the first picture: the wind and the oil are the visitor's, as far as there are runs for them.
   _yours(title, text, small) {

@@ -6,7 +6,7 @@ import { Pillars, Lights } from "./veils.js";
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), num = (x, a, b) => typeof x === "number" && Number.isFinite(x) && x >= a && x <= b, txt = (x, n) => typeof x === "string" && !!x && x.length <= n;
 export const TOWNS = [{ id: "norfolk", name: "Norfolk", at: [36.91, -76.29], off: [12, 5] }, { id: "new-orleans", name: "New Orleans", at: [29.97, -90.06], off: [-96, 0] }, { id: "miami", name: "Miami", at: [25.79, -80.16] }, { id: "honolulu", name: "Honolulu", at: [21.31, -157.86] }, { id: "new-york", name: "New York", at: [40.71, -73.99], off: [12, -5] }];
-const FROM = 1850, TO = 2024, SECONDS = 34, TALL = 0.00052;       // seconds for all the years; Earth radii for a millimetre
+const FROM = 1850, TO = 2024, SECONDS = 26, TALL = 0.00052;       // seconds for all the years; Earth radii for a millimetre
 
 export function readGauges(d) {
   if (d?.format !== "pelagos-gauges" || d.version !== 1 || !txt(d.source, 300) || !Array.isArray(d.gauges) || !d.gauges.length || d.gauges.length > 3000) throw new Error("gauges.json: unknown format");
@@ -44,7 +44,7 @@ export class RisingStory {
   years(from = FROM) { Object.assign(this, { phase: "years", year: from }); this.quiet.anchor = null; this.pillars.choose(-1); if (!this.core.tilt) this._fly(from, 1.6); }
   step(dt) {
     if (!this.on) return; this.night = Math.min(1, this.night + dt * 0.7); if (["years", "all"].includes(this.phase) && this.core.tilt?.x > 0.9) this.quiet.glide(this._view(this.year), dt); if (this.phase !== "years" || this.quiet.paused || !(this.core.tilt?.x > 0.9 || this.core.still || this.core.cam.hands !== this.hands)) return; this.year = Math.min(TO, this.year + (dt * (TO - FROM)) / (this.core.still ? 1 : SECONDS)); const y = Math.floor(this.year), n = this.d.filter((q) => q.from <= y).length;
-    this.quiet.clock(`${y}`, y < 1885 ? "Somewhere people begin to read, day after day, how high the sea stands at a post." : y < 1944 ? "A pillar grows as the sea rises at that place." : y < 1976 ? "Where the ground itself rises, freed of old ice, the sea falls: those go down." : "More and more people read, on every coast.", [], `${n} gauge${n === 1 ? "" : "s"}`); if (this.year >= TO) this.all();
+    this.quiet.clock(`${y}`, y < 1894 ? "Somewhere people begin to read, day after day, how high the sea stands at a post." : y < 1940 ? "A pillar grows as the sea rises at that place." : y < 1984 ? "Where the ground itself rises, freed of old ice, the sea falls: those go down." : "More and more people read, on every coast.", [], `${n} gauge${n === 1 ? "" : "s"}`); if (this.year >= TO) this.all();
   }
   all() {
     this.phase = "all"; this.quiet.anchor = null; this.pillars.choose(-1); const up = this.d.filter((q) => q.mm > 0).length, n = this.d.length; this.quiet.world.ready(13);
