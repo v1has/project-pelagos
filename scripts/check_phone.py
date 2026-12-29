@@ -190,7 +190,10 @@ def run(c: Chrome, url: str, screen, shots: str | None, bad: list[str], touch: b
         soon("!!document.querySelector('.tag.live')", "no name on the globe")
     if c.eval("!!document.querySelector('.tag.live')"):
         press(".tag.live")
-        soon("!!__page.here", "a name did not lead there")
+        soon("!!__page.here || !!__page.quiet.act", "a name did not lead there")      # a city opens its own scene
+        if c.eval("!!__page.quiet.act"):
+            time.sleep(3)
+            check(c.eval("(() => { const a = document.querySelector('#said').getBoundingClientRect(), b = document.querySelector('#from').getBoundingClientRect(); const o = document.querySelector('#on').getBoundingClientRect(); return !b.height || (a.bottom <= b.top + 2 && (o.bottom <= b.top + 2 || o.left > b.right)); })()"), "in the city the words or the button lie over their source")
         c.eval("T.still()")
         faults("at a place")
         shot("place")

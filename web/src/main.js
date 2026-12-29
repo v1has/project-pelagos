@@ -68,7 +68,7 @@ async function main() {
   // edge is the dial; on its side, the right edge.
   function layout(now = false) {
     const w = innerWidth, h = innerHeight, phone = PHONE.matches, land = phone && w > h, { open } = page, busy = ["cut", "lab", "lesson"].includes(open);
-    body.classList.toggle("phone", phone); body.classList.toggle("land", land); body.classList.toggle("tall", phone && !land);
+    body.classList.toggle("phone", phone); body.classList.toggle("land", land); body.classList.toggle("tall", phone && !land); body.classList.toggle("short", phone && h < 700); if (phone && !page.quiet?.on) body.style.setProperty("--top", `${Math.round(rect("head").bottom)}px`);
     let room, fill = 1, dial = null;
     if (page.quiet?.on) {        // the quiet page: the whole Earth and nothing beside it
       const got = page.quiet.kept.length > 0, r = phone && !land ? Math.min(0.47 * w, 0.36 * h) : land ? 0.46 * h : Math.min((got ? 0.35 : 0.43) * h, 0.46 * w), x = land ? w - r - 24 : page.quiet.act && !phone ? Math.max(w / 2, Math.min(w * 0.6, w - 1.02 * r - 10)) : w / 2, y = (phone ? (land ? 0.48 : got ? 0.36 : 0.42) : got ? 0.385 : 0.46) * h; core.setRoom({ x: x - r, y: y - r, w: 2 * r, h: 2 * r }, { now });
@@ -100,7 +100,8 @@ async function main() {
     measure();
   }
   function crowd() {
-    body.classList.remove("crowded", "cramped"); if (PHONE.matches || page.section || !page.open) return;
+    body.classList.remove("crowded", "cramped", "packed"); if (body.classList.contains("land") && !page.section) { const a = rect("foot"), b = rect("try"); body.classList.toggle("packed", a.top < b.bottom + 2 && b.top < a.bottom); }       // on a phone on its side the offer of the journey gives way to tall controls
+    if (PHONE.matches || page.section || !page.open) return;
     const full = () => rect("panel").bottom > rect("foot").top - 8;
     if (full()) { body.classList.add("crowded"); if (full()) body.classList.add("cramped"); }
   }

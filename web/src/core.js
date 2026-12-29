@@ -501,10 +501,11 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
   // Screens start at two pixels per CSS pixel at most and step down only if frames stay slow: a picture that is a little softer and moves
   // is better than a sharp one that jerks. The first seconds do not count: they show how fast the page loads, not how fast it draws.
   const DENSITY = [2, 1.5, 1.2, 1], started = performance.now();
-  let density = 0, slow = 0;
+  // The hills of the sea, seen from the side, are the heaviest picture of all: there one pixel per CSS pixel is enough, until the way out of them is over.
+  let density = 0, slow = 0, heavy = 0;
   function resize(dt, now) {
     if (now > started + 5000 && density < DENSITY.length - 1) { slow = dt > (touch ? 0.04 : 0.03) && dt < 0.1 ? slow + dt : Math.max(0, slow - 2 * dt); if (slow > 2) { do density++; while (density < DENSITY.length - 1 && DENSITY[density] >= (devicePixelRatio || 1)); slow = 0; } }
-    const dpr = Math.min(devicePixelRatio || 1, DENSITY[density]), w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
+    if (!touch) heavy = S.scene.shape === "hills" && cam.pose ? 3.5 : Math.max(0, heavy - dt); const dpr = heavy > 0 ? 1 : Math.min(devicePixelRatio || 1, DENSITY[density]), w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
     for (const l of [windLayer, refLayer, oceanLayer]) if (l) l.width = touch && dpr > 1 ? 1.2 * dpr : 0;
     if (lab) lab.px = touch ? dpr : 1;
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }

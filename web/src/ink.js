@@ -43,22 +43,22 @@ export class Ink {
     return p;
   }
 
-  // points: [[lat, lon], ...]. fade: the beginning is faint, the end full.
+  // points: [[lat, lon], ...]. fade: the beginning is faint, the end full, in ten steps: a stroke for every piece would cost thousands a frame.
   path(points, { color = "#fff", width = 1.4, dash = [], fade = false, halo = true } = {}) {
     if (halo) this.path(points, { color: "rgba(4,6,10,0.6)", width: width + 2, halo: false });       // so that it reads on any colour
     const g = this._on(), n = points.length;
     g.lineWidth = width; g.setLineDash(dash); g.lineJoin = g.lineCap = "round"; g.strokeStyle = color;
-    let was = null, open = false;
-    g.beginPath();
+    let was = null, open = false, step = 0; const ten = (i) => Math.floor((10 * i) / n), tone = (k) => { g.globalAlpha = 0.12 + 0.088 * (k + 0.5); };
+    g.beginPath(); if (fade) tone(0);
     for (let i = 0; i < n; i++) {
+      if (fade && ten(i) !== step) { g.stroke(); g.beginPath(); open = false; step = ten(i); tone(step); }
       const p = this.locate(points[i][0], points[i][1]);
       if (p && was) {
-        if (fade) { g.globalAlpha = 0.12 + (0.88 * i) / n; g.beginPath(); g.moveTo(...was); g.lineTo(...p); g.stroke(); }
-        else { if (!open) g.moveTo(...was); g.lineTo(...p); open = true; }
+        if (!open) g.moveTo(...was); g.lineTo(...p); open = true;
       } else open = false;
       was = p;
     }
-    if (!fade) g.stroke();
+    g.stroke();
     g.globalAlpha = 1; g.setLineDash([]);
   }
 

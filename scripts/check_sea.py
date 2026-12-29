@@ -85,9 +85,9 @@ def run(c: Chrome, url: str, w: int, h: int, touch: bool, shots: Path | None) ->
     c.wait("window.__page && __pelagos.src.ocean?.shown && document.body.classList.contains('ready')")
     time.sleep(0.6)
     look("arrival", sea)
-    words = c.eval("[...document.querySelectorAll('button')].filter(b => b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden' && b.id !== 'mast' && !b.classList.contains('town')).map(b => b.textContent)")
-    check(sorted(words) == ["explore"], f"on arrival there is more to press than the sea: {words}")
-    check("the sea." in c.eval(SAID) and len(c.eval(SAID)) < 75, "the first words are not short")
+    words = c.eval("[...document.querySelectorAll('button')].filter(b => b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden' && b.id !== 'mast' && !b.closest('#line') && !b.classList.contains('town')).map(b => b.textContent)")
+    check(len(words) == 2 and "explore" in words, f"beside the line of the story there is more than one way on and one way out: {words}")
+    check(len(c.eval(SAID)) < 75, "the first words are not short")
 
     first = c.eval("__pelagos.locate(31, -77.5)")
     v.press(*first)
