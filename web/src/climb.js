@@ -11,8 +11,9 @@ import { button, setText } from "./parts.js";
 import { City } from "./city.js";
 import { Lights } from "./veils.js";
 import { fetchLimited } from "./chunk.js";
+import { angleBetween, latLonToXyz, xyzToLatLon, EARTH_RADIUS_M } from "./geo.js";
 
-const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), MINE = "#f2559b", MAGENTA = [0.95, 0.33, 0.61], ease = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, up = (s, a, b) => ease((s - a) / (b - a)), n0 = (x) => Math.round(x).toLocaleString("en-GB").replace(/,/g, "\u202f");
+const R_KM = EARTH_RADIUS_M / 1000, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), MINE = "#f2559b", MAGENTA = [0.95, 0.33, 0.61], ease = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, up = (s, a, b) => ease((s - a) / (b - a)), n0 = (x) => Math.round(x).toLocaleString("en-GB").replace(/,/g, "\u202f");
 export const FINE = "Ground from satellite radar and laser (DeltaDTM), good to about a metre. In many places the real sea stands some decimetres higher than the level used here.";
 
 // ------------------------------------------------------------------ Venice: tides of 110 cm and more, for each year (ISPRA and the city of Venice)
@@ -58,6 +59,11 @@ const line = (g, a, b, c, d) => { g.beginPath(); g.moveTo(a, b); g.lineTo(c, d);
 function person(g, x, y, h) { const r = 0.085 * h; g.fillStyle = "#fff"; g.beginPath(); g.arc(x, y - h + r, r, 0, 7); g.fill(); g.save(); g.lineCap = g.lineJoin = "round"; g.strokeStyle = "#fff"; g.lineWidth = 0.12 * h; line(g, x, y - 0.74 * h, x, y - 0.47 * h); g.lineWidth = 0.065 * h; line(g, x, y - 0.47 * h, x - 0.07 * h, y - 0.03 * h); line(g, x, y - 0.47 * h, x + 0.07 * h, y - 0.03 * h); line(g, x - 0.05 * h, y - 0.74 * h, x - 0.13 * h, y - 0.45 * h); line(g, x + 0.05 * h, y - 0.74 * h, x + 0.13 * h, y - 0.45 * h); g.restore(); }
 function post(ink, c, at, show, draw) {
   if (show < 0.02) return; const [x, y] = c.km(at), p = c.locate(x, y, c.stand(x, y)); if (!p) return; const g = ink._on(), lift = innerHeight * 0.1, px = clamp(p[0] + 30, 90, innerWidth - 230), py = clamp(p[1] - lift, 240, innerHeight - 170); g.save(); g.globalAlpha = show; g.setLineDash([]); g.lineCap = "round"; g.strokeStyle = "rgba(255,255,255,0.55)"; g.lineWidth = 1; line(g, p[0], p[1], px + 20, py + 4); g.beginPath(); g.arc(p[0], p[1], 4, 0, 7); g.fillStyle = "#fff"; g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 1.4; draw(g, px, py, 1); g.restore();
+}
+// The way from one place to the next, over the Earth: up until the globe is in view, along while it turns, and down. x: 0 to 1; low, end: heights at
+// the two ends, top: in between, in radii of the Earth. Returns [latitude, longitude, height, how much of the way is behind].
+export function voyage([a, b], [c, d], low, end, top, x) {
+  const go = ease((x - 0.2) / 0.56), up = ease(x / 0.36), down = ease((x - 0.6) / 0.4), h = Math.exp(Math.log(low) + (Math.log(top) - Math.log(low)) * up + (Math.log(end) - Math.log(top)) * down); return [a + (c - a) * go, b + (((((d - b + 540) % 360) + 360) % 360) - 180) * go, h, go];
 }
 // A hundred years of tides as a row of small strokes: one for each year, as long as there were tides that came in.
 function bars(ink, year, W, H, show) {
@@ -114,11 +120,27 @@ export class ClimbStory {
   }
 
   // ---------------------------------------------------------------- from city to city
+  // One goes there: out of the streets until the Earth is a globe, along the line to the next city while it turns, and down into its streets. The
+  // camera of the city and that of the globe see with the same eyes, so in the moment they change places nothing jumps.
   async go(k) {
-    const { core } = this, turn = ++this.turn, c = CITIES[k], from = this.city.c; this.k = k; this.phase = "flying"; this.want = 0; this.s = 0; this.quiet.anchor = null; this.spots = []; const got = City.fetch(c.id); got.catch(() => {}); this.told = "";
-    if (from && this.shown > 0.02) { core.cam.lat = from.at[0]; core.cam.lon = from.at[1]; core.cam.dist = 1.075; core.cam.pose = null; await this.until(() => this.shown < 0.05, turn); if (turn !== this.turn) return; }
-    core.cam.pose = null; this.say(c.words[0][1], c.words[0][2]); core.flyTo(c.at[0], c.at[1], 1.055, core.still ? 0.01 : from ? 3.8 : 3.2); let data; try { data = await got; } catch (e) { console.warn(e); if (turn === this.turn) { this.phase = "broken"; this.say(c.name, "The city could not be loaded.", []); this.quiet.world.ready(3, () => this.next(), this._city()); } return; }
-    await this.until(() => !core.cam.fly || core.cam.dist < 1.1, turn); if (turn !== this.turn) return; this.city.put(data); this.city.from = c.from; this.phase = "city"; this.want = 1; this.s = 0; this.shown = 0; const phone = innerWidth < innerHeight; this.wide = phone ? 1.5 : 1; this.city.look(this.at(0)); this.hand = { eye: [0, 0, 0], target: [0, 0, 0], up: [0, 1, 0], mix: 0, turn: (dx, dy) => { const v = this.city.view; v.bearing -= dx * 0.25; v.lean = clamp(v.lean - dy * 0.18, 4, 84); this.mine = true; }, zoom: (z) => this.zoom(z) }; core.cam.pose = this.hand; document.body.classList.add("city"); this.quiet.been.add(c.id); this.mine = false; this.words();
+    const { core, city, quiet } = this, turn = ++this.turn, c = CITIES[k], from = this.shown > 0.3 && city.c ? city.c : null, was = this.phase === "city" ? this.k : -1, got = City.fetch(c.id); got.catch(() => {});
+    if (from) { core.cam.lat = from.at[0]; core.cam.lon = from.at[1]; } core.cam.pose = core.cam.fly = core.cam.goal = null; document.body.classList.remove("city"); quiet.follow(null); quiet.anchor = null;
+    const at = from ? from.at : [core.cam.lat, core.cam.lon], far = angleBetween(at, c.at); Object.assign(this, { k, phase: "flying", s: 0, told: "", spots: [], mine: false, held: false, wet: 0, wide: innerWidth < innerHeight ? 1.5 : 1 });
+    this.trip = { from: at, to: c.at, old: from && { ...city.view }, low: from ? city.view.far / R_KM : core.cam.dist - 1, end: this.at(0).far / R_KM, top: (core.fitted - 1) * clamp(0.62 + 0.3 * far, 0.7, 0.96), x: 0, sec: core.still ? 0.01 : 5.4 + 1.1 * Math.min(2, far), hands: core.cam.hands, next: null, put: false, was, line: !!from };
+    if (far > 0.02) { const km = Math.round((far * R_KM) / 100) * 100; this.say(`On to ${c.name}.`, from ? `${n0(km)} km from here.` : ""); } else this.words();
+    let data; try { data = await got; } catch (e) { console.warn(e); if (turn === this.turn) { this.trip = null; this.phase = "broken"; this.shown = city.show = 0; this.say(c.name, "The city could not be loaded.", []); quiet.world.ready(3, () => this.next(), this._city()); } return; } if (turn !== this.turn || !this.on) return;
+    if (this.trip) this.trip.next = data; await this.until(() => !this.trip, turn); if (turn !== this.turn || !this.on) return;
+    this.phase = "city"; this.hand = { eye: [0, 0, 0], target: [0, 0, 0], up: [0, 1, 0], mix: 0, turn: (dx, dy) => { const v = this.city.view; v.bearing -= dx * 0.25; v.lean = clamp(v.lean - dy * 0.18, 4, 84); this.mine = true; }, zoom: (z) => this.zoom(z) }; core.cam.pose = this.hand; document.body.classList.add("city"); quiet.been.add(c.id); this.words();
+  }
+  _fly(dt, run) {
+    const { core, city, trip: t } = this, { cam } = core; if (run) { const wait = !t.next && t.x < 0.62; t.x = Math.min(wait ? 0.58 : t.next ? 1 : t.x, t.x + dt / t.sec); }
+    if (cam.hands !== t.hands && t.x < 0.6) { t.hands = cam.hands; if (!t.old || t.x > 0.3) { t.old = null; t.from = [cam.lat, cam.lon]; t.low = cam.dist - 1; t.x = 0; } }      // a hand has turned the globe: it goes on from there
+    if (cam.held) return; const [lat, lon, h, gone] = voyage(t.from, t.to, t.low, t.end, t.top, t.x); cam.lat = clamp(lat, -85, 85); cam.lon = lon; cam.dist = 1 + h; cam.vLat = cam.vLon = 0; cam.fly = cam.goal = cam.wheel = null; cam.lastInput = performance.now(); t.gone = gone;
+    const away = (v, near) => clamp(1 - Math.log(v / Math.max(1.36 * city.c.km, 1.05 * near)) / Math.log(4.5), 0, 1), flat = (v, q) => { const w = { x: 0, y: 0, z: 0, bearing: 0, lean: 0, far: h * R_KM }, b = v.bearing - 360 * Math.round(v.bearing / 360); for (const n of ["x", "y", "z", "lean"]) w[n] = (v[n] || 0) * q; w.bearing = b * q; return w; };
+    if (t.old && t.x < 0.5) { const q = 1 - ease(t.x / 0.2); city.look(flat(t.old, q)); this.own = q; this.shown = ease(away(h * R_KM, t.low * R_KM)); }
+    else if (t.next && !t.put) { t.put = true; this.shown = 0; city.put(t.next); city.from = this.place.from; city.grow = 0; this.grown = 0; }
+    if (t.put) { const q = ease((t.x - 0.84) / 0.16); city.look(flat(this.at(0), q)); this.own = q; this.shown = ease(away(h * R_KM, t.end * R_KM)); this.place.set(city, 0); if (this.shown > 0.08) this.grown += 2 * dt; city.grow = clamp(this.grown / 3.5, 0, 1.2); if (t.x > 0.7) this.words(); }
+    if (t.x >= 1 && t.put) { this.trip = null; this.shown = 1; this.own = 1; } city.show = this.shown; this.want = 1;
   }
   async until(ok, turn) { while (this.on && turn === this.turn && !ok()) await new Promise((r) => setTimeout(r, 60)); }
   zoom(z) { const v = this.city.view, far = v.far * z; this.mine = true; if (far > 2 * this.city.c.km) { this.quiet.away(); return; } v.far = clamp(far, 2.2, 2.1 * this.city.c.km); }
@@ -134,7 +156,7 @@ export class ClimbStory {
     b.addEventListener("pointerdown", (e) => { try { b.setPointerCapture(e.pointerId); } catch { /* synthetic */ } set(true); }); for (const n of ["pointerup", "pointercancel", "lostpointercapture", "blur"]) b.addEventListener(n, () => set(false)); b.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); e.stopPropagation(); if (!e.repeat) set(true); } }); b.addEventListener("keyup", () => set(false)); b.addEventListener("contextmenu", (e) => e.preventDefault()); return b;
   }
   _city() { return this.name === "land" && !this.quiet.world.thread && this.k < CITIES.length - 1 ? `next: ${CITIES[this.k + 1].name}` : ""; }
-  way() { const t = this._city(); return t ? [t, () => this.next()] : null; }
+  way() { if (this.trip && this.trip.x < 0.8) return [`down to ${this.place.name}`, () => { if (this.trip) this.trip.sec = Math.min(this.trip.sec, 2.4); }]; const t = this._city(); return t ? [t, () => this.next()] : null; }
   next() { if (this.k < CITIES.length - 1 && !this.quiet.world.thread) this.go(this.k + 1); else this.quiet.world.next(); }
 
   // ---------------------------------------------------------------- the clock of all three
@@ -142,9 +164,9 @@ export class ClimbStory {
   get progress() { const x = clamp(this.s / this.long, 0, 1); return this.name === "land" ? (this.k + Math.min(x, 0.98)) / CITIES.length + (this.k === CITIES.length - 1 && x >= 1 ? 0.02 : 0) : x; }
   seek(x) { if (this.name === "land") { const k = Math.min(CITIES.length - 1, Math.floor(x * CITIES.length)); if (k !== this.k) this.go(k); else if (this.phase === "city") { this.s = (x * CITIES.length - k) * this.long; this.told = ""; } return; } this.s = x * this.long; this.told = ""; this.free = null; }
   step(dt) {
-    if (!this.on) return; const { core, quiet, city } = this, still = core.still; this.night = this.name === "land" ? Math.min(1, this.night + dt * 0.8) : 0; const k = still ? 1 : dt / (this.want ? 1.5 : 0.7); this.shown = clamp(this.shown + (this.want ? k : -k), 0, 1); city.show = ease(this.shown); const idle = quiet.world.idle, run = !quiet.paused && !this.held && dt > 0;
+    if (!this.on) return; const { core, quiet, city } = this, still = core.still; this.night = this.name === "land" ? Math.min(1, this.night + dt * 0.8) : 0; const idle = quiet.world.idle, run = !quiet.paused && !this.held && dt > 0;
     if (this.name === "land") {
-      if (this.phase !== "city") return; if (run) this.s = Math.min(this.long, this.s + dt); city.glow = 0; city.sheet = 0; city.grow = clamp((this.s - 0.4) / 3.5, 0, 1.2); this.place.set(city, this.s); if (this.held) { this.wet = Math.min(1, (this.wet || 0) + dt * 0.7); } else this.wet = Math.max(0, (this.wet || 0) - dt); if (this.wet > 0) { city.mark = this.wet; city.level = this.place.hold[1]; city.low = [0.10, 0.36, 0.85]; city.edge = MAGENTA; } else { city.low = [0.12, 0.40, 0.95]; city.edge = [0.75, 0.92, 1]; }
+      if (this.trip) { this._fly(dt, !quiet.paused && dt > 0); return; } if (this.phase !== "city") return; this.shown = city.show = 1; if (run) this.s = Math.min(this.long, this.s + dt); city.glow = 0; city.sheet = 0; city.grow = clamp((this.grown + this.s) / 3.5, 0, 1.2); this.place.set(city, this.s); if (this.held) { this.wet = Math.min(1, (this.wet || 0) + dt * 0.7); } else this.wet = Math.max(0, (this.wet || 0) - dt); if (this.wet > 0) { city.mark = this.wet; city.level = this.place.hold[1]; city.low = [0.10, 0.36, 0.85]; city.edge = MAGENTA; } else { city.low = [0.12, 0.40, 0.95]; city.edge = [0.75, 0.92, 1]; }
       if (!this.mine || idle > 7) { const want = this.at(still ? this.place.words.map((w) => w[0]).find((t) => t > this.s) ?? this.long : this.s), e = this.mine ? 1 - Math.exp(-dt * 1.1) : still ? 1 : 1 - Math.exp(-dt * 2.4); for (const q in want) city.view[q] += (want[q] - city.view[q]) * e; if (this.mine && Math.abs(want.far - city.view.far) < 0.02 * want.far) this.mine = false; } this.words(); if (this.s >= this.long && !quiet.world.wait) quiet.world.ready(this.place.hold || this.place.street ? 9 : 3, () => this.next(), this._city()); return;
     }
     if (!this.phase) return;      // the heights are still on their way
@@ -192,13 +214,21 @@ export class ClimbStory {
   key(k) {
     if (k === "Escape") { this.quiet.leave(); return true; } if (this.name !== "land" || this.phase !== "city") return false; const v = this.city.view, d = { ArrowLeft: ["bearing", -8], ArrowRight: ["bearing", 8], ArrowUp: ["lean", 5], ArrowDown: ["lean", -5] }[k]; if (!d) return false; v[d[0]] += d[1]; v.lean = clamp(v.lean, 4, 84); this.mine = true; return true;
   }
-  draw(view, px) { if (this.night > 0.01 && this.shown < 0.995 && this.name === "land") this.lights.draw(view, this.night * (1 - this.shown)); if (this.name === "land") { const phone = innerWidth < 821; this.city.draw(px, phone ? (innerWidth > innerHeight ? [0.36, 0] : [0, 0.26]) : [0.17, 0.04]); } }
+  // The way over the globe: the line from city to city as far as one has come, the older ones behind it, and the names of the two ends.
+  _route(ink) {
+    const { core, trip: t } = this, show = clamp((core.cam.dist - 1.05) / 0.2, 0, 1); if (show <= 0.01) return; const g = ink._on(), leg = (a, b, x) => { const P = latLonToXyz(...a), Q = latLonToXyz(...b), w = Math.max(1e-6, angleBetween(a, b)), n = 48; return Array.from({ length: n + 1 }, (_, i) => { const f = (x * i) / n, u = Math.sin((1 - f) * w) / Math.sin(w), v = Math.sin(f * w) / Math.sin(w); return xyzToLatLon(P[0] * u + Q[0] * v, P[1] * u + Q[1] * v, P[2] * u + Q[2] * v); }); };
+    g.save(); g.globalAlpha = 0.45 * show; for (let i = 0; i < this.k - 1; i++) ink.path(leg(CITIES[i].at, CITIES[i + 1].at, 1), { color: "#ffd9a0", width: 1.1, halo: false });
+    g.globalAlpha = show; if (t.line) { const w = leg(t.from, t.to, t.gone); ink.path(w, { color: "#ffd9a0", width: 2.2 }); ink.dot(...w.at(-1), { r: 3.4, fill: "#fff" }); }
+    CITIES.forEach((c, i) => { const here = i === this.k || i === t.was; g.globalAlpha = show * (here ? 1 : 0.6); const p = ink.dot(...c.at, { r: here ? 4 : 2.6, fill: i < this.k ? "#ffd9a0" : "#04060a", ring: "#ffd9a0", width: 1.4 }); if (p && here) { const left = p[0] + 11 + ink.measure(c.name, 16) > innerWidth - 8; ink.text(c.name, p[0] + (left ? -11 : 11), p[1], { size: 16, color: "#fff", align: left ? "right" : "left" }); } }); g.restore();
+  }
+  draw(view, px) { if (this.night > 0.01 && this.shown < 0.995 && this.name === "land") this.lights.draw(view, this.night * clamp((this.core.cam.dist - 1.012) / 0.08, 0.05, 1)); if (this.name === "land") { const phone = innerWidth < 821; const s = this.core.cam.shift, own = phone ? (innerWidth > innerHeight ? [0.36, 0] : [0, 0.26]) : [0.17, 0.04]; this.city.draw(px, own.map((v, i) => s[i] + (v - s[i]) * (this.own ?? 1))); } }
   ink(ink) {
     if (this.name === "roof") {
       const { core, s } = this, { tilt } = core; if (this.phase !== "roof" || !(tilt?.x > 0.9)) return; const g = ink._on(), mast = (lat, lon, t, name) => { const p = core.locate(lat, lon); if (!p) return; g.strokeStyle = "rgba(255,255,255,0.8)"; g.lineWidth = 1.4; g.setLineDash([]); line(g, p[0], p[1] - 6, p[0], p[1] - 70); ink.text(t, p[0] + 9, p[1] - 62, { size: 26, color: "#fff" }); if (name) ink.text(name, p[0] + 9, p[1] - 40, { size: 14, color: "#fff" }); ink.dot(lat, lon, { r: 3.4, fill: "#fff" }); };
       const river = up(s, 0.5, 3) * (1 - up(s, 24, 28)); if (river > 0.01) { g.globalAlpha = river; ink.path(RIVER, { color: "rgba(111,195,255,0.85)", width: 1.7 }); for (const [n, la, lo] of ALONG) { const p = ink.dot(la, lo, { r: 2.6, fill: "#fff" }); if (p) ink.text(n, p[0] + 8, p[1], { size: 13, color: "#e6ebee" }); } g.globalAlpha = 1; }
       const top = TOPS.find((t) => s >= t[0] && s < t[1]); if (top) mast(top[2], top[3], top[4], top[5]); else mast(tilt.lat, tilt.lon, `${n0(this.up > 200 ? Math.round(this.up / 50) * 50 : Math.round(this.up / 5) * 5)} m`); return;
     }
+    if (this.trip) { this._route(ink); return; }
     if (this.name !== "land" || this.shown < 0.6 || !this.city.c) return; const now = performance.now(); this.place.ink?.(ink, this.city, this.s, innerWidth, innerHeight); this.spots = this.spots.filter((q) => now - q.born < 6000);
     for (const q of this.spots) { const p = this.city.locate(q.at[0], q.at[1], this.city.stand(...q.at)); if (!p) continue; const g = ink._on(); g.globalAlpha = Math.min(1, (6000 - (now - q.born)) / 700); g.fillStyle = "#fff"; g.beginPath(); g.arc(p[0], p[1], 3.5, 0, 7); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 1.2; g.setLineDash([]); line(g, p[0], p[1], p[0], p[1] - 34); ink.text(q.t, p[0] + 7, p[1] - 32, { size: 15, color: "#fff" }); g.globalAlpha = 1; }
   }

@@ -97,8 +97,8 @@ class Walk:
         self.v.press(*self.c.eval("(() => { const r = document.querySelector('.blow input').getBoundingClientRect(); return [r.right - 3, r.y + r.height / 2]; })()")); time.sleep(1.5); self.look("strong", "3 of 100 parts are missing")
         if self.c.eval(f"{act}.deep.mine.wind") != 12:
             self.bad.append("the wind does not follow the hand")
-        self.press("has anybody tried it?"); self.c.wait(f"{act}.phase === 'tried' && {act}.deep.solo", 10)
-        for s, name, words in ((4, "poured", "on purpose"), (16, "seen", "it drifts south"), (24, "blind", "no picture"), (30, "back", "turned round"), (45, "models", "OpenOil also lets waves")):
+        self.press("has anybody tried it?"); self.c.wait(f"{act}.phase === 'tried' && {act}.deep.s > 0", 12)
+        for s, name, words in ((8, "poured", "on purpose"), (19, "seen", "The oil drifts south"), (28, "blind", "no picture"), (35, "back", "turned round"), (47, "models", "OpenOil also lets waves")):
             self.c.eval(f"({act}.deep.s = {s}, true)"); time.sleep(1); self.look(name, words)
         self.c.eval(f"({act}.deep.s = {act}.deep.long - 0.1, true)"); self.c.wait(f"{act}.deep.over", 5); time.sleep(0.4); self.look("missed", "would have been closer"); self.leads("tried", "where would it go now?"); self.press("where would it go now?"); self.c.wait(f"{act}.deep === null && ['loading', 'running'].includes({act}.phase)", 10)
 
@@ -109,7 +109,7 @@ class Walk:
         self.press("Miami"); self.c.wait("location.search === '?at=miami' && window.__room?.W && document.body.classList.contains('ready')", 15)
 
     def land(self):
-        for city, steps in {"amsterdam": ((3, "Every light"), (17, "lower than the sea"), (25, "dry because")), "jakarta": ((13, "sinking"), (26, "wall")), "shanghai": ((10, "bowl"), (20, "stopped")),
+        for city, steps in {"amsterdam": ((3, "Every light"), (17, "lower than the sea"), (25, "dry because")), "jakarta": ((9, "sinking"), (26, "wall")), "shanghai": ((10, "bowl"), (20, "stopped")),
                             "venice": ((16, "Each flash"), (30, "out at sea"), (36, "stays outside")), "mumbai": ((14, "seven islands"),), "new-york": ((14, "half a metre"), (24, "a step"))}.items():
             self.c.goto(f"{self.url}?shore=land&city={city}"); self.c.wait(f"window.__page?.quiet.act?.phase === 'city' && !!__page.quiet.act.city", 25)
             for s, words in steps:
@@ -117,7 +117,7 @@ class Walk:
 
     def roof(self):
         self.begin("roof"); self.c.wait("__pelagos.tilt?.x > 0.95", 12)
-        for s, words in ((4, "Ganges"), (16, "stands up"), (22, "sea floor"), (30, "Lhasa")):
+        for s, words in ((4, "Ganges"), (19, "stands up"), (27, "sea floor"), (39, "Lhasa")):
             self.to(s); time.sleep(0.8); self.look(f"{s}", words)
 
     def level(self):

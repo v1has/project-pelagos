@@ -35,7 +35,7 @@ void main() {
   c = mix(c + vec3(0.10, 0.42, 0.62) * uGlow * 0.9, c + vec3(0.04, 0.12, 0.17) * uGlow, land);
   float shore = 1.0 - smoothstep(0.0, 0.32, abs(g.y - 0.5)); c += vec3(0.16, 0.30, 0.36) * shore * 0.55;
   vec2 q = abs(vAt - 0.5) * 2.0; float rim = 1.0 - smoothstep(0.62, 1.0, length(q)); float far = exp(-0.018 * distance(uEye, vP) * 24.0 / uKm);
-  o = vec4(mix(vec3(0.016, 0.024, 0.039), c, rim * mix(0.45, 1.0, far)) * uDim, uShow);
+  o = vec4(mix(vec3(0.016, 0.024, 0.039), c, mix(0.45, 1.0, far)) * uDim, uShow * rim);      // towards its edge it lets the Earth through, so that no square is seen from above
 }`;
 const ROAD_VS = HEADER + GROUND + `
 layout(location = 0) in vec3 aAt; uniform mat4 uM; uniform vec3 uEye; uniform float uLevel, uMark, uGrow; uniform vec2 uFrom; out vec4 vC;

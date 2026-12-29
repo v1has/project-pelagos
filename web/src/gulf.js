@@ -224,7 +224,7 @@ export class GulfStory {
 
   // ---------------------------------------------------------------- pictures
   draw(view, scale, px) {
-    if (this.deep) { if (this.deep.solo) this.deep.draw(px); return; }
+    if (this.deep) { this.deep.draw(px); return; }
     if (["summer", "counted"].includes(this.phase)) {
       const { light } = this, day = this.phase === "counted" ? 500 : this.day, near = clamp(0.2 / (this.core.cam.dist - 1), 0.7, 2.1) * px; if (this.closed?.days.length) this.closed.draw(view, Math.min(day, 60), { show: light[1], kind: 1, px, outer: [0.80, 0.88, 0.92] }); this.slick?.draw(view, Math.min(day, 111), { show: light[0], px, stain: 1 });
       const dots = { flash: 0.9, inks: [[1, 0.50, 0.30], [0.92, 0.95, 0.97]] }; this.shoreDots?.draw(view, day, { ...dots, size: 6.4 * near, show: light[2], calm: 0.72 }); this.lifeDots?.draw(view, day, { ...dots, size: 6.6 * near, show: light[3], calm: 0.62 }); return;

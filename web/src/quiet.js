@@ -2,7 +2,7 @@
 // that dye (finds.js) and says what has happened to it when it has happened, beside it, on the water. What a visitor finds is
 // kept as a small picture of their own dye. Nothing is explained beforehand; the names come last. There is one way on, always at the same place (world.js, way).
 // It is also the stage of the one story that runs through this world (world.js): each scene of it is an act here, on the same Earth.
-// The instruments of the observatory are folded up in the Earth's axis (unfold.js), and one word brings them back: explore.
+// The instruments of the observatory are folded up in the coloured scale at the edge of the Earth (unfold.js), and one word brings them back: explore.
 import { el, setChildren } from "./ui.js";
 import { $, button, km, setText, creditText, reading } from "./parts.js";
 import { write } from "./hand.js";
@@ -11,7 +11,7 @@ import { TAN } from "./camera.js";
 import { PLACES } from "./places.js";
 import { Watch, findOf } from "./finds.js";
 import { World } from "./world.js";
-import { axisOf, roomFor, drawAxis, smallEarth } from "./unfold.js";
+import { foldOf, folded, foldedSmall } from "./corona.js";
 
 const R_KM = EARTH_RADIUS_M / 1000, PATCH = 50, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 // Every story is the same five days, so that two of them can be compared, and the moment of the sea heights (5 January, 12 UTC) lies in it.
@@ -241,12 +241,12 @@ export class Quiet {
     if (core.afloat?.thing) this._others();
     if (!phone) this._stand(dt, ink); else if (this.moved) { this.moved = false; this.box.style.removeProperty("transform"); }
   }
-  // The way back to the instruments: at the end of the Earth's axis where the globe leaves room above it, else in the corner, beside a small Earth.
+  // The way back to the instruments: beside the folded scale at the edge of the Earth where there is room for it, else in the corner, beside a small one.
   _seed(dt, ink) {
-    const b = this.seed, w = (b.w ||= b.offsetWidth || 96), h = (b.h ||= b.offsetHeight || 40), W = innerWidth, still = this.core.still, a = this.act?.name === "level" ? null : axisOf(this.core), fits = a && roomFor(a) && a.x + w < W - 12, to = fits ? [a.x - 12, a.tip + 13 - h / 2] : [W - (this.page.phone() ? 10 : 24) - w, this.page.phone() ? 6 : 14], was = this.sown, k = !was || still ? 1 : 1 - Math.exp(-dt * 7);
+    const b = this.seed, phone = this.page.phone(), w = (b.w ||= b.offsetWidth || 96), h = (b.h ||= b.offsetHeight || 40), W = innerWidth, still = this.core.still, f = this.act?.name === "level" ? null : foldOf(this.core), fits = f && f.x > 0.3 * W && f.x + 22 + w < W - 12 && f.y > 90 && f.y < innerHeight - 130, to = fits ? [f.x + 22, f.y - h / 2] : [W - (phone ? 10 : 24) - w, phone ? 6 : 14], was = this.sown, k = !was || still ? 1 : 1 - Math.exp(-dt * 7);
     this.sown = was ? [was[0] + (to[0] - was[0]) * k, was[1] + (to[1] - was[1]) * k] : to; b.style.setProperty("transform", `translate(${this.sown[0].toFixed(1)}px, ${this.sown[1].toFixed(1)}px)`);
-    const near = clamp(1 - Math.hypot(this.sown[0] - to[0], this.sown[1] - to[1]) / 60, 0, 1), e = still ? 1 : 1 - Math.exp(-dt * 9); this.lit = (this.lit || 0) + ((b.matches(":hover, :focus-visible") ? 1 : 0) - (this.lit || 0)) * e; this.onAxis = (this.onAxis ?? (fits ? 1 : 0)) + ((fits ? near : 0) - (this.onAxis ?? 0)) * e;
-    const o = { lit: this.lit, t: performance.now() / 1000 }; if (fits) drawAxis(this.core, ink, a, { ...o, show: this.onAxis }); smallEarth(this.core, ink, this.sown[0] + 16, this.sown[1] + h / 2, { ...o, show: fits ? 0 : 1 - this.onAxis });
+    const near = clamp(1 - Math.hypot(this.sown[0] - to[0], this.sown[1] - to[1]) / 60, 0, 1), e = still ? 1 : 1 - Math.exp(-dt * 9); this.lit = (this.lit || 0) + ((b.matches(":hover, :focus-visible") ? 1 : 0) - (this.lit || 0)) * e; this.onEdge = (this.onEdge ?? (fits ? 1 : 0)) + ((fits ? near : 0) - (this.onEdge ?? 0)) * e;
+    const o = { dt, lit: this.lit, t: performance.now() / 1000 }; if (fits) folded(this.core, ink, f, { ...o, show: this.onEdge }); foldedSmall(this.core, ink, this.sown[0] + 13, this.sown[1] + h / 2, { ...o, show: fits ? 0 : 1 - this.onEdge });
   }
   // The words stand on the water next to the dye, on the side where there is room, and a thin line leads to it.
   _stand(dt, ink) {

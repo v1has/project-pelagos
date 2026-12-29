@@ -6,15 +6,16 @@
 // How many specks are where is the models' word, after 24, 48 and 72 hours, and drawn evenly in between. How deep a speck hangs and how high
 // the waves go is drawing: the runs did not keep it, and the page says so.
 //
-// Tried: the North Sea on 10 June 2015 (north.js), when oil was let out on purpose and a radar watched it for eight hours. Orange is what was seen,
-// turquoise what the two models make of the wind and the currents of that day. Both miss by more than the oil moved, and that is the point.
+// Tried: the North Sea on 10 June 2015 (north.js), when oil was let out on purpose and a radar watched it for eight hours. It is told as the summer
+// of 2010 is (gulf.js): on the same Earth, seen from straight above, with the date as the title. Orange is what was seen, turquoise what the two
+// models make of the wind and the currents of that day. Both miss by more than the oil moved, and that is the point.
 //
 // Words stand still for as long as it takes to read them (reading() in parts.js, and a test for every beat); what runs is the picture and the
 // line of the day below it.
 import { HEADER, QUAD_VS } from "./shaders.js";
 import { program } from "./gl.js";
 import { Blocks, wave, WIDE, DEPTH, SKY } from "./block.js";
-import { North, sightOf, dayLine, hhmm, TWO, TITLE, FIRST_H, LAST_H } from "./north.js";
+import { North, chartOf, eyeFor, dayLine, TWO, TITLE, FIRST_H, LAST_H } from "./north.js";
 import { INK } from "./event-draw.js";
 import { el } from "./ui.js";
 
@@ -97,10 +98,11 @@ export const BELOW = [
   { id: "cut", sec: 10, h: [0, 0], ...calm }, { id: "calm", sec: 12, h: [0, 72], ...calm }, { id: "calm-end", sec: 9.5, h: [72, 72], ...calm },
   { id: "blow", sec: 12, still: 3, h: [0, 72], ...blown }, { id: "two", sec: 10.5, h: [72, 72], ...blown }, { id: "which", sec: 12, h: [72, 72], ...blown }, { id: "fuel", sec: 11, still: 1, h: [0, 72], ...fuel }, { id: "fuel-end", sec: 8, h: [72, 72], ...fuel },
 ];
-// The way of the oil once, with the light of the radar; then the same hours again, with the models.
-export const TRY = [{ id: "pour", sec: 11, h: [FIRST_H, 5.6] }, { id: "south", sec: 11, h: [5.6, 8.92] }, { id: "dark", sec: 5.5, h: [8.92, 11.75] }, { id: "back", sec: 7, h: [11.75, LAST_H] }, { id: "models", sec: 15, still: 1.5, h: [FIRST_H, LAST_H] }, { id: "miss", sec: 9, h: [LAST_H, LAST_H] }];
+// The way of the oil once; then the same hours again, with the models. see: what lies in the middle, metres, and how much sea fits into the picture.
+const NEAR = { at: [600, 1150], box: [5200, 4600] }, ALL = { at: [700, 620], box: [7000, 7500] }, FAR = { at: [3400, -1500], box: [14600, 9600] };
+export const TRY = [{ id: "pour", sec: 13, still: 3.4, h: [FIRST_H, 5.6], see: NEAR }, { id: "south", sec: 12, h: [5.6, 8.92], see: ALL }, { id: "dark", sec: 6.5, h: [8.92, 11.75], see: ALL }, { id: "back", sec: 7, h: [11.75, LAST_H], see: ALL }, { id: "models", sec: 15, still: 1.5, h: [FIRST_H, LAST_H], see: FAR }, { id: "miss", sec: 9, h: [LAST_H, LAST_H], see: FAR }];
 export const LEAD = { below: 5.5, tried: 5 };      // seconds for the first words, while the globe is still there
-export const at = (beats, s) => { let i = 0, a = 0; while (i < beats.length - 1 && s >= a + beats[i].sec) a += beats[i++].sec; const b = beats[i], w = b.still || 0, x = clamp((s - a) / b.sec, 0, 1), y = clamp((s - a - w) / (b.sec - w), 0, 1); return { b, x, h: b.h[0] + (b.h[1] - b.h[0]) * y }; };
+export const at = (beats, s) => { let i = 0, a = 0; while (i < beats.length - 1 && s >= a + beats[i].sec) a += beats[i++].sec; const b = beats[i], w = b.still || 0, x = clamp((s - a) / b.sec, 0, 1), y = clamp((s - a - w) / (b.sec - w), 0, 1); return { b, i, x, since: s - a, h: b.h[0] + (b.h[1] - b.h[0]) * y }; };
 const total = (b) => b.reduce((a, x) => a + x.sec, 0), pc = (v) => Math.round(100 * v);
 // What is said at each beat: [title, text, small]. d: the runs (readFate).
 export function saidBelow(b, d) {
@@ -116,14 +118,15 @@ export function saidBelow(b, d) {
     "fuel-end": ["They part again.", `Afloat after three days: ${pc(g.top)} of 100 parts, or ${pc(o.top)}.`, made],
   }[b.id];
 }
-export function saidTried(b, d) {
-  const k = d.norse.score.PO, km = (v) => v.toFixed(1), seen = "Orange: outlines drawn by hand on 22 radar pictures, one going over into the next. Waves and light are drawn.", made = "Turquoise: computed. Currents: HYCOM, without tides. Wind: ERA5.";
+// h: the hour. As in 2010 the title is the date, to ten minutes, and what is said under it stands still.
+export function saidTried(b, d, h = b.h[0]) {
+  const k = d.norse.score.PO, km = (v) => v.toFixed(1), m = Math.round((h * 60) / 10) * 10, now = `10 June 2015, ${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}.`, seen = "Orange: outlines drawn by hand on 22 radar pictures, one going over into the next. Brown: where it has been.", made = "Turquoise: computed. Currents: HYCOM, without tides. Wind: ERA5.";
   return {
-    pour: ["Let out on purpose.", "Four patches of oil, for science. None is larger than half a cubic metre.", "NORSE2015: University of Troms\u00f8, JPL, the weather service of Norway."],
-    south: ["A radar watches.", "Oil makes the water smooth, and smooth water stays dark. An aeroplane flies over again and again: it drifts south.", seen],
-    dark: ["Nobody looks.", "For almost three hours there is no picture.", seen],
-    back: ["The oil has turned round.", "The tide does that there.", seen],
-    models: ["And the models?", "The same hours once more, for one of the four. PyGNOME lets wind and currents carry the oil. OpenOil also lets waves press it under.", made],
+    pour: [now, "In the North Sea four patches of oil are let out on purpose, for science. None is larger than half a cubic metre.", "NORSE2015: University of Troms\u00f8, JPL, the weather service of Norway."],
+    south: [now, "An aeroplane looks with radar, again and again. The oil drifts south.", seen],
+    dark: [now, "For almost three hours there is no picture.", seen],
+    back: [now, "In the meantime the oil has turned round. The tide does that there.", seen],
+    models: [now, "The same hours once more, for one of the four. PyGNOME lets wind and currents carry the oil. OpenOil also lets waves press it under.", made],
     miss: ["The oil turns back. The models go on.", `They end ${km(k.gnome.off)} and ${km(k.openoil.off)} km away from it. The oil itself had come ${km(k.moved)} km. \u201cIt stays where it is\u201d would have been closer.`, "The currents they were given have no tide; a tide added afterwards did not help. One day and four patches, no more than that."],
   }[b.id];
 }
@@ -131,17 +134,22 @@ export const NEXT = { below: "has anybody tried it?", tried: "where would it go 
 
 export class Fate {
   constructor(quiet, data) { Object.assign(this, { quiet, core: quiet.core, data, part: "", s: 0, solo: false, mine: null }); this.sea = new Column(quiet.core.gl); this.north = new North(quiet.core.gl, data.norse); }
-  // done(): what follows. The globe is still there while one flies; then the picture takes the window.
+  // done(): what follows. The globe is still there while one flies; then the blocks take the window. The North Sea stays on the globe.
   below(done) { this._open("below", BELOW, -LEAD.below, done); this.quiet.follow(() => [28.74, -88.37, 1.06], LEAD.below + 0.4); this.quiet.say("And the oil?", "The satellites lost sight of it. That does not mean that it was gone."); }
-  tried(done) { this._open("tried", TRY, -LEAD.tried, done); this.quiet.follow(() => [60.03, 2.4, 1.09], LEAD.tried + 0.2); this.quiet.say("Somebody has tried it.", "In the North Sea, on 10 June 2015."); }
+  tried(done) { this._open("tried", TRY, -LEAD.tried, done); this.quiet.follow(() => this._view(), LEAD.tried - 0.6); this.quiet.say("Somebody has tried it.", "Not in the Gulf of Mexico: in the North Sea, on 10 June 2015."); }
+  // Where the camera of the globe wants to be over the North Sea: first so high that its coasts are there, then down to the patches, and out again
+  // as far as the oil and the models go.
+  _view() {
+    const { cam } = this.core, W = innerWidth, H = innerHeight, r = this.sea.room(), eye = (v) => eyeFor({ ...r, h: r.h - 20 }, W, H, cam.shift, this.data.norse.origin, v.at, v.box), high = [59.6, 1.4, 1 + 0.15 * (W < H ? 1.5 : 1)], go = (a, b, x) => { const e = ease(x); return [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e, 1 + Math.exp(Math.log(a[2] - 1) * (1 - e) + Math.log(b[2] - 1) * e)]; };
+    if (this.s < 3.4) return go(high, eye(NEAR), (this.s + 0.6) / 4); const { b, i, since } = at(TRY, this.s), was = TRY[Math.max(0, i - 1)].see; return b.see === was ? eye(b.see) : go(eye(was), eye(b.see), since / 4.5);
+  }
   _open(part, beats, s, done) { if (this.solo) this.core.melt(1.2); Object.assign(this, { part, beats, s, done, long: total(beats), solo: false, over: false, mine: null }); this.quiet.anchor = null; if (this.quiet.world) this.quiet.world.wait = null; }
   skip() { this.done(); }
   step(dt) {
-    const { core } = this, was = this.s; this.s = Math.min(this.long, this.s + dt * (core.still ? 4 : 1)); if (was < 0 && this.s >= 0) { core.melt(1.3); this.quiet.follow(null); this.solo = true; this.sea.fresh = true; } if (!this.solo) return;
+    const { core } = this, was = this.s; this.s = Math.min(this.long, this.s + dt * (core.still ? 4 : 1)); if (this.part === "below" && was < 0 && this.s >= 0) { core.melt(1.3); this.quiet.follow(null); this.solo = true; this.sea.fresh = true; } this.t = (this.t || 0) + dt; if (this.s < 0) return;
     const { b, x, h } = at(this.beats, this.s);
     if (this.part === "below") { const m = this.mine, w = m ? m.wind : b.wind, o = m ? m.oil : b.oil; this.sea.step(dt, TWO.map((k) => partsAt(this.data.ageing.oils[o][k][w], m ? 72 : h)), w, core.still); }
-    else { this.sea.t += dt; const r = this.sea.room(), i = TRY.indexOf(b); this.sea.r = { ...r, h: r.h - 34 }; this.sight = sightOf(this.sea.r, i > 3 ? 1 + (i > 4 ? 1 : ease(1.5 * x)) : i ? (i > 1 ? 1 : ease(1.8 * x)) : 0, i ? 1 : 0.25 + 0.75 * ease(1.3 * x), this.sea.t); }
-    if (this.over) return; const [title, text, small] = (this.part === "below" ? saidBelow : saidTried)(b, this.data); this.quiet.clock(title, text, [], small);
+    if (this.over) return; const [title, text, small] = this.part === "below" ? saidBelow(b, this.data) : saidTried(b, this.data, h); this.quiet.clock(title, text, [], small);
     if (this.s >= this.long) { this.over = true; if (this.part === "below") this._yours(); this.quiet.world.ready(this.part === "below" ? 13 : 9, this.done, NEXT[this.part]); }
   }
   // The end of the first picture: the wind and the oil are the visitor's, as far as there are runs for them.
@@ -150,15 +158,17 @@ export class Fate {
     const tell = () => { const m = this.mine, [g, o] = TWO.map((k) => partsAt(this.data.ageing.oils[m.oil][k][m.wind], 72)); for (const [id, b] of oils) b.setAttribute("aria-pressed", `${id === m.oil}`); out.textContent = m.wind ? `${BLOWS[m.wind]}, ${m.wind} m/s` : BLOWS[0]; range.setAttribute("aria-valuetext", out.textContent); quiet.clock("Another wind?", `After three days ${pc(g.top)} of 100 parts are afloat in the one, ${pc(o.top)} in the other.`, this.hand, `${g.lost > 0.01 ? `${pc(g.lost)} of 100 parts are missing from PyGNOME's own account. ` : ""}Above 12 m/s the runs cannot be used. Depth is drawn.`); };
     range.addEventListener("input", () => { this.mine.wind = WINDS[+range.value]; tell(); quiet.world.touch(); }); this.hand = [el("label", { class: "blow" }, out, range), ...oils.map((q) => q[1])]; tell();
   }
-  draw(px) { const t = this.part === "tried" && this.sight ? at(this.beats, this.s) : null; if (!t) this.sea.draw(px); else this.north.draw(px, this.sea.r, this.sight, this.sea.t, t.h, this._models(t), this.core.still); }
-  _models({ b, x }) { return b.id === "miss" ? 1 : b.id === "models" ? ease(8 * x) : 0; }
+  _chart() { const { cam } = this.core; return chartOf(cam, innerWidth, innerHeight, this.data.norse.origin); }
+  // From so high that a patch is smaller than a pixel nothing of it is drawn; it comes with the way down.
+  _seen(chart) { return clamp((60 - chart.mpp) / 25, 0, 1); }
+  draw(px) { if (this.solo) { this.sea.draw(px); return; } if (this.part !== "tried" || this.s < 0) return; const t = at(this.beats, this.s), c = this._chart(); this.north.draw(px, c, t.h, this._models(t), this._seen(c)); }
+  _models({ b, x }) { return b.id === "miss" ? 1 : b.id === "models" ? ease(5 * x) : 0; }
   ink(ink) {
-    if (!this.solo) return; const T = at(this.beats, this.s), { b, x, h } = T, r = this.sea.room(), small = r.w < 460, pad = small ? 14 : 34, line = [r.x + pad, r.x + r.w - pad, r.y + r.h - 18];
-    if (this.part === "below") {
-      this.sea.ink(ink, ease(this.s / 1.5 - 0.2)); if (!this.sea.r) return; const now = this.mine ? 72 : h; dayLine(ink, ...line, { from: 0, to: 72, now, ticks: [], names: [[0, "the oil runs out"], [24, "1 day"], [48, "2 days"], [72, "3 days"]], label: `${Math.floor(now)} hours` }); return;
-    }
-    if (!this.sight) return; const i = TRY.indexOf(b), named = b.id === "pour" ? 1 : b.id === "south" ? 1 - ease(7 * x) : 0; this.north.ink(ink, this.sea.r, h, this._models(T), this.sight, { named, far: b.id === "miss" ? (this.core.still ? 1 : x * 1.5) : 0, t: this.sea.t });
-    dayLine(ink, ...line, { from: FIRST_H, to: LAST_H, now: h, ticks: this.north.hours, color: INK.found, names: [[6, "06:00"], [8, "08:00"], [10, "10:00"], [12, "12:00"]], label: hhmm(h), note: i >= 2 ? [10.36, small ? "no picture" : "no picture for almost three hours"] : null });
+    const T = at(this.beats, this.s), { b, x, h } = T, r = this.sea.room();
+    if (this.solo) { const pad = r.w < 460 ? 14 : 34, now = this.mine ? 72 : h; this.sea.ink(ink, ease(this.s / 1.5 - 0.2)); if (this.sea.r) dayLine(ink, r.x + pad, r.x + r.w - pad, r.y + r.h - 18, { from: 0, to: 72, now, names: [[0, "the oil runs out"], [24, "1 day"], [48, "2 days"], [72, "3 days"]], label: `${Math.floor(now)} hours` }); return; }
+    if (this.part !== "tried" || this.s < -2.5) return; const g = ink._on(), c = this._chart(), show = this._seen(c), high = clamp((this.s + 2.5) / 1.2, 0, 1) * clamp((c.mpp - 220) / 500, 0, 1);
+    if (high > 0.01) { g.save(); g.globalAlpha = high; for (const [name, la, lo] of [["Norway", 60.9, 7.4], ["Shetland", 60.35, -2.1], ["Scotland", 57.2, -4.2]]) { const p = this.core.locate(la, lo); if (p) ink.text(name, ...p, { size: 14, color: "#aeb8bd", align: "center" }); } const p = c.to([0, 1000]), q = this.core.still ? 0.4 : (this.t / 1.9) % 1; g.globalAlpha = 0.8 * high * (1 - q); g.strokeStyle = "#fff"; g.lineWidth = 1.4; g.beginPath(); g.arc(...p, 4 + 15 * q, 0, TAU); g.stroke(); g.globalAlpha = high; g.fillStyle = "#fff"; g.beginPath(); g.arc(...p, 3, 0, TAU); g.fill(); g.restore(); }
+    if (this.s < 0) return; const named = b.id === "pour" ? 1 : b.id === "south" ? 1 - ease(4 * x) : 0; this.north.ink(ink, r, c, h, this._models(T), { named, show, far: b.id === "miss" ? (this.core.still ? 1 : x * 1.5) : 0, t: this.core.still ? 0.8 : this.t });
   }
   close() { this.solo = false; this.sea.dispose(); this.north.dispose(); }
 }

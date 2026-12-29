@@ -350,7 +350,7 @@ export class Camera {
       at = mid(at, p.target); up = mid(up, p.up);
     }
     const view = lookAt(eye, at, up);
-    const proj = perspective(FOV, aspect, 0.01, 50);
+    const proj = perspective(FOV, aspect, this.pose?.mix > 0 ? 0.01 : Math.min(0.01, 0.3 * (this.dist - 1)), 50);      // from some kilometres up the ground is nearer than that
     const mvp = multiply(proj, view), [sx, sy] = this.shift;
     if (sx || sy) for (let k = 0; k < 16; k += 4) { mvp[k] += sx * mvp[k + 3]; mvp[k + 1] += sy * mvp[k + 3]; }
     const s = this.map && this._mapScale();

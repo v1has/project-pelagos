@@ -9,12 +9,13 @@ import { LESSONS } from "../src/lesson-list.js";
 import { SECTIONS } from "../src/track.js";
 import { SURFACES, makeScene } from "../src/scene.js";
 import { largest, STATIONS, TravelStory } from "../src/travel.js";
-import { along, axisOf, paced, roomFor, swept, turnOf, Unfold } from "../src/unfold.js";
+import { along, paced, swept, turnOf, Unfold } from "../src/unfold.js";
+import { foldOf } from "../src/corona.js";
 import { Balance, meant } from "../src/lesson-balance.js";
 import { Rafts } from "../src/lesson-rafts.js";
 import { angleBetween } from "../src/geo.js";
 import { swell } from "../src/arcs.js";
-import { CITIES, ROOF } from "../src/climb.js";
+import { CITIES, ROOF, voyage } from "../src/climb.js";
 import { reading } from "../src/parts.js";
 
 export function registerUnifiedTests(test, { assert, close }) {
@@ -78,12 +79,16 @@ export function registerUnifiedTests(test, { assert, close }) {
     let was = 0; assert(swept(0) === 0 && swept(1) === 1, "ends"); for (let u = 0; u <= 1; u += 0.02) { assert(swept(u) >= was, "back"); was = swept(u); }
     const m = [500, 400], at = [[600, 400], [500, 500], [400, 400], [500, 300]].map((p) => turnOf(p, m)); assert(at.join() === "0,0.25,0.5,0.75", `right, below, left, above: ${at}`); close(turnOf([600, 399], m, 0.1), 1 - 0.1 / (2 * Math.PI) - Math.atan(0.01) / (2 * Math.PI), 1e-9, "just before the beginning comes last");
     const k = paced([0.3, 0.2, 0.25, 0.8]); let at0 = 0; for (let x = 0; x <= 1.001; x += 0.01) { const a = along(k, x); assert(a >= at0, "never back"); at0 = a; } assert(along(k, 0) === 0 && along(k, 1) === 1, "all the way"); const slow = along(k, 0.42) - along(k, 0.32), fast = along(k, 0.62) - along(k, 0.52); assert(slow < 0.6 * fast, `it lingers where three lie together: ${slow} against ${fast}`);
-    const view = (lat) => ({ cam: { lat, dist: 2.6, limb: () => ({ x: 500, y: 400, r: 300 }) } }), up = axisOf(view(60)), flat = axisOf(view(5)), down = axisOf(view(-60)); assert(up.x === 500 && up.y > 100 && up.tip < 100 && up.foot === 700, `the pole in front of the edge: ${up.y}`); assert(flat.y === 100 && flat.foot === 700, "both poles at the edge"); close(down.foot, 800 - up.y, 1e-9, "the south as the north");
-    assert(roomFor({ y: 100, top: 100, tip: 66 }) && !roomFor({ y: 20, top: 20, tip: -14 }), "room above the globe"); assert(axisOf({ cam: { ...view(5).cam, pose: {} } }) === null && axisOf({ cam: { ...view(5).cam, limb: () => null } }) === null, "not from near");
+    const view = (lat, more) => ({ cam: { lat, dist: 2.6, limb: () => ({ x: 500, y: 400, r: 300 }), ...more } }), flat = foldOf(view(0)), north = foldOf(view(60)); close(flat.x, 800, 1e-9, "at the right edge"); close(flat.y, 400, 1e-9, "at the equator"); assert(north.y > 400 && Math.hypot(north.x - 500, north.y - 400) - 300 < 1e-6 && north.x > 740, `still at the right edge: ${north.x}, ${north.y}`); assert(foldOf(view(0, { pose: {} })) === null && foldOf(view(0, { limb: () => null })) === null, "not from near");
   });
   test("the ring: what one points at grows and stays under the hand, its neighbours give way, the ends do not move", () => {
     const S = swell(400, 30, 1, 100, 700), size = (a) => S(a + 30) - S(a); assert(S(400) === 400 && S(100) === 100 && S(700) === 700, "fixed"); let was = 99; for (let h = 100; h <= 700; h += 1) { assert(S(h) > was, `folds over at ${h}`); was = S(h); }
     assert(size(385) > 1.5 * 30 && size(415) < 30 && size(355) < 30 && size(445) < 27, `grown and shrunk: ${size(385)}, ${size(415)}, ${size(445)}`); assert(size(560) === 30, "further away nothing moves"); const edge = swell(104, 30, 1, 100, 700); assert(edge(100) === 100 && edge(104) === 104, "at the end"); assert(swell(400, 30, 0, 100, 700)(321) === 321, "at rest");
+  });
+  test("from city to city one goes over the globe, without a jump", () => {
+    const A = [52.37, 4.9], B = [-6.2, 106.8], C = [40.7, -74], far = (p, q) => angleBetween(p.slice(0, 2), q.slice(0, 2)); for (const [a, b] of [[A, B], [[31.2, 121.5], C]]) { let was = voyage(a, b, 0.004, 0.005, 1.5, 0), top = 0; close(far(was, a), 0, 1e-6, "from here"); close(was[2], 0.004, 1e-9, "from this height");
+      for (let i = 1; i <= 400; i++) { const v = voyage(a, b, 0.004, 0.005, 1.5, i / 400); assert(far(v, was) < 0.12 * was[2] + 0.002, `it jumps at ${i / 400}: ${far(v, was)} from ${was[2]}`); assert(Math.abs(Math.log(v[2] / was[2])) < 0.08, `too fast at ${i / 400}`); top = Math.max(top, v[2]); was = v; } close(far(was, b), 0, 1e-6, "there"); close(was[2], 0.005, 1e-9, "at that height"); assert(top > 1.4, "the globe is in view"); }
+    assert(Math.abs(voyage([31, 121.5], [19, 72.8], 0.01, 0.01, 1, 0.5)[1] - 97) < 8 && voyage([0, 170], [0, -170], 0.01, 0.01, 1, 0.5)[1] > 170, "the short way round");
   });
   test("every city leaves its words standing long enough", () => {
     for (const c of CITIES) { const w = c.words.filter((q) => q[1]); w.forEach((q, i) => { const next = c.words.find((x) => x[0] > q[0]); if (!next) return; const text = typeof q[2] === "function" ? q[2]({ lower: () => 0.5 }) : q[2], need = reading(q[1], text, q[3]), has = next[0] - q[0] + (i ? 0 : 3); assert(has > need - 0.5, `${c.name}, ${q[1]}: ${has} s for ${need.toFixed(1)}`); }); }
