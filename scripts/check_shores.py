@@ -69,7 +69,7 @@ class Walk:
     def wave(self):
         self.begin("wave"); self.phase("guess"); self.rest(); self.look("guess", "How far")
         self.at(20, -170); self.press("let the water go"); self.phase("running"); time.sleep(3); self.look("running")
-        jump = "(async () => {{ const a = __page.quiet.act; while (a.wave.t < {0} * 3600) {{ a.wave.run(40); await new Promise(requestAnimationFrame); }} a.t = {0}; return true; }})()"
+        jump = "(async () => {{ const a = __page.quiet.act; while (a.wave.t < {0} * 3600) {{ a.wave.run(40); await new Promise(requestAnimationFrame); }} return true; }})()"
         self.c.eval(jump.format(9.9)); self.phase("judged", "asked", wait=10); self.look("judged", "km"); self.press("go on")
         self.c.eval(jump.format(23.9)); self.phase("after", wait=12); self.rest(); self.look("after", "everywhere alike")
         self.v.press(*self.c.eval("(() => { const b = __page.quiet.act.buoys.find(b => { const p = __pelagos.locate(...b.at); return p && document.elementFromPoint(...p)?.id === 'globe'; }); return __pelagos.locate(...b.at); })()"))
@@ -190,7 +190,7 @@ class Walk:
 
     def way(self):
         """Every place where somebody might stand and not know what to press."""
-        c = self.c; act = "__page.quiet.act"; again = "(async () => {{ const a = __page.quiet.act; while (a.wave.t < {0} * 3600) {{ a.wave.run(40); await new Promise(requestAnimationFrame); }} a.t = {0}; return true; }})()"
+        c = self.c; act = "__page.quiet.act"; again = "(async () => {{ const a = __page.quiet.act; while (a.wave.t < {0} * 3600) {{ a.wave.run(40); await new Promise(requestAnimationFrame); }} return true; }})()"
         self.begin("wave"); self.phase("guess"); self.rest(); self.leads("wave-asks", "let the water go"); self.waits("the question"); self.press("let the water go"); self.phase("running"); self.leads("wave-runs", "next: the sea itself")
         c.eval(again.format(23.9)); self.phase("after", wait=12); self.rest(); self.leads("wave-after", "next: the sea itself"); self.press("shake the floor somewhere else"); self.waits("where else?"); time.sleep(0.5); self.rest(); self.at(5, -160); self.phase("lifting", "running"); self.waits("a wave of one's own", False)
         self.press("next: the sea itself"); c.wait(f"{act}?.name === 'sea' && {act}.phase === 'years'", 25); self.leads("sea-runs", "to today"); self.press("to today"); self.phase("all"); self.waits("the gauges"); self.leads("sea-all", "next: six cities")
