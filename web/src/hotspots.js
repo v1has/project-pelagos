@@ -23,7 +23,7 @@ export function weigh(p, { quantity, here, near }) {
 export const collide = (a, b, air = 6) => a[0] < b[2] + air && b[0] < a[2] + air && a[1] < b[3] + air && b[1] < a[3] + air;
 
 export class Hotspots {
-  // page: {here(), visit(place), off() -> bool, walls() -> boxes nothing may cover, right() -> the last usable x}
+  // page: {here(), visit(place), off() -> bool, walls() -> boxes nothing may cover, right() -> the last usable x, passed(point) -> bool: the opening has come that far}
   constructor(core, box, page) {
     Object.assign(this, { core, box, page, t: 1, most: 6 });
     this.tags = [...PLACES, ...LIGHTS].map((p) => { const b = el("button", { class: "tag off", tabindex: "-1" }, el("b", null, p.name), el("span")); b.addEventListener("click", () => page.visit(p)); return { p, b, on: 0, flip: false, want: false }; });
@@ -60,7 +60,7 @@ export class Hotspots {
     const { core, page } = this, off = page.off(), here = page.here(); this.t += dt;
     if (off) for (const t of this.tags) t.want = false; else if (this.t > 0.12) { this.t = 0; this._decide(shownQuantity(core.S.scene), here); }
     for (const t of this.tags) {
-      const at = !t.want && t.on < 0.02 ? null : core.locate(...t.p.at); t.on += ((t.want && at ? 1 : 0) - t.on) * (1 - Math.exp(-dt * (off ? 20 : 9)));
+      const at = !t.want && t.on < 0.02 ? null : core.locate(...t.p.at); t.on += ((t.want && at && page.passed(at) ? 1 : 0) - t.on) * (1 - Math.exp(-dt * (off ? 20 : 9)));
       const show = !!at && t.on > 0.02; if (show !== t.shown) { t.shown = show; t.b.classList.toggle("off", !show); }
       const live = show && t.want && t.on > 0.5; if (live !== t.live) { t.live = live; t.b.tabIndex = live ? 0 : -1; t.b.classList.toggle("live", live); }
       if (!show) continue;

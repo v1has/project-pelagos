@@ -27,9 +27,9 @@ async function main() {
   const core = await createCore({ canvas: $("globe"), inkCanvas: $("ink"), status }), { S, cam } = core, body = document.body;
   if (core.catalogEmpty) { status("No forecast artifacts found.\nGenerate or download one, place it in artifacts/<id>/, and reload.", true); return; }
   // open: the panel that is out. here: the place one has gone to. section: set while it runs.
-  const page = { core, open: null, here: null, section: null, layout, visit, view, say, phone: () => PHONE.matches, startSection, begin, leaveAll, explore, toStory, into }, fold = (page.fold = new Unfold(core));
+  const page = { core, open: null, here: null, section: null, layout, visit, view, say, phone: () => PHONE.matches, startSection, begin, leaveAll, explore, toStory, into }, fold = (page.fold = new Unfold(core, () => middle));
   core.on("frame", (dt, ink) => { if (!page.quiet?.on) fold.before(dt, ink); });      // before all that is drawn around the globe; and after it, below
-  let follow = [], choosing = false, walls = [], right = innerWidth;
+  let follow = [], choosing = false, walls = [], right = innerWidth, middle = [innerWidth / 2, innerHeight / 2];
 
   // ---------------------------------------------------------------- what can be started
   const line = () => askLine(core, "Pull a line across the Earth, or press where it begins and where it ends.", (a, b) => core.openCut(a, b));
@@ -91,7 +91,7 @@ async function main() {
       $("dial").style.setProperty("--foot", `${h - rect("foot").top}px`);
       const top = rect("head").bottom + 6, edge = rect("foot").top - rect("dial").height, r = Math.max(60, Math.min(0.56 * w, (edge - top) / 2)), y = edge - r; room = { x: w / 2 - r, y: y - r, w: 2 * r, h: 2 * r }; dial = { side: "bottom", centre: [w / 2, y], edge, radius: r };
     }
-    core.setRoom(room, { now, fill });
+    core.setRoom(room, { now, fill }); middle = [room.x + room.w / 2, room.y + room.h / 2];
     const quiet = page.section || busy || core.sound;
     dials.layout({ ...(dial || { side: land ? "right" : "bottom", centre: null, edge: 0, radius: 200 }), visible: !!dial && !quiet });
     const wide = w < 1180 ? 152 : 186; arcs.layout([rect("tools").bottom + 18, (rect("try").height ? rect("try").top : h - 20) - 16], wide, !phone && !quiet);
@@ -140,7 +140,7 @@ async function main() {
 
   // ---------------------------------------------------------------- assembling
   const arcs = new Arcs(core, $("arcs"), cats), dials = new Dial(core, $("dial"), $("tabs"), [...cats, tools], { onTab: (c) => { body.dataset.tab = c.id; } });
-  const spots = new Hotspots(core, $("names"), { here: () => page.here, visit, walls: () => walls, right: () => right, off: () => !!(page.quiet?.on || cam.map || core.cut?.active || core.lab?.active || core.guest || page.section || core.sound || (PHONE.matches && page.open)) });
+  const spots = new Hotspots(core, $("names"), { here: () => page.here, visit, walls: () => walls, right: () => right, passed: (p) => fold.passed(p), off: () => !!(page.quiet?.on || cam.map || core.cut?.active || core.lab?.active || core.guest || page.section || core.sound || (PHONE.matches && page.open)) });
   lettering.then(() => { spots.measure(); layout(); });
   const toolButtons = TOOLS.map((t) => { const b = button(t.label, t.start, { title: t.hint, ...(t.on ? { "aria-pressed": "false" } : {}) }); return [t, b]; });
   setChildren($("tools"), toolButtons.map(([, b]) => b));
@@ -197,7 +197,7 @@ async function main() {
   // ?voyage=3: the old address of the journey's third place.
   const shore = q.has("voyage") ? "travel" : ["water", "oil", "wave", "sea", "land", "roof", "level", "travel"].includes(q.get("shore")) ? q.get("shore") : null;      // ?shore=wave: straight into a scene of the story; &city=venice
   const plain = (!linked || shore); if (plain) { cam.lon = -57; if (back) page.quiet.world.recall(); if (q.has("on")) history.replaceState(history.state, "", shore ? `?shore=${shore}` : location.pathname); }      // from a street (sea-level/): the story knows where it was
-  if (shore) page.quiet.start(); else if (!linked) { view("currents"); if (!back) fold.shut(); } nameTravel();
+  if (shore) page.quiet.start(); else if (!linked) { view("currents"); if (!back) fold.shut(true); } nameTravel();
   $("status").hidden = true; body.classList.add("ready"); arrange(); core.start();
   window.__pelagos = core; window.__page = page;
   if (q.get("autorot") === "0") { S.turn = false; core.turning(); }
@@ -206,8 +206,8 @@ async function main() {
   else if (q.has("section")) startSection({ id: q.get("section") });
   else if (want) begin(want);
   else if (!linked && !core.still) { const to = cam.lon; cam.dist = core.fitted * 1.3; cam.lon = to + 42; core.flyTo(cam.lat, to, core.fitted, 2.8); }
-  // First the Earth alone, with a short line at its equator; everything unfolds out of that; then the light goes down once, and the story offers itself.
-  if (plain && !shore && !back) setTimeout(() => fold.open(() => setTimeout(() => page.quiet.world.invite(GREET), core.still ? 300 : 900)), core.still ? 0 : 1100);
+  // First the Earth alone, with a short line at its equator; from there everything comes out, once around; then the light goes down once, and the story offers itself.
+  if (plain && !shore && !back) fold.open(() => setTimeout(() => page.quiet.world.invite(GREET), core.still ? 300 : 900), 0.7);
   if (q.has("desk")) greet(GREET);
   // The code of the instruments comes while nobody waits for it, so that a line that breaks later breaks nothing here.
   setTimeout(() => { for (const f of [() => import("./section.js"), () => import("./cut.js"), () => import("./lab.js"), () => import("./lessons.js"), () => import("./travel.js")]) f().catch(() => { /* asked for again when it is needed */ }); }, 4000);

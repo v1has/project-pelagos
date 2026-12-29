@@ -3,7 +3,7 @@
 body.open-sea :is(#arcs, #tools, #try, #foot, #side, #dial, #tabs, #hint, #names, #sounding) { display: none !important; }
 #quiet { position: fixed; inset: 0; z-index: 5; pointer-events: none; } #quiet button { pointer-events: auto; }
 /* The way on, and the light that goes down for it, lie over the open Earth and over the closed one. */
-#lead { position: fixed; inset: 0; z-index: 7; pointer-events: none; } #lead button { pointer-events: auto; } body.folding :is(#side, #foot, #tools, #try, #arcs, #names, #dial, #tabs) { pointer-events: none; }
+#lead { position: fixed; inset: 0; z-index: 7; pointer-events: none; } #lead button { pointer-events: auto; } body.folding :is(#side, #foot, #tools, #try, #arcs, #names, #dial, #tabs), body.closed #dial { pointer-events: none; }
 body:not(.open-sea):is(.quiet, .drawn, [data-panel=lesson]):not(.invited) #on, body.phone:not(.open-sea):is([data-panel=place], [data-panel=dye], [data-panel=cut], [data-panel=lab]) #on { visibility: hidden; }
 @media (min-width: 1700px) { #said { font-size: 1.22rem; width: 390px; } #said h2 { font-size: 3rem; } #said p { font-size: 1.4rem; } #said .fine { font-size: 1.2rem; } #said .acts { font-size: 1.4rem; } }
 body.going canvas, body.going #quiet { opacity: 0; transition: opacity 0.45s; }
