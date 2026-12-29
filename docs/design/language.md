@@ -13,7 +13,7 @@ the science did not change.
 |---|---|---|
 | Water slopes, solid ground stands upright | lettering on nautical charts | names of waters slope on the globe; titles are sentences and all stand upright, thin for wind |
 | A name follows its water | ours | the faster the current at a place, the further its name leans and the heavier its line; the speed stands beneath it |
-| What can be pressed is a piece of scale | the scale bar in the margin | a word on a small divided bar. Hollow: can be taken. Filled: is taken. White: the way on |
+| What can be pressed is a piece of scale | the scale bar in the margin | a word on a small divided bar. Hollow: can be taken. Filled: is taken. White: the way on, one at a time; in the story always at the lower right, filling as the time runs |
 | Magenta is the visitor's ink | chart corrections and tracks are printed or drawn in magenta | choices, transects, guesses, needles of the arcs; nothing that Pelagos says by itself |
 | Blue on land is low ground | blue is shallow water on a chart | ground lower than a level that is named beside it; not a flood |
 | A wave is cream above and blue below | none | crest cream, still water black, trough blue; the same two hues in the light on its slopes ([one world](world-2026-12.md)) |

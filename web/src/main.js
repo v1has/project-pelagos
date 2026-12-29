@@ -175,10 +175,10 @@ async function main() {
   core.on("lesson", (h) => { if (!h && page.fromSea) setTimeout(() => { if (!core.lesson && page.fromSea) openSea(); }, 0); });      // who came from the sea goes back to the sea
 
   // ---------------------------------------------------------------- arriving
-  const q = new URLSearchParams(location.search), want = openLink(core), linked = [...q.keys()].some((k) => k !== "autorot");
+  const q = new URLSearchParams(location.search), want = openLink(core), linked = [...q.keys()].some((k) => !["autorot", "on"].includes(k)), back = q.has("on") || performance.getEntriesByType("navigation")[0]?.type === "back_forward";
   // Whoever comes with an address that asks for something gets it; everybody else gets the sea.
   const shore = ["oil", "wave", "sea", "land", "roof", "level"].includes(q.get("shore")) ? q.get("shore") : null;      // ?shore=wave: straight into a scene of the story; &city=venice
-  if ((!linked || shore) && !/^#voyage=/.test(location.hash)) { cam.lon = -57; page.quiet.start(); }
+  if ((!linked || shore) && !/^#voyage=/.test(location.hash)) { cam.lon = -57; if (back) page.quiet.world.recall(); page.quiet.start(); if (q.has("on")) history.replaceState(history.state, "", shore ? `?shore=${shore}` : location.pathname); }      // from a street (sea-level/): the story knows where it was
   $("status").hidden = true; body.classList.add("ready"); arrange(); core.start();
   window.__pelagos = core; window.__page = page;
   if (q.get("autorot") === "0") { S.turn = false; core.turning(); }

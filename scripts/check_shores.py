@@ -1,6 +1,6 @@
 """Walk through the scenes of the world as a visitor does, with real mouse and touch events; and through the world itself, hands off and hands on.
 
-    python scripts/check_shores.py [--only 390x844] [--story wave|oil|sea|land|roof|level|world] [--shots folder]
+    python scripts/check_shores.py [--only 390x844] [--story wave|oil|sea|land|roof|level|world|way|thread] [--shots folder]
 
 At each step nothing may lie on anything else or leave the window, and the words must be the right ones. Exit code 1 on any fault.
 """
@@ -19,7 +19,7 @@ from chrome import Chrome  # noqa: E402
 from run_browser_tests import serve  # noqa: E402
 from serve import ROOT  # noqa: E402
 
-PARTS = ["#mast", "#to-desk", "#away", "#said", "#line", "#marks .town:not(.off)", "#level .tick", "#from"]
+PARTS = ["#mast", "#to-desk", "#away", "#said", "#line", "#on", "#marks .town:not(.off)", "#level .tick", "#from"]
 
 
 class Walk:
@@ -138,7 +138,49 @@ class Walk:
             self.bad.append("no place on the Earth can be entered")
         else:
             self.press(names[0]); c.wait("!!__page.quiet.act && !['', 'coming', 'flying'].includes(__page.quiet.act.phase)", 25); time.sleep(0.5); self.look("place"); self.press("the whole Earth"); c.wait("!__page.quiet.act && !__pelagos.cam.fly", 10)
-        c.eval("(__page.quiet.world.idle = 27, true)"); c.wait("!!__page.quiet.act", 10)
+        time.sleep(4.5)      # a moment without a hand: the light runs over the water, if what comes next has a place, and the clock must go on
+        if not 3 < c.eval("__page.quiet.world.idle") < 20:
+            self.bad.append("out in the open the world stands still")
+        self.leads("open", c.eval("__page.quiet.world.way().label")); c.eval("(__page.quiet.world.idle = 27, true)"); c.wait("!!__page.quiet.act", 10)
+
+    def on(self):
+        """The one button that leads on: it must be there, inside the window, and say something. What it says."""
+        time.sleep(0.2); t = self.c.eval("(() => { const b = document.querySelector('#on'), r = b.getBoundingClientRect(); return !b.hidden && r.width && r.right <= innerWidth && r.bottom <= innerHeight ? b.textContent : ''; })()")
+        if not t:
+            self.bad.append(f"no way on; it says {self.c.eval(SAID)[:80]!r}")
+        return t
+
+    def leads(self, name, want):
+        got = self.on(); self.look(name)
+        if got != want:
+            self.bad.append(f"{name}: the way on says {got!r}, not {want!r}")
+
+    def waits(self, name, yes=True):
+        """Left alone, it must go on from here; or, while something the visitor asked for is running, must not."""
+        if self.c.eval("!!__page.quiet.world.wait") != yes:
+            self.bad.append(f"{name}: {'nothing will ever follow' if yes else 'the story would cut this off'}")
+
+    def way(self):
+        """Every place where somebody might stand and not know what to press."""
+        c = self.c; act = "__page.quiet.act"; again = "(() => {{ const a = __page.quiet.act; while (a.wave.t < {0} * 3600) a.wave.run(20); a.t = {0}; return true; }})()"
+        self.begin("wave"); self.phase("guess"); self.rest(); self.leads("wave-asks", "let the water go"); self.waits("the question"); self.press("let the water go"); self.phase("running"); self.leads("wave-runs", "next: the sea itself")
+        c.eval(again.format(23.9)); self.phase("after", wait=12); self.rest(); self.leads("wave-after", "next: the sea itself"); self.press("shake the floor somewhere else"); self.waits("where else?"); time.sleep(0.5); self.rest(); self.at(5, -160); self.phase("lifting", "running"); self.waits("a wave of one's own", False)
+        self.press("next: the sea itself"); c.wait(f"{act}?.name === 'sea' && {act}.phase === 'years'", 25); self.leads("sea-runs", "to today"); self.press("to today"); self.phase("all"); self.waits("the gauges"); self.leads("sea-all", "next: six cities")
+        self.begin("oil"); self.phase("summer"); self.leads("oil-runs", "what was found"); self.press("what was found"); self.phase("counted"); self.leads("oil-counted", "where would it go now?")
+        c.eval(f"({act}.anywhere(), true)"); self.waits("from where?"); self.leads("oil-anywhere", "next: a wave"); c.eval(f"({act}.pour([60, 90]), true)"); c.wait(f"{act}.phase === 'anywhere'", 30); time.sleep(0.2); self.waits("no data here")
+
+    def thread(self):
+        """A city left, a detour to another, the instruments and back, a street and back: the story knows where it was."""
+        c = self.c; act = "__page.quiet.act"
+        c.goto(f"{self.url}?shore=land&city=amsterdam"); self.phase("city"); self.leads("city", "next: Jakarta"); self.press("the whole Earth"); c.wait(f"!{act} && !__pelagos.cam.fly", 10); time.sleep(0.6); self.leads("left", "next: Jakarta")
+        c.eval("(__page.quiet.world.visit('land', 'venice'), true)"); self.phase("city", wait=25); self.leads("detour", "next: Jakarta"); self.press("next: Jakarta"); c.wait(f"{act}?.k === 1 && {act}.phase === 'city'", 25)
+        self.press("all instruments"); c.wait("!document.body.classList.contains('open-sea')", 5); time.sleep(0.4); c.eval("(document.querySelector('#to-sea').click(), true)"); c.wait("document.body.classList.contains('open-sea') && !__pelagos.cam.fly", 10); time.sleep(0.6); self.leads("back-from-desk", "back to Jakarta")
+        # Down into a street and back into the story.
+        c.goto(f"{self.url}?shore=land&city=new-york"); self.phase("city"); self.to(20); self.press("stand in a street"); room = "location.pathname.endsWith('/sea-level/') && window.__room?.W && document.body.classList.contains('ready')"
+        c.wait(room, 20); time.sleep(0.5); self.bad += [f"street: {f}" for f in c.eval(f"{FAULTS}({['#mast', '#ways button', '#towns button', '#left-out', '#said', '#from', '#on']})")]
+        self.press("next: the highest land"); c.wait(f"window.__page && {act}?.name === 'roof'", 25)
+        if not c.eval("__page.quiet.world.seen.has('land')"):
+            self.bad.append("coming back from the street the story had forgotten where it was")
 
 
 def main() -> int:
@@ -150,7 +192,7 @@ def main() -> int:
             continue
         with Chrome(a.angle) as c:
             c.call("Emulation.setDeviceMetricsOverride", width=w, height=h, deviceScaleFactor=2 if touch else 1, mobile=touch); c.call("Emulation.setTouchEmulationEnabled", enabled=touch, maxTouchPoints=5)
-            for story in ("world", "wave", "oil", "sea", "land", "roof", "level"):
+            for story in ("world", "way", "thread", "wave", "oil", "sea", "land", "roof", "level"):
                 if a.story not in ("", story):
                     continue
                 c.events.clear(); t = time.monotonic(); walk = Walk(c, Visitor(c, touch), f"http://127.0.0.1:{srv.server_port}/", f"{w}x{h}-{story}", a.shots)

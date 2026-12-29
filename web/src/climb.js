@@ -95,13 +95,16 @@ export class ClimbStory {
   get credit() { return this.name === "land" ? "Ground: DeltaDTM, from Copernicus WorldDEM-30 and laser satellites. Streets: OpenStreetMap contributors. Night lights: NASA." : this.name === "roof" ? "Heights: ETOPO 2022 (NOAA), drawn many times too tall." : "A thought experiment on today's ground (ETOPO 2022, NOAA). Coasts and floors would move under such water; here they do not."; }
   say(...a) { this.quiet.say(...a); }
   get list() { return CITIES; }
-  get place() { return CITIES[this.k]; }
+  get place() { return this.name === "land" ? CITIES[this.k] : null; }
+  // Six cities are one scene (world.js): seen when the last is; left before, it goes on with the next one.
+  get whole() { return this.name !== "land" || this.k === CITIES.length - 1; }
+  rest() { const c = CITIES[this.k + 1]; return { id: "land", arg: c.id, label: `next: ${c.name}` }; }
 
   async open(arg) {
     const { core } = this; this.on = true; core.setPlaying(false); core.setPicked(null); this.lights = new Lights(core.gl); this.lights.load();
     core.setGuest({ tap: (ll, x, y) => this.press(ll, x, y), frame: (dt) => this.step(dt), draw: (view, scale, px) => this.draw(view, px), solo: () => this.shown > 0.995 && this.city.c });
     if (this.name === "land") { core.setScene({}, { fresh: true }); return this.go(Math.max(0, CITIES.findIndex((c) => c.id === arg))); }
-    try { await core.loadLayers(["ground"]); const g = core.layers?.get("ground"); if (!g) throw new Error("no ground"); this.ground = g; } catch (e) { console.warn(e); if (this.on) this.say("It cannot be shown here.", "The heights of the Earth could not be loaded.", [["back to the sea", () => this.quiet.leave(), true]]); return false; } if (!this.on) return false;
+    try { await core.loadLayers(["ground"]); const g = core.layers?.get("ground"); if (!g) throw new Error("no ground"); this.ground = g; } catch (e) { console.warn(e); if (this.on) this.say("It cannot be shown here.", "The heights of the Earth could not be loaded.", []); if (this.on) this.quiet.world.ready(8); return false; } if (!this.on) return false;
     return this.name === "roof" ? this.roof() : this.level();
   }
   enter(arg) { const k = CITIES.findIndex((c) => c.id === arg); if (this.name === "land" && k >= 0) this.go(k); else if (this.name === "land") this.go(0); else if (this.name === "roof") this.roof(); else this.level(); }
@@ -113,7 +116,7 @@ export class ClimbStory {
   async go(k) {
     const { core } = this, turn = ++this.turn, c = CITIES[k], from = this.city.c; this.k = k; this.phase = "flying"; this.want = 0; this.s = 0; this.quiet.anchor = null; this.spots = []; const got = City.fetch(c.id); got.catch(() => {}); this.told = "";
     if (from && this.shown > 0.02) { core.cam.lat = from.at[0]; core.cam.lon = from.at[1]; core.cam.dist = 1.075; core.cam.pose = null; await this.until(() => this.shown < 0.05, turn); if (turn !== this.turn) return; }
-    core.cam.pose = null; this.say(c.words[0][1], c.words[0][2]); core.flyTo(c.at[0], c.at[1], 1.055, core.still ? 0.01 : from ? 3.8 : 3.2); let data; try { data = await got; } catch (e) { console.warn(e); if (turn === this.turn) { this.phase = "broken"; this.say(c.name, "The city could not be loaded.", []); this.quiet.world.ready(3, () => this.next()); } return; }
+    core.cam.pose = null; this.say(c.words[0][1], c.words[0][2]); core.flyTo(c.at[0], c.at[1], 1.055, core.still ? 0.01 : from ? 3.8 : 3.2); let data; try { data = await got; } catch (e) { console.warn(e); if (turn === this.turn) { this.phase = "broken"; this.say(c.name, "The city could not be loaded.", []); this.quiet.world.ready(3, () => this.next(), this._city()); } return; }
     await this.until(() => !core.cam.fly || core.cam.dist < 1.1, turn); if (turn !== this.turn) return; this.city.put(data); this.city.from = c.from; this.phase = "city"; this.want = 1; this.s = 0; this.shown = 0; const phone = innerWidth < innerHeight; this.wide = phone ? 1.5 : 1; this.city.look(this.at(0)); this.hand = { eye: [0, 0, 0], target: [0, 0, 0], up: [0, 1, 0], mix: 0, turn: (dx, dy) => { const v = this.city.view; v.bearing -= dx * 0.25; v.lean = clamp(v.lean - dy * 0.18, 4, 84); this.mine = true; }, zoom: (z) => this.zoom(z) }; core.cam.pose = this.hand; document.body.classList.add("city"); this.quiet.been.add(c.id); this.mine = false; this.words();
   }
   async until(ok, turn) { while (this.on && turn === this.turn && !ok()) await new Promise((r) => setTimeout(r, 60)); }
@@ -121,15 +124,17 @@ export class ClimbStory {
   // Where the eye is at a second of the scene.
   at(s) { const [a, b, x] = track(this.place.keys, s), e = ease(x), v = {}; for (const k in b[1]) v[k] = a[1][k] + (b[1][k] - a[1][k]) * e; v.far *= this.wide || 1; return v; }
   words() {
-    const { place: c, city, quiet } = this, own = c.say?.(this.s); if (own) { quiet.clock(own[0], own[1], [], own[2]); return; } let w = c.words[0]; for (const q of c.words) if (this.s >= q[0] && q[1]) w = q; const key = `${c.id}${w[0]}`; if (key === this.told) return; this.told = key; const last = w === c.words.at(-1), acts = last && c.hold ? [this.holder(c)] : last && c.street ? [["stand in a street", () => quiet.toTown({ id: "new-york" }), true]] : [];
+    const { place: c, city, quiet } = this, own = c.say?.(this.s); if (own) { quiet.clock(own[0], own[1], [], own[2]); return; } let w = c.words[0]; for (const q of c.words) if (this.s >= q[0] && q[1]) w = q; const key = `${c.id}${w[0]}`; if (key === this.told) return; this.told = key; const last = w === c.words.at(-1), acts = last && c.hold ? [this.holder(c)] : last && c.street ? [["stand in a street", () => quiet.toTown({ id: "new-york" })]] : [];
     this.say(w[1], typeof w[2] === "function" ? w[2](city) : w[2], acts, w[3] || "");
   }
   // As long as the hand is on it, what holds the water back is gone. In magenta: it did not happen.
   holder(c) {
-    const b = el("button", { class: "main hold" }, c.hold[0]), set = (v) => { if (this.held === v) return; this.held = v; b.classList.toggle("on", v); b.setAttribute("aria-pressed", `${v}`); this.quiet.whisper(v ? c.hold[2](this.city) + " A thought experiment: water would need time and a way in." : ""); };
+    const b = el("button", { class: "hold" }, c.hold[0]), set = (v) => { if (this.held === v) return; this.held = v; b.classList.toggle("on", v); b.setAttribute("aria-pressed", `${v}`); this.quiet.whisper(v ? c.hold[2](this.city) + " A thought experiment: water would need time and a way in." : ""); };
     b.addEventListener("pointerdown", (e) => { try { b.setPointerCapture(e.pointerId); } catch { /* synthetic */ } set(true); }); for (const n of ["pointerup", "pointercancel", "lostpointercapture", "blur"]) b.addEventListener(n, () => set(false)); b.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); e.stopPropagation(); if (!e.repeat) set(true); } }); b.addEventListener("keyup", () => set(false)); b.addEventListener("contextmenu", (e) => e.preventDefault()); return b;
   }
-  next() { if (this.k < CITIES.length - 1) this.go(this.k + 1); else this.quiet.world.next(); }
+  _city() { return this.name === "land" && !this.quiet.world.thread && this.k < CITIES.length - 1 ? `next: ${CITIES[this.k + 1].name}` : ""; }
+  way() { const t = this._city(); return t ? [t, () => this.next()] : null; }
+  next() { if (this.k < CITIES.length - 1 && !this.quiet.world.thread) this.go(this.k + 1); else this.quiet.world.next(); }
 
   // ---------------------------------------------------------------- the clock of all three
   get long() { return this.name === "land" ? this.place.long : this.name === "roof" ? WAY.at(-1)[0] : TIDE.at(-1)[0]; }
@@ -139,7 +144,7 @@ export class ClimbStory {
     if (!this.on) return; const { core, quiet, city } = this, still = core.still; this.night = this.name === "land" ? Math.min(1, this.night + dt * 0.8) : 0; const k = still ? 1 : dt / (this.want ? 1.5 : 0.7); this.shown = clamp(this.shown + (this.want ? k : -k), 0, 1); city.show = ease(this.shown); const idle = quiet.world.idle, run = !quiet.paused && !this.held && dt > 0;
     if (this.name === "land") {
       if (this.phase !== "city") return; if (run) this.s = Math.min(this.long, this.s + dt); city.glow = 0; city.sheet = 0; city.grow = clamp((this.s - 0.4) / 3.5, 0, 1.2); this.place.set(city, this.s); if (this.held) { this.wet = Math.min(1, (this.wet || 0) + dt * 0.7); } else this.wet = Math.max(0, (this.wet || 0) - dt); if (this.wet > 0) { city.mark = this.wet; city.level = this.place.hold[1]; city.low = [0.10, 0.36, 0.85]; city.edge = MAGENTA; } else { city.low = [0.12, 0.40, 0.95]; city.edge = [0.75, 0.92, 1]; }
-      if (!this.mine || idle > 7) { const want = this.at(still ? this.place.words.map((w) => w[0]).find((t) => t > this.s) ?? this.long : this.s), e = this.mine ? 1 - Math.exp(-dt * 1.1) : still ? 1 : 1 - Math.exp(-dt * 2.4); for (const q in want) city.view[q] += (want[q] - city.view[q]) * e; if (this.mine && Math.abs(want.far - city.view.far) < 0.02 * want.far) this.mine = false; } this.words(); if (this.s >= this.long && !quiet.world.wait) quiet.world.ready(this.place.hold || this.place.street ? 9 : 3, () => this.next()); return;
+      if (!this.mine || idle > 7) { const want = this.at(still ? this.place.words.map((w) => w[0]).find((t) => t > this.s) ?? this.long : this.s), e = this.mine ? 1 - Math.exp(-dt * 1.1) : still ? 1 : 1 - Math.exp(-dt * 2.4); for (const q in want) city.view[q] += (want[q] - city.view[q]) * e; if (this.mine && Math.abs(want.far - city.view.far) < 0.02 * want.far) this.mine = false; } this.words(); if (this.s >= this.long && !quiet.world.wait) quiet.world.ready(this.place.hold || this.place.street ? 9 : 3, () => this.next(), this._city()); return;
     }
     if (!this.phase) return;      // the heights are still on their way
     if (this.name === "roof") { if (run) this.s = Math.min(this.long, this.s + dt * (still ? 9 : 1)); this._climb(dt); return; }

@@ -36,6 +36,7 @@ export class RisingStory {
   close() { this.on = false; this.core.untilt(); this.pillars?.dispose(); this.lights?.dispose(); this.pillars = null; if (this.core.guest) this.core.setGuest(null); }
   _view(y) { let i = 1; while (i < WAY.length - 1 && WAY[i][0] < y) i++; const a = WAY[i - 1], b = WAY[i], x = clamp((y - a[0]) / (b[0] - a[0]), 0, 1), e = 0.5 * x + 0.5 * x * x * (3 - 2 * x), at = a.map((v, k) => v + (k === 2 || k === 3 ? ((b[k] - v + 540) % 360) - 180 : b[k] - v) * e); return [at[1], at[2], at[3], at[4], at[5] * (innerWidth < innerHeight ? 1.45 : 1)]; }
   _fly(y, seconds) { const [lat, lon, toward, lean, far] = this._view(y); this.core.travel([lat, ((((lon + 180) % 360) + 360) % 360) - 180], { look: { toward, lean, far }, seconds: this.core.still ? 0.01 : seconds }); }
+  way() { return this.phase === "years" ? ["to today", () => { this.year = TO - 0.01; }] : null; }
   get progress() { return this.phase === "years" ? (0.98 * (this.year - FROM)) / (TO - FROM) : this.d ? 1 : 0; }
   seek(x) { if (!this.d) return; this.quiet.world.wait = null; this.years(FROM + clamp(x, 0, 0.98) * (TO - FROM)); }
 
@@ -49,7 +50,7 @@ export class RisingStory {
     this.phase = "all"; this.quiet.anchor = null; this.pillars.choose(-1); const up = this.d.filter((q) => q.mm > 0).length, n = this.d.length; this.quiet.world.ready(13);
     this.say("It is coming up.", `At ${up} of ${n} gauges the sea has risen, typically by a hand's length in a lifetime. What does that do to a city?`, [["stand in a street", () => this.towns()]], "Pillars: what a straight line through 30 years and more adds up to, drawn some 3 000 000 times too tall. Press one.");
   }
-  towns() { const { core } = this; this.phase = "towns"; this.quiet.anchor = null; core.untilt(); this.quiet.world.ready(40); this.say("Five streets.", "Choose one, and pull the sea up there.", TOWNS.map((t) => [t.name, () => this.go(t)])); core.flyTo(30, -108, 1 + (core.fitted - 1) * (core.mobile ? 1 : 0.86), core.still ? 0.01 : 2); }
+  towns() { const { core } = this; this.phase = "towns"; this.quiet.anchor = null; core.untilt(); this.quiet.world.ready(25); this.say("Five streets.", "Choose one, and pull the sea up there.", TOWNS.map((t) => [t.name, () => this.go(t)])); core.flyTo(30, -108, 1 + (core.fitted - 1) * (core.mobile ? 1 : 0.86), core.still ? 0.01 : 2); }
   go(t) { this.phase = "going"; this.quiet.toTown(t); }
 
   press(ll, x, y) {

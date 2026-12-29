@@ -543,7 +543,7 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
     gl.useProgram(p); gl.bindVertexArray(vao); gl.uniform1i(u.uTex, bindTex(gl, 0, melting.tex)); gl.uniform2f(u.uView, canvas.width, canvas.height); gl.uniform1f(u.uShow, x * x * (3 - 2 * x)); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.bindVertexArray(null);
   }
   function frame(now) {
-    if (lost) return;
+    if (lost) return; requestAnimationFrame(frame);      // asked for first: an error in one frame must not be the last frame
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     tick(dt); guest?.frame?.(dt); cut?.update(dt, still);
     if (sound) {
@@ -629,7 +629,6 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
     guest?.ink?.(ink);
     emit("frame", dt, ink);
     if (now - lastUI > 120) { lastUI = now; followCoast(now); emit("tick", now); }
-    requestAnimationFrame(frame);
   }
   // Depths beside the wall and the places of its ends. Numbers only where there is room for them.
   function cutMarks() {

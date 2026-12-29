@@ -113,10 +113,15 @@ class Room {
     for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) staff.addEventListener(n, () => (hand = null));
     staff.addEventListener("keydown", (e) => { const n = { ArrowUp: STEP, ArrowRight: STEP, ArrowDown: -STEP, ArrowLeft: -STEP }[e.key]; let to = n ? this.level + n : null; if (e.key === "Home") to = 0; if (e.key === "End") to = TOP; if (e.key === "PageUp") to = this.level + 2; if (e.key === "PageDown") to = this.level - 2; if (to === null) return; e.preventDefault(); this.raise(to); });
     staff.addEventListener("wheel", (e) => { e.preventDefault(); this.roll = (this.roll || 0) - clamp(e.deltaY, -100, 100) * 0.006; if (Math.abs(this.roll) >= STEP) { this.raise(this.level + Math.sign(this.roll) * STEP); this.roll = 0; } }, { passive: false });
-    $("back").addEventListener("click", () => this.leave("../")); $("mast").addEventListener("click", (e) => { e.preventDefault(); this.leave("../"); }); $("left-out").addEventListener("click", () => { this.page = this.page === "out" ? "water" : "out"; this.tell(); });
-    addEventListener("keydown", (e) => { if (e.key !== "Escape") return; if (this.page !== "water") { this.page = "water"; this.tell(); } else this.leave("../"); }); addEventListener("resize", () => this.layout()); addEventListener("pageshow", (e) => { if (e.persisted) document.body.classList.remove("going"); });
+    this._story(); $("back").addEventListener("click", () => this.leave(this.home)); $("mast").addEventListener("click", (e) => { e.preventDefault(); this.leave(this.home); }); $("left-out").addEventListener("click", () => { this.page = this.page === "out" ? "water" : "out"; this.tell(); });
+    addEventListener("keydown", (e) => { if (e.key !== "Escape") return; if (this.page !== "water") { this.page = "water"; this.tell(); } else this.leave(this.home); }); addEventListener("resize", () => this.layout()); addEventListener("pageshow", (e) => { if (e.persisted) document.body.classList.remove("going"); });
   }
   _zoomAt(x, y, k) { const p = this.toMap(x, y); this.zoom = clamp(this.zoom * k, this.least, this.least * 7); const q = this.toMap(x, y); this.at = [this.at[0] + p[0] - q[0], this.at[1] + p[1] - q[1]]; this._hold(); }
+  // Who came from the story (world.js, keep) goes on with it from here, or back to the globe at the place where it was left.
+  _story() {
+    this.home = "../"; let d = null; try { d = JSON.parse(sessionStorage.getItem("pelagos-story")); } catch { /* opened by itself */ } if (!d) return; this.home = "../?on"; const n = d.next, word = (x) => typeof x === "string" && /^[a-z-]{2,20}$/.test(x), good = word(n?.id) && typeof n.label === "string", b = $("on");
+    b.textContent = good ? n.label : "back to the story"; b.hidden = false; document.body.classList.add("story"); b.addEventListener("click", () => this.leave(good && n.id !== "water" ? `../?shore=${n.id}${word(n.arg) ? `&city=${n.arg}` : ""}&on` : "../?on"));
+  }
   leave(to) { document.body.classList.add("going"); setTimeout(() => (location.href = to), still ? 0 : 420); }
   stand(p) { const [x, y] = p.map((v) => clamp(Math.floor(v), 0, 1023)); this.mark = [x + 0.5, y + 0.5]; this.place = placeOf(this.px, y * 1024 + x); this.page = "water"; this.tell(); this.dirty = true; }
   raise(ft) { ft = catchLevel(ft); if (ft === this.level) return; navigator.vibrate?.(6); this.level = ft; this.raised ||= ft > 0; if (this.page !== "water") this.page = "water"; this.tell(); this.dirty = true; }

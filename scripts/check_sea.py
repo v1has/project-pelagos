@@ -68,8 +68,8 @@ def run(c: Chrome, url: str, w: int, h: int, touch: bool, shots: Path | None) ->
     c.call("Emulation.setDeviceMetricsOverride", width=w, height=h, deviceScaleFactor=2 if touch else 1, mobile=touch)
     c.call("Emulation.setTouchEmulationEnabled", enabled=touch, maxTouchPoints=5)
     v = Visitor(c, touch)
-    sea = ["#mast", "#to-desk", "#away", "#said", "#shelf", "#from", "#line", "#marks .town:not(.off)"]
-    room = ["#mast", "#ways button", "#towns button", "#left-out", "#said", "#from"]
+    sea = ["#mast", "#to-desk", "#away", "#said", "#shelf", "#from", "#line", "#on", "#marks .town:not(.off)"]
+    room = ["#mast", "#ways button", "#towns button", "#left-out", "#said", "#from", "#on"]
 
     def look(tag, ids):
         bad.extend(f"{tag}: {f}" for f in c.eval(f"{FAULTS}({ids})"))

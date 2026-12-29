@@ -4,7 +4,9 @@ body { transition: opacity 0.45s; } body.going { opacity: 0; } body:not(.ready) 
 canvas#map, canvas#ink { position: fixed; inset: 0; width: 100%; height: 100%; display: block; } canvas#map { touch-action: none; cursor: crosshair; } canvas#map.drag { cursor: grabbing; } canvas#map:focus-visible { outline-offset: -4px; } canvas#ink { pointer-events: none; }
 #mast { position: fixed; left: 32px; top: 22px; font-size: 1.35rem; line-height: 1; font-weight: 420; font-style: oblique 13deg; color: var(--bone); text-decoration: none; }
 #ways { position: fixed; left: 32px; top: 58px; } #left-out { position: fixed; right: 32px; top: 20px; } #ways, #left-out, #from { text-shadow: 0 0 6px var(--bg), 0 0 3px var(--bg); }
-#mast, #ways, #left-out { z-index: 3; }
+#mast, #ways, #left-out, #on { z-index: 3; }
+/* The way on, where it is on the globe (quiet.css): only for those who came from the story. */
+#on { position: fixed; right: 32px; bottom: 22px; font-size: 1.6rem; line-height: 1.25; padding: 6px 0 12px; white-space: nowrap; color: #fff; font-weight: 520; text-shadow: 0 0 8px var(--bg), 0 0 4px var(--bg), 0 0 2px var(--bg); } #on::after { border-color: #fff; }
 #staff { position: fixed; touch-action: none; cursor: ns-resize; user-select: none; -webkit-user-select: none; }
 #said { position: fixed; left: 32px; bottom: 84px; width: 372px; display: grid; gap: 10px; justify-items: start; text-shadow: 0 0 10px var(--bg), 0 0 4px var(--bg), 0 0 2px var(--bg); pointer-events: none; } #said button { pointer-events: auto; }
 #said::before { content: ""; position: absolute; inset: -70px -150px -100px -40px; background: radial-gradient(ellipse at 30% 60%, rgba(4, 6, 10, 0.9) 35%, transparent 72%); z-index: -1; }
@@ -19,3 +21,4 @@ body.phone.land #said { right: auto; width: 46%; bottom: 40px; min-height: 0; } 
 #towns { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); display: flex; gap: 4px 24px; flex-wrap: wrap; z-index: 3; text-shadow: 0 0 6px var(--bg), 0 0 3px var(--bg); } #towns button { font-size: 1.12rem; color: var(--ink); } #towns button[aria-pressed="true"] { color: #fff; font-weight: 520; }
 canvas { transition: opacity 0.38s; } body.moving canvas { opacity: 0; }
 body.phone #towns { top: 94px; left: 18px; right: 12px; transform: none; gap: 0 16px; } body.phone #towns button { font-size: 1rem; min-height: 34px; } body.phone.land #towns { top: 44px; right: 45%; } body.phone.land.reading #towns { display: none; }
+body.phone #on { right: 16px; bottom: 14px; font-size: 1.12rem; } body.phone.story:not(.land) #from { right: 226px; } body.phone.story:not(.land) #said { bottom: 92px; }

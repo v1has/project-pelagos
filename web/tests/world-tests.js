@@ -1,5 +1,5 @@
 // One story through one world: its order, its clocks, and the numbers it speaks about cities and about the whole Earth.
-import { SCORE, LANDMARKS, after } from "../src/world.js";
+import { SCORE, LANDMARKS, after, World } from "../src/world.js";
 import { BEATS, LONG, beatAt } from "../src/gulf.js";
 import { Layers } from "../src/layers.js";
 import { DecodePool } from "../src/decode-pool.js";
@@ -70,5 +70,29 @@ export function registerWorldTests(test, { assert, close }) {
     const gl = createContext(document.createElement("canvas")), sq = (a, b, d) => [[a, b], [a, b + d], [a + d, b + d], [a + d, b]], days = [{ t: 0, rings: [sq(1, 1, 3)] }, { t: 1, rings: [sq(1, 1, 3)] }, { t: 2, rings: [] }, { t: 3, rings: [sq(1, 2, 3)] }, { t: 9, rings: [sq(8, 8, 1)] }];
     const a = new Outlines(gl, [0, 10, 0, 10], { w: 64, h: 64 }), b = new Outlines(gl, [0, 10, 0, 10], { w: 64, h: 64 }); await a.load(days); await b.load(days, { keep: 3 });
     assert(a.area[2] === 0, "the empty day is empty"); close(b.area[2] / b.area[1], 1, 0.01); assert(b.area[4] < 0.2 * b.area[1], "after six days without an image the old ones are forgotten"); assert(a.covers(3) === b.covers(3), "how much was ever seen does not depend on it"); a.dispose(); b.dispose(); gl.getExtension("WEBGL_lose_context")?.loseContext();
+  });
+
+  // A stage without a globe: scenes only have a name, and what a scene may say about itself. Entered without a city, the cities count as walked through.
+  const stage = (still = false) => { const went = [], quiet = { core: { still, cam: {}, S: {}, setPlaying() {} }, act: null, been: new Set(), page: { layout() {} }, early() {}, water() { went.push("water"); quiet.act = null; }, finale() { went.push("end"); quiet.act = null; }, enter(id, arg) { went.push(arg ? `${id}:${arg}` : id); const k = Math.max(0, CITIES.findIndex((c) => c.id === arg)); quiet.act = { name: id, k, whole: id !== "land" || !arg || k === CITIES.length - 1, rest: () => ({ id: "land", arg: CITIES[k + 1].id, label: `next: ${CITIES[k + 1].name}` }) }; return Promise.resolve(); } }; quiet.world = new World(quiet); quiet.world.on = true; const leave = () => { quiet.world.left(); quiet.act = null; }; return { quiet, world: quiet.world, went, leave }; };
+  const press = (w) => { w.went = -1e4; w.forward(); };
+  test("the way on: it is there at every moment, says what comes, and pressing nothing else goes through all scenes to the end", () => {
+    const { world, went } = stage(); world.come(); world.seen.add("water");      /* the line comes when the first dye has been told */ for (let i = 0; i < SCORE.length; i++) { const w = world.way(), to = SCORE[i + 1]; assert(!world.on_.hidden && w.label === (to ? `next: ${to.name}` : "to the end"), `after ${world.at} it says ${w.label}`); press(world); } assert(went.join() === [...order.slice(1), "end"].join(), went.join()); assert(world.way().label === "from the beginning", world.way().label);
+  });
+  test("the way on: two presses in one breath are one", () => { const { world, went } = stage(); world.come(); world.went = -1e4; world.forward(); world.forward(); assert(went.length === 1, went.join()); });
+  test("the way on: it fills while a scene stands, starts anew under a hand, and holds still as long as a finger is down", () => {
+    const { world } = stage(); world.come(); let done = 0; world.ready(10, () => done++, "go on"); assert(world.way().label === "go on" && world.way().lit); world.wait.left = 2; close(world.way().x, 0.8, 1e-9); world.touch(); assert(world.wait.left === 14 && world.way().x === 0, `${world.wait.left}`); world.touch(); assert(world.wait.left === 14); press(world); assert(done === 1 && !world.wait);
+    const calm = stage(true).world; calm.come(); calm.ready(10); assert(calm.way().x === 1, "where nothing moves by itself it is full at once");
+  });
+  test("the way on: a scene that does not come is offered up after a while, and taken back if it comes after all", () => {
+    const { world, quiet } = stage(); world.come(); world.go("wave"); quiet.act.phase = "coming"; for (let i = 0; i < 190; i++) world._late(0.1); assert(!world.wait, "19 seconds are not late"); for (let i = 0; i < 20; i++) world._late(0.1); assert(world.way().lit && world.way().label === "next: the sea itself", world.way().label);
+    quiet.act.phase = "guess"; world._late(0.1); assert(!world.wait, "it came"); quiet.act.phase = "coming"; for (let i = 0; i < 210; i++) world._late(0.1); quiet.act.phase = "broken"; world.ready(5); world._late(0.1); assert(world.wait, "what the scene itself says stays");
+  });
+  test("the thread: a place pressed on the globe is a detour, and a city left goes on with the next one", () => {
+    const { world, went, leave } = stage(); world.come(); world.go("wave"); world.seen.add("oil"); leave(); assert(world.way().label === "next: the sea itself"); world.visit("land", "venice"); assert(world.way().label === "next: the sea itself", `in Venice: ${world.way().label}`); leave(); assert(world.at === "wave" && !world.seen.has("land"), "one city is not six"); press(world); assert(went.at(-1) === "sea", went.join());
+    world.go("land", "amsterdam"); leave(); assert(world.way().label === "next: Jakarta", world.way().label); world.visit("roof"); leave(); assert(world.way().label === "next: Jakarta", "after a detour"); press(world); assert(went.at(-1) === "land:jakarta", went.join());
+  });
+  test("the thread: it goes along to another page and back, and nonsense in the store is not believed", () => {
+    const was = sessionStorage.getItem("pelagos-story"); try { const a = stage().world; a.come(); a.go("land", "new-york"); a.seen.add("oil"); a.keep(); const b = stage().world; assert(b.recall() && b.at === "land" && b.seen.has("oil") && b.seen.has("land") && b.way().label === "next: the highest land", b.way().label); sessionStorage.setItem("pelagos-story", '{"at":"x","seen":["<b>"]}'); assert(!stage().world.recall()); sessionStorage.setItem("pelagos-story", "{"); assert(!stage().world.recall()); }
+    finally { if (was === null) sessionStorage.removeItem("pelagos-story"); else sessionStorage.setItem("pelagos-story", was); }
   });
 }
