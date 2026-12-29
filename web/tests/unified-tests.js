@@ -71,9 +71,9 @@ export function registerUnifiedTests(test, { assert, close }) {
   test("journey: the way on leads to every place once, from wherever one begins", () => {
     for (const from of [0, 4, 7]) { const t = Object.assign(Object.create(TravelStory.prototype), { i: from, done: new Set(), quiet: {}, phase: "ask" }), been = []; for (let k = 0; k < 9 && t.i >= 0; k++) { been.push(t.i); t.done.add(STATIONS[t.i].id); const [label] = t.way(); assert(k === 7 ? label === "arrive" : label.startsWith("next: "), label); t.i = t._open(t.i); } assert(been.length === 8 && new Set(been).size === 8, `${from}: ${been}`); }
   });
-  test("the open Earth: the hand goes once around, clockwise, without a step back, from the line at the equator", () => {
+  test("the open Earth: the hand goes once around, clockwise, without a step back", () => {
     let was = 0; assert(swept(0) === 0 && swept(1) === 1, "ends"); for (let u = 0; u <= 1; u += 0.02) { assert(swept(u) >= was, "back"); was = swept(u); }
-    const m = [500, 400], at = [[600, 400], [500, 500], [400, 400], [500, 300]].map((p) => turnOf(p, m)); assert(at.join() === "0,0.25,0.5,0.75", `right, below, left, above: ${at}`); close(turnOf([600, 399], m, 0.1), 1 - 0.1 / (2 * Math.PI) - Math.atan(0.01) / (2 * Math.PI), 1e-9, "just before the line comes last");
+    const m = [500, 400], at = [[600, 400], [500, 500], [400, 400], [500, 300]].map((p) => turnOf(p, m)); assert(at.join() === "0,0.25,0.5,0.75", `right, below, left, above: ${at}`); close(turnOf([600, 399], m, 0.1), 1 - 0.1 / (2 * Math.PI) - Math.atan(0.01) / (2 * Math.PI), 1e-9, "just before the beginning comes last");
     const k = paced([0.3, 0.2, 0.25, 0.8]); let at0 = 0; for (let x = 0; x <= 1.001; x += 0.01) { const a = along(k, x); assert(a >= at0, "never back"); at0 = a; } assert(along(k, 0) === 0 && along(k, 1) === 1, "all the way"); const slow = along(k, 0.42) - along(k, 0.32), fast = along(k, 0.62) - along(k, 0.52); assert(slow < 0.6 * fast, `it lingers where three lie together: ${slow} against ${fast}`);
     const core = { cam: { lat: 20, dist: 2.6, limb: () => ({ x: 500, y: 400, r: 300 }) } }, p = seedOf(core); assert(p[0] > 500 && p[1] > 400 && Math.abs(Math.hypot(p[0] - 500, p[1] - 400) - 300) < 1e-6, "on the outline, below the middle when one looks from the north"); assert(seedOf({ cam: { ...core.cam, pose: {} } }) === null && seedOf({ cam: { ...core.cam, limb: () => null } }) === null, "not from near");
   });
@@ -82,10 +82,10 @@ export function registerUnifiedTests(test, { assert, close }) {
     const g = new Proxy({}, { get: () => () => {} }), ink = { _on: () => g }, core = { still: false, cam: { map: {} } }, seen = (b) => getComputedStyle(b).visibility === "visible" || b.getAnimations().some((x) => x.playState === "running");       // in the moment it starts, a motion is still at its hidden beginning
     document.body.append(box);
     try {
-      const below = at(400, 500), left = at(100, 300), above = at(400, 100), f = new Unfold(core, () => [400, 300]); let ended = 0; f.shut(); assert(![below, left, above].some(seen), "all hidden");
-      f.open(() => ended++); const run = (till) => { for (let i = 0; i < 400 && f.u < till; i++) { f.before(1 / 60, ink); f.after(ink); } }; run(0.35);
-      assert(seen(below) && !seen(left) && !seen(above) && f.passed([400, 500]) && !f.passed([100, 300]), "first what lies below"); const late = at(400, 60), early = at(420, 560); f.before(1 / 60, ink); f.after(ink); assert(!seen(late) && seen(early), "new pieces");
-      run(0.6); assert(seen(left) && !seen(above), "then the left"); dispatchEvent(new KeyboardEvent("keydown", { key: "Shift" })); assert(f.u === 1 && ended === 1 && seen(above) && seen(late) && above.getAnimations().length === 0, "a key");
+      const above = at(400, 100), right = at(700, 300), below = at(400, 500), left = at(100, 300), f = new Unfold(core, () => [400, 300]); let ended = 0; f.shut(); assert(![above, right, below, left].some(seen), "all hidden");
+      f.open(() => ended++); const run = (till) => { for (let i = 0; i < 400 && f.u < till; i++) { f.before(1 / 60, ink); f.after(ink); } }; run(0.42);
+      assert(seen(above) && seen(right) && !seen(below) && !seen(left) && f.passed([700, 300]) && !f.passed([100, 300]), "from twelve to the right"); const late = at(60, 300), early = at(460, 60); f.before(1 / 60, ink); f.after(ink); assert(!seen(late) && seen(early), "new pieces");
+      run(0.6); assert(seen(below) && !seen(left), "then what lies below"); dispatchEvent(new KeyboardEvent("keydown", { key: "Shift" })); assert(f.u === 1 && ended === 1 && seen(left) && seen(late) && left.getAnimations().length === 0, "a key");
       f.close(() => ended++); for (let i = 0; i < 400 && f.u > 0; i++) { f.before(1 / 60, ink); f.after(ink); } assert(ended === 2 && f.u === 0 && !document.body.classList.contains("folding"), "and back"); f.shut(); assert(!seen(below), "closed"); core.still = true; f.open(); assert(f.u === 1 && seen(below) && seen(above), "with less motion it stands there at once");
     } finally { box.remove(); document.body.classList.remove("closed", "folding"); }
   });

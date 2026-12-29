@@ -44,8 +44,19 @@ static public site                     read-only
    python scripts/publish.py site --out runs/site
    ```
 
+   and visit it as from outside, on a server that only hands out files, with every other address cut off:
+
+   ```
+   python scripts/check_site.py runs/site
+   ```
+
+   Build from a clean checkout or `git archive`, as the workflow does: a file that is only on one's own disk would otherwise go unnoticed.
+
 5. Start the `pages` workflow from the Actions tab. It needs GitHub Pages to be enabled
    once, with "GitHub Actions" as the source.
+
+To go back to an earlier version, revert `main` to it and run `pages` again. The workflow deploys the commit it is started on, and the
+`github-pages` environment accepts only `main`; a pushed branch never changes the public site.
 
 To withdraw an artifact, remove its entry from `published.json` and run `pages` again.
 

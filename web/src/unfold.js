@@ -1,13 +1,13 @@
-// The instruments are folded up in one point of the Earth: a short line where its equator leaves the picture. From there an unseen hand
-// goes once around the middle of the globe, clockwise, and whatever it passes comes out, away from the planet: words, keys, instruments,
-// names. When the story takes over, the hand goes back and they return. So there are not two pages, one with instruments and one without,
-// but one Earth that is open or closed; and the way back is always the line they went into.
+// The instruments are folded up in the Earth; a short line where its equator leaves the picture says so. An unseen hand starts at twelve
+// o'clock and goes once around the middle of the globe, and whatever it passes comes out, away from the planet: words, keys, instruments,
+// names; the line dissolves as it goes by. When the story takes over, the hand goes back and they return. So there are not two pages, one with instruments and one without,
+// but one Earth that is open or closed; and the way back is always that line.
 //
 // Nobody waits for it. The globe can be turned from the first moment; a press or a wheel hurries the hand, and any key lets everything
 // stand at once, so that Tab finds all of it. With less motion wished for, everything simply stands there.
 import { limbSine } from "./corona.js";
 
-const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), TAU = 2 * Math.PI;
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), TAU = 2 * Math.PI, NOON = -Math.PI / 2 - 0.03;      // a hair before twelve: what stands right above the Earth comes first, not last
 const SLOW = 1.5, FAST = 0.7, HURRY = 4, OUT = 460, IN = 170;      // seconds to go around, there and back; how much faster for a hand; ms for one piece to come and to go
 // What comes out piece by piece. ONCE: what stays when the story takes over, and so comes only when the page opens.
 const PARTS = "#head > *, #panel > *, #foot > *, #tools > button, #try > button, #arcs button, #dial .d-item, #tabs > button", ONCE = ", #mast, #on";
@@ -34,7 +34,7 @@ export class Unfold {
   // middle(): the middle of the whole globe on the screen.
   // parts: piece -> {at: where on the way it lies, null before it is known; out: the hand has passed; side: how it leans towards the planet; a: its motion}
   constructor(core, middle) {
-    Object.assign(this, { core, middle, u: 1, to: 1, then: null, from: 0, rest: 0, frames: 0, rate: 1, extra: "", cut: false, knots: paced([]), parts: new Map() });
+    Object.assign(this, { core, middle, u: 1, to: 1, then: null, from: NOON, rest: 0, frames: 0, rate: 1, extra: "", cut: false, knots: paced([]), parts: new Map() });
     for (const e of ["pointerdown", "wheel"]) addEventListener(e, () => this.hurry(), { capture: true, passive: true });
     addEventListener("keydown", () => this.finish(), { capture: true });      // before the key does what it does
   }
@@ -50,7 +50,7 @@ export class Unfold {
   }
   close(then) {
     Object.assign(this, { to: 0, then, extra: "" }); clearTimeout(this.late); document.body.classList.add("folding"); if (this.core.still) { this.u = 0; this._end(); return; }
-    this._from(); for (const n of this._all()) if (!this.parts.has(n)) { const q = this._place(n); if (q) this.parts.set(n, { ...q, out: true, a: null }); }
+    for (const n of this._all()) if (!this.parts.has(n)) { const q = this._place(n); if (q) this.parts.set(n, { ...q, out: true, a: null }); }
     this._pace();
   }
   _pace() { this.knots = paced([...this.parts.values()].filter((q) => q.at !== null).map((q) => q.at)); }
@@ -61,8 +61,6 @@ export class Unfold {
   _all() { return document.querySelectorAll(PARTS + this.extra); }
   // Where the line is seen: at the edge of the Earth, or on the equator at the edge of the window, when the Earth is wider than that.
   _line() { let p = seedOf(this.core); for (let d = 88; p && p[0] > innerWidth - 14 && d > 0; d -= 2) p = this.core.locate(0, this.core.cam.lon + d) || p; return p; }
-  // The hand starts in its direction, or straight to the right when there is none.
-  _from() { const p = this._line(), m = this.middle(); this.from = p ? Math.atan2(p[1] - m[1], p[0] - m[0]) : 0; }
   _place(n) {
     const r = n.getBoundingClientRect(); if (!r.width) return null; const m = this.middle(), p = [r.left + r.width / 2, r.top + r.height / 2], x = m[0] - p[0], y = m[1] - p[1], l = Math.hypot(x, y) || 1, k = Math.min(innerWidth < 821 || innerHeight < 521 ? 14 : 26, 0.2 * l) / l;
     return { at: turnOf(p, m, this.from), side: { translate: `${(x * k).toFixed(1)}px ${(y * k).toFixed(1)}px` } };
@@ -90,9 +88,9 @@ export class Unfold {
     if (this.to && this.u < 1) {
       this.rest -= dt; this.frames--;
       if (this.rest > 0 || this.frames >= 0) this._hide();      // two frames at least, until everything has found its place
-      else { if (!this.u) { this._from(); this.knots = paced([]); this._places(); this._pace(); document.body.classList.remove("closed"); } this.u = Math.min(1, this.u + (this.rate * dt) / SLOW); this._places(); this._go(); if (this.u === 1) this._end(); }
+      else { if (!this.u) { this.knots = paced([]); this._places(); this._pace(); document.body.classList.remove("closed"); } this.u = Math.min(1, this.u + (this.rate * dt) / SLOW); this._places(); this._go(); if (this.u === 1) this._end(); }
     } else if (!this.to && this.u > 0) { this.u = Math.max(0, this.u - dt / FAST); this._go(); if (!this.u) this._end(); }
     this.cut = this.u < 1; if (!this.cut) return; const g = ink._on(), m = this.middle(); g.save(); g.beginPath(); g.moveTo(...m); g.arc(m[0], m[1], innerWidth + innerHeight, this.from, this.from + TAU * this._way()); g.closePath(); g.clip();
   }
-  after(ink) { if (!this.cut) return; this.cut = false; ink._on().restore(); const p = this._line(), show = 1 - clamp(this.u / 0.4, 0, 1); if (p && show) seedLine(this.core, ink, p, { show }); }
+  after(ink) { if (!this.cut) return; this.cut = false; ink._on().restore(); const p = this._line(), show = p && 1 - clamp((this._way() - turnOf(p, this.middle(), this.from)) / 0.1, 0, 1); if (show) seedLine(this.core, ink, p, { show }); }
 }
