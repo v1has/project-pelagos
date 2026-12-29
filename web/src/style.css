@@ -67,7 +67,7 @@ body.drawn :is(#tools, #try, #names, #head, #mast) { opacity: 0; visibility: hid
 @media (max-height: 640px) { #remark, body[data-panel=place] #text { display: none; } }
 
 /* ---------------------------------------------------------------- a phone */
-.phone {  } .phone #arcs, .phone #tools, .phone #try, .phone #kicker, .phone #mast, body:not(.phone) :is(#dial, #tabs) { display: none; }
+.phone {  } .phone #arcs, .phone #tools, .phone #try .q, .phone #try small, .phone #kicker, .phone #mast, body:not(.phone) :is(#dial, #tabs) { display: none; }
 .phone #side { left: 0; right: 0; top: 0; width: auto; display: block; }
 .phone #head { padding: max(12px, env(safe-area-inset-top)) 18px 0; gap: 0; } .phone #title { font-size: 1.72rem; width: auto; max-width: none; text-align: center; } .phone #head :is(#text, #remark) { display: none; }
 @media (min-height: 48em) { .tall #head #text { display: block; max-width: 330px; margin: 3px auto 0; text-align: center; line-height: 1.4; } }
@@ -81,18 +81,18 @@ body.drawn :is(#tools, #try, #names, #head, #mast) { opacity: 0; visibility: hid
 /* upright: the dial around the lower edge of the Earth, under it the key and the clock, then the kinds */
 .tall #dial { left: 0; right: 0; bottom: var(--foot, 240px); height: 5.2rem; }
 .tall #tabs { left: 0; right: 0; bottom: 0; padding: 0 4px env(safe-area-inset-bottom); }
-.tall #foot { left: 20px; right: 20px; bottom: calc(50px + env(safe-area-inset-bottom)); gap: 4px; } .tall #key { height: 58px; } .phone #now { flex-wrap: nowrap; } .phone #scrub { order: 0; flex: 1 1 30px; } .phone #date { flex: none; } .tall #now { height: 44px; } .tall #now > button { width: 40px; } .tall #now select { width: 56px; }
+.tall #foot { left: 20px; right: 20px; bottom: calc(98px + env(safe-area-inset-bottom)); gap: 4px; } .tall #key { height: 58px; } .phone #now { flex-wrap: nowrap; } .phone #scrub { order: 0; flex: 1 1 30px; } .phone #date { flex: none; } .tall #now { height: 44px; } .tall #now > button { width: 40px; } .tall #now select { width: 56px; }
 .tall #adjust > button { min-height: 40px; } .tall #adjust label { grid-template-columns: auto 1fr; align-items: center; gap: 12px; } .tall #adjust label b { font-size: 1.05rem; }
 /* on its side: words left, the dial on the right edge, the kinds at the far right */
 .land #tabs { right: 0; top: 0; bottom: 0; width: calc(76px + env(safe-area-inset-right)); flex-direction: column; padding-right: env(safe-area-inset-right); } .land #tabs button { min-height: 0; padding: 0 0 0 8px; } .land #tabs button::after { top: 0; bottom: 0; right: auto; width: 6px; height: auto; } .land #tabs button + button::after { border-left: 1px solid var(--rule); border-top: none; } .land #tabs button[aria-selected=true]::after { border-color: var(--yours); }
 .land #dial { right: calc(76px + env(safe-area-inset-right)); top: 0; bottom: 0; width: 138px; } .land #dial .d-item { width: 116px; text-align: left; }
-.land #head { padding: 12px 0 0 calc(16px + env(safe-area-inset-left)); width: min(34vw, 300px); } .land #title { text-align: left; font-size: 1.6rem; } .land #foot { left: calc(16px + env(safe-area-inset-left)); bottom: 6px; width: min(32vw, 250px); gap: 2px; } .land :is(#sources, #speed) { display: none; } .land #key { height: 54px; } .land #adjust > button { min-height: 36px; }
+.land #head { padding: 12px 0 0 calc(16px + env(safe-area-inset-left)); width: min(34vw, 300px); } .land #title { text-align: left; font-size: 1.6rem; } .land #foot { left: calc(16px + env(safe-area-inset-left)); bottom: 50px; width: min(32vw, 250px); gap: 2px; } .land :is(#sources, #speed) { display: none; } .land #key { height: 54px; } .land #adjust > button { min-height: 36px; }
 
 /* what is asked for comes as a sheet: from below, or from the side */
 .phone #panel { position: fixed; z-index: 7; background: #080c13; } .phone #panel:not(:has(> .panel:not([hidden]))) { display: none; } .phone #panel .panel, .phone #lab.panel { width: auto !important; border: none; padding: 0; }
 .tall #panel { left: 0; right: 0; bottom: 0; padding: 12px 18px calc(16px + env(safe-area-inset-bottom)); max-height: 62vh; overflow-y: auto; }
 .land #panel { right: 0; top: 0; bottom: 0; width: min(47vw, 400px); padding: 10px calc(16px + env(safe-area-inset-right)) 10px 18px; overflow-y: auto; }
-.phone:is([data-panel=place], [data-panel=dye], [data-panel=cut], [data-panel=lab], [data-panel=lesson]) :is(#dial, #tabs, #foot) { visibility: hidden; } .phone[data-panel=lab] #foot { visibility: hidden; }
+.phone:is([data-panel=place], [data-panel=dye], [data-panel=cut], [data-panel=lab], [data-panel=lesson]) :is(#dial, #tabs, #foot, #try) { visibility: hidden; } .phone[data-panel=lab] #foot { visibility: hidden; }
 .phone #place .rows { grid-template-columns: 1fr 1fr; gap: 2px 18px; } .phone #place .why { grid-column: 1 / -1; } .phone #place .row { flex-wrap: wrap; } .phone #place .row button { min-height: 34px; min-width: 0; } .phone #place .row i { display: none; }
 .phone #hint { left: 50%; max-width: none; bottom: auto; top: calc(52px + env(safe-area-inset-top)); width: calc(100vw - 20px); } .phone #split span { top: 64px; }
 .phone #sounding { top: 90px; bottom: 45vh; }
@@ -175,3 +175,5 @@ body.drawn:not(.phone) #hint { left: 23vw; top: 22px; bottom: auto; max-width: 3
 body.crowded :is(#text, #remark) { display: none; } body.cramped #adjust{ display: none; } body.crowded #panel .panel { gap: 4px; } body.crowded #place .row { padding: 0; } body.crowded #place .row i { display: none; } body.crowded #place button { padding-top: 3px; padding-bottom: 3px; }
 body.close:not(.phone) #try::before { content: ""; position: absolute; z-index: -1; inset: -34px -40px -40px -70px; background: linear-gradient(to top, rgba(4, 6, 10, 0.86) 55%, transparent), linear-gradient(to right, transparent, rgba(4, 6, 10, 0.5) 22%); mask-image: linear-gradient(to right, transparent, #000 16%); }
 @media (max-height: 360px) { .land #title { font-size: 1.12rem; } .land #hint { top: 62px; font-size: 13px; padding: 8px 12px; } }
+/* On a phone the journey and the story have a row of their own, above the tabs. */
+.phone #try { right: auto; left: calc(16px + env(safe-area-inset-left)); bottom: calc(54px + env(safe-area-inset-bottom)); gap: 0; } .phone.land #try { bottom: 8px; } .phone #try button { width: auto; min-height: 40px; } .phone #try .go b { font-size: min(1.12rem, 5vw); }

@@ -107,7 +107,7 @@ async function main() {
   // What names on the globe must not cover.
   function measure() {
     if (page.quiet?.on) return; crowd();
-    walls = ["mast", "head", "panel", "foot", "tools", "try", "hint", ...(body.classList.contains("tall") ? ["dial"] : [])].filter((id) => $(id).offsetWidth && !$(id).hidden && getComputedStyle($(id)).visibility !== "hidden").map((id) => box(rect(id)));
+    walls = ["mast", "head", "panel", "foot", "tools", "try", "hint", ...(page.quiet?.world.invited ? [] : ["on"]), ...(body.classList.contains("tall") ? ["dial"] : [])].filter((id) => $(id).offsetWidth && !$(id).hidden && getComputedStyle($(id)).visibility !== "hidden").map((id) => box(rect(id)));
     right = PHONE.matches ? (innerWidth > innerHeight ? rect("tabs").left - 130 : innerWidth - 6) : arcs.visible ? (arcs.G ? arcs.G.x : innerWidth - 190) - 8 : innerWidth - 20;
   }
 

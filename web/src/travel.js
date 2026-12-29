@@ -148,7 +148,7 @@ export const STATIONS = [
     reveal(t) { const w = this.find(t); if (!w) { t.found("Eleven kilometres.", WAITING); return; } t.mark = w.at; this.lead = 0; t.phase = "running"; },
     frame(t) {
       if (this.lead < 0 || this.lead >= 1) return; this.lead = t.core.still ? 1 : Math.min(1, this.lead + t.dt / 11); const z = 10900 * this.lead; if (this.lead < 1) { t.clock(`${n0(Math.round(z / 10) * 10)} m`, [...MARKS].reverse().find((m) => z >= m[0])?.[2] ?? "The line runs out."); return; }
-      t.found("About 10\u00a0900 metres.", `The map of this page averages over 22 km and has ${n0(-this.low.v)} metres here. The slot itself is narrower than that, and deeper. The Pacific floor bends down into it, under its neighbour.`);
+      t.found("About 10\u00a0900 metres.", `The map of this page averages over ${n0(Math.round(111.2 * t.core.layers.get("ground").grid.dlat))} km and has ${n0(-this.low.v)} metres here. The slot itself is narrower than that, and deeper. The Pacific floor bends down into it, under its neighbour.`);
     },
     ink(t, pen) { if (this.lead >= 0) lead(pen, this.lead, t.quiet.page.phone()); } },
 ];
@@ -213,7 +213,7 @@ export class TravelStory {
   missing() { this.phase = "broken"; this.tell("It cannot be shown now.", "The data for this place did not arrive. The other places work without them."); this.wait(6); }
   probe(at, text) { this.probes = [...this.probes, { at, text }].slice(-6); }
   ring(pen, ll) { const t = (this.age / 1.6) % 1; pen.dot(...ll, { r: 11, fill: null, ring: "#f3f6f7", width: 1.8 }); pen.dot(...ll, { r: 11 + 16 * t, fill: null, ring: `rgba(243,246,247,${0.7 * (1 - t)})` }); }
-  get credit() { const { core } = this; return `${creditText(core)}${core.S.scene.current && !core.S.scene.wind ? " A model of the sea's surface, not a forecast." : ""}`; }
+  get credit() { const { core } = this; return `${creditText(core)}${core.S.scene.current && !core.S.scene.wind && core.S.scene.surface !== "stretch" ? " A model of the sea's surface, not a forecast." : ""}`; }
   // Enter asks in the middle of the view, as a press there would.
   key(k) { if (k !== "Enter" || /^(BUTTON|A|INPUT)$/.test(document.activeElement?.tagName) || !this.station?.tap) return false; const { x, y, w, h } = this.core.room, at = [x + w / 2, y + h / 2], ll = this.core.pickAt(...at); if (ll) this.station.tap(this, ll, ...at); return true; }
   ink(pen) {

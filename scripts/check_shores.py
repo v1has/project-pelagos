@@ -201,7 +201,8 @@ class Walk:
         """A city left, a detour to another, the instruments and back, a street and back: the story knows where it was."""
         c = self.c; act = "__page.quiet.act"
         c.goto(f"{self.url}?shore=land&city=amsterdam"); self.phase("city"); self.leads("city", "next: Jakarta"); self.press("explore"); self.free(); self.leads("left", "back to the story")
-        c.eval("(__page.into('land', 'venice'), true)"); self.phase("city", wait=25); self.leads("detour", "back to the Earth"); self.press("back to the Earth"); self.free(); self.press("back to the story"); c.wait(f"{act}?.k === 1 && {act}.phase === 'city'", 25)
+        c.eval("(__page.into('land', 'venice'), true)"); self.phase("city", wait=25); self.leads("detour", "back to the Earth"); self.press("back to the Earth"); self.free(); self.press("back to the story"); c.wait(f"{act}?.k === 0 && {act}.phase === 'city'", 25)
+        c.eval(f"({act}.s = 0.8 * {act}.long, true)"); time.sleep(0.3)      # nearly all has been said: then it is the next city's turn
         self.press("explore"); self.free(); self.leads("back-from-desk", "back to the story"); self.press("back to the story"); c.wait(f"{act}?.k === 1 && {act}.phase === 'city'", 25)
         # Down into a street and back into the story.
         c.goto(f"{self.url}?shore=land&city=new-york"); self.phase("city"); self.to(20); self.press("stand in a street"); room = "location.pathname.endsWith('/sea-level/') && window.__room?.W && document.body.classList.contains('ready')"
@@ -223,6 +224,8 @@ class Walk:
         c.goto(f"{self.url}?shore=travel&at={first + 1}"); c.wait(f"window.__page && {act}?.name === 'travel' && {act}.phase === 'ask'", 25); said = c.eval("window.__page.quiet.act.marks.length")
         if said != 8:
             self.bad.append(f"{said} places")
+        if first:
+            c.eval(f"(['fast', 'hill', 'rafts', 'storm'].forEach((x) => {act}.done.add(x)), true)")
         for i, (name, next_) in enumerate((("fast", "the hill in the sea"), ("hill", "the rafts"), ("rafts", "North Atlantic"), ("storm", "Mid-Atlantic Ridge"), ("ridge", "Agulhas Current"), ("dye", "Indian Ocean low"), ("low", "Mariana Trench"), ("deep", None))[first:last], first):
             c.wait(f"{at} === '{name}' && !['coming', 'broken'].includes({act}.phase) && !!__page.quiet.world.wait && !__pelagos.cam.fly", 30); c.eval("(__pelagos.src.ocean?.shown, true)"); time.sleep(0.8); self.look(f"{i + 1}-asks", "")
             if name == "rafts":      # somebody presses a raft: that one is the guess
@@ -242,7 +245,7 @@ class Walk:
                 self.leads(f"{i + 1}-on", f"next: {next_}"); self.press(f"next: {next_}")
         if last < 8:
             return
-        c.eval(f"(['fast', 'hill', 'rafts', 'storm'].forEach((x) => {act}.done.add(x)), true)"); self.press("arrive"); self.phase("arrived"); self.rest(); self.leads("arrived", "explore the Earth"); self.press("explore the Earth"); self.free()
+        self.press("arrive"); self.phase("arrived"); self.rest(); self.leads("arrived", "explore the Earth"); self.press("explore the Earth"); self.free()
 
 
 def main() -> int:

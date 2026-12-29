@@ -98,7 +98,8 @@ export class ClimbStory {
   get place() { return this.name === "land" ? CITIES[this.k] : null; }
   // Six cities are one scene (world.js): seen when the last is; left before, it goes on with the next one.
   get whole() { return this.name !== "land" || this.k === CITIES.length - 1; }
-  rest() { const c = CITIES[this.k + 1]; return { id: "land", arg: c.id, label: `next: ${c.name}` }; }
+  // Where the story goes on after somebody has left: in this city, if its words were not all said; else in the next.
+  rest() { const c = CITIES[this.k + (this.s < 0.7 * this.long ? 0 : 1)] ?? CITIES[this.k]; return { id: "land", arg: c.id, label: `next: ${c.name}` }; }
 
   async open(arg) {
     const { core } = this; this.on = true; core.setPlaying(false); core.setPicked(null); this.lights = new Lights(core.gl); this.lights.load();

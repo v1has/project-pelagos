@@ -40,7 +40,7 @@ HELPERS = """(() => {
     // What turns out of sight on the ring, and what can be pulled along (the tape), may run off the edge.
     faults: () => {
       const out = [], name = (n) => n.id || n.className || n.textContent.slice(0, 20) || n.tagName;
-      for (const n of document.querySelectorAll('#head *, #tabs *, #foot *, #panel *, #hint *, #paper header *, #paper footer *, #dial .mid')) {
+      for (const n of document.querySelectorAll('#head *, #tabs *, #foot *, #try *, #on, #panel *, #hint *, #paper header *, #paper footer *, #dial .mid')) {
         if (!seen(n) || n.closest('.l-acts') && n.closest('.l-acts').scrollWidth > n.closest('.l-acts').clientWidth) continue;
         const r = n.getBoundingClientRect(); if (!r.width || !r.height) continue;
         if (r.left < -1 || r.right > W + 1) out.push(`${name(n)} spans ${r.left.toFixed(0)}..${r.right.toFixed(0)} of ${W}`);
@@ -52,6 +52,8 @@ HELPERS = """(() => {
       }
       const mid = document.querySelector('#dial .mid'), tabs = $('tabs'); if (mid && seen(mid) && seen(tabs) && W > H) { const t = document.createRange(); t.selectNodeContents(mid); const r = t.getBoundingClientRect(), b = tabs.getBoundingClientRect().left; if (r.right > b - 2) out.push(`the chosen name runs ${(r.right - b).toFixed(0)} px under the tabs`); }
       for (const id of ['panel']) { const n = $(id); if (!seen(n) || !n.offsetHeight || ![...n.children].some(seen)) continue; const r = n.getBoundingClientRect(); if (r.top < -1 || r.bottom > H + 1) out.push(`${id} ${r.top.toFixed(0)}..${r.bottom.toFixed(0)} of ${H}`); if (H > W && r.top < 0.3 * H) out.push(`${id} leaves ${r.top.toFixed(0)} px for the Earth`); }
+      const parts = ['head', 'foot', 'tabs', 'try', 'on', 'hint'].map($).filter((n) => n && seen(n) && getComputedStyle(n).visibility !== 'hidden' && n.offsetHeight > 2).map((n) => [n.id, n.getBoundingClientRect()]);
+      for (let i = 0; i < parts.length; i++) for (const [m, b] of parts.slice(i + 1)) { const [n, a] = parts[i], x = Math.min(a.right, b.right) - Math.max(a.left, b.left), y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top); if (x > 2 && y > 2 && !(n === 'head' && m === 'hint')) out.push(`${n} and ${m} overlap by ${x.toFixed(0)}x${y.toFixed(0)}`); }
       return out;
     },
     // How far one would have to scroll inside a sheet.

@@ -4,7 +4,7 @@ body.open-sea :is(#arcs, #tools, #try, #foot, #side, #dial, #tabs, #hint, #names
 #quiet { position: fixed; inset: 0; z-index: 5; pointer-events: none; } #quiet button { pointer-events: auto; }
 /* The way on, and the light that goes down for it, lie over the open Earth and over the closed one. */
 #lead { position: fixed; inset: 0; z-index: 7; pointer-events: none; } #lead button { pointer-events: auto; } body.folding :is(#side, #foot, #tools, #try, #arcs, #names, #dial, #tabs) { pointer-events: none; }
-body:not(.open-sea):is(.quiet, .drawn, [data-panel=lesson]):not(.invited) #on { visibility: hidden; }
+body:not(.open-sea):is(.quiet, .drawn, [data-panel=lesson]):not(.invited) #on, body.phone:not(.open-sea):is([data-panel=place], [data-panel=dye], [data-panel=cut], [data-panel=lab]) #on { visibility: hidden; }
 @media (min-width: 1700px) { #said { font-size: 1.22rem; width: 390px; } #said h2 { font-size: 3rem; } #said p { font-size: 1.4rem; } #said .fine { font-size: 1.2rem; } #said .acts { font-size: 1.4rem; } }
 body.going canvas, body.going #quiet { opacity: 0; transition: opacity 0.45s; }
 
@@ -43,7 +43,7 @@ body.phone.land #said, body.phone.land #said:not(.beside) { left: 18px; right: a
 /* The way on (world.js): one button at one place. Quiet while a scene runs; white and filling when it is time. */
 #on { position: absolute; right: 32px; bottom: 22px; font-size: 1.6rem; line-height: 1.25; padding: 6px 0 12px; white-space: nowrap; color: var(--ink); text-shadow: 0 0 8px var(--bg), 0 0 4px var(--bg), 0 0 2px var(--bg); transition: color 0.4s; }
 #on::after, #on:hover::after, #on:active::after { border-color: var(--rule); background: linear-gradient(#fff, #fff) 0 / var(--x, 0%) 100% no-repeat; transition: none; } #on.lit { color: #fff; font-weight: 520; } #on.lit::after, #on:hover::after { border-color: #fff; } #on:hover { color: #fff; }
-body.phone #on { right: 16px; bottom: 40px; font-size: 1.12rem; } body.phone.land #on { bottom: 14px; }
+body.phone #on { right: 16px; bottom: 40px; font-size: min(1.12rem, 5vw); } body.phone.land #on { bottom: 14px; } body.phone:not(.open-sea) #on { bottom: calc(54px + env(safe-area-inset-bottom)); } body.phone.land:not(.open-sea) #on { right: calc(230px + env(safe-area-inset-right)); bottom: 8px; }
 /* The opening (world.js, invite): the light goes down, one button stands in it, and afterwards one sees it go to its corner. */
 #on { z-index: 3; transition: color 0.4s, transform 1.1s cubic-bezier(0.45, 0, 0.1, 1); } body.invited #on { transform: translate(var(--dx), var(--dy)) scale(var(--k)); }
 #veil { position: absolute; inset: 0; z-index: 2; background: radial-gradient(circle at 50% 44%, rgba(4, 6, 10, 0.6), rgba(4, 6, 10, 0.88) 62vmin); opacity: 0; transition: opacity 1.1s; } body.invited #veil { opacity: 1; }
