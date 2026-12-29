@@ -36,6 +36,7 @@ import { registerRoomTests } from "./room-tests.js";
 import { registerArrivalsTests } from "./arrivals-tests.js";
 import { registerWorldTests } from "./world-tests.js";
 import { registerFateTests } from "./fate-tests.js";
+import { registerPlasticTests } from "./plastic-tests.js";
 
 const log = document.getElementById("log");
 const results = [];
@@ -153,6 +154,7 @@ registerUnifiedTests(test, { fx, assert, close });
 registerDriftTests(test, { fx: dfx, assert, close }); registerAdriftTests(test, { assert, close }); registerEventTests(test, { assert, close, fx: await (await fetch("event-fixture.json")).json() }); registerQuietTests(test, { assert, close }); registerRoomTests(test, { assert, close }); registerArrivalsTests(test, { assert, close });
 registerWorldTests(test, { assert, close });
 registerFateTests(test, { assert, close });
+registerPlasticTests(test, { assert, close });
 
 let pass = 0, fail = 0;
 for (const [name, fn] of results) {

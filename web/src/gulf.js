@@ -29,10 +29,10 @@ const KIND = ["birds", "turtles", "dolphins and whales"], BOX = [24.5, 31, -98, 
 export const BEATS = [
   { id: "rig", sec: 7.5, to: 0, view: [28.1, -88.6, 0.2], light: [0, 0, 0, 0] },
   { id: "well", sec: 6.5, to: 12, view: [28.65, -88.4, 0.13], light: [1, 0, 0, 0] },
-  { id: "oil", sec: 19, to: 34, view: [28.1, -88.1, 0.21], light: [1, 0, 0.12, 0] },
+  { id: "oil", sec: 16, to: 34, view: [28.1, -88.1, 0.21], light: [1, 0, 0.12, 0] },
   { id: "shut", sec: 9, to: 45, view: [27.2, -87.6, 0.29], light: [0.6, 1, 0.12, 0] },
-  { id: "shore", sec: 12, to: 62, view: [29.45, -89.6, 0.1], light: [0.5, 0, 1, 0] },
-  { id: "life", sec: 15, to: 86, view: [29.75, -88.4, 0.14], light: [0.3, 0, 0.35, 1] },
+  { id: "shore", sec: 11, to: 62, view: [29.45, -89.6, 0.1], light: [0.5, 0, 1, 0] },
+  { id: "life", sec: 13, to: 86, view: [29.75, -88.4, 0.14], light: [0.3, 0, 0.35, 1] },
   { id: "end", sec: 9, to: 112, view: [28.4, -88.9, 0.22], light: [0.9, 0.25, 0.6, 0.55] },
 ];
 export const LONG = BEATS.reduce((a, b) => a + b.sec, 0);
@@ -71,13 +71,13 @@ export function warm() {
   records ||= Promise.all([loadEvent("dwh-2010"), json("data/shores/life.json", 2e6).then(readLife), json("data/shores/past.json", 1e5).then(readPast)]); records.catch(() => { records = null; }); return records;
 }
 
-const FROM_HERE = NEXT.tried, WHERE_TO = "where did the oil go?";
+const LESS = 14, WHERE_TO = "where did the oil go?";
 export class GulfStory {
   constructor(quiet) { Object.assign(this, { quiet, core: quiet.core, on: false, phase: "", day: 0, t: 0, told: -1, runs: null, hits: [], turn: 0, cache: {}, from: null }); this.cv = el("canvas", { class: "trace dots", width: "640", height: "270", role: "img" }); }
   name = "oil";
   // Near: a scene one leaves by drawing back from it (world.js).
-  get near() { return !["", "coming", "anywhere", "broken", "below", "tried"].includes(this.phase); }
-  get credit() { return this.phase === "below" ? "Runs of PyGNOME 1.1.23 (NOAA) and OpenOil 1.14.13 (MET Norway) with generic oils. No measurement." : this.phase === "tried" ? "Outlines: NORSE2015, UAVSAR, doi.org/10.18710/OXBB8M. Turquoise: PyGNOME 1.1.23 and OpenOil 1.14.13." : ["anywhere", "loading", "running", "landed", "month"].includes(this.phase) ? "Currents: HYCOM. Wind: ERA5. Drift: 1 to 4 % of the wind, doubt fitted on drifting buoys. An experiment, not a forecast." : this.core.mobile ? "Records, no model. Satellite outlines of three days at a time, blended, and surveys: NOAA. Birds: US Fish and Wildlife." : "Records, no model. Satellite outlines of three days at a time, blended, shore surveys, closures, turtles, dolphins: NOAA. Birds: US Fish and Wildlife."; }
+  get near() { return !["", "coming", "anywhere", "broken", "below", "tried", "less"].includes(this.phase); }
+  get credit() { return this.phase === "less" ? "Tankers: ITOPF, Oil Tanker Spill Statistics 2025. Places: NOAA IncidentNews." : this.phase === "below" ? "Runs of PyGNOME 1.1.23 (NOAA) and OpenOil 1.14.13 (MET Norway) with generic oils. No measurement." : this.phase === "tried" ? "Outlines: NORSE2015, UAVSAR, doi.org/10.18710/OXBB8M. Turquoise: PyGNOME 1.1.23 and OpenOil 1.14.13." : ["anywhere", "loading", "running", "landed", "month"].includes(this.phase) ? "Currents: HYCOM. Wind: ERA5. Drift: 1 to 4 % of the wind, doubt fitted on drifting buoys. An experiment, not a forecast." : this.core.mobile ? "Records, no model. Satellite outlines of three days at a time, blended, and surveys: NOAA. Birds: US Fish and Wildlife." : "Records, no model. Satellite outlines of three days at a time, blended, shore surveys, closures, turtles, dolphins: NOAA. Birds: US Fish and Wildlife."; }
   say(...a) { this.quiet.say(...a); }
 
   async open() {
@@ -117,16 +117,16 @@ export class GulfStory {
       const goal = this.phase === "counted" ? [0, 0.12, 0.8, 1] : beatAt(this.s).b.light, k = core.still ? 1 : 1 - Math.exp(-dt * 1.5); this.light = this.light.map((v, i) => v + (goal[i] - v) * k); if (this.phase === "counted") return;
       if (this.asked > 0) { this.asked -= dt; if (this.asked <= 0) { this.quiet.anchor = null; this.told = ""; } return; }
       if (this.s < BEATS[0].sec && !this.slick?.days.length && this.s > BEATS[0].sec - 0.3) return;      // the pictures of the first days are not ready yet
-      this.s = Math.min(LONG, this.s + dt * (core.still ? 4 : 1)); this.day = beatAt(this.s).day; this._words(); if (this.s >= LONG) this.count(); return;
+      this.s = Math.min(LONG, this.s + dt); this.day = beatAt(this.s).day; this._words(); if (this.s >= LONG) this.count(); return;
     }
-    if (this.phase === "running") { this.t = Math.min(HOURS, this.t + dt * (core.still ? 60 : 6.5)); core.S.t = this.t0 + this.t; this._clock(); if (this.t >= HOURS) this._landed(); }
+    if (this.phase === "less") { this.years += dt * (core.still ? 20 : 1); return; } if (this.phase === "running") { this.t = Math.min(HOURS, this.t + dt * (core.still ? 60 : 6.5)); core.S.t = this.t0 + this.t; this._clock(); if (this.t >= HOURS) this._landed(); }
   }
   _words() {
     const { b, day } = beatAt(this.s), d = Math.max(0, Math.floor(day)), key = `${b.id}${d}`; if (key === this.told) return; this.told = key; const { quiet, life } = this, date = b.id === "rig" ? "20 April 2010." : `${dayOf(DAY0 + 24 * d + 12, true)}.`, thousand = (x) => `${n0(x / 1000)} thousand km²`; let text = "", small = "";
     if (b.id === "rig") text = "In the Gulf of Mexico a drilling rig explodes. Eleven people die.";
     else if (b.id === "well") text = "From the broken well, 1 500 metres down, oil runs into the sea.";
     else if (b.id === "oil") { const c = this.slick?.covers(day) || 0; text = c > 132e3 ? "By now oil has been seen, at one time or another, on more water than Greece has land." : c > 41300 ? "By now oil has been seen, at one time or another, on more water than Switzerland has land." : "Orange: where satellites saw oil within the last three days."; small = c > 1500 ? `Seen so far on ${thousand(c)}.` : ""; }
-    else if (b.id === "shut") { const s = this._shut(day); text = "Fishing is forbidden, further and further out."; small = s ? `Closed: ${thousand(s.km2)} of sea.` : ""; }
+    else if (b.id === "shut") { const s = this._shut(day); text = "Fishing is forbidden, further and further out. In the end more than a third of the American Gulf is closed."; small = s ? `Closed: ${thousand(s.km2)} of sea.` : ""; }
     else if (b.id === "shore") { let n = 0; for (const m of this.coast.marks) if (Math.min(...m.h.slice(1)) <= DAY0 + 24 * day) n++; text = "It reaches the land. Each spark is a piece of shore where people walking it found oil."; small = `${n0(n)} places so far.`; }
     else if (b.id === "life") { const k = [0, 0, 0]; for (const f of life.found) { if (f.day > day) break; k[f.kind]++; } text = "And each light is an animal that somebody found. Orange, if there was oil on it."; small = `${k.map((x, i) => `${n0(x)} ${KIND[i]}`).join(", ")}.`; }
     else { text = day < 86 ? "" : "On 15 July the well is closed, after 87 days."; const km = this.e.harm.find((h) => h.what === "shore found oiled")?.value.match(/[\d,]+/)?.[0]; small = day < 86 || !km ? "" : `Oil was found on at least ${km.replace(",", "\u202f")} km of shore.`; }
@@ -152,8 +152,16 @@ export class GulfStory {
   fates() { this.fate_ ||= fetchLimited("data/shores/fate.json", 1e6).then((b) => readFate(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(b)))).catch((x) => { console.warn(x); this.fate_ = null; return null; }); return this.fate_; }
   async below() {
     const turn = ++this.turn, d = await this.fates(); if (!this.on || turn !== this.turn) return; if (!d) { this.here(); return; } this.core.melt(); this.phase = "below"; this.runs = null; this._up(); this._spare(d); this.deep = this.spare; this.spare = null;
-    this.deep.below(() => { this.phase = "tried"; this.deep.tried(() => { this.core.melt(1.2); this._up(); this.here(); }); });
+    this.deep.below(() => this.less());
   }
+  // What has changed since: the spills of half a century, in their order, and how much less it has become. The way on goes to where the first of them was.
+  less() {
+    this.core.melt(1.2); this._up(); this.turn++; Object.assign(this, { phase: "less", years: 0 }); this.quiet.anchor = null; if (this.quiet.world) this.quiet.world.wait = null; this.quiet.follow(() => [30, -62 + 34 * clamp(this.years / LESS, 0, 1), this.core.fitted], 2.4);
+    const cv = (this.drops ||= el("canvas", { class: "trace", width: "640", height: "176", role: "img" })), g = cv.getContext("2d"), r = 80, k = r * Math.sqrt(0.05); g.clearRect(0, 0, 640, 176); g.fillStyle = OIL; for (const [x, q] of [[r + 4, r], [330, k]]) { g.beginPath(); g.arc(x, 88, q, 0, 7); g.fill(); } g.fillStyle = "#f3f6f7"; g.font = "30px Pelagos, Geologica, sans-serif"; g.textBaseline = "middle"; g.fillText("1970s", 2 * r + 18, 88); g.fillText("2010s", 330 + k + 14, 88); cv.setAttribute("aria-label", "Oil lost by tankers: in the 2010s one twentieth of that in the 1970s.");
+    this.say("It does not have to be so.", "Tankers lost about twenty times as much oil in the 1970s as in the 2010s, although more is carried today. The ships were changed, and the rules.", [cv, ["has anybody tried a spill?", () => this.trial()], ["from anywhere else", () => this.anywhere()]], "Tankers only. The oil of 2010 came from a well."); this.quiet.world?.ready(LESS);
+  }
+  // An experiment that was made: a side road, and from it on to the 72 hours.
+  async trial() { const turn = ++this.turn, d = await this.fates(); if (!this.on || turn !== this.turn || !d) return; this._up(); this._spare(d); this.deep = this.spare; this.spare = null; this.phase = "tried"; this.deep.tried(() => { this.core.melt(1.2); this._up(); this.here(); }); }
   // Made ready while the birds are counted: the card needs a tenth of a second for it, and that should not fall into the way there.
   _spare(d) { if (d && this.on) this.spare ||= new Fate(this.quiet, d); }
   _up() { this.deep?.close(); this.deep = null; }
@@ -238,6 +246,9 @@ export class GulfStory {
       if (run) { g.globalAlpha = 0.8 * (1 - k); ink.dot(lat, lon, { r: 4 + 15 * k, fill: null, ring: "#fff", width: 1.4 }); g.globalAlpha = 1; } ink.dot(lat, lon, { r: 3, fill: "#fff", ring: "#04060a" }); return;
     }
     if (this.phase === "anywhere") { const free = []; for (const p of this.past) { const q = ink.dot(...p.at, { r: 5, fill: "rgba(4,6,10,0.6)", ring: "#fff", width: 1.8 }); if (q && !core.mobile && !free.some((f) => Math.abs(f[1] - q[1]) < 17 && Math.abs(f[0] - q[0]) < 150) && free.push(q)) ink.text(`${p.name} ${p.year}`, q[0] + 10, q[1], { size: 12.5, color: "#dfe5e8" }); } return; }
+    if (this.phase === "less") {      // each spill in its year: a ring as large as its oil; the first of them, off Cornwall, stays lit
+      const year = 1964 + (60 * this.years) / (0.6 * LESS); for (const p of this.past) { const a = year - p.year; if (a < 0) continue; const k = Math.exp(-a / 5), r = 4 + 0.045 * Math.sqrt(p.tonnes ?? 2000), first = p.year === 1967, q = ink.dot(...p.at, { r: r * (1 + 0.7 * k), fill: `rgba(240,138,60,${0.14 + 0.5 * k})`, ring: OIL, width: 1.4 }); if (q && (first || k > 0.25)) { g.globalAlpha = first ? 1 : clamp(2 * k, 0, 1); const t = `${p.name} ${p.year}`, left = q[0] + r + 9 + ink.measure(t, 13.5) > innerWidth - 8; ink.text(t, q[0] + (left ? -r - 9 : r + 9), q[1], { size: 13.5, color: "#fff", align: left ? "right" : "left" }); g.globalAlpha = 1; } } return;
+    }
     if (!this.from) return; const all = this.runs ? this.runs.length : 0;
     // Coasts it touched: what a visitor let happen is magenta; the more of the starts, the heavier.
     for (const p of this.hits) { if (!this.runs && p.first > this.t) continue; const s = this.runs ? p.starts / all : clamp(p.n / this.hit.wet / 0.05, 0.2, 1); ink.dot(...p.at, { r: 2.4 + 4.4 * Math.sqrt(s), fill: `rgba(242,85,155,${0.45 + 0.5 * s})`, ring: "#04060a", width: 0.8 }); }

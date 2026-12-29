@@ -27,10 +27,10 @@ VISITS = {
     "open": [("", "__page.quiet.world.invited", "", ""), ("?desk", SEA, "__page.startSection({})", "!!__page.section"), ("?desk", SEA, TOOL.format("Sounding line"), "!!__pelagos.sound"),
              ("?desk", SEA, TOOL.format("Release lab"), "!!__pelagos.lab?.active"), ("?desk", SEA, "__pelagos.openCut([20, -70], [20, -40])", "!!__pelagos.cut?.active"), ("?desk", SEA, "__page.begin('adrift')", "!!__pelagos.lesson")]
             + [("?desk", SEA, f"__page.view('{v}')", "!document.getElementById('trouble').textContent") for v in ("wind", "error", "eddies", "hills", "seafloor", "level")],
-    "story": [(f"?shore={s}", f"!!{ACT}", "", "") for s in ("wave", "sea", "roof", "level")] + [(f"?shore=land&city={c}", f"!!{ACT}?.city", "", "") for c in ("amsterdam", "jakarta", "shanghai", "venice", "mumbai", "newyork")]
+    "story": [(f"?shore={s}", f"!!{ACT}", "", "") for s in ("wave", "plastic", "sea", "roof", "level", "last")] + [(f"?shore=land&city={c}", f"!!{ACT}?.city", "", "") for c in ("amsterdam", "jakarta", "shanghai", "venice", "mumbai", "newyork")]
              + [("sea-level/", "document.readyState === 'complete'", "", "")],
     "oil": [("?shore=oil", f"{ACT}?.phase === 'summer'", f"{ACT}.count()", f"{ACT}.phase === 'counted'"),
-            ("?shore=oil", f"{ACT}?.deep?.solo || ({ACT}?.phase === 'summer' && void {ACT}.count(), {ACT}?.phase === 'counted' && void {ACT}.below(), false)", f"{ACT}.deep.skip()", f"{ACT}.phase === 'tried'")],
+            ("?shore=oil", f"{ACT}?.deep?.solo || ({ACT}?.phase === 'summer' && void {ACT}.count(), {ACT}?.phase === 'counted' && void {ACT}.below(), false)", f"{ACT}.deep.skip()", f"{ACT}.phase === 'less'")],
     "travel": [(f"?shore=travel&at={k}", f"{ACT}?.phase === 'ask'", "", "") for k in range(1, 9)],
 }
 

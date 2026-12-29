@@ -5,8 +5,9 @@ import { Layers } from "../src/layers.js";
 import { DecodePool } from "../src/decode-pool.js";
 import { createContext } from "../src/gl.js";
 import { blur, Outlines } from "../src/veils.js";
+import { reading } from "../src/parts.js";
 import { cities, unpack, relief } from "../src/city.js";
-import { CITIES, TIDES, tides, TIDE, levelAt, toScale, fromScale, hypsometry } from "../src/climb.js";
+import { CITIES, ROUTE, ROOF, TIDES, tides, TIDE, levelAt, toScale, fromScale, hypsometry } from "../src/climb.js";
 
 export function registerWorldTests(test, { assert, close }) {
   const order = SCORE.map((s) => s.id);
@@ -14,7 +15,7 @@ export function registerWorldTests(test, { assert, close }) {
   test("world: left alone, the story goes through every scene once and ends", () => { const seen = new Set(), way = []; let at = "water"; while (at) { way.push(at); seen.add(at); at = after(at, seen); } assert(way.join() === order.join(), way.join()); });
   test("world: whoever goes his own way still meets every scene once", () => {
     for (const first of order) { const seen = new Set(), way = []; let at = first; while (at) { assert(!seen.has(at), `${at} twice after starting with ${first}`); way.push(at); seen.add(at); at = after(at, seen); } assert(way.length === order.length, `${way}`); }
-    assert(after("level", new Set(order)) === null, "no end");
+    assert(after("last", new Set(order)) === null && order.at(-1) === "last", "no end");
   });
   test("world: every light on the Earth leads into a scene, and every city is one of the journey", () => {
     for (const m of LANDMARKS) { assert(order.includes(m.go[0]), m.id); if (m.go[0] === "land") assert(CITIES.some((c) => c.id === m.go[1] && c.name === m.name), m.id); assert(Math.abs(m.at[0]) <= 90 && Math.abs(m.at[1]) <= 180, m.id); }
@@ -38,6 +39,9 @@ export function registerWorldTests(test, { assert, close }) {
   test("cities: six, with ground for each, and the lowest comes first", async () => {
     const d = await cities("../data/cities/index.json"), by = CITIES.map((c) => d.cities.find((x) => x.id === c.id)); assert(by.every(Boolean), "a city without ground"); const low = by.map((c) => c.lower["2"]); assert(low[0] === Math.max(...low), "the first is not the lowest");
     for (const c of by) { const k = Object.keys(c.lower).sort((a, b) => a - b).map((m) => c.lower[m]); assert(k.every((v, i) => !i || v >= k[i - 1]) && k[k.length - 1] <= 1, `${c.id}: ${k}`); }
+  });
+  test("cities: the story goes to three by itself, and every word of them, of the roof and of the sea stands long enough", () => {
+    assert(ROUTE.length === 3 && ROUTE.map((k) => CITIES[k]?.id).join() === "jakarta,shanghai,venice", ROUTE.join()); for (const [i, r] of ROOF.entries()) { const end = ROOF[i + 1]?.[0] ?? 43.5, need = reading(r[1], r[2]); assert(end - r[0] > need - 0.4, `${r[1]} ${end - r[0]} s for words that take ${need.toFixed(1)}`); }
   });
   test("Venice: the tides are those of the table", () => {
     assert(TIDES.town.length === 2025 - TIDES.from + 1 || TIDES.town.length === 2024 - TIDES.from + 1, `${TIDES.town.length} years`); assert(tides(2020, 2030, TIDES.sea, 2020) === 68 && tides(2020, 2030) === 3, "since the barrier");
@@ -73,7 +77,7 @@ export function registerWorldTests(test, { assert, close }) {
   });
 
   // A stage without a globe: scenes only have a name, and what a scene may say about itself. Entered without a city, the cities count as walked through.
-  const stage = (still = false) => { const went = [], quiet = { core: { still, cam: {}, S: {}, setPlaying() {} }, act: null, been: new Set(), page: { layout() {}, greet() {}, toStory() { quiet.world.start(); quiet.world.forward(); } }, early() {}, water() { went.push("water"); quiet.act = null; }, finale() { went.push("end"); quiet.act = null; }, enter(id, arg) { went.push(arg ? `${id}:${arg}` : id); const k = Math.max(0, CITIES.findIndex((c) => c.id === arg)); quiet.act = { name: id, k, whole: id !== "land" || !arg || k === CITIES.length - 1, rest: () => ({ id: "land", arg: CITIES[k + 1].id, label: `next: ${CITIES[k + 1].name}` }) }; return Promise.resolve(); } }; quiet.world = new World(quiet); quiet.away = () => { quiet.world.left(); quiet.act = null; }; const leave = quiet.away; return { quiet, world: quiet.world, went, leave }; };
+  const stage = (still = false) => { const went = [], quiet = { core: { still, cam: {}, S: {}, setPlaying() {} }, act: null, been: new Set(), page: { layout() {}, greet() {}, toStory() { quiet.world.start(); quiet.world.forward(); } }, early() {}, water() { went.push("water"); quiet.act = null; }, finale() { went.push("end"); quiet.act = null; }, enter(id, arg) { went.push(arg ? `${id}:${arg}` : id); const k = arg ? CITIES.findIndex((c) => c.id === arg) : ROUTE[0], on = CITIES[ROUTE[ROUTE.indexOf(k) + 1]]; quiet.act = { name: id, k, get whole() { return id !== "land" || !arg || (!on && !quiet.world.thread); }, rest: () => ({ id: "land", arg: on.id, label: `next: ${on.name}` }) }; return Promise.resolve(); } }; quiet.world = new World(quiet); quiet.away = () => { quiet.world.left(); quiet.act = null; }; const leave = quiet.away; return { quiet, world: quiet.world, went, leave }; };
   const press = (w) => { w.went = -1e4; w.forward(); };
   test("the opening: the Earth is free, nothing follows by itself, and the one button leads into the story", () => {
     const { world, went } = stage(); assert(world.free && !world.on && !world.on_.hidden && world.line.hidden && world.way().label === BEGIN && world.way().lit); world.ready(1); assert(!world.wait, "out here nothing is counted down"); for (let i = 0; i < 400; i++) { world.tick(0.1); world.outside(0.1); } assert(!went.length, "40 seconds alone, and still free");
@@ -96,14 +100,14 @@ export function registerWorldTests(test, { assert, close }) {
   });
   test("the thread: a place pressed on the globe is a visit, and leads back to the free Earth; the story keeps its place", () => {
     const { world, went, leave } = stage(); world.start(); world.visit("land", "venice"); assert(world.way().label === OUT && !world.begun, "before the story"); press(world); assert(world.free && !world.act && world.line.hidden && world.way().label === BEGIN, world.way().label);
-    world.go("wave"); world.seen.add("oil"); leave(); assert(world.free && world.way().label === BACK); world.visit("land", "venice"); assert(world.way().label === OUT, `in Venice: ${world.way().label}`); press(world); assert(world.at === "wave" && !world.seen.has("land"), "one city is not six"); press(world); assert(went.at(-1) === "sea" && !world.free, went.join());
-    world.go("land", "amsterdam"); leave(); world.visit("roof"); leave(); press(world); assert(went.at(-1) === "land:jakarta", went.join());
+    world.go("wave"); world.seen.add("oil"); leave(); assert(world.free && world.way().label === BACK); world.visit("land", "shanghai"); assert(world.way().label === OUT, `in Shanghai: ${world.way().label}`); press(world); assert(world.at === "wave" && !world.seen.has("land"), "one city is not all of them"); press(world); assert(went.at(-1) === "sea" && !world.free, went.join());
+    world.go("land", "jakarta"); leave(); world.visit("roof"); leave(); press(world); assert(went.at(-1) === "land:shanghai", went.join());
   });
   test("the thread: a scene left in the middle is taken up in the middle", async () => {
     const { world, quiet, went, leave } = stage(); world.go("oil"); quiet.act.progress = 0.4; leave(); assert(!world.seen.has("oil")); const enter = quiet.enter; let sought = null; quiet.enter = (...a) => { const p = enter(...a); quiet.act.seek = (x) => (sought = x); return p; }; press(world); await null; await null; assert(went.at(-1) === "oil" && sought === 0.4, `${went} ${sought}`);
   });
   test("the thread: it goes along to another page and back, and nonsense in the store is not believed", () => {
-    const was = sessionStorage.getItem("pelagos-story"); try { const a = stage().world; a.go("land", "new-york"); a.seen.add("oil"); a.keep(); const b = stage().world; assert(b.recall() && b.at === "land" && b.seen.has("oil") && b.seen.has("land") && b.begun && b.way().label === BACK && b._to().id === "roof", b.way().label); sessionStorage.setItem("pelagos-story", '{"at":"x","seen":["<b>"]}'); assert(!stage().world.recall()); sessionStorage.setItem("pelagos-story", "{"); assert(!stage().world.recall()); }
+    const was = sessionStorage.getItem("pelagos-story"); try { const a = stage().world; a.go("land", "venice"); a.seen.add("oil"); a.keep(); const b = stage().world; assert(b.recall() && b.at === "land" && b.seen.has("oil") && b.seen.has("land") && b.begun && b.way().label === BACK && b._to().id === "roof", b.way().label); sessionStorage.setItem("pelagos-story", '{"at":"x","seen":["<b>"]}'); assert(!stage().world.recall()); sessionStorage.setItem("pelagos-story", "{"); assert(!stage().world.recall()); }
     finally { if (was === null) sessionStorage.removeItem("pelagos-story"); else sessionStorage.setItem("pelagos-story", was); }
   });
 }

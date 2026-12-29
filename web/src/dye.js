@@ -172,7 +172,7 @@ export class Dye {
     gl.useProgram(p);
     setView(gl, u, view);
     gl.uniform1f(u.uMix, w); const space = (r.space ? r.space / R_KM : (r.km / R_KM) * Math.sqrt(Math.PI / this.n)) * pxPerRad, size = Math.min(64, Math.max(2.5 * px, 4 * space));
-    gl.uniform1f(u.uSize, size); gl.uniform1f(u.uInk, Math.min(0.75, Math.max(0.34, (0.5 * space) / px)));
+    gl.uniform1f(u.uSize, size); gl.uniform1f(u.uInk, (this.fade ?? 1) * Math.min(0.75, Math.max(0.34, (0.5 * space) / px)));      // fade: from 0, not there, to 1
     gl.uniform3fv(u.uIn, INKS[r.ink][0]); gl.uniform3fv(u.uOut, INKS[r.ink][1]);
     gl.bindVertexArray(this.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);

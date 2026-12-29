@@ -31,7 +31,7 @@ const pace = (v) => (v > 1.7 ? "faster than you walk" : v > 1.0 ? "as fast as yo
 const times = (x) => { const a = Math.abs(x); return a < 0.8 ? "more than half way round" : a < 1.2 ? "once round" : a < 1.8 ? "about one and a half times round" : a < 2.3 ? "about twice round" : a < 2.8 ? "more than two and a half times round" : `about ${Math.round(a)} times round`; };
 
 // The code of a scene. Called a little early by the story (world.js), so that nobody waits at a door.
-export const bring = (name) => (name === "wave" ? import("./tsunami.js") : name === "sea" ? import("./rising.js") : name === "oil" ? import("./gulf.js") : name === "travel" ? import("./travel.js") : import("./climb.js"));
+export const bring = (name) => (name === "wave" ? import("./tsunami.js") : name === "sea" ? import("./rising.js") : name === "oil" ? import("./gulf.js") : name === "plastic" ? import("./plastic.js") : name === "last" ? import("./last.js") : name === "travel" ? import("./travel.js") : import("./climb.js"));
 
 export class Quiet {
   constructor(page) {
@@ -196,7 +196,7 @@ export class Quiet {
   early(name) { bring(name).then((M) => M.warm?.()).catch(() => { /* asked for again when it is needed */ }); }
   async enter(name, arg = null) {
     const { core } = this; if (!this.on) return; core.melt(); if (this.act?.scene === name && this.act.enter) { this.act.enter(arg); return; } const turn = (this.turn_ = (this.turn_ || 0) + 1); this.leaving_ = true; this._drop(); this._up(); core.untilt(); if (name !== "oil") core.washDye(); this.tale = null; this.box.classList.remove("first"); document.body.classList.add("telling");
-    const M = await core.toLoad(() => bring(name)); if (turn !== this.turn_) return; this.leaving_ = false; if (!this.on) return; if (!M) { document.body.classList.remove("telling"); this.say("It cannot be shown here.", "This part of the page could not be loaded."); this.world.ready(8); return; } core.washDye(); const act = new (M.WaveStory || M.RisingStory || M.GulfStory || M.TravelStory || M.ClimbStory)(this, name); act.scene = name; this.act = act; this.world.at = name; this.world.come(); this.world.show(); this.page.layout(); await act.open(arg);
+    const M = await core.toLoad(() => bring(name)); if (turn !== this.turn_) return; this.leaving_ = false; if (!this.on) return; if (!M) { document.body.classList.remove("telling"); this.say("It cannot be shown here.", "This part of the page could not be loaded."); this.world.ready(8); return; } core.washDye(); const act = new (M.WaveStory || M.RisingStory || M.GulfStory || M.PlasticStory || M.LastStory || M.TravelStory || M.ClimbStory)(this, name); act.scene = name; this.act = act; this.world.at = name; this.world.come(); this.world.show(); this.page.layout(); await act.open(arg);
   }
   // The view goes where a scene wants it, as long as no hand is on the globe; some seconds after the last one it goes on. want(): [lat, lon, distance].
   follow(want, seconds = 0) { this.view = want; const { cam } = this.core; this.hands = cam.hands; if (want && seconds) this.core.flyTo(...want(), this.core.still ? 0.01 : seconds); }
@@ -213,13 +213,13 @@ export class Quiet {
   // The title changes with the clock: no handwriting each time. And a word that comes and goes under the hand.
   still(text) { setText(this.title, text); this.title.style.setProperty("--weight", "360"); }
   // Words that run with a clock: the buttons stay the same elements, or a finger would lose the one it is on.
-  clock(title, text, acts = [], fine = "") { const key = `clock|${acts.map((a) => a[0])}`; if (this.talk !== key) { this.say(title, text, acts, fine); this.talk = key; } this._new(text); this.still(title); setText(this.text, text); if (!this.was) setText(this.small, fine); }
+  clock(title, text, acts = [], fine = "") { const key = `clock|${acts.length}|${acts.map((a) => a[0])}`; if (this.talk !== key) { this.say(title, text, acts, fine); this.talk = key; } this._new(text); this.still(title); setText(this.text, text); if (!this.was) setText(this.small, fine); }
   whisper(text) { this.was ??= this.small.textContent; setText(this.small, text || this.was); if (!text) this.was = null; }
 
   // ---------------------------------------------------------------- leaving a place
   // Back to the first scene, with everything that was found; and the end of the story, which is the same place, all of it open.
   water() { this.away(false); this.presses = 0; this.press(FIRST); }
-  finale() { this.away(false); this.world.at = "level"; this.world.show(); this.say("One water.", "It carries for days, it strikes within hours, it climbs for lifetimes. Now it is yours."); }
+  finale() { this.away(false); this.world.at = "last"; this.world.show(); this.say("Enough to act on. Not enough to stop asking.", "One Earth, most of it hardly looked at. What would you like to know?"); this.core.home(14, -62); this.spun = this.core.cam.hands; this.spin = -62; }
   // Left by the visitor, everything unfolds around the Earth again.
   away(left = true) { const { core } = this; core.melt(); if (left && (this.act || this.world.thread)) this.world.left(); else if (left) { this.world.free = true; this.world.hush(); } this.turn_ = (this.turn_ || 0) + 1; this.world.wait = null; this.told_ = 0; this.adrift = false; this._drop(); this._up(); core.untilt(); core.washDye(); this.tale = null; core.setScene({ current: true }, { fresh: true }); core.setPlaying(true); this.page.layout(); core.home(); this._rest(); if (left) this.page.explore(); }
   // To the streets where the sea comes up: a page of its own (sea-level/).

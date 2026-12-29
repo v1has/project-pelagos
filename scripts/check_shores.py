@@ -81,7 +81,7 @@ class Walk:
 
     def oil(self):
         self.begin("oil"); self.phase("summer"); self.look("begun", "20 April 2010")
-        for s, name, words in ((20, "slick", "satellites"), (33, "shut", "Closed"), (46, "shore", "It reaches the land"), (60, "life", "each light is an animal")):
+        for s, name, words in ((18, "slick", "satellites"), (30, "shut", "Closed"), (43, "shore", "It reaches the land"), (56, "life", "each light is an animal")):
             self.to(s); self.look(name, words)
         self.to(73.3); self.phase("counted"); self.rest(); self.look("counted", "dead birds"); self.press("and the turtles?"); self.look("turtles", "turtles were found")
         self.c.eval("(__page.quiet.act.here(), true)"); self.phase("landed", wait=40); self.rest(); time.sleep(0.6); self.rest(); self.look("landed")
@@ -91,13 +91,13 @@ class Walk:
     def fate(self):
         """Where the oil went: the sea cut open, the wind in the visitor's hand, the North Sea, and on to the 72 hours, always by the one button."""
         act = "__page.quiet.act"; self.begin("oil"); self.phase("summer"); self.to(73.3); self.phase("counted"); self.rest(); self.leads("counted", "where did the oil go?"); self.press("where did the oil go?"); self.c.wait(f"{act}.phase === 'below' && {act}.deep?.solo", 20)
-        for s, name, words in ((3, "cut", "Each speck is one of them"), (15, "calm", "two models"), (25, "calm-end", "Without wind they are close"), (48, "two", "One leaves 58 of 100 parts afloat, the other 2"), (60, "which", "These runs cannot say")):
+        for s, name, words in ((3, "above", "What a satellite sees"), (17, "calm", "They nearly agree"), (33, "two", "64 of 100 parts"), (46, "which", "These runs cannot say"), (57, "fuel", "85 of 100 parts, or 9"), (68, "whom", "birds, turtles, coasts"), (78, "choose", "chemicals")):
             self.c.eval(f"({act}.deep.s = {s}, true)"); time.sleep(1.2); self.look(name, words)
-        self.leads("below", "has anybody tried it?"); self.c.eval(f"({act}.deep.s = {act}.deep.long - 0.1, true)"); self.c.wait(f"{act}.deep.over", 5); time.sleep(0.4); self.look("yours", "Another wind?"); self.press("light oil"); time.sleep(0.3); self.look("light", "58 of 100 parts are afloat")
+        self.leads("below", "does it have to be so?"); self.c.eval(f"({act}.deep.s = {act}.deep.long - 0.1, true)"); self.c.wait(f"{act}.deep.over", 5); time.sleep(0.4); self.look("yours", "fresh breeze"); self.press("heavy"); time.sleep(0.3); self.look("heavy", "are afloat"); self.press("light oil"); time.sleep(0.3); self.look("light", "58 of 100 parts are afloat")
         self.v.press(*self.c.eval("(() => { const r = document.querySelector('.blow input').getBoundingClientRect(); return [r.right - 3, r.y + r.height / 2]; })()")); time.sleep(1.5); self.look("strong", "3 of 100 parts are missing")
         if self.c.eval(f"{act}.deep.mine.wind") != 12:
             self.bad.append("the wind does not follow the hand")
-        self.press("has anybody tried it?"); self.c.wait(f"{act}.phase === 'tried' && {act}.deep.s > 0", 12)
+        self.press("does it have to be so?"); self.phase("less"); time.sleep(3); self.look("less", "twenty times as much"); self.press("has anybody tried a spill?"); self.c.wait(f"{act}.phase === 'tried' && {act}.deep.s > 0", 12)
         for s, name, words in ((8, "poured", "on purpose"), (19, "seen", "The oil drifts south"), (28, "blind", "no picture"), (35, "back", "turned round"), (47, "models", "OpenOil also lets waves")):
             self.c.eval(f"({act}.deep.s = {s}, true)"); time.sleep(1); self.look(name, words)
         self.c.eval(f"({act}.deep.s = {act}.deep.long - 0.1, true)"); self.c.wait(f"{act}.deep.over", 5); time.sleep(0.4); self.look("missed", "would have been closer"); self.leads("tried", "where would it go now?"); self.press("where would it go now?"); self.c.wait(f"{act}.deep === null && ['loading', 'running'].includes({act}.phase)", 10)
@@ -115,14 +115,34 @@ class Walk:
             for s, words in steps:
                 self.to(s); self.look(f"{city}-{s}", words)
 
+    def plastic(self):
+        """Every beat with its words, a place asked, another wind, and bottles from the visitor's own place."""
+        act = "__page.quiet.act"; self.begin("plastic"); self.phase("story")
+        for s, name, words in ((5, "lego", "nearly five million"), (18, "five", "Five things"), (30, "matter", "What it is made of"), (41, "mouths", "mouth of a river"), (51, "january", "January"), (61, "july", "turned"), (74, "gather", "no island"), (87, "nets", "who has looked"), (97, "calm", "A net takes"), (107, "wind", "misses nine of ten"), (119, "grown", "Algae"), (130, "asnow", "By 2050"), (140, "sea", "takes out what is there"), (150, "less", "where it begins"), (160, "bags", "It has begun")):
+            self.to(s); time.sleep(0.9); self.look(name, words)
+        self.c.eval(f"({act}._back(0), true)"); self.leads("plastic-things", "where does it come from?"); self.press("where does it come from?"); self.leads("plastic-from", "where does it go?"); self.press("where does it go?"); self.leads("plastic-where", "and beneath?"); self.press("and beneath?"); self.leads("plastic-beneath", "what would change it?"); self.press("what would change it?"); time.sleep(0.4); self.leads("plastic-source", "next: a wave")
+        self.to(87); self.c.wait("!__pelagos.cam.fly", 8); self.at(20, -60); self.look("asked", "has looked."); self.c.eval(f"({act}._back(166.5), true)"); self.c.wait(f"{act}.over", 6); time.sleep(0.4); self.press("another wind"); time.sleep(0.6); self.look("net", "of 100 pieces")
+        self.c.eval(f"({act}._pick(), true)"); time.sleep(0.5); self.rest(); self.look("from", "A hundred bottles"); self.at(24, -40); self.c.wait(f"{act}.hours >= 120", 40); self.look("parted", "After five days")
+
+    def last(self):
+        """The end, a place asked who measured there, and the Earth left open."""
+        act = "__page.quiet.act"; self.begin("last")
+        for s, name, words in ((6, "ask", "How much do we really know"), (15, "seen", "whole Earth in sunlight"), (28, "watched", "ten centimetres"), (39, "moves", "was computed"), (52, "points", "tide gauges"), (66, "deep", "sea floor"), (80, "one", "ozone")):
+            self.to(s); time.sleep(1.6); self.look(name, words)
+        self.c.eval(f"({act}.seek(0.58), true)"); self.c.wait(f"!__pelagos.cam.fly && {act}.places.length > 2000", 10); time.sleep(0.5)
+        self.v.press(*self.c.eval(f"(() => {{ for (const p of {act}.places) {{ const q = __pelagos.locate(...p.at); if (q && document.elementFromPoint(...q)?.id === 'globe') return q; }} }})()")); time.sleep(0.4); self.look("who")
+        if not self.c.eval(f"{act}.asked > 0"):
+            self.bad.append("a point pressed did not answer")
+        self.c.eval("(__page.quiet.world.end(), true)"); time.sleep(1.5); self.look("end", "Enough to act on"); self.leads("after", "explore the Earth"); self.press("explore the Earth"); self.free()
+
     def roof(self):
         self.begin("roof"); self.c.wait("__pelagos.tilt?.x > 0.95", 12)
-        for s, words in ((4, "Ganges"), (19, "stands up"), (27, "sea floor"), (39, "Lhasa")):
+        for s, words in ((4, "Ganges"), (17, "stands up"), (25, "sea floor"), (34, "Lhasa")):
             self.to(s); time.sleep(0.8); self.look(f"{s}", words)
 
     def level(self):
         self.begin("level")
-        for s, words in ((13, "Twenty thousand"), (29, "All the ice"), (55, "no such water")):
+        for s, words in ((12, "Twenty thousand"), (27, "All the ice"), (45, "no such water")):
             self.to(s); time.sleep(0.8); self.look(f"{s}", words)
         self.v.press(*self.c.eval("(() => { const b = [...document.querySelectorAll('#level .tick')].find(b => b.textContent === '1 000 m').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; })()")); time.sleep(2.5)
         self.look("by-hand", "no such water"); m = self.c.eval("__pelagos.S.flood")
@@ -193,9 +213,9 @@ class Walk:
         c = self.c; act = "__page.quiet.act"; again = "(async () => {{ const a = __page.quiet.act; while (a.wave.t < {0} * 3600) {{ a.wave.run(40); await new Promise(requestAnimationFrame); }} return true; }})()"
         self.begin("wave"); self.phase("guess"); self.rest(); self.leads("wave-asks", "let the water go"); self.waits("the question"); self.press("let the water go"); self.phase("running"); self.leads("wave-runs", "next: the sea itself")
         c.eval(again.format(23.9)); self.phase("after", wait=12); self.rest(); self.leads("wave-after", "next: the sea itself"); self.press("shake the floor somewhere else"); self.waits("where else?"); time.sleep(0.5); self.rest(); self.at(5, -160); self.phase("lifting", "running"); self.waits("a wave of one's own", False)
-        self.press("next: the sea itself"); c.wait(f"{act}?.name === 'sea' && {act}.phase === 'years'", 25); self.leads("sea-runs", "to today"); self.press("to today"); self.phase("all"); self.waits("the gauges"); self.leads("sea-all", "next: six cities")
+        self.press("next: the sea itself"); c.wait(f"{act}?.name === 'sea' && {act}.phase === 'years'", 25); self.leads("sea-runs", "to today"); self.press("to today"); self.phase("all"); self.waits("the gauges"); self.leads("sea-all", "next: cities by the sea")
         self.begin("oil"); self.phase("summer"); self.leads("oil-runs", "what was found"); self.press("what was found"); self.phase("counted"); self.leads("oil-counted", "where did the oil go?")
-        c.eval(f"({act}.anywhere(), true)"); self.waits("from where?"); self.leads("oil-anywhere", "next: a wave"); c.eval(f"({act}.pour([60, 90]), true)"); c.wait(f"{act}.phase === 'anywhere'", 30); time.sleep(0.2); self.waits("no data here")
+        c.eval(f"({act}.anywhere(), true)"); self.waits("from where?"); self.leads("oil-anywhere", "next: what does not go away"); c.eval(f"({act}.pour([60, 90]), true)"); c.wait(f"{act}.phase === 'anywhere'", 30); time.sleep(0.2); self.waits("no data here")
 
     def thread(self):
         """A city left, a detour to another, the instruments and back, a street and back: the story knows where it was."""
@@ -205,7 +225,7 @@ class Walk:
         c.eval(f"({act}.s = 0.8 * {act}.long, true)"); time.sleep(0.3)      # nearly all has been said: then it is the next city's turn
         self.press("explore"); self.free(); self.leads("back-from-desk", "back to the story"); self.press("back to the story"); c.wait(f"{act}?.k === 1 && {act}.phase === 'city'", 25)
         # Down into a street and back into the story.
-        c.goto(f"{self.url}?shore=land&city=new-york"); self.phase("city"); self.to(20); self.press("stand in a street"); room = "location.pathname.endsWith('/sea-level/') && window.__room?.W && document.body.classList.contains('ready')"
+        c.goto(f"{self.url}?shore=land&city=new-york"); self.phase("city"); c.eval("(['jakarta', 'shanghai', 'venice'].forEach((x) => __page.quiet.been.add(x)), true)"); self.to(20); self.press("stand in a street"); room = "location.pathname.endsWith('/sea-level/') && window.__room?.W && document.body.classList.contains('ready')"
         c.wait(room, 20); time.sleep(0.5); self.bad += [f"street: {f}" for f in c.eval(f"{FAULTS}({['#mast', '#ways button', '#towns button', '#left-out', '#said', '#from', '#on']})")]
         self.press("next: the highest land"); c.wait(f"window.__page && {act}?.name === 'roof'", 25)
         if not c.eval("__page.quiet.world.seen.has('land')"):
@@ -257,7 +277,7 @@ def main() -> int:
             continue
         with Chrome(a.angle) as c:
             c.call("Emulation.setDeviceMetricsOverride", width=w, height=h, deviceScaleFactor=2 if touch else 1, mobile=touch); c.call("Emulation.setTouchEmulationEnabled", enabled=touch, maxTouchPoints=5)
-            for story in ("world", "way", "thread", "travel", "travel2", "wave", "oil", "fate", "sea", "land", "roof", "level"):
+            for story in ("world", "way", "thread", "travel", "travel2", "wave", "oil", "fate", "plastic", "last", "sea", "land", "roof", "level"):
                 if a.story not in ("", story):
                     continue
                 c.events.clear(); t = time.monotonic(); walk = Walk(c, Visitor(c, touch), f"http://127.0.0.1:{srv.server_port}/", f"{w}x{h}-{story}", a.shots)

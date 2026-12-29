@@ -195,7 +195,7 @@ async function main() {
   const q = new URLSearchParams(location.search), want = openLink(core), linked = [...q.keys()].some((k) => !["autorot", "on"].includes(k)), back = q.has("on") || performance.getEntriesByType("navigation")[0]?.type === "back_forward";
   // Whoever comes with an address that asks for something gets it; everybody else sees the Earth open.
   // ?voyage=3: the old address of the journey's third place.
-  const shore = q.has("voyage") ? "travel" : ["water", "oil", "wave", "sea", "land", "roof", "level", "travel"].includes(q.get("shore")) ? q.get("shore") : null;      // ?shore=wave: straight into a scene of the story; &city=venice
+  const shore = q.has("voyage") ? "travel" : ["water", "oil", "plastic", "wave", "sea", "land", "roof", "level", "last", "travel"].includes(q.get("shore")) ? q.get("shore") : null;      // ?shore=wave: straight into a scene of the story; &city=venice
   const plain = (!linked || shore); if (plain) { cam.lon = -57; if (back) page.quiet.world.recall(); if (q.has("on")) history.replaceState(history.state, "", shore ? `?shore=${shore}` : location.pathname); }      // from a street (sea-level/): the story knows where it was
   if (shore) page.quiet.start(); else if (!linked) { view("currents"); if (!back) fold.shut(true); } nameTravel();
   $("status").hidden = true; body.classList.add("ready"); arrange(); core.start();

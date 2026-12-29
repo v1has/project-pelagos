@@ -12,7 +12,7 @@ export function registerFateTests(test, { assert, close }) {
 
   test("fate: every speck stands where the model has it", async () => {
     const d = await load();
-    for (const oil of ["light", "bunker"]) for (const m of TWO) for (const w of WINDS) for (const [i, h] of [24, 48, 72].entries()) {
+    for (const oil of ["light", "medium", "heavy", "bunker"]) for (const m of TWO) for (const w of WINDS) for (const [i, h] of [24, 48, 72].entries()) {
       const p = partsAt(d.ageing.oils[oil][m][w], h), n = count(p), r = d.ageing.oils[oil][m][w][i]; close(p.top, r[0], 1e-9, "afloat"); close(n[AIR], 1000 * r[1], 1.01, `${oil} ${m} ${w} ${h} air`); close(n[TOP], 1000 * r[0], 1.01, "afloat"); close(n[DEEP], 1000 * r[2], 1.01, "mixed in"); assert(n[LOST] <= 1000 * p.lost + 1, "lost");
     }
     const p = partsAt(d.ageing.oils.light.gnome[8], 0); assert(count(p)[TOP] === SPECKS, "at first all of it floats"); close(partsAt(d.ageing.oils.light.openoil[8], 12).top, (1 + d.ageing.oils.light.openoil[8][0][0]) / 2, 1e-9, "evenly between two times");
@@ -35,9 +35,9 @@ export function registerFateTests(test, { assert, close }) {
   });
   test("fate: every word stands long enough to be read, and does not change while it is read", async () => {
     const d = await load(); for (const [beats, said] of [[BELOW, saidBelow], [TRY, saidTried]]) for (const [i, b] of beats.entries()) {
-      const [title, text, small] = said(b, d), known = i && said(beats[i - 1], d)[2] === small, need = reading(title, text, known ? "" : small); assert(title && text && small, b.id); assert(i === beats.length - 1 || b.sec > need - 0.4, `${b.id}: ${b.sec} s for words that take ${need.toFixed(1)}`); assert(!/\d+ hours|\d\d:\d\d/.test((beats === TRY ? "" : title) + text), `${b.id}: a clock in the words`); if (beats === TRY) assert(saidTried(b, d, b.h[1])[1] === text, `${b.id}: the words change with the hour`);
+      const [title, text, small] = said(b, d), known = i && said(beats[i - 1], d)[2] === small, need = reading(title, text, known ? "" : small); assert(title && text && (small || beats === BELOW), b.id); assert(i === beats.length - 1 || b.sec > need - 0.4, `${b.id}: ${b.sec} s for words that take ${need.toFixed(1)}`); assert(!/\d+ hours|\d\d:\d\d/.test((beats === TRY ? "" : title) + text), `${b.id}: a clock in the words`); if (beats === TRY) assert(saidTried(b, d, b.h[1])[1] === text, `${b.id}: the words change with the hour`);
     } assert(LEAD.below > 4 && LEAD.tried > 4, "the first words");
-    let was = -1; for (let s = 0; s < 62; s += 0.25) { const q = at(TRY, s); if (q.b.id === "models" && was > 13) was = 0; assert(q.h >= was - 1e-9 && q.h >= FIRST_H && q.h <= LAST_H, `the day runs back at ${s}`); was = q.h; } assert(at(BELOW, 32.5).h === 0 && at(BELOW, 32.5).b.id === "blow", "the wind waits until it has been said");
+    let was = -1; for (let s = 0; s < 62; s += 0.25) { const q = at(TRY, s); if (q.b.id === "models" && was > 13) was = 0; assert(q.h >= was - 1e-9 && q.h >= FIRST_H && q.h <= LAST_H, `the day runs back at ${s}`); was = q.h; } assert(at(BELOW, 22.8).h === 0 && at(BELOW, 22.8).b.id === "blow", "the wind waits until it has been said");
   });
   test("fate: both blocks look equally large, and stay in their room", () => {
     const gl = createContext(document.createElement("canvas")), b = new Blocks(gl), r = { x: 400, y: 80, w: 900, h: 600 }; for (const t of [0, 6.8, 20.5]) { b.place(r, t); const wide = [0, 1].map((k) => { const P = [-0.5, 0.5].flatMap((x) => [-DEPTH, 0, 0.7 * SKY].flatMap((y) => [-WIDE / 2, WIDE / 2].map((z) => b.project(k, [x, y, z])))); for (const [x, y] of P) assert(x > r.x - 2 && x < r.x + r.w + 2 && y > r.y - 2 && y < r.y + r.h + 2, `out of the room: ${x}, ${y}`); return Math.max(...P.map((p) => p[0])) - Math.min(...P.map((p) => p[0])); }); close(wide[0] / wide[1], 1, 0.06, "neither is larger"); } b.dispose();

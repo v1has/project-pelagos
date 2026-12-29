@@ -1,7 +1,7 @@
 // The journey over land: from cities that lie at or under the sea, up to the highest plateau, and then a sea that can be set to any height.
 //
-// land: six cities, one after the other, each with its own reason and its own picture. The order goes by the ground, lowest first, and is no
-// ranking of danger: what holds the water back, and how much there is to lose, no height can say. roof: from the mouth of the Ganges up to
+// land: six cities, each with its own reason and its own picture. The story by itself goes to three of them (ROUTE): a ground that sinks, one that
+// was stopped from sinking, one that shuts its gates. The others are lights on the Earth, and side roads at the end. The order is no ranking of danger: what holds the water back, and how much there is to lose, no height can say. roof: from the mouth of the Ganges up to
 // Lhasa. level: a thought experiment on the whole planet, with the two marks nature itself has set or could set, and everything past them.
 //
 // What may be said, and why: docs/experiments/world-plan.md. Ground is spoken of in whole metres ("lies lower than"), never as
@@ -28,12 +28,12 @@ export const CITIES = [
     keys: [[0, { x: 0, y: 1, bearing: 12, lean: 26, far: 30 }], [6, { x: 0, y: 1, bearing: 20, lean: 44, far: 21 }], [15, { x: -0.5, y: 0.5, bearing: 48, lean: 80, far: 11 }], [23, { x: 0, y: 0.5, bearing: 74, lean: 70, far: 14 }], [31, { x: 0, y: 0, bearing: 92, lean: 48, far: 22 }]],
     words: [[0, "Amsterdam.", "Every light is a street."], [6, "Up here is the sea.", "The sheet of water stands as high as the sea does. The streets are beneath it."], [15, "They live lower than the sea.", (c) => `${Math.round(100 * c.lower(0))} of every 100 patches of land in this picture lie lower than the sea.`], [23, "It is dry because people keep it dry.", "Dykes stand around it, and pumps lift the water out, day and night.", FINE]],
     set(c, s) { c.level = -9 + 9 * up(s, 6, 13); c.sheet = up(s, 6, 9); c.tall = 0.05 + 0.03 * up(s, 5, 14); c.floor = -6; c.dim = 1 - 0.25 * up(s, 8, 14); }, hold: ["take the dykes away", 0, (c) => `Blue would be under water: ${Math.round(100 * c.lower(0))} of 100 patches.`] },
-  { id: "jakarta", name: "Jakarta", at: [-6.155, 106.825], long: 33, from: [0.5, 0.7],
+  { id: "jakarta", name: "Jakarta", at: [-6.155, 106.825], long: 31, from: [0.5, 0.7],
     keys: [[0, { x: 0, y: 0, bearing: 0, lean: 18, far: 31 }], [7, { x: -2, y: 3.6, bearing: -14, lean: 58, far: 15 }], [18, { x: -3.6, y: 4.6, bearing: -34, lean: 66, far: 10 }], [26, { x: -1, y: 2, bearing: -24, lean: 46, far: 19 }], [33, { x: 0, y: 0, bearing: -10, lean: 40, far: 25 }]],
     words: [[0, "Jakarta.", "Here the land goes to meet the sea."], [7, "The ground is sinking.", "In the worst places by as much as four metres within about four decades."], [13.8, "The sea comes up by millimetres a year.", "This ground sinks by about three and a half centimetres, on average, mostly because water is pumped out from under it."], [24, "So a wall was built.", (c) => `Some 20 kilometres of it since 2014. Blue: ground lower than two metres above the sea, ${Math.round(100 * c.lower(2))} of 100 patches here.`, FINE]],
     set(c, s) { c.level = 2; c.mark = up(s, 23, 26); c.tall = 0.05; c.floor = -2; },
     ink(ink, c, s) { post(ink, c, [-6.1125, 106.795], up(s, 7.5, 9) * (1 - up(s, 23, 24.5)), (g, x, y, k) => { const m = 34, fall = 4 * up(s, 9, 15); person(g, x + 26, y, 1.7 * m, k); line(g, x, y, x, y - 4.6 * m); for (let i = 0; i <= 4; i++) { line(g, x - 5, y - i * m, x, y - i * m); label(ink, `${i} m`, x - 9, y - i * m, "right"); } const top = y - fall * m; g.strokeStyle = "#fff"; g.setLineDash([5, 4]); line(g, x - 2, top, x + 62, top); g.setLineDash([]); if (fall > 0.3) label(ink, "the ground was here", x + 68, top, "left"); label(ink, "the ground today", x + 68, y - 2, "left"); g.lineWidth = 2; line(g, x - 26, y, x + 62, y); }); } },
-  { id: "shanghai", name: "Shanghai", at: [31.225, 121.49], long: 29.5, from: [0.5, 0.52],
+  { id: "shanghai", name: "Shanghai", at: [31.225, 121.49], long: 27, from: [0.5, 0.52],
     keys: [[0, { x: 0, y: 0, bearing: 24, lean: 10, far: 34 }], [7, { x: -1.5, y: 0, bearing: 30, lean: 34, far: 24 }], [18.2, { x: -2.5, y: 0.6, bearing: 66, lean: 70, far: 14 }], [29.5, { x: 0, y: 0, bearing: 96, lean: 40, far: 26 }]],
     words: [[0, "Shanghai.", "It sank too, and earlier."], [7, "A bowl under the old city.", "By 1965 the middle had gone down by as much as 2.6 metres, for the same reason: wells. Blue: ground lower than two metres above the sea."], [18.2, "Then it almost stopped.", "Fewer wells, and water was put back into the ground. In 1965 it sank by 38 millimetres a year, since then by 7 or less.", FINE]],
     set(c, s) { c.level = 2; c.mark = 0.9 * up(s, 7, 11); c.tall = 0.04 + 0.08 * up(s, 7, 15); c.floor = 0; } },
@@ -53,6 +53,9 @@ export const CITIES = [
     set(c, s) { c.level = 2; c.mark = 0.8 * up(s, 18, 21); c.tall = 0.02; c.floor = 0; }, street: true,
     ink(ink, c, s) { post(ink, c, [40.7006, -74.0142], up(s, 7, 8.5) * (1 - up(s, 16.5, 18)), (g, x, y, k) => { const m = 78, h = 0.49 * up(s, 8.5, 15); g.fillStyle = "rgba(90,175,255,0.35)"; g.fillRect(x, y - h * m, 78, h * m); g.strokeStyle = "#8fd0ff"; line(g, x, y - h * m, x + 78, y - h * m); g.strokeStyle = "#fff"; person(g, x + 40, y, 1.7 * m, k); g.lineWidth = 1.5; line(g, x, y, x, y - 2 * m); line(g, x - 14, y, x + 78, y); label(ink, `${Math.round(100 * h)} cm`, x + 84, y - h * m, "left"); label(ink, `${Math.round(1856 + 168 * up(s, 8.5, 15))}`, x - 8, y - 2 * m, "right"); }); } },
 ];
+
+// Where the story goes by itself.
+export const ROUTE = ["jakarta", "shanghai", "venice"].map((id) => CITIES.findIndex((c) => c.id === id));
 
 // Small drawings at the height of a person, standing where they are true. Lines only: they are drawings, not measurements of that very spot.
 const line = (g, a, b, c, d) => { g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); }, label = (ink, t, x, y, align) => ink.text(t, x, y, { size: 13.5, color: "#fff", align });
@@ -74,15 +77,16 @@ function bars(ink, year, W, H, show) {
 
 // ------------------------------------------------------------------ up from the shore to the plateau
 // [second, latitude, longitude, looking towards, lean, distance]
-const WAY = [[0, 21.6, 90.2, -28, 48, 0.3], [9.5, 24.2, 87.8, -40, 60, 0.2], [17.5, 26.2, 86.4, 10, 70, 0.17], [25, 28.0, 86.9, 26, 68, 0.15], [36.5, 29.6, 90.6, 58, 62, 0.2], [46.5, 31.6, 89.0, 96, 46, 0.36]];
+const WAY = [[0, 21.6, 90.2, -28, 48, 0.3], [9, 24.2, 87.8, -40, 60, 0.2], [15.5, 26.2, 86.4, 10, 70, 0.17], [21.5, 28.0, 86.9, 26, 68, 0.15], [31.5, 29.6, 90.6, 58, 62, 0.2], [39, 31.6, 89.0, 96, 46, 0.36]];
 // The river, drawn through the cities on its banks; and the two heights that a grid of 25 km cannot show, as they were surveyed.
-const GANGES = [[29.95, 78.17], [28.8, 78.2], [27.1, 79.9], [26.47, 80.37], [25.43, 81.88], [25.3, 83.02], [25.75, 84.2], [25.62, 85.15], [25.38, 86.47], [25.25, 87.0], [24.8, 87.92], [24.1, 88.9], [23.8, 89.75], [23.25, 90.6], [22.4, 90.85]], ALONG = [["Kanpur", 26.47, 80.37], ["Varanasi", 25.3, 83.02], ["Patna", 25.62, 85.15], ["Dhaka", 23.76, 90.4]], TOPS = [[24, 36.5, 27.988, 86.925, "8 849 m", "Everest"], [36.5, 99, 29.65, 91.13, "3 650 m", "Lhasa"]];
+const GANGES = [[29.95, 78.17], [28.8, 78.2], [27.1, 79.9], [26.47, 80.37], [25.43, 81.88], [25.3, 83.02], [25.75, 84.2], [25.62, 85.15], [25.38, 86.47], [25.25, 87.0], [24.8, 87.92], [24.1, 88.9], [23.8, 89.75], [23.25, 90.6], [22.4, 90.85]], ALONG = [["Kanpur", 26.47, 80.37], ["Varanasi", 25.3, 83.02], ["Patna", 25.62, 85.15], ["Dhaka", 23.76, 90.4]], TOPS = [[20.5, 31.5, 27.988, 86.925, "8 849 m", "Everest"], [31.5, 99, 29.65, 91.13, "3 650 m", "Lhasa"]];
 const smooth = (p) => p.flatMap((q, i) => { if (i === p.length - 1) return [q]; const a = p[Math.max(0, i - 1)], b = p[i + 1], c = p[Math.min(p.length - 1, i + 2)]; return [0, 0.25, 0.5, 0.75].map((t) => [0, 1].map((k) => 0.5 * (2 * q[k] + (b[k] - a[k]) * t + (2 * a[k] - 5 * q[k] + 4 * b[k] - c[k]) * t * t + (3 * q[k] - a[k] - 3 * b[k] + c[k]) * t * t * t))); }), RIVER = smooth(GANGES);
-export const ROOF = [[0, "The mouth of the Ganges.", "More than a hundred million people live on the mud that the river has brought. Hardly any of it is higher than a house."], [9.5, "Up the river.", "The plain rises so slowly that a thousand kilometres inland it is little more than a hundred metres high."], [17.5, "Then the Earth stands up.", "India pushes under Asia, by some centimetres a year."], [24, "The highest rock on Earth was sea floor.", "The top of Everest, 8 849 metres up, is limestone. There are shells of sea animals in it, some 450 million years old."], [36.5, "Lhasa, 3 650 metres.", "No ice on Earth holds enough water to come anywhere near this place. So how much water would it take?"]];
+export const ROOF = [[0, "The mouth of the Ganges.", "More than a hundred million people live on the mud it has brought, hardly anywhere higher than a house."], [9, "Up the river.", "A thousand kilometres inland the plain is little more than a hundred metres high."], [15.5, "Then the Earth stands up.", "India pushes under Asia, by some centimetres a year."], [20.5, "The highest rock on Earth was sea floor.", "The top of Everest is limestone, with shells of sea animals in it, some 450 million years old."], [31.5, "Lhasa, 3 650 metres.", "No ice on Earth holds enough water to come anywhere near this place. So how much water would it take?"]];
 
 // ------------------------------------------------------------------ the sea at any height
 // [second, metres, latitude, longitude, distance as a share of the whole Earth]
-export const TIDE = [[0, 0, 12, 105, 0.8], [3, 0, 8, 108, 0.55], [9, -130, 4, 110, 0.5], [15, -130, 8, 112, 0.55], [19, 0, 30, 60, 0.8], [25, 70, 46, 12, 0.5], [32, 70, 30, 100, 0.6], [35, 70, 27, 92, 0.6], [44, 1000, 28, 90, 0.7], [52, 4500, 31, 88, 0.62], [59, 4500, 32, 88, 0.55], [67, 0, 24, -40, 1], [71, 0, 24, -50, 1]];
+const DOWN = 48;      // from here on the water sinks back
+export const TIDE = [[0, 0, 12, 105, 0.8], [2, 0, 8, 108, 0.6], [7, -130, 4, 110, 0.5], [14, -130, 8, 112, 0.55], [18, 0, 30, 60, 0.8], [23, 70, 46, 12, 0.5], [29, 70, 30, 96, 0.6], [30.5, 70, 27, 92, 0.6], [37, 1000, 28, 90, 0.7], [43, 4500, 31, 88, 0.62], [DOWN, 4500, 32, 88, 0.55], [53.5, 0, 22, 84, 1], [55, 0, 18, 82, 1.1]];
 export const MARKS = [[-130, "the last ice age"], [0, "today"], [70, "all ice melted"], [1000, "1 000 m"], [4500, "Tibet"], [8849, "Everest"]];
 const track = (rows, s) => { let i = 1; while (i < rows.length - 1 && rows[i][0] < s) i++; const a = rows[i - 1], b = rows[i], x = clamp((s - a[0]) / (b[0] - a[0]), 0, 1); return [a, b, x]; };
 export function levelAt(s) { const [a, b, x] = track(TIDE, s), e = ease(x), q = b[1] * a[1] >= 0 && Math.max(a[1], b[1]) > 300 ? (Math.max(a[1], 1) ** (1 - e)) * Math.max(b[1], 1) ** e : a[1] + (b[1] - a[1]) * e; return a[1] === b[1] ? a[1] : q; }
@@ -102,19 +106,21 @@ export class ClimbStory {
   say(...a) { this.quiet.say(...a); }
   get list() { return CITIES; }
   get place() { return this.name === "land" ? CITIES[this.k] : null; }
-  // Six cities are one scene (world.js): seen when the last is; left before, it goes on with the next one.
-  get whole() { return this.name !== "land" || this.k === CITIES.length - 1; }
+  // The cities are one scene (world.js): seen when the last of the way is; left before, it goes on with the next one.
+  get whole() { const { been, world } = this.quiet; return this.name !== "land" || (this._on() === null && (!world.thread || ROUTE.every((k) => been.has(CITIES[k].id)))); }
+  // The next city of the way, from the one we are in; from a side road, the first of them that has not been seen.
+  _on() { const i = ROUTE.indexOf(this.k), been = this.quiet.been; return i >= 0 ? ROUTE[i + 1] ?? null : ROUTE.find((k) => !been.has(CITIES[k].id)) ?? null; }
   // Where the story goes on after somebody has left: in this city, if its words were not all said; else in the next.
-  rest() { const c = CITIES[this.k + (this.s < 0.7 * this.long ? 0 : 1)] ?? CITIES[this.k]; return { id: "land", arg: c.id, label: `next: ${c.name}` }; }
+  rest() { const on = this._on(), c = CITIES[this.s < 0.7 * this.long || on === null ? this.k : on]; return { id: "land", arg: c.id, label: `next: ${c.name}` }; }
 
   async open(arg) {
     const { core } = this; this.on = true; core.setPlaying(false); core.setPicked(null); this.lights = new Lights(core.gl); this.lights.load();
     core.setGuest({ tap: (ll, x, y) => this.press(ll, x, y), frame: (dt) => this.step(dt), draw: (view, scale, px) => this.draw(view, px), solo: () => this.shown > 0.995 && this.city.c });
-    if (this.name === "land") { core.setScene({}, { fresh: true }); return this.go(Math.max(0, CITIES.findIndex((c) => c.id === arg))); }
+    if (this.name === "land") { core.setScene({}, { fresh: true }); const k = CITIES.findIndex((c) => c.id === arg); return this.go(k < 0 ? ROUTE[0] : k); }
     try { await core.loadLayers(["ground"]); const g = core.layers?.get("ground"); if (!g) throw new Error("no ground"); this.ground = g; } catch (e) { console.warn(e); if (this.on) this.say("It cannot be shown here.", "The heights of the Earth could not be loaded.", []); if (this.on) this.quiet.world.ready(8); return false; } if (!this.on) return false;
     return this.name === "roof" ? this.roof() : this.level();
   }
-  enter(arg) { const k = CITIES.findIndex((c) => c.id === arg); if (this.name === "land" && k >= 0) this.go(k); else if (this.name === "land") this.go(0); else if (this.name === "roof") this.roof(); else this.level(); }
+  enter(arg) { const k = CITIES.findIndex((c) => c.id === arg); if (this.name === "land" && k >= 0) this.go(k); else if (this.name === "land") this.go(ROUTE[0]); else if (this.name === "roof") this.roof(); else this.level(); }
   close() {
     const { core } = this; this.on = false; this.turn++; if (this.city.c && this.shown > 0.3) { core.cam.lat = this.city.c.at[0]; core.cam.lon = this.city.c.at[1]; core.cam.dist = 1.08; } if (core.cam.pose === this.hand) core.cam.pose = null; core.S.flood = null; core.S.tall.floor = this.tall0 ?? core.S.tall.floor; this.scale?.remove(); if (core.tilt) core.untilt(); if (core.guest) core.setGuest(null); this.city.dispose(); this.lights.dispose?.(); document.body.classList.remove("city", "level");
   }
@@ -147,7 +153,7 @@ export class ClimbStory {
   // Where the eye is at a second of the scene.
   at(s) { const [a, b, x] = track(this.place.keys, s), e = ease(x), v = {}; for (const k in b[1]) v[k] = a[1][k] + (b[1][k] - a[1][k]) * e; v.far *= this.wide || 1; return v; }
   words() {
-    const { place: c, city, quiet } = this, own = c.say?.(this.s); if (own) { quiet.clock(own[0], own[1], [], own[2]); return; } let w = c.words[0]; for (const q of c.words) if (this.s >= q[0] && q[1]) w = q; const key = `${c.id}${w[0]}`; if (key === this.told) return; this.told = key; const last = w === c.words.at(-1), acts = last && c.hold ? [this.holder(c)] : last && c.street ? [["stand in a street", () => quiet.toTown({ id: "new-york" })]] : [];
+    const { place: c, city, quiet } = this, own = c.say?.(this.s); if (own) { quiet.clock(own[0], own[1], [], own[2]); return; } let w = c.words[0]; for (const q of c.words) if (this.s >= q[0] && q[1]) w = q; const key = `${c.id}${w[0]}`; if (key === this.told) return; this.told = key; const last = w === c.words.at(-1), acts = last && c.hold ? [this.holder(c)] : last && c.street ? [["stand in a street", () => quiet.toTown({ id: "new-york" })]] : last && c.id === "venice" && !quiet.world.thread ? CITIES.map((q, k) => [q.name, () => this.go(k)]).filter((q, k) => !ROUTE.includes(k)) : [];
     this.say(w[1], typeof w[2] === "function" ? w[2](city) : w[2], acts, w[3] || "");
   }
   // As long as the hand is on it, what holds the water back is gone. In magenta: it did not happen.
@@ -155,14 +161,14 @@ export class ClimbStory {
     const b = el("button", { class: "hold" }, c.hold[0]), set = (v) => { if (this.held === v) return; this.held = v; b.classList.toggle("on", v); b.setAttribute("aria-pressed", `${v}`); this.quiet.whisper(v ? c.hold[2](this.city) + " A thought experiment: water would need time and a way in." : ""); };
     b.addEventListener("pointerdown", (e) => { try { b.setPointerCapture(e.pointerId); } catch { /* synthetic */ } set(true); }); for (const n of ["pointerup", "pointercancel", "lostpointercapture", "blur"]) b.addEventListener(n, () => set(false)); b.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); e.stopPropagation(); if (!e.repeat) set(true); } }); b.addEventListener("keyup", () => set(false)); b.addEventListener("contextmenu", (e) => e.preventDefault()); return b;
   }
-  _city() { return this.name === "land" && !this.quiet.world.thread && this.k < CITIES.length - 1 ? `next: ${CITIES[this.k + 1].name}` : ""; }
+  _city() { return this.name === "land" && !this.quiet.world.thread && this._on() !== null ? `next: ${CITIES[this._on()].name}` : ""; }
   way() { if (this.trip && this.trip.x < 0.8) return [`down to ${this.place.name}`, () => { if (this.trip) this.trip.sec = Math.min(this.trip.sec, 2.4); }]; const t = this._city(); return t ? [t, () => this.next()] : null; }
-  next() { if (this.k < CITIES.length - 1 && !this.quiet.world.thread) this.go(this.k + 1); else this.quiet.world.next(); }
+  next() { const on = this._on(); if (on !== null && !this.quiet.world.thread) this.go(on); else this.quiet.world.next(); }
 
   // ---------------------------------------------------------------- the clock of all three
   get long() { return this.name === "land" ? this.place.long : this.name === "roof" ? WAY.at(-1)[0] : TIDE.at(-1)[0]; }
-  get progress() { const x = clamp(this.s / this.long, 0, 1); return this.name === "land" ? (this.k + Math.min(x, 0.98)) / CITIES.length + (this.k === CITIES.length - 1 && x >= 1 ? 0.02 : 0) : x; }
-  seek(x) { if (this.name === "land") { const k = Math.min(CITIES.length - 1, Math.floor(x * CITIES.length)); if (k !== this.k) this.go(k); else if (this.phase === "city") { this.s = (x * CITIES.length - k) * this.long; this.told = ""; } return; } this.s = x * this.long; this.told = ""; this.free = null; }
+  get progress() { const x = clamp(this.s / this.long, 0, 1); if (this.name !== "land") return x; const i = ROUTE.indexOf(this.k), n = ROUTE.length; return i < 0 ? (this._on() === null ? 1 : ROUTE.indexOf(this._on()) / n) : x >= 1 && i === n - 1 ? 1 : (i + Math.min(x, 0.98)) / n; }
+  seek(x) { if (this.name === "land") { const n = ROUTE.length, i = Math.min(n - 1, Math.floor(x * n)); if (ROUTE[i] !== this.k) this.go(ROUTE[i]); else if (this.phase === "city") { this.s = (x * n - i) * this.long; this.told = ""; } return; } this.s = x * this.long; this.told = ""; this.free = null; }
   step(dt) {
     if (!this.on) return; const { core, quiet, city } = this, still = core.still; this.night = this.name === "land" ? Math.min(1, this.night + dt * 0.8) : 0; const idle = quiet.world.idle, run = !quiet.paused && !this.held && dt > 0;
     if (this.name === "land") {
@@ -170,7 +176,7 @@ export class ClimbStory {
       if (!this.mine || idle > 7) { const want = this.at(still ? this.place.words.map((w) => w[0]).find((t) => t > this.s) ?? this.long : this.s), e = this.mine ? 1 - Math.exp(-dt * 1.1) : still ? 1 : 1 - Math.exp(-dt * 2.4); for (const q in want) city.view[q] += (want[q] - city.view[q]) * e; if (this.mine && Math.abs(want.far - city.view.far) < 0.02 * want.far) this.mine = false; } this.words(); if (this.s >= this.long && !quiet.world.wait) quiet.world.ready(this.place.hold || this.place.street ? 9 : 3, () => this.next(), this._city()); return;
     }
     if (!this.phase) return;      // the heights are still on their way
-    if (this.name === "roof") { if (run) this.s = Math.min(this.long, this.s + dt * (still ? 9 : 1)); this._climb(dt); return; }
+    if (this.name === "roof") { if (run) this.s = Math.min(this.long, this.s + dt); this._climb(dt); return; }
     this._sea(dt, idle, run);
   }
 
@@ -181,7 +187,7 @@ export class ClimbStory {
   _wide() { return innerWidth < innerHeight ? 1.7 : 1; }
   height(lat, lon) { const { d, grid: g, scales } = this.ground, r = clamp((lat - g.lat0) / g.dlat, 0, g.nlat - 1.001), c = (((lon - g.lon0) / g.dlon) % g.nlon + g.nlon) % g.nlon, i = Math.floor(r), j = Math.floor(c), a = r - i, b = c - j, v = (y, x) => d[2 * (y * g.nlon + (x % g.nlon))] * scales[0]; return (v(i, j) * (1 - b) + v(i, j + 1) * b) * (1 - a) + (v(i + 1, j) * (1 - b) + v(i + 1, j + 1) * b) * a; }
   _climb(dt) {
-    const { core, quiet } = this, { tilt } = core; if (!tilt || tilt.x < 0.9) { this.s = 0; return; } const [a, b, x] = track(WAY, this.s), e = 0.35 * ease(x) + 0.65 * x, w = a.map((v, i) => v + (b[i] - v) * e); quiet.glide([w[1], w[2], w[3], w[4], w[5] * this._wide()], dt);
+    const { core, quiet } = this, { tilt } = core; if (!tilt || tilt.x < 0.9) { this.s = 0; return; } const k = ROOF.findLastIndex((r) => this.s >= r[0]), [a, b, x] = track(WAY, core.still ? (ROOF[k][0] + (ROOF[k + 1]?.[0] ?? this.long)) / 2 : this.s), e = 0.35 * ease(x) + 0.65 * x, w = a.map((v, i) => v + (b[i] - v) * e); quiet.glide([w[1], w[2], w[3], w[4], w[5] * this._wide()], dt);
     let q = ROOF[0]; for (const r of ROOF) if (this.s >= r[0]) q = r; if (`${q[0]}` !== this.told) { this.told = `${q[0]}`; this.say(q[1], q[2], [], "Heights are drawn 14 times too tall."); } this.up = Math.max(0, this.height(tilt.lat, tilt.lon)); if (this.s >= this.long && !quiet.world.wait) quiet.world.ready(4);
   }
 
@@ -192,16 +198,16 @@ export class ClimbStory {
     this.hands = core.cam.hands; quiet.follow(() => { const [a, b, x] = track(TIDE, this.s), e = ease(x); let d = ((b[3] - a[3] + 540) % 360) - 180; return [a[2] + (b[2] - a[2]) * e, a[3] + d * e, 1 + (core.fitted - 1) * (a[4] + (b[4] - a[4]) * e)]; }, 2.4); return true;
   }
   _sea(dt, idle, run) {
-    const { core, quiet } = this; if (this.free !== null) { if (run && idle > 15 && !core.still) { this.s = 59; this.free = null; } } else if (run) { this.s = Math.min(this.long, this.s + dt); if (core.still) this.s = Math.min(this.s, 2); }
+    const { core, quiet } = this; if (this.free !== null) { if (run && idle > 15 && !core.still) { this.s = DOWN; this.free = null; } } else if (run) { this.s = Math.min(this.long, this.s + dt); if (core.still) this.s = Math.min(this.s, 2); }
     const to = this.free ?? levelAt(this.s), was = core.S.flood ?? 0; core.S.flood = this.free === null && Math.abs(to - was) < 40 + 0.05 * Math.abs(was) ? to : was + (to - was) * (1 - Math.exp(-dt * 4)); const m = core.S.flood; if (document.activeElement !== this.range || this.free === null) this.range.value = String(Math.round(1000 * clamp(toScale(m), 0, 1))); setText(this.out, `${m > 0.5 ? "+" : m < -0.5 ? "\u2212" : ""}${n0(Math.abs(Math.abs(m) > 300 ? Math.round(m / 10) * 10 : m))} m`); this.out.style.setProperty("--y", `${100 * clamp(toScale(m), 0, 1)}%`); document.body.classList.toggle("unreal", m > 72); this._level(m);
     if (this.s >= this.long && this.free === null && !quiet.world.wait) quiet.world.ready(1.5);
   }
   _level(m) {
     const { sums, quiet, s } = this, share = Math.round(100 * sums.share(m)), more = sums.water(m), auto = this.free === null; let t, x, f = "";
-    if (auto && s >= 59) { t = "And back."; x = "This is the water there is."; }
+    if (auto && s >= DOWN) { t = "And back."; x = "This is the water there is."; }
     else if (m < -20) { t = m < -100 ? "Twenty thousand years ago it stood here." : "The sea goes down."; x = "So much water lay on the land as ice. One could walk from Siberia to Alaska, and from Malaya to Borneo and Java."; f = "About 130 metres lower than today, read from old corals and shores."; }
     else if (m <= 4) { t = "How high can the sea stand?"; x = "Pull the scale, or watch."; }
-    else if (m <= 78) { t = m > 62 ? "All the ice there is." : "The ice melts."; x = `Antarctica, Greenland and every glacier together hold about 70 metres of sea. About ${share} of 100 parts of today's land would lie lower than it.`; f = "It would take thousands of years. By 2100 some decimetres to about a metre are expected, two metres cannot be ruled out."; }
+    else if (m <= 78) { t = m > 62 ? "All the ice there is." : "The ice melts."; x = `Antarctica, Greenland and every glacier hold about 70 metres of sea. About ${share} of 100 parts of today's land lie lower than that.`; f = "It would take thousands of years. By 2100: some decimetres to a metre, two not ruled out."; }
     else { t = "There is no such water."; x = m > 3800 && m < 5200 ? "Tibet would be an island, and the Andes a chain of rocks." : `About ${share} of 100 parts of today's land would lie under it.`; f = `It would take ${more < 0.95 ? `${Math.max(1, Math.round(100 * more))}% of today's ocean` : `${more.toFixed(1)} times today's ocean`} on top of today's ocean. Nothing on Earth could bring it. A thought experiment.`; }
     quiet.clock(t, x, [], f);
   }
@@ -217,15 +223,15 @@ export class ClimbStory {
   // The way over the globe: the line from city to city as far as one has come, the older ones behind it, and the names of the two ends.
   _route(ink) {
     const { core, trip: t } = this, show = clamp((core.cam.dist - 1.05) / 0.2, 0, 1); if (show <= 0.01) return; const g = ink._on(), leg = (a, b, x) => { const P = latLonToXyz(...a), Q = latLonToXyz(...b), w = Math.max(1e-6, angleBetween(a, b)), n = 48; return Array.from({ length: n + 1 }, (_, i) => { const f = (x * i) / n, u = Math.sin((1 - f) * w) / Math.sin(w), v = Math.sin(f * w) / Math.sin(w); return xyzToLatLon(P[0] * u + Q[0] * v, P[1] * u + Q[1] * v, P[2] * u + Q[2] * v); }); };
-    g.save(); g.globalAlpha = 0.45 * show; for (let i = 0; i < this.k - 1; i++) ink.path(leg(CITIES[i].at, CITIES[i + 1].at, 1), { color: "#ffd9a0", width: 1.1, halo: false });
+    g.save(); g.globalAlpha = 0.45 * show; const way = ROUTE.slice(0, Math.max(0, ROUTE.indexOf(this.k))); for (let i = 0; i < way.length - 1; i++) ink.path(leg(CITIES[way[i]].at, CITIES[way[i + 1]].at, 1), { color: "#ffd9a0", width: 1.1, halo: false });
     g.globalAlpha = show; if (t.line) { const w = leg(t.from, t.to, t.gone); ink.path(w, { color: "#ffd9a0", width: 2.2 }); ink.dot(...w.at(-1), { r: 3.4, fill: "#fff" }); }
-    CITIES.forEach((c, i) => { const here = i === this.k || i === t.was; g.globalAlpha = show * (here ? 1 : 0.6); const p = ink.dot(...c.at, { r: here ? 4 : 2.6, fill: i < this.k ? "#ffd9a0" : "#04060a", ring: "#ffd9a0", width: 1.4 }); if (p && here) { const left = p[0] + 11 + ink.measure(c.name, 16) > innerWidth - 8; ink.text(c.name, p[0] + (left ? -11 : 11), p[1], { size: 16, color: "#fff", align: left ? "right" : "left" }); } }); g.restore();
+    CITIES.forEach((c, i) => { const here = i === this.k || i === t.was; g.globalAlpha = show * (here ? 1 : 0.6); const p = ink.dot(...c.at, { r: here ? 4 : 2.6, fill: this.quiet.been.has(c.id) ? "#ffd9a0" : "#04060a", ring: "#ffd9a0", width: 1.4 }); if (p && here) { const left = p[0] + 11 + ink.measure(c.name, 16) > innerWidth - 8; ink.text(c.name, p[0] + (left ? -11 : 11), p[1], { size: 16, color: "#fff", align: left ? "right" : "left" }); } }); g.restore();
   }
   draw(view, px) { if (this.night > 0.01 && this.shown < 0.995 && this.name === "land") this.lights.draw(view, this.night * clamp((this.core.cam.dist - 1.012) / 0.08, 0.05, 1)); if (this.name === "land") { const phone = innerWidth < 821; const s = this.core.cam.shift, own = phone ? (innerWidth > innerHeight ? [0.36, 0] : [0, 0.26]) : [0.17, 0.04]; this.city.draw(px, own.map((v, i) => s[i] + (v - s[i]) * (this.own ?? 1))); } }
   ink(ink) {
     if (this.name === "roof") {
       const { core, s } = this, { tilt } = core; if (this.phase !== "roof" || !(tilt?.x > 0.9)) return; const g = ink._on(), mast = (lat, lon, t, name) => { const p = core.locate(lat, lon); if (!p) return; g.strokeStyle = "rgba(255,255,255,0.8)"; g.lineWidth = 1.4; g.setLineDash([]); line(g, p[0], p[1] - 6, p[0], p[1] - 70); ink.text(t, p[0] + 9, p[1] - 62, { size: 26, color: "#fff" }); if (name) ink.text(name, p[0] + 9, p[1] - 40, { size: 14, color: "#fff" }); ink.dot(lat, lon, { r: 3.4, fill: "#fff" }); };
-      const river = up(s, 0.5, 3) * (1 - up(s, 24, 28)); if (river > 0.01) { g.globalAlpha = river; ink.path(RIVER, { color: "rgba(111,195,255,0.85)", width: 1.7 }); for (const [n, la, lo] of ALONG) { const p = ink.dot(la, lo, { r: 2.6, fill: "#fff" }); if (p) ink.text(n, p[0] + 8, p[1], { size: 13, color: "#e6ebee" }); } g.globalAlpha = 1; }
+      const river = up(s, 0.5, 3) * (1 - up(s, 20.5, 24)); if (river > 0.01) { g.globalAlpha = river; ink.path(RIVER, { color: "rgba(111,195,255,0.85)", width: 1.7 }); for (const [n, la, lo] of ALONG) { const p = ink.dot(la, lo, { r: 2.6, fill: "#fff" }); if (p) ink.text(n, p[0] + 8, p[1], { size: 13, color: "#e6ebee" }); } g.globalAlpha = 1; }
       const top = TOPS.find((t) => s >= t[0] && s < t[1]); if (top) mast(top[2], top[3], top[4], top[5]); else mast(tilt.lat, tilt.lon, `${n0(this.up > 200 ? Math.round(this.up / 50) * 50 : Math.round(this.up / 5) * 5)} m`); return;
     }
     if (this.trip) { this._route(ink); return; }

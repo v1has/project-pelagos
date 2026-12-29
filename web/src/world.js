@@ -7,7 +7,7 @@
 // say it lights up and fills, and then it presses itself. Everything else that can be pressed is a side road.
 //
 // This file knows the order of the scenes, how long each may stand when it has said what it has to say, and what lies on the Earth to be
-// found. What a scene does is its own business (quiet.js, gulf.js, tsunami.js, rising.js, climb.js); it tells this file through ready().
+// found. What a scene does is its own business (quiet.js, gulf.js, tsunami.js, plastic.js, rising.js, climb.js, last.js); it tells this file through ready().
 // Why it is built this way: docs/design/world-2026-12.md.
 import { el, setChildren } from "./ui.js";
 import { button } from "./parts.js";
@@ -18,16 +18,19 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 export const SCORE = [
   { id: "water", name: "a drop of dye", span: "5 days", wide: 1.1 },
   { id: "oil", name: "an oil spill", span: "87 days", wide: 1.7 },
+  { id: "plastic", name: "what does not go away", span: "decades", wide: 1.8 },
   { id: "wave", name: "a wave", span: "24 hours", wide: 1.2 },
   { id: "sea", name: "the sea itself", span: "170 years", wide: 1 },
-  { id: "land", name: "six cities", span: "today", wide: 2.4 },
+  { id: "land", name: "cities by the sea", span: "today", wide: 1.7 },
   { id: "roof", name: "the highest land", span: "3 650 m up", wide: 0.8 },
-  { id: "level", name: "any height of the sea", span: "a thought", wide: 1.2 },
+  { id: "level", name: "any height of the sea", span: "a thought", wide: 1 },
+  { id: "last", name: "what do we know?", span: "so far", wide: 1.2 },
 ];
 // What lies on the Earth. Each belongs to a scene and can be entered from anywhere, before the story comes to it or after.
 // kind: what one finds there, for the names on the open Earth (hotspots.js).
 export const LANDMARKS = [
   { id: "summer", name: "the summer of 2010", at: [28.74, -88.37], go: ["oil"], kind: "an oil spill" },
+  { id: "lego", name: "13 February 1997", at: [49.6, -7], go: ["plastic"], kind: "what does not go away" },
   { id: "japan", name: "11 March 2011", at: [38.3, 142.4], go: ["wave"], kind: "a wave" },
   { id: "amsterdam", name: "Amsterdam", at: [52.37, 4.9], go: ["land", "amsterdam"] },
   { id: "jakarta", name: "Jakarta", at: [-6.15, 106.83], go: ["land", "jakarta"] },
@@ -51,7 +54,7 @@ export class World {
     this.line = el("nav", { id: "line", "aria-label": "The story: press a part to go there", hidden: "" }, this.hold, el("div", { class: "film" }, this.parts.map((p) => p[1])));
     this.on_ = button("", () => (this.on ? this.forward() : this.quiet.page.toStory()), { id: "on" });
     this.marks = LANDMARKS.map((m) => ({ ...m, b: button(m.name, () => this.visit(...m.go), { class: "town off" }) })); this.sky = el("nav", { id: "marks", "aria-label": "Places on the Earth" }, this.marks.map((m) => m.b));
-    this.veil = el("div", { id: "veil", "aria-hidden": "true" }); this.ask = el("div", { id: "ask" }, el("p", null, "A drop of dye, an oil spill, a great wave, the rising sea. About ten minutes."), button("look around first", () => this.lift()));
+    this.veil = el("div", { id: "veil", "aria-hidden": "true" }); this.ask = el("div", { id: "ask" }, el("p", null, "From a drop of dye to the whole Earth. About a quarter of an hour."), button("look around first", () => this.lift()));
     this.lead = el("div", { id: "lead" }, this.veil, this.ask, this.on_);      // over the open Earth and over the closed one
     // Any hand anywhere is a hand: the story waits for it. A mouse that only moves is nobody's wish.
     const touch = (e) => { if (this.invited && !this.on_.contains(e.target) && !(e.type === "keydown" && ["Tab", "Shift", "Enter", " "].includes(e.key))) this.lift(); this.touch(); }; for (const e of ["pointerdown", "wheel", "keydown"]) addEventListener(e, touch, { capture: true, passive: true });
@@ -85,7 +88,8 @@ export class World {
   // A scene has said what it has to say. It may stand so many seconds more, then something follows: its own next words, or the next scene.
   // label: what that is, in words for the button; without one it is the next scene.
   // Out on the free Earth nothing follows by itself.
-  ready(seconds, then = null, label = "") { if (this.free && !this.act && !this.thread) return; this.wait = { left: seconds, all: seconds, base: seconds, then: then || (() => this.next()), label }; const id = this._to()?.id; if (id && id !== "water") this.quiet.early(id); }
+  // read: the words have stood already, only something to press has come to them.
+  ready(seconds, then = null, label = "", read = false) { if (this.free && !this.act && !this.thread) return; this.wait = { left: seconds, all: seconds, base: seconds, then: then || (() => this.next()), label, fit: read }; const id = this._to()?.id; if (id && id !== "water") this.quiet.early(id); }
   touch() { this.idle = 0; const w = this.wait, to = w ? Math.min(w.base, 9) + 5 : 0; if (w && w.left < to) w.left = w.all = to; }
   // Where the way on leads at this moment: { label, go, x: how full the button is, lit }.
   way() {
@@ -102,7 +106,7 @@ export class World {
     const { thread: t, act } = this, cut = act ? t?.cut : this.cut; if (cut) return cut; const seen = act && this._whole ? new Set([...this.seen, this.at]) : this.seen, id = after(t?.at ?? this.at, seen); return id ? { id, arg: null, label: `next: ${this._name(id)}` } : null;
   }
   _next() { return this.thread ? OUT : this._to()?.label ?? "to the end"; }
-  // One city is not all six: such a scene is seen only when its last part is.
+  // One city is not all of them: such a scene is seen only when its last part is.
   get _whole() { return this.act?.whole !== false; }
   // A place pressed on the globe is a visit: afterwards one is back on the free Earth, and the story keeps its thread.
   visit(id, arg = null) { const thread = this.thread ?? { at: this.at, cut: this.cut }, { begun } = this; const p = this.go(id, arg); Object.assign(this, { thread, begun, free: true }); return p; }
@@ -147,6 +151,7 @@ export class World {
   tick(dt) {
     if (this.on) this._guide(); if (!this.on || this.paused || document.hidden) return; const { quiet, core } = this, still = core.still; this.idle += dt; if (core.cam.held || this.held) this.idle = 0;
     if (this.free && !this.act && !this.thread && !this.over) return; this.fill(this.act?.progress ?? quiet.told_ ?? 0); if ((this.act?.progress >= 1 || this.wait) && this._whole) this.seen.add(this.at);
+    if (this.over && this.wait && !still && !core.cam.fly && core.cam.hands === quiet.spun) core.cam.goal = [14, (quiet.spin -= 1.8 * dt), core.fitted];      // the last words stand over an Earth that turns
     this._late(dt);
     if (this.wait) { if (still || this.held) return; if (!this.wait.fit) { const w = this.wait, s = quiet.left() + 1; w.fit = true; if (w.left < s) w.left = w.all = w.base = s; }      // never before the words can have been read
       this.wait.left -= dt; const w = this.wait; if (w.left <= 0) { this.wait = null; w.then(); } return; }

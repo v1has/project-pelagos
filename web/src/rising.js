@@ -48,7 +48,7 @@ export class RisingStory {
   }
   all() {
     this.phase = "all"; this.quiet.anchor = null; this.pillars.choose(-1); const up = this.d.filter((q) => q.mm > 0).length, n = this.d.length; this.quiet.world.ready(13);
-    this.say("It is coming up.", `At ${up} of ${n} gauges the sea has risen, typically by a hand's length in a lifetime. What does that do to a city?`, [["stand in a street", () => this.towns()]], "Pillars: what a straight line through 30 years and more adds up to, drawn some 3 000 000 times too tall. Press one.");
+    this.say("It is coming up.", `At ${up} of ${n} gauges the sea has risen, typically by a hand's length in a lifetime. We have warmed the Earth: its water takes more room, and its ice runs off the land. What does that do to a city?`, [["stand in a street", () => this.towns()]], "Pillars: straight lines through the records, some 3 000 000 times too tall. Press one.");
   }
   towns() { const { core } = this; this.phase = "towns"; this.quiet.anchor = null; core.untilt(); this.quiet.world.ready(25); this.say("Five streets.", "Choose one, and pull the sea up there.", TOWNS.map((t) => [t.name, () => this.go(t)])); core.flyTo(30, -108, 1 + (core.fitted - 1) * (core.mobile ? 1 : 0.86), core.still ? 0.01 : 2); }
   go(t) { this.phase = "going"; this.quiet.toTown(t); }

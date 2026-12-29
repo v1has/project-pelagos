@@ -78,3 +78,15 @@ def test_fate_is_what_the_runs_say():
         assert abs(((t["mid"][-1][0] - end[0]) ** 2 + (t["mid"][-1][1] - end[1]) ** 2) ** 0.5 / 1000 - n["score"]["PO"][m]["off"]) < 0.15
     assert {o: len(s) for o, s in n["slicks"].items()} == {"PO": 22, "E40": 22, "E60": 22, "E80": 21}
     assert max(abs(x) for s in n["slicks"].values() for i in s for r in i["rings"] for p in r for x in p) < 6000      # all of it within 6 km
+
+
+def test_plastic_is_what_the_research_says():
+    """web/data/shores/plastic.json: shares that are shares, ways of ten days, and the four futures in their order; where the research lies beside, the same numbers."""
+    d = json.loads((WEB / "data" / "shores" / "plastic.json").read_text(encoding="utf-8"))
+    assert d["format"] == "pelagos-plastic" and set(d["things"]["ways"]) == {"deep", "water", "oil", "bottle", "foam"} and len(d["monsoon"]) == 6
+    assert all(len(t["way"]) == 41 and 0 <= t["ashore"] <= 100 for t in d["things"]["ways"].values())
+    assert d["mouths"]["of"] == 31819 and len(d["mouths"]["at"]) == 1500 and all(0 <= m[2] <= 1 for m in d["mouths"]["at"])
+    assert len(d["models"]["specks"]) == 3 and {len(s) for s in d["models"]["specks"]} == {2400} and 0.8 < d["nets"]["blank"] < 0.82
+    f = d["futures"]["runs"]
+    assert f["source"]["p95"][-1] < f["bau"]["p05"][-1] and f["bau"]["p50"][-1] > f["sea"]["p50"][-1] > f["mouths"]["p50"][-1] > f["source"]["p50"][-1]
+    assert all(a <= b <= c for run in f.values() for a, b, c in zip(run["p05"], run["p50"], run["p95"]))
