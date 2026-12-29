@@ -213,7 +213,7 @@ export class TravelStory {
   missing() { this.phase = "broken"; this.tell("It cannot be shown now.", "The data for this place did not arrive. The other places work without them."); this.wait(6); }
   probe(at, text) { this.probes = [...this.probes, { at, text }].slice(-6); }
   ring(pen, ll) { const t = (this.age / 1.6) % 1; pen.dot(...ll, { r: 11, fill: null, ring: "#f3f6f7", width: 1.8 }); pen.dot(...ll, { r: 11 + 16 * t, fill: null, ring: `rgba(243,246,247,${0.7 * (1 - t)})` }); }
-  get credit() { const { core } = this; return `${creditText(core)}${core.S.scene.current && !core.S.scene.wind && core.S.scene.surface !== "stretch" ? " A model of the sea's surface, not a forecast." : ""}`; }
+  get credit() { const { core } = this; return `${creditText(core)}${core.S.scene.current && !core.S.scene.wind && core.S.scene.surface === "none" ? " A model of the sea's surface, not a forecast." : ""}`; }
   // Enter asks in the middle of the view, as a press there would.
   key(k) { if (k !== "Enter" || /^(BUTTON|A|INPUT)$/.test(document.activeElement?.tagName) || !this.station?.tap) return false; const { x, y, w, h } = this.core.room, at = [x + w / 2, y + h / 2], ll = this.core.pickAt(...at); if (ll) this.station.tap(this, ll, ...at); return true; }
   ink(pen) {
