@@ -51,7 +51,7 @@ export class WaveStory {
       this.d = d; this.wave = new Wave(core.gl, g, { factor: g.grid.dlon > 0.5 || !core.mobile ? 1 : 2 }); if (!this.wave.ok) throw new Error("this graphics card cannot hold the sea");
     } catch (e) { console.warn(e); this.say("It cannot be shown here.", "The sea floor or the records could not be loaded.", []); this.phase = "broken"; this.quiet.world.ready(8); return false; }
     this.coast = this.d.coast.map((c) => ({ at: [c[0], c[1]], h: c[2], came: c[3], name: c[4], land: c[5] })); this.buoys = this.d.buoys; this.wave.watch(this.buoys.map((b) => b.at), 2);
-    core.setGuest({ tap: (ll, x, y) => this.press(ll, x, y), draw: (view) => this.draw(view), frame: (dt) => this.step(dt) }); this.ask(); return true;
+    core.setGuest({ tap: (ll, x, y) => this.press(ll, x, y), draw: (view) => this.draw(view), frame: (dt) => this.step(dt) }); await this.quiet.read(); if (!this.on) return false; if (this.phase === "coming") this.ask(); return true;
   }
   close() { const { core } = this; this.on = false; if (this.wave) { this.wave.dispose(); this.wave = null; } if (core.guest) core.setGuest(null); this.floor = 0; }
 
@@ -71,7 +71,7 @@ export class WaveStory {
   go() {
     this.quiet.world.wait = null; const L = lifter(this.d.lift); this.jolt = null; this._start(L, EPI); this.quiet.anchor = null; this.say("The floor moves.", "It lifts the sea above it, all of it at once, from the bottom to the top."); }
   _start(L, from) {
-    this.wave.lift(L.up, L.box, L.step); Object.assign(this, { from, phase: "lifting", t: 0, wait: 0, show: 0, peak: 0, floor: 0, lag: 0, told: 0, pulses: [], stopped: false, field: null }); this.done.clear(); this.hands = this.core.cam.hands;
+    this.wave.lift(L.up, L.box, L.step); Object.assign(this, { from, phase: "lifting", t: 0, wait: 0, show: 0, peak: 0, floor: 0, lag: 0, told: 0, pulses: [], heard: [], stopped: false, field: null }); this.done.clear(); this.hands = this.core.cam.hands;
     const w = this._view(0); this.core.flyTo(...w, this.core.still ? 0.01 : 2.2);
   }
   _view(t) {
@@ -80,23 +80,24 @@ export class WaveStory {
     const far = 1 + (fitted - 1) * p[2]; return [p[0], p[1], Math.max(far, cam.nearest ?? 1.05)];
   }
   // Hours of the wave in one second: slowly near the coast that it reaches first, then across the ocean.
-  pace() { return this.t < 0.8 ? 0.12 : this.t < 2 ? 0.28 : this.t < ASKED ? 0.6 : 1; }
+  pace() { return this.t < 0.42 ? 0.065 : this.t < 0.8 ? 0.1 : this.t < 2.2 ? 0.26 : this.t < ASKED ? 0.6 : 1; }
   step(dt) {
     const { core, wave } = this; if (!wave || !this.on || this.quiet.paused) return; const { cam } = core, ease = (v, to, k) => (core.still ? to : v + (to - v) * (1 - Math.exp(-dt * k)));
     this.peak = ease(this.peak, ["after", "asked", "elsewhere"].includes(this.phase) ? 1 : 0, 1.6); this.floorShown = ease(this.floorShown || 0, this.floor, 6);
-    if (this.phase === "lifting") { this.wait += dt; this.show = clamp((this.wait - (core.still ? 0 : 1.6)) / 1.4, 0, 1); if (this.wait > (core.still ? 0.3 : 4.2)) this.phase = "running"; return; }
+    if (this.phase === "lifting") { this.wait += dt; this.show = clamp((this.wait - (core.still ? 0 : 1.6)) / 1.4, 0, 1); if (this.wait > (core.still ? 0.3 : 6.6)) this.phase = "running"; return; }
     if (this.phase !== "running") return; this.show = 1;
     // A slow card gets a slower wave, not a broken one: never more than a fair share of a frame.
     this.lag = clamp(this.lag + (dt * this.pace() * 3600) / wave.dt, 0, dt > 0.05 ? 6 : 14); const n = Math.floor(this.lag); this.lag -= n; if (n) wave.run(n); wave.collect(); const was = this.t; this.t = wave.t / 3600;
     if (cam.hands !== this.hands && this.quiet.world.idle > 7 && !core.still) this.hands = cam.hands; if (cam.hands === this.hands && !cam.fly && !cam.held) cam.goal = this._view(this.t);
     for (const b of this.jolt ? [] : this.buoys) if (b.came / 60 > was && b.came / 60 <= this.t) this.pulses.push({ at: b.at, born: performance.now() });
+    if (!this.jolt) for (const c of this.coast) if (c.came !== null && c.came / 60 > Math.max(was, 0.45) && c.came / 60 <= this.t && c.h >= 0.25) this.heard.push({ c, born: performance.now() });
     if (!this.jolt && this.guess && was < ASKED && this.t >= ASKED) { this._judge(); return; } if (this.t >= HOURS) { this._end(); return; } this._words();
   }
   _words() {
     if (this.t < this.told) return; this.told = this.t + (this.t < 2 ? 0.05 : 0.12); const { quiet } = this, clock = spell(60 * this.t);
     if (this.jolt) { quiet.clock(clock, "The same jolt, here. It did not happen.", [], "A thought experiment."); return; }
-    const felt = this.buoys.filter((b) => b.came / 60 <= this.t).length, late = this.coast.filter((c) => c.came !== null && c.came / 60 <= this.t && c.came / 60 > this.t - 1.1 && c.h >= 0.25).sort((a, b) => b.h - a.h)[0];
-    const text = this.t < 0.42 ? "In water four kilometres deep it runs like an airliner, and out there it is lower than a door." : this.t < 1.6 ? `It has reached Japan. Where people later measured how high the water had climbed, it was up to ${Math.round(Math.max(...this.coast.map((c) => c.h)))} metres. About 18 400 people died or were never found.` : late ? `${late.name}, ${late.land}: the gauge in the harbour rises by ${tall(late.h)}.` : "Open water.";
+    const felt = this.buoys.filter((b) => b.came / 60 <= this.t).length;
+    const text = this.t < 0.42 ? "In water four kilometres deep it runs like an airliner, and out there it is lower than a door." : this.t < 2.4 ? `It has reached Japan. Where people later measured how high the water had climbed, it was up to ${Math.round(Math.max(...this.coast.map((c) => c.h)))} metres. About 18 400 people died or were never found.` : this.t < ASKED ? "It runs on across the open sea. Where it comes into a harbour, a number says by how much the gauge there rose." : "It crosses the whole ocean. Chile, on the other side, feels it after almost a day.";
     quiet.clock(clock, text, [], this.t < 1.6 ? "" : `${felt} of ${this.buoys.length} buoys at the bottom of the sea have felt it.`);
   }
   // Ten hours: the ring of the guess against the front, looked for in the direction of the finger.
@@ -153,6 +154,11 @@ export class WaveStory {
     const free = (at) => { const p = core.locate(...at), H = innerHeight, W = innerWidth; return !!p && !(p[1] < 100 && (p[0] > W - 140 || p[0] < 160)) && p[1] < H - 62; };
     for (const b of this.buoys) { if (!free(b.at)) continue; const came = b.came / 60 <= T; ink.dot(...b.at, { r: came ? 3.6 : 3, fill: came ? SEEN : "#04060a", ring: came ? "#04060a" : "rgba(255,255,255,0.75)", width: 1.3 }); }
     this.pulses = this.pulses.filter((p) => now - p.born < 1600); const g = ink._on(); for (const p of this.pulses) { if (!free(p.at)) continue; const k = (now - p.born) / 1600; g.globalAlpha = 1 - k; ink.dot(...p.at, { r: 4 + 26 * k, fill: null, ring: SEEN, width: 2 }); } g.globalAlpha = 1;
+    // Where a harbour feels it, its name and how much the water rose there, at the place itself, for as long as it takes to read. The words beside it stay.
+    const STAY = 3800, box = this.quiet.box.getBoundingClientRect(), taken = [[box.left - 10, box.top - 10, box.right + 10, box.bottom + 10]], wide = core.mobile ? 1 : 0; this.heard = this.heard.filter((x) => now - x.born < STAY); if (after) this.heard = [];
+    for (const x of this.heard.sort((a, b) => (b.box ? 1 : 0) - (a.box ? 1 : 0) || b.c.h - a.c.h)) {
+      const p = free(x.c.at) && core.locate(...x.c.at); if (!p) { x.box = null; continue; } const size = wide ? 12.5 : 14, name = x.c.name.split(",")[0], much = tall(x.c.h), w1 = ink.measure(name, size), w = w1 + 7 + ink.measure(much, size + 1), left = p[0] + w + 16 > innerWidth - 90, bx = left ? p[0] - w - 10 : p[0] + 10, y = p[1] - 4, b = [bx - 6, y - 10, bx + w + 6, y + 10]; if (bx < 8 || taken.some((q) => q[0] < b[2] && q[2] > b[0] && q[1] < b[3] && q[3] > b[1])) { x.box = null; continue; } taken.push(b); if (!x.box) { if (now - x.born > 900) continue; x.box = true; }
+      const a = (now - x.born) / STAY; g.globalAlpha = clamp(Math.min(8 * a, 6 * (1 - a)), 0, 1); ink.text(name, bx, y, { size, color: "#e6ebee" }); ink.text(much, bx + w1 + 7, y, { size: size + 1, color: SEEN }); } g.globalAlpha = 1;
   }
 }
 // A place `a` (an angle) from o along the great circle through p; and p turned around o by some degrees.

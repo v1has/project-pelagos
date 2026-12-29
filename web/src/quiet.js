@@ -2,16 +2,16 @@
 // that dye (finds.js) and says what has happened to it when it has happened, beside it, on the water. What a visitor finds is
 // kept as a small picture of their own dye. Nothing is explained beforehand; the names come last. There is one way on, always at the same place (world.js, way).
 // It is also the stage of the one story that runs through this world (world.js): each scene of it is an act here, on the same Earth.
-// The instruments of the observatory are folded up in a short line at the Earth's equator (unfold.js), and one word brings them back: explore.
+// The instruments of the observatory are folded up in the Earth's axis (unfold.js), and one word brings them back: explore.
 import { el, setChildren } from "./ui.js";
-import { $, button, km, setText, creditText } from "./parts.js";
+import { $, button, km, setText, creditText, reading } from "./parts.js";
 import { write } from "./hand.js";
 import { angleBetween, xyzToLatLon, EARTH_RADIUS_M } from "./geo.js";
 import { TAN } from "./camera.js";
 import { PLACES } from "./places.js";
 import { Watch, findOf } from "./finds.js";
 import { World } from "./world.js";
-import { seedOf, seedLine } from "./unfold.js";
+import { axisOf, roomFor, drawAxis, smallEarth } from "./unfold.js";
 
 const R_KM = EARTH_RADIUS_M / 1000, PATCH = 50, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 // Every story is the same five days, so that two of them can be compared, and the moment of the sea heights (5 January, 12 UTC) lies in it.
@@ -58,9 +58,14 @@ export class Quiet {
 
   // ---------------------------------------------------------------- words
   say(title, text, acts = [], fine = "") {
-    const key = `${title}|${text}|${fine}|${acts.map((a) => a[0] ?? a.textContent)}`; if (key === this.talk) return; const fresh = title !== this.title.textContent; this.talk = key;
+    const key = `${title}|${text}|${fine}|${acts.map((a) => a[0] ?? a.textContent)}`; if (key === this.talk) return; const fresh = title !== this.title.textContent; this.talk = key; this._new(title + text);
     setText(this.title, title); setText(this.text, text); setText(this.small, fine); setChildren(this.acts, acts.map((a) => (Array.isArray(a) ? button(a[0], a[1], a[2] ? { class: "main" } : null) : a))); if (fresh) write(this.title, 360, this.core.still);
   }
+  // Since when these words have been there; a number that runs in them does not make them new.
+  _new(words) { const w = words.replace(/[\d\s.,]+/g, " "); if (w !== this.words) { this.words = w; this.since = performance.now(); } }
+  // How many seconds they still need until somebody has read them; and a wait for just that long, for what would otherwise follow at once.
+  left() { return Math.max(0, reading(this.title.textContent, this.text.textContent, this.small.textContent) - (performance.now() - (this.since ?? 0)) / 1000); }
+  read() { const s = this.core.still ? 0 : this.left(); return s ? new Promise((ok) => setTimeout(ok, 1000 * s)) : null; }
   // Nothing in the water. The first words are the only instruction there is.
   _rest() {
     const n = this.kept.length, press = this.core.touch ? "Touch" : "Press"; this.box.classList.toggle("first", !n && !this.landed);
@@ -99,7 +104,7 @@ export class Quiet {
     if (core.S.t >= run.t0 + (run.shown ?? run.hours) - 0.02 && run.done === run.hours) core.setPlaying(false);      // the story ends where it ends
     if (tale.told || now < 1 || performance.now() < (this.quietly || 0)) return;
     if (tale.k && now >= Math.min(tale.since + 2, run.hours)) { tale.told = true; this._tell(); }
-    else this.say("Dye.", now < 20 ? "It goes where the water goes." : `Day ${Math.floor(now / 24) + 1}. ${m.moved < 15 ? "It has hardly moved." : `It is ${km(m.moved)} from where you let it go.`}`);
+    else this.clock("Dye.", "It goes where the water goes.", [], now < 20 ? "" : `Day ${Math.floor(now / 24) + 1}: ${m.moved < 15 ? "hardly moved" : `${km(m.moved)} from where you let it go`}.`);
   }
   // The view goes with the dye, as long as the visitor does not hold the globe.
   _follow(m) {
@@ -147,7 +152,7 @@ export class Quiet {
   _others() {
     const { core } = this, f = core.afloat?.facts(); if (!f || !this.things?.[0].isConnected) return; for (const b of this.things) b.setAttribute("aria-pressed", `${b.dataset.id === f.thing}`);
     const it = { oil: "The oil", person: "The person", raft: "The raft" }[f.thing], land = f.land > 0.005 ? ` ${f.land < 0.01 ? "Fewer than 1" : Math.round(100 * f.land)} of 100 specks have reached a coast.` : "";
-    setText(this.title, f.hours < 6 ? "Now the wind." : "That is the wind."); setText(this.text, f.hours < 6 || f.km === null ? "Both began at the same place." : `After ${Math.round(f.hours)} hours ${it.toLowerCase()} is ${km(f.km)} from the dye.${land}`);
+    const soon = f.hours < 44 || f.km === null; setText(this.title, soon ? "Now the wind." : "That is the wind."); setText(this.text, soon ? `Both began at the same place. The wind pushes only ${it.toLowerCase()}.` : `After ${Math.round(f.hours)} hours ${it.toLowerCase()} is ${km(f.km)} from the dye.${land}`);
     this.told_ = 0.62 + (0.38 * f.hours) / 72; if (f.hours > 70 && this.heard !== core.afloat.o) { this.heard = core.afloat.o; this.adrift = false; this.world.ready(this.asked_ ? 8 : 14); } else if (f.hours <= 70 && this.heard !== core.afloat.o) this.world.wait = null;
     if (!this.sure) this.sure = button("how sure is this?", () => { const r = core.dye.run, q = { at: [r.lat, r.lon], t0: r.t0, thing: core.afloat.thing, still: r.frozen }; this.away(); this.page.begin("adrift", q); }); if (!this.sure.isConnected) this.acts.append(this.sure); this.talk = "";
   }
@@ -208,7 +213,7 @@ export class Quiet {
   // The title changes with the clock: no handwriting each time. And a word that comes and goes under the hand.
   still(text) { setText(this.title, text); this.title.style.setProperty("--weight", "360"); }
   // Words that run with a clock: the buttons stay the same elements, or a finger would lose the one it is on.
-  clock(title, text, acts = [], fine = "") { const key = `clock|${acts.map((a) => a[0])}`; if (this.talk !== key) { this.say(title, text, acts, fine); this.talk = key; } this.still(title); setText(this.text, text); if (!this.was) setText(this.small, fine); }
+  clock(title, text, acts = [], fine = "") { const key = `clock|${acts.map((a) => a[0])}`; if (this.talk !== key) { this.say(title, text, acts, fine); this.talk = key; } this._new(text); this.still(title); setText(this.text, text); if (!this.was) setText(this.small, fine); }
   whisper(text) { this.was ??= this.small.textContent; setText(this.small, text || this.was); if (!text) this.was = null; }
 
   // ---------------------------------------------------------------- leaving a place
@@ -236,11 +241,12 @@ export class Quiet {
     if (core.afloat?.thing) this._others();
     if (!phone) this._stand(dt, ink); else if (this.moved) { this.moved = false; this.box.style.removeProperty("transform"); }
   }
-  // The way back to the instruments: at the end of the equator where that is in the picture and has room beside it, else in the corner.
+  // The way back to the instruments: at the end of the Earth's axis where the globe leaves room above it, else in the corner, beside a small Earth.
   _seed(dt, ink) {
-    const b = this.seed, w = (b.w ||= b.offsetWidth || 70), h = (b.h ||= b.offsetHeight || 30), W = innerWidth, H = innerHeight, p = this.page.phone() || this.act?.name === "level" || this.core.cam.fly ? null : seedOf(this.core), fits = p && p[0] + 44 + w < W - 20 && p[1] > 90 && p[1] < H - 130, to = fits ? [p[0] + 36, p[1] - h / 2] : this.page.phone() ? [W - 18 - w, 12] : [W - 32 - w, 20], was = this.sown, k = !was || this.core.still ? 1 : 1 - Math.exp(-dt * 7);
+    const b = this.seed, w = (b.w ||= b.offsetWidth || 96), h = (b.h ||= b.offsetHeight || 40), W = innerWidth, still = this.core.still, a = this.act?.name === "level" ? null : axisOf(this.core), fits = a && roomFor(a) && a.x + w < W - 12, to = fits ? [a.x - 12, a.tip + 13 - h / 2] : [W - (this.page.phone() ? 10 : 24) - w, this.page.phone() ? 6 : 14], was = this.sown, k = !was || still ? 1 : 1 - Math.exp(-dt * 7);
     this.sown = was ? [was[0] + (to[0] - was[0]) * k, was[1] + (to[1] - was[1]) * k] : to; b.style.setProperty("transform", `translate(${this.sown[0].toFixed(1)}px, ${this.sown[1].toFixed(1)}px)`);
-    if (fits) seedLine(this.core, ink, p, { show: clamp(1 - Math.hypot(this.sown[0] - to[0], this.sown[1] - to[1]) / 60, 0, 1) });
+    const near = clamp(1 - Math.hypot(this.sown[0] - to[0], this.sown[1] - to[1]) / 60, 0, 1), e = still ? 1 : 1 - Math.exp(-dt * 9); this.lit = (this.lit || 0) + ((b.matches(":hover, :focus-visible") ? 1 : 0) - (this.lit || 0)) * e; this.onAxis = (this.onAxis ?? (fits ? 1 : 0)) + ((fits ? near : 0) - (this.onAxis ?? 0)) * e;
+    const o = { lit: this.lit, t: performance.now() / 1000 }; if (fits) drawAxis(this.core, ink, a, { ...o, show: this.onAxis }); smallEarth(this.core, ink, this.sown[0] + 16, this.sown[1] + h / 2, { ...o, show: fits ? 0 : 1 - this.onAxis });
   }
   // The words stand on the water next to the dye, on the side where there is room, and a thin line leads to it.
   _stand(dt, ink) {

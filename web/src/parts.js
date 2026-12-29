@@ -203,3 +203,8 @@ export function openLink(core) {
 export function spread(core, id, hi) { const d = core.distribution(id); if (!d) return null; const b = [...d.bins].slice(0, hi ? Math.round((d.bins.length * (hi - d.lo)) / (d.hi - d.lo)) : undefined), top = Math.max(...b); return top ? b.map((v) => v / top) : null; }
 export const valueAt = (core, id) => { const ll = core.S.picked || core.S.hover; return ll && id !== "none" ? core.value(id, ...ll, !!core.S.picked) : null; };
 export const about = (core, id) => { const f = SURFACES[id]; if (!f.what) return ""; try { return typeof f.what === "function" ? f.what(core.layers?.stats() || {}) : f.what; } catch { return ""; } };
+
+// How many seconds somebody needs to take in words that are new: a moment to find them, then about three a second. Small print is read by those
+// who want it, so it counts half. Whatever changes its words by itself has to leave them at least this long.
+const count = (t) => (String(t || "").match(/[\p{L}\p{N}][^\s]*/gu) || []).length;
+export const reading = (title, text = "", small = "") => 1 + (count(title) + count(text) + 0.5 * count(small)) / 3.2;

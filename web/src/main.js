@@ -206,7 +206,7 @@ async function main() {
   else if (q.has("section")) startSection({ id: q.get("section") });
   else if (want) begin(want);
   else if (!linked && !core.still) { const to = cam.lon; cam.dist = core.fitted * 1.3; cam.lon = to + 42; core.flyTo(cam.lat, to, core.fitted, 2.8); }
-  // First the Earth alone, with a short line at its equator; from there everything comes out, once around; then the light goes down once, and the story offers itself.
+  // First the Earth alone, with its axis; from there everything comes out, once around; then the light goes down once, and the story offers itself.
   if (plain && !shore && !back) fold.open(() => setTimeout(() => page.quiet.world.invite(GREET), core.still ? 300 : 900), 0.7);
   if (q.has("desk")) greet(GREET);
   // The code of the instruments comes while nobody waits for it, so that a line that breaks later breaks nothing here.

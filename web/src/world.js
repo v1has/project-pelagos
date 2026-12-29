@@ -148,7 +148,8 @@ export class World {
     if (this.on) this._guide(); if (!this.on || this.paused || document.hidden) return; const { quiet, core } = this, still = core.still; this.idle += dt; if (core.cam.held || this.held) this.idle = 0;
     if (this.free && !this.act && !this.thread && !this.over) return; this.fill(this.act?.progress ?? quiet.told_ ?? 0); if ((this.act?.progress >= 1 || this.wait) && this._whole) this.seen.add(this.at);
     this._late(dt);
-    if (this.wait) { if (still || this.held) return; this.wait.left -= dt; const w = this.wait; if (w.left <= 0) { this.wait = null; w.then(); } return; }
+    if (this.wait) { if (still || this.held) return; if (!this.wait.fit) { const w = this.wait, s = quiet.left() + 1; w.fit = true; if (w.left < s) w.left = w.all = w.base = s; }      // never before the words can have been read
+      this.wait.left -= dt; const w = this.wait; if (w.left <= 0) { this.wait = null; w.then(); } return; }
     // In the story, but in no scene, with nothing in the water, and no hand for a while: on.
     if (!this.free && !this.act && !this.over && !quiet.busy && this.idle > WANDER && !still) this.next();
     // Drawn back until the whole Earth is in the window, a scene lets go.

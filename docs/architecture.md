@@ -141,7 +141,7 @@ optional is fetched when first used, so opening the page costs no more than befo
 | section | it is opened | `section`, `track`, `chart` |
 | experiments | one begins | `lessons`, `stage`, `diagram`, `lesson-balance`, `lesson-rafts`, `balance`; for adrift: `lesson-adrift`, `adrift-run`, `adrift-draw`, `adrift-proof`, `drift-engine`, `drift-data`, `shore` |
 | journey | it starts, or four seconds after the opening | `travel`; for its rafts `lesson-rafts`, `release` |
-| oil in the water column, the North Sea of 2015 | the scene of 2010 is over | `fate`, `block` |
+| oil in the water column, the North Sea of 2015 | the scene of 2010 is over | `fate`, `block`, `north` |
 
 Four files carry the structure:
 

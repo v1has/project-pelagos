@@ -32,7 +32,7 @@ body:not(.phone)::before { content: ""; position: fixed; left: 0; top: 0; bottom
 #arcs::before { content: ""; position: absolute; right: 0; top: 0; bottom: 0; width: 280px; background: linear-gradient(90deg, transparent, rgba(4, 6, 10, 0.82) 110px); opacity: var(--dock); }
 #arcs.off { visibility: hidden; }
 .a-cat { --full: 0; }
-.a-cat button { position: absolute; left: 0; top: 0; white-space: nowrap; min-height: 0; pointer-events: auto; text-shadow: 0 0 8px var(--bg), 0 0 4px var(--bg), 0 0 2px var(--bg); }
+.a-cat button { position: absolute; left: 0; top: 0; transform-origin: left center; white-space: nowrap; min-height: 0; pointer-events: auto; text-shadow: 0 0 8px var(--bg), 0 0 4px var(--bg), 0 0 2px var(--bg); }
 .a-cat .a-head { height: 48px; padding: 0 22px 0 6px; display: grid; align-content: center; justify-items: start; line-height: 1.15; } .a-head span { color: var(--dim); font-size: 0.92rem; } .a-head b { font-size: 1.2rem; line-height: 1.2; color: var(--bone); } .a-head:hover :is(span, b) { color: #fff; }
 .open .a-head { height: 30px; } .open .a-head b { display: none; } .open .a-head span { font-size: 1rem; color: var(--dim); }
 .a-cat .a-item { padding: 0 30px 0 6px; display: flex; align-items: center; font-size: 1.14rem; line-height: 1; color: #b9bfc5; opacity: calc(var(--full) * 1.4 - 0.4); } .a-item:hover { color: #fff; } .a-item[aria-pressed=true] { color: #fff; font-weight: 560; } .a-item.gone { visibility: hidden; }

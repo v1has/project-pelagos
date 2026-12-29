@@ -91,16 +91,16 @@ class Walk:
     def fate(self):
         """Where the oil went: the sea cut open, the wind in the visitor's hand, the North Sea, and on to the 72 hours, always by the one button."""
         act = "__page.quiet.act"; self.begin("oil"); self.phase("summer"); self.to(73.3); self.phase("counted"); self.rest(); self.leads("counted", "where did the oil go?"); self.press("where did the oil go?"); self.c.wait(f"{act}.phase === 'below' && {act}.deep?.solo", 20)
-        for s, name, words in ((3, "cut", "Each speck is one of them"), (13, "calm", "two models"), (18, "calm-end", "Without wind they are close"), (39, "two", "One leaves 58 of 100 parts afloat, the other 2")):
+        for s, name, words in ((3, "cut", "Each speck is one of them"), (15, "calm", "two models"), (25, "calm-end", "Without wind they are close"), (48, "two", "One leaves 58 of 100 parts afloat, the other 2"), (60, "which", "These runs cannot say")):
             self.c.eval(f"({act}.deep.s = {s}, true)"); time.sleep(1.2); self.look(name, words)
-        self.leads("below", "has anybody tried it?"); self.c.eval(f"({act}.deep.s = 53.4, true)"); self.c.wait(f"{act}.deep.over", 5); time.sleep(0.4); self.look("yours", "Another wind?"); self.press("light oil"); time.sleep(0.3); self.look("light", "58 of 100 parts are afloat")
+        self.leads("below", "has anybody tried it?"); self.c.eval(f"({act}.deep.s = {act}.deep.long - 0.1, true)"); self.c.wait(f"{act}.deep.over", 5); time.sleep(0.4); self.look("yours", "Another wind?"); self.press("light oil"); time.sleep(0.3); self.look("light", "58 of 100 parts are afloat")
         self.v.press(*self.c.eval("(() => { const r = document.querySelector('.blow input').getBoundingClientRect(); return [r.right - 3, r.y + r.height / 2]; })()")); time.sleep(1.5); self.look("strong", "3 of 100 parts are missing")
         if self.c.eval(f"{act}.deep.mine.wind") != 12:
             self.bad.append("the wind does not follow the hand")
         self.press("has anybody tried it?"); self.c.wait(f"{act}.phase === 'tried' && {act}.deep.solo", 10)
-        for s, name, words in ((4, "poured", "on purpose"), (10, "seen", "They drift south"), (14, "blind", "no picture"), (18.5, "back", "turned round"), (25, "models", "OpenOil also lets waves")):
+        for s, name, words in ((4, "poured", "on purpose"), (16, "seen", "it drifts south"), (24, "blind", "no picture"), (30, "back", "turned round"), (45, "models", "OpenOil also lets waves")):
             self.c.eval(f"({act}.deep.s = {s}, true)"); time.sleep(1); self.look(name, words)
-        self.c.eval(f"({act}.deep.s = 30.9, true)"); self.c.wait(f"{act}.deep.over", 5); time.sleep(0.4); self.look("missed", "would have been closer"); self.leads("tried", "where would it go now?"); self.press("where would it go now?"); self.c.wait(f"{act}.deep === null && ['loading', 'running'].includes({act}.phase)", 10)
+        self.c.eval(f"({act}.deep.s = {act}.deep.long - 0.1, true)"); self.c.wait(f"{act}.deep.over", 5); time.sleep(0.4); self.look("missed", "would have been closer"); self.leads("tried", "where would it go now?"); self.press("where would it go now?"); self.c.wait(f"{act}.deep === null && ['loading', 'running'].includes({act}.phase)", 10)
 
     def sea(self):
         self.begin("sea"); self.phase("years"); time.sleep(3); self.look("years", "gauge"); self.to(2022.5, "year"); self.phase("all"); time.sleep(1); self.rest(12); self.look("all", "the sea has risen")

@@ -22,7 +22,7 @@ body.lined:not(.phone) #shelf { bottom: 72px; }
 .slot:disabled { opacity: 1; } .slot.got canvas { border-color: transparent; } .slot span { font-size: 0.95rem; line-height: 1.2; color: var(--ink); min-height: 1.2em; white-space: nowrap; } .slot.got:hover span { color: #fff; } .slot.got:hover canvas { border: 1.5px solid var(--yours); }
 
 .town { position: absolute; left: 0; top: 0; color: #fff; white-space: nowrap; font-weight: 460; font-size: 1.05rem; text-shadow: 0 0 6px var(--bg), 0 0 3px var(--bg); } .town.off { visibility: hidden; }
-#seed { position: absolute; left: 0; top: 0; white-space: nowrap; color: #fff; text-shadow: 0 0 8px var(--bg), 0 0 4px var(--bg), 0 0 2px var(--bg); }
+#seed { position: absolute; left: 0; top: 0; align-items: center; padding: 8px 10px 9px 36px; line-height: 1.2; font-size: 1.12rem; white-space: nowrap; color: #fff; text-shadow: 0 0 8px var(--bg), 0 0 4px var(--bg), 0 0 2px var(--bg); } #seed::after { content: none; }
 #from { position: absolute; left: 32px; bottom: 22px; width: 218px; color: var(--dim); font-size: 0.92rem; line-height: 1.4; }
 
 body.phone #said, body.phone #said:not(.beside) { left: 20px; right: 20px; top: auto; bottom: 134px; width: auto; justify-items: start; text-align: left; }

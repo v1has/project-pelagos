@@ -38,6 +38,14 @@ export function drawPiece(g, pt, item, { on = false, alpha = 1, t = 0 } = {}) {
   g.globalAlpha = 1;
 }
 
+// The ring under a hand: what lies there grows, its neighbours give way, and beyond `reach` nothing moves. k: how much, 0 to 1. The point at
+// `at` stays where it is, so that what one points at does not slip away. Returns where a height goes to; lo, hi: the ends of the ring.
+export function swell(at, row, k, lo, hi) {
+  if (!(k > 0.001) || at < lo || at > hi) return (h) => h;
+  const s = 0.4 * row, a = 1.7 * k, up = Math.min(3.4 * row, at - lo), down = Math.min(3.4 * row, hi - at), I = (u) => u + a * s * Math.tanh(u / s);
+  return (h) => { const u = Math.abs(h - at), r = h < at ? up : down; return u >= r || r < 1 ? h : at + Math.sign(h - at) * r * (I(u) / I(r)); };
+}
+
 export class Arcs {
   constructor(core, box, cats) {
     Object.assign(this, { core, box, cats, focus: cats[0].id, last: cats[0].id, range: [100, 700], wide: 180, o: 0, show: 0, t: 0, hover: null, shut: 0, visible: true, pressed: null });
@@ -48,6 +56,7 @@ export class Arcs {
       const n = el("div", { class: "a-cat", role: "group", "aria-label": c.label }, head, items);
       return { c, n, head, value, items, size: FOLDED, at: 0 };
     });
+    this.hand = { at: 0, k: 0, y: null }; for (const e of ["pointermove", "pointerdown"]) box.addEventListener(e, (e) => { if (e.pointerType !== "touch") this.hand.y = e.clientY; }); box.addEventListener("pointerleave", () => (this.hand.y = null));
     box.addEventListener("keydown", (e) => { const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!d) return; const all = [...box.querySelectorAll("button")].filter((b) => b.tabIndex === 0), i = all.indexOf(document.activeElement); all[i + d]?.focus(); e.preventDefault(); e.stopPropagation(); });
     setChildren(box, this.parts.map((p) => p.n));
     core.on("frame", (dt, ink) => this.frame(dt, ink));
@@ -93,21 +102,27 @@ export class Arcs {
     const R = G.r + 11, cx = G.x - G.r, X = (h) => cx + Math.sqrt(Math.max(1, R * R - (h - G.y) ** 2));
     const pt = (h, out) => { const dy = h - G.y, x = X(h) - cx, l = Math.hypot(x, dy); return [cx + (x * (l + out)) / l, G.y + (dy * (l + out)) / l]; };
     for (const p of this.parts) { p.size += (p.goal - p.size) * k; if (Math.abs(p.goal - p.size) < 0.3) p.size = p.goal; }
-    const c = ink._on(), key = `${G.x.toFixed(1)}|${G.y.toFixed(1)}|${G.r.toFixed(0)}|${this.o.toFixed(1)}|${this.row}|${this.parts.map((p) => p.size.toFixed(1))}`, moved = key !== this.key, end = this.parts.reduce((n, p) => n + p.size, this.o), t = core.still ? 0.3 : this.t; this.key = key;
+    // Where the hand is, or the key that has the focus; and how far the ring has given way to it.
+    const hand = this.hand, end = this.parts.reduce((n, p) => n + p.size, this.o), b = document.activeElement, f = hand.y === null && b?.closest?.("#arcs") && b.matches(":focus-visible") ? b.mid : null, ask = hand.y ?? f ?? null, inside = this.visible && ask !== null && ask !== undefined && ask > this.o && ask < end;
+    if (inside) { const go = core.still || hand.k < 0.02 ? 1 : 1 - Math.exp(-dt * 24); hand.at += (ask - hand.at) * go; } hand.k += ((inside ? 1 : 0) - hand.k) * (core.still ? 1 : 1 - Math.exp(-dt * 12)); if (hand.k < 0.002) hand.k = 0;
+    const open = this.parts.find((p) => p.c.id === this.focus), from = open ? this.o + this.parts.slice(0, this.parts.indexOf(open)).reduce((n, p) => n + p.size, 0) : 0, among = open && hand.at > from + HEAD && hand.at < from + open.size - FOOT, unit = (hand.unit = (hand.unit ?? 30) + ((among ? this.row : FOLDED) - (hand.unit ?? 30)) * k), S = swell(hand.at, unit, hand.k, this.o, end);
+    const c = ink._on(), key = `${hand.k ? `${hand.at.toFixed(1)}/${hand.k.toFixed(3)}/${unit.toFixed(1)}` : ""}|${G.x.toFixed(1)}|${G.y.toFixed(1)}|${G.r.toFixed(0)}|${this.o.toFixed(1)}|${this.row}|${this.parts.map((p) => p.size.toFixed(1))}`, moved = key !== this.key, t = core.still ? 0.3 : this.t; this.key = key;
     const line = (a, b, out, color) => { c.strokeStyle = color; c.beginPath(); for (let h = a; h < b + 12; h += 12) { const p = pt(Math.min(h, b), out); h === a ? c.moveTo(...p) : c.lineTo(...p); } c.stroke(); };
     c.lineWidth = 1; c.setLineDash([]); c.globalAlpha = this.show; line(this.o - 26, end + 26, 6, "rgba(190,200,210,0.16)");
-    c.strokeStyle = "rgba(200,208,216,0.3)"; c.beginPath(); for (let h = Math.ceil((this.o - 26) / 8) * 8; h < end + 26; h += 8) { c.moveTo(...pt(h, 6)); c.lineTo(...pt(h, h % 40 ? 9 : 12)); } c.stroke();
+    c.strokeStyle = "rgba(200,208,216,0.3)"; c.beginPath(); for (let h = Math.ceil((this.o - 26) / 8) * 8; h < end + 26; h += 8) { const w = S(h); c.moveTo(...pt(w, 6)); c.lineTo(...pt(w, h % 40 ? 9 : 12)); } c.stroke();
     let y = this.o;
     for (const p of this.parts) {
       const on = p.c.id === this.focus, now = p.c.current(), y0 = y, n = p.items.length, full = clamp((p.size - FOLDED) / Math.max(1, HEAD + FOOT + n * this.row - FOLDED), 0, 1), row = Math.max(0, (p.size - HEAD - FOOT) / n);
       if (moved || p.on !== on) {
         p.on = on; p.head.setAttribute("aria-expanded", `${on}`); p.n.classList.toggle("open", on); p.n.style.setProperty("--full", full.toFixed(3));
-        p.head.style.setProperty("transform", `translate(${(X(y0 + (on ? 15 : FOLDED / 2)) + 22).toFixed(1)}px, ${y0.toFixed(1)}px)`);
-        p.items.forEach((b, i) => { const h = y0 + HEAD + (i + 0.5) * row; b.style.setProperty("transform", `translate(${(X(h) + 22).toFixed(1)}px, ${(h - this.row / 2).toFixed(1)}px)`); b.style.setProperty("height", `${this.row.toFixed(1)}px`); b.classList.toggle("gone", full < 0.03); b.tabIndex = full < 0.5 ? -1 : 0; });
+        // Each word takes the room its stretch of the ring has, and its size from that.
+        const lay = (b, a, z, tall) => { const h0 = S(a), h1 = S(z), h = (h0 + h1) / 2, big = clamp(((h1 - h0) / (z - a)) ** 0.8, 0.8, 1.45), high = Math.max(tall, z - a > 1 ? (h1 - h0) / big : 0); b.mid = (a + z) / 2; b.style.setProperty("transform", `translate(${(X(h) + 22 + 9 * (big - 1)).toFixed(1)}px, ${(h - high / 2).toFixed(1)}px) scale(${big.toFixed(3)})`); b.style.setProperty("height", `${high.toFixed(1)}px`); };
+        if (on) lay(p.head, y0, y0 + HEAD, HEAD); else lay(p.head, y0, y0 + FOLDED, FOLDED);
+        p.items.forEach((b, i) => { const a = y0 + HEAD + i * row; if (row > 1) lay(b, a, a + row, 0); b.classList.toggle("gone", full < 0.03); b.tabIndex = full < 0.5 ? -1 : 0; });
       }
-      if (full < 0.97) drawPiece(c, (x, out) => pt(y0 + 13 + x * 22, out), p.c.items.find((i) => i.id === now) || { shape: "ball" }, { on: true, alpha: this.show * (1 - full), t });
-      if (full > 0.03 && row > 4) p.c.items.forEach((it, i) => { const h = y0 + HEAD + i * row, lit = it.id === now || it === this.hover; if (lit) { c.globalAlpha = this.show * full * (it.id === now ? 1 : 0.55); c.lineWidth = 5; line(h + 2, h + row - 2, 9, YOURS); } drawPiece(c, (x, out) => pt(h + (0.14 + 0.72 * x) * row, out), it, { on: lit, alpha: this.show * full * (lit ? 1 : 0.8), t }); });
-      c.lineWidth = 1; c.globalAlpha = this.show; line(y0 + 4, y0 + p.size - 5, 12, on ? "rgba(243,246,247,0.85)" : "rgba(200,208,216,0.38)");
+      if (full < 0.97) drawPiece(c, (x, out) => pt(S(y0 + 13 + x * 22), out), p.c.items.find((i) => i.id === now) || { shape: "ball" }, { on: true, alpha: this.show * (1 - full), t });
+      if (full > 0.03 && row > 4) p.c.items.forEach((it, i) => { const h = y0 + HEAD + i * row, lit = it.id === now || it === this.hover; if (lit) { c.globalAlpha = this.show * full * (it.id === now ? 1 : 0.55); c.lineWidth = 5; line(S(h + 2), S(h + row - 2), 9, YOURS); } drawPiece(c, (x, out) => pt(S(h + (0.14 + 0.72 * x) * row), out), it, { on: lit, alpha: this.show * full * (lit ? 1 : 0.8), t }); });
+      c.lineWidth = 1; c.globalAlpha = this.show; line(S(y0 + 4), S(y0 + p.size - 5), 12, on ? "rgba(243,246,247,0.85)" : "rgba(200,208,216,0.38)");
       y += p.size;
     }
     c.globalAlpha = 1;

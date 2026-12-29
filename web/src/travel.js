@@ -147,7 +147,7 @@ export const STATIONS = [
     tap(t, ll) { const z = t.core.value("floor", ...ll, false), w = this.find(t); if (!Number.isFinite(z) || !w) return; t.probe(ll, z < 0 ? `${n0(-z)} m` : "land"); if (t.told) return; if (z < 0.93 * w.v) this.reveal(t); else t.note(z < -5000 ? `${n0(-z)} m. There is deeper.` : `${n0(Math.max(0, -z))} m. Go down into the slot.`); },
     reveal(t) { const w = this.find(t); if (!w) { t.found("Eleven kilometres.", WAITING); return; } t.mark = w.at; this.lead = 0; t.phase = "running"; },
     frame(t) {
-      if (this.lead < 0 || this.lead >= 1) return; this.lead = t.core.still ? 1 : Math.min(1, this.lead + t.dt / 11); const z = 10900 * this.lead; if (this.lead < 1) { t.clock(`${n0(Math.round(z / 10) * 10)} m`, [...MARKS].reverse().find((m) => z >= m[0])?.[2] ?? "The line runs out."); return; }
+      if (this.lead < 0 || this.lead >= 1) return; this.lead = t.core.still ? 1 : Math.min(1, this.lead + t.dt / 16); const z = 10900 * this.lead; if (this.lead < 1) { t.clock(`${n0(Math.round(z / 10) * 10)} m`, [...MARKS].reverse().find((m) => z >= m[0])?.[2] ?? "The line runs out."); return; }
       t.found("About 10\u00a0900 metres.", `The map of this page averages over ${n0(Math.round(111.2 * t.core.layers.get("ground").grid.dlat))} km and has ${n0(-this.low.v)} metres here. The slot itself is narrower than that, and deeper. The Pacific floor bends down into it, under its neighbour.`);
     },
     ink(t, pen) { if (this.lead >= 0) lead(pen, this.lead, t.quiet.page.phone()); } },

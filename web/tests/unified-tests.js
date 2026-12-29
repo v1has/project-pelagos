@@ -9,10 +9,13 @@ import { LESSONS } from "../src/lesson-list.js";
 import { SECTIONS } from "../src/track.js";
 import { SURFACES, makeScene } from "../src/scene.js";
 import { largest, STATIONS, TravelStory } from "../src/travel.js";
-import { along, paced, seedOf, swept, turnOf, Unfold } from "../src/unfold.js";
+import { along, axisOf, paced, roomFor, swept, turnOf, Unfold } from "../src/unfold.js";
 import { Balance, meant } from "../src/lesson-balance.js";
 import { Rafts } from "../src/lesson-rafts.js";
 import { angleBetween } from "../src/geo.js";
+import { swell } from "../src/arcs.js";
+import { CITIES, ROOF } from "../src/climb.js";
+import { reading } from "../src/parts.js";
 
 export function registerUnifiedTests(test, { assert, close }) {
   function withCamera(fn, W = 800, H = 600) {
@@ -75,7 +78,16 @@ export function registerUnifiedTests(test, { assert, close }) {
     let was = 0; assert(swept(0) === 0 && swept(1) === 1, "ends"); for (let u = 0; u <= 1; u += 0.02) { assert(swept(u) >= was, "back"); was = swept(u); }
     const m = [500, 400], at = [[600, 400], [500, 500], [400, 400], [500, 300]].map((p) => turnOf(p, m)); assert(at.join() === "0,0.25,0.5,0.75", `right, below, left, above: ${at}`); close(turnOf([600, 399], m, 0.1), 1 - 0.1 / (2 * Math.PI) - Math.atan(0.01) / (2 * Math.PI), 1e-9, "just before the beginning comes last");
     const k = paced([0.3, 0.2, 0.25, 0.8]); let at0 = 0; for (let x = 0; x <= 1.001; x += 0.01) { const a = along(k, x); assert(a >= at0, "never back"); at0 = a; } assert(along(k, 0) === 0 && along(k, 1) === 1, "all the way"); const slow = along(k, 0.42) - along(k, 0.32), fast = along(k, 0.62) - along(k, 0.52); assert(slow < 0.6 * fast, `it lingers where three lie together: ${slow} against ${fast}`);
-    const core = { cam: { lat: 20, dist: 2.6, limb: () => ({ x: 500, y: 400, r: 300 }) } }, p = seedOf(core); assert(p[0] > 500 && p[1] > 400 && Math.abs(Math.hypot(p[0] - 500, p[1] - 400) - 300) < 1e-6, "on the outline, below the middle when one looks from the north"); assert(seedOf({ cam: { ...core.cam, pose: {} } }) === null && seedOf({ cam: { ...core.cam, limb: () => null } }) === null, "not from near");
+    const view = (lat) => ({ cam: { lat, dist: 2.6, limb: () => ({ x: 500, y: 400, r: 300 }) } }), up = axisOf(view(60)), flat = axisOf(view(5)), down = axisOf(view(-60)); assert(up.x === 500 && up.y > 100 && up.tip < 100 && up.foot === 700, `the pole in front of the edge: ${up.y}`); assert(flat.y === 100 && flat.foot === 700, "both poles at the edge"); close(down.foot, 800 - up.y, 1e-9, "the south as the north");
+    assert(roomFor({ y: 100, top: 100, tip: 66 }) && !roomFor({ y: 20, top: 20, tip: -14 }), "room above the globe"); assert(axisOf({ cam: { ...view(5).cam, pose: {} } }) === null && axisOf({ cam: { ...view(5).cam, limb: () => null } }) === null, "not from near");
+  });
+  test("the ring: what one points at grows and stays under the hand, its neighbours give way, the ends do not move", () => {
+    const S = swell(400, 30, 1, 100, 700), size = (a) => S(a + 30) - S(a); assert(S(400) === 400 && S(100) === 100 && S(700) === 700, "fixed"); let was = 99; for (let h = 100; h <= 700; h += 1) { assert(S(h) > was, `folds over at ${h}`); was = S(h); }
+    assert(size(385) > 1.5 * 30 && size(415) < 30 && size(355) < 30 && size(445) < 27, `grown and shrunk: ${size(385)}, ${size(415)}, ${size(445)}`); assert(size(560) === 30, "further away nothing moves"); const edge = swell(104, 30, 1, 100, 700); assert(edge(100) === 100 && edge(104) === 104, "at the end"); assert(swell(400, 30, 0, 100, 700)(321) === 321, "at rest");
+  });
+  test("every city leaves its words standing long enough", () => {
+    for (const c of CITIES) { const w = c.words.filter((q) => q[1]); w.forEach((q, i) => { const next = c.words.find((x) => x[0] > q[0]); if (!next) return; const text = typeof q[2] === "function" ? q[2]({ lower: () => 0.5 }) : q[2], need = reading(q[1], text, q[3]), has = next[0] - q[0] + (i ? 0 : 3); assert(has > need - 0.5, `${c.name}, ${q[1]}: ${has} s for ${need.toFixed(1)}`); }); }
+    for (let i = 0; i < ROOF.length - 1; i++) { const has = ROOF[i + 1][0] - ROOF[i][0] + (i ? 0 : 2), need = reading(ROOF[i][1], ROOF[i][2]); assert(has > need - 0.5, `${ROOF[i][1]}: ${has} s for ${need.toFixed(1)}`); }
   });
   test("the open Earth: what the hand has not passed is hidden, a key lets everything stand, and what is made meanwhile comes too", () => {
     const box = document.createElement("div"); box.id = "tools"; box.style.cssText = "position:fixed;left:0;top:0;width:800px;height:600px"; const at = (x, y) => { const b = document.createElement("button"); b.style.cssText = `position:absolute;left:${x - 10}px;top:${y - 10}px;width:20px;height:20px`; box.append(b); return b; };
