@@ -565,7 +565,7 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
     resize(dt, now);
     // Close in, particles live near the view and move more slowly.
     const near = cam.pose?.cap ? cam.visibleCap() : touch ? cam.visibleCap() : cam.height < 1 ? cam.visibleCap(3, 1.7) : null;
-    for (const l of [windLayer, refLayer, oceanLayer]) if (l) { l.near = near; l.slow = Math.min(1, (tilt ? tilt.far : cam.height) / 0.7); }
+    for (const l of [windLayer, refLayer, oceanLayer]) if (l) { l.near = near; l.slow = Math.min(1, (tilt ? tilt.far : cam.height) / 0.7) * (S.stride ?? 1); }      // stride: longer lines where the water is slow
     const f = SURFACES[S.scene.surface], dtScale = clamp(dt * 60, 0.5, 2), err = S.scene.surface === "werror";
     const windOn = look.wind > 0.02 && !!src.pred, oceanOn = look.ocean > 0.02 && !!src.ocean;
     const back = lab?.active || dye?.run ? (near ? 0.35 : 0.45) : 1;         // the flow steps back while something is followed

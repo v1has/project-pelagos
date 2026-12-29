@@ -116,13 +116,13 @@ class Walk:
                 self.to(s); self.look(f"{city}-{s}", words)
 
     def plastic(self):
-        """Every beat with its words, a place asked, another wind, and bottles from the visitor's own place."""
+        """Every beat with its words, a place asked, another wind, and plastic from the visitor's own place."""
         act = "__page.quiet.act"; self.begin("plastic"); self.phase("story")
         for s, name, words in ((4, "lego", "nearly five million"), (14, "five", "Five things"), (25, "matter", "What it is made of"), (36, "mouths", "mouth of a river"), (46, "january", "January"), (57, "july", "turned"), (70, "gather", "no island"), (82, "nets", "who has looked"), (92, "calm", "A net takes"), (102, "wind", "misses nine of ten"), (115, "grown", "Algae"), (125, "asnow", "By 2050"), (130.5, "sea", "Clean only the open sea?"), (138, "less", "where it begins"), (147, "bags", "It has begun")):
             self.to(s); time.sleep(0.9); self.look(name, words)
         self.c.eval(f"({act}._back(0), true)"); self.leads("plastic-things", "where does it come from?"); self.press("where does it come from?"); self.leads("plastic-from", "where does it go?"); self.press("where does it go?"); self.leads("plastic-where", "and beneath?"); self.press("and beneath?"); self.leads("plastic-beneath", "what would change it?"); self.press("what would change it?"); time.sleep(0.4); self.leads("plastic-source", "next: a wave")
         self.to(79); self.c.wait("!__pelagos.cam.fly", 8); self.at(20, -60); self.look("asked", "has looked."); self.c.eval(f"({act}._back(149.7), true)"); self.c.wait(f"{act}.over", 6); time.sleep(0.4); self.press("another wind"); time.sleep(0.6); self.look("net", "of 100 pieces")
-        self.c.eval(f"({act}._pick(), true)"); time.sleep(0.5); self.rest(); self.look("from", "A hundred bottles"); self.at(24, -40); self.c.wait(f"{act}.hours >= 120", 40); self.look("parted", "After five days")
+        self.c.eval(f"({act}._pick(), true)"); time.sleep(0.5); self.rest(); self.look("from", "A hundred pieces of plastic"); self.at(24, -40); self.c.wait(f"{act}.hours >= 120", 40); self.look("parted", "After five days")
 
     def last(self):
         """The end, a place asked who measured there, and the Earth left open."""

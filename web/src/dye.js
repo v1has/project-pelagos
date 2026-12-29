@@ -69,21 +69,26 @@ void main() {
   frag = vec4(vColor.rgb, a);
 }
 `;
-export const DYE_SOURCES = [VS, FS];
+// Plastic does not blur into its neighbours: a point of it is a white bead, the same as in the cut sea (block.js).
+const PIECE_FS = HEADER + `
+in vec4 vColor; out vec4 frag;
+void main() { float r = length(gl_PointCoord * 2.0 - 1.0), a = (smoothstep(0.66, 0.40, r) + 0.30 * exp(-3.6 * r * r) * step(r, 1.0)) * vColor.a; if (a < 0.01) discard; frag = vec4(0.95, 0.96, 0.94, min(a, 1.0)); }
+`;
+export const DYE_SOURCES = [VS, FS], PIECE_SOURCES = [VS, PIECE_FS];
 export const INKS = { water: [[1.0, 0.93, 0.78], [1.0, 0.36, 0.30]], air: [[1, 1, 1], [0.62, 0.66, 0.98]],
   yours: [[1.0, 0.82, 0.92], [0.95, 0.33, 0.61]], reach: [[0.36, 0.2, 0.22], [1.0, 0.56, 0.4]], plain: [[0.96, 0.94, 0.88], [0.96, 0.94, 0.88]],
   oil: [[1.0, 0.78, 0.28], [0.80, 0.42, 0.06]], person: [[1, 1, 1], [0.72, 0.82, 1]], raft: [[0.62, 1, 0.76], [0.20, 0.74, 0.48]], computed: [[0.7, 1, 0.95], [0.2, 0.8, 0.74]] };
 
 export class Dye {
-  constructor(gl, { n = 1500 } = {}) {
-    Object.assign(this, { gl, n });
+  constructor(gl, { n = 1500, pieces = false } = {}) {
+    Object.assign(this, { gl, n, pieces });      // pieces: plastic, not ink
     this.progs = {};
     this.vao = gl.createVertexArray();
     this.buf = gl.createBuffer(); this.qBuf = gl.createBuffer();
     this.run = null;                    // {lat, lon, km, t0, hours, done, pos, ink, frozen, error}
   }
 
-  _prog(form) { return (this.progs[form] ||= programLater(this.gl, form ? define(VS, form) : VS, FS))(); }
+  _prog(form) { return (this.progs[form] ||= programLater(this.gl, form ? define(VS, form) : VS, this.pieces ? PIECE_FS : FS))(); }
 
   // field: StreamedField. frozen: the currents stand still at t0, the dye does not. shore: promise of the land that is drawn
   // there (coast.js), or of null; it is finer than the model's, so the water is carried on to it and a speck ends where it meets it.
@@ -171,8 +176,8 @@ export class Dye {
     const gl = this.gl, { p, u } = prog, [k, w] = this._when(t), step = 12 * this.n;
     gl.useProgram(p);
     setView(gl, u, view);
-    gl.uniform1f(u.uMix, w); const space = (r.space ? r.space / R_KM : (r.km / R_KM) * Math.sqrt(Math.PI / this.n)) * pxPerRad, size = Math.min(64, Math.max(2.5 * px, 4 * space));
-    gl.uniform1f(u.uSize, size); gl.uniform1f(u.uInk, (this.fade ?? 1) * Math.min(0.75, Math.max(0.34, (0.5 * space) / px)));      // fade: from 0, not there, to 1
+    gl.uniform1f(u.uMix, w); const space = (r.space ? r.space / R_KM : (r.km / R_KM) * Math.sqrt(Math.PI / this.n)) * pxPerRad, size = this.pieces ? Math.min(18, Math.max(8, 3.6 * space / px)) * px : Math.min(64, Math.max(2.5 * px, 4 * space));
+    gl.uniform1f(u.uSize, size); gl.uniform1f(u.uInk, (this.fade ?? 1) * (this.pieces ? 1 : Math.min(0.75, Math.max(0.34, (0.5 * space) / px))));      // fade: from 0, not there, to 1
     gl.uniform3fv(u.uIn, INKS[r.ink][0]); gl.uniform3fv(u.uOut, INKS[r.ink][1]);
     gl.bindVertexArray(this.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);

@@ -4,7 +4,7 @@ import { Mixed, depthOf, caught, sunk, PIECES, ALL, NET } from "../src/mixed.js"
 import * as last from "../src/last.js";
 import { pitchAt, BELOW } from "../src/fate.js";
 import { Blocks, PITCH, ABOVE } from "../src/block.js";
-import { drawPieces, LOOKS } from "../src/pieces.js";
+import { drawPieces, handful } from "../src/pieces.js";
 import { rowsOf } from "../src/point.js";
 import { reading } from "../src/parts.js";
 import { angleBetween, EARTH_RADIUS_M } from "../src/geo.js";
@@ -18,7 +18,7 @@ export function registerPlasticTests(test, { assert, close }) {
     assert(LONG < 155, `${LONG} s`); assert(at(0).b.id === "lego" && at(LONG).b.id === "bags" && at(begins("july") + 0.01).b.id === "july", "the order");
   });
   test("plastic: what the page says of five things is in the runs", async () => {
-    const { ways } = (await load()).things; assert(ways.foam.three > 99, `foam on land within three days: ${ways.foam.three}`); assert(said(beat("matter"), await load())[1].includes(`${Math.round(ways.bottle.three)} of 100 bottles`), "bottles"); assert(ways.water.ashore === 0 && ways.deep.ashore === 0, "the water never gets there"); assert(Object.keys(KINDS).every((k) => ways[k].way.length === 41), "ten days in steps of six hours");
+    const { ways } = (await load()).things; assert(ways.foam.three > 99, `foam on land within three days: ${ways.foam.three}`); assert(said(beat("matter"), await load())[1].includes(`${Math.round(ways.bottle.three)} of 100 pieces`), "bottles"); assert(ways.water.ashore === 0 && ways.deep.ashore === 0, "the water never gets there"); assert(Object.keys(KINDS).every((k) => ways[k].way.length === 41), "ten days in steps of six hours");
   });
   test("plastic: at four of six places the monsoon turns the way round, off Mumbai all of it lands", async () => {
     const { monsoon } = await load(); assert(monsoon.length === 6 && monsoon.filter((m) => m.turn > 150).length === 4 && monsoon.filter((m) => m.turn < 45).length === 2, monsoon.map((m) => m.turn).join()); assert(monsoon.find((m) => m.name === "Mumbai").jul.ashore > 99.5, "Mumbai in July"); assert(monsoon.filter((m) => m.jan.ashore < 1).length >= 5, "mostly carried out in January");
@@ -35,8 +35,10 @@ export function registerPlasticTests(test, { assert, close }) {
     const d = await load(), way = d.things.ways.bottle.way, c = bent(way); for (const p of way) assert(c.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 1e-6), `${p} is left out`); assert(c.length > 2 * way.length, "no curve");
     for (const m of d.monsoon) { const at = COAST[m.name]; assert(at && KM * angleBetween(at, m.jan.way[0]) < 200, `${m.name}: too far from its coast`); }
   });
-  test("plastic: every look draws pieces, not one blot", () => {
-    const list = Array.from({ length: 40 }, (_, i) => ({ at: [60 + 30 * (i % 8), 60 + 30 * Math.floor(i / 8)], seed: (i * 0.618) % 1, way: [[150, 280], [60 + 30 * (i % 8), 60 + 30 * Math.floor(i / 8)]] })); for (const look of Object.keys(LOOKS)) { const cv = Object.assign(document.createElement("canvas"), { width: 300, height: 300 }), g = cv.getContext("2d"); drawPieces({ _on: () => g, locate: (x, y) => [x, y] }, list, look, 1, {}); const px = g.getImageData(0, 0, 300, 300).data; let n = 0; for (let i = 3; i < px.length; i += 4) if (px[i] > 20) n++; assert(n > 40 && n < 25000, `${look}: ${n}`); }
+  test("plastic: it is drawn as separate white beads, never one blot, and the same each time", () => {
+    const list = Array.from({ length: 36 }, (_, i) => ({ at: [30 + 45 * (i % 6), 30 + 45 * Math.floor(i / 6)], seed: (i * 0.618034) % 1 })), make = (t) => { const cv = Object.assign(document.createElement("canvas"), { width: 300, height: 300 }), g = cv.getContext("2d"); drawPieces({ _on: () => g, locate: (x, y) => [x, y] }, list, t); return g.getImageData(0, 0, 300, 300).data; };
+    const a = make(1); let n = 0; for (let i = 0; i < a.length; i += 4) if (a[i + 3] > 200 && a[i] > 200) { n++; assert(Math.max(a[i], a[i + 1], a[i + 2]) - Math.min(a[i], a[i + 1], a[i + 2]) < 24, "not white"); } assert(n > 36 * 9 && n < 36 * 45, `${n} pixels`); assert(make(1).every((v, i) => v === a[i]), "not the same again");
+    const h = handful([1, 2], 7, 5); assert(h.length === 7 && h.every((p) => p.at[0] === 1 && Math.hypot(...p.off) < 14) && new Set(h.map((p) => p.off.join())).size === 7, "a handful");
   });
   test("a pressed place: what has a number is said, a gap is not, and land is called land", () => {
     const row = (id, value, unit, more, state = "") => ({ id, value, unit, more, state }), sea = rowsOf([row("ocean", "0.28", "m s\u207b\u00b9", "toward the north"), row("ref", "", "m s\u207b\u00b9", "", "loading"), row("floor", "\u22124\u202f904", "m", "")]);

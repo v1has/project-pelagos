@@ -66,10 +66,11 @@ Watched untouched from the start, second by second, before and after.
 
 ## After the owner's review, the same day
 
-* **Plastic is not dye.** It does not run, it stays in pieces, and is now drawn so. Water stays the orange dye. Four looks can be compared in the same water and hour, with buttons to go
-  from one to the other: `?shore=plastic&look=bottles`, `strung`, `shards`, `threads` ([picture](plastic-looks.jpg)). Bottles on threads stand in the story until one is chosen. The computed wind on them
-  (3 % of its speed) is that of bottles, so fragments would be a picture and not that run.
-* **Cornwall**: one flight instead of a flight and a wait, and the currents of 1 to 6 January 2022 under the five ways. The ways are drawn as curves through the computed places.
+* **Plastic is not dye.** It does not run, it stays in pieces. Four looks were compared ([picture](plastic-looks.jpg)) and the coloured fragments built for the whole chapter; the owner then preferred the
+  **white beads** the cut sea already had. They now stand for plastic everywhere: at the ends of the ways, on the globe of the three models, in the cut sea and in the visitor's own water. Foam is the same in
+  pale blue, water stays the orange dye, and the places where nets were pulled are orange, as the line of the net is. The computed wind on the pieces (3 % of its speed) is that of a thing that floats as high
+  as a bottle. Small pieces take next to none of it, and the page says so.
+* **Cornwall**: one flight instead of a flight and a wait, and the currents of 1 to 6 January 2022 under the five ways, drawn with longer lines than elsewhere, because this water is slow. The ways are drawn as curves through the computed places.
 * **India**: names stand on the coast, where the places are; a dotted line leads to the point off the coast where the pieces go in. A press goes near, with January and July named. There are no
   currents of July in this page, so none are shown.
 * **A press asks.** On the open Earth it shows what is known of that place: current, wind, height of the sea, depth. Dye goes in by the first invitation, by a button beside the numbers, or by holding the sea.

@@ -5,7 +5,7 @@ import { decodeChunk } from "../src/chunk.js";
 import { Earth, EARTH_SOURCES } from "../src/earth.js";
 import { STOPS, LAST, lookAt, credit, waterLevel, indexOf, DRY } from "../src/stops.js";
 import { draining, settle, glide, SoundingLine } from "../src/line.js";
-import { Dye, disc, patch, DYE_SOURCES } from "../src/dye.js";
+import { Dye, disc, patch, DYE_SOURCES, PIECE_SOURCES } from "../src/dye.js";
 import { cutFrame, alongCut, cutProfile, quakesNear, reachDown, onWall, CUT_SOURCES, CUT_KM } from "../src/cut.js";
 import { setEarth } from "../src/projection-view.js";
 import { HEADER, COMMON, EARTH_SHAPE, QUAD_VS, LINE_VS, LINE_FS, TRAIL_VS, TRAIL_FS, define } from "../src/shaders.js";
@@ -77,7 +77,7 @@ export function registerSoundingTests(test, { fx, assert, close }) {
   // ------------------------------------------------------------------ the shaped Earth
   test("earth, cut, dye and the shaped lines and trails compile and link", () => {
     const gl = createContext(document.createElement("canvas")), S = (s) => define(s, "SHAPED");
-    for (const [v, f] of [EARTH_SOURCES, ...CUT_SOURCES, DYE_SOURCES, [S(DYE_SOURCES[0]), DYE_SOURCES[1]], [S(LINE_VS), LINE_FS], [S(TRAIL_VS), TRAIL_FS]]) program(gl, v, f);
+    for (const [v, f] of [EARTH_SOURCES, ...CUT_SOURCES, DYE_SOURCES, [S(DYE_SOURCES[0]), DYE_SOURCES[1]], PIECE_SOURCES, [S(PIECE_SOURCES[0]), PIECE_SOURCES[1]], [S(LINE_VS), LINE_FS], [S(TRAIL_VS), TRAIL_FS]]) program(gl, v, f);
   });
 
   test("earth: the CPU raises a place as far as the shader does, so marks sit on the surface", async () => {
