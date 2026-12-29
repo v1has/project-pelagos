@@ -83,7 +83,9 @@ class Chrome:
         self.dir = tempfile.mkdtemp(prefix="pelagos-chrome-")
         cmd = [find_chrome(), "--headless=new", f"--user-data-dir={self.dir}", "--remote-debugging-port=0",
                "--no-first-run", "--no-default-browser-check", "--disable-extensions",
-               "--enable-precise-memory-info", f"--window-size={window[0]},{window[1]}", *args]
+               "--enable-precise-memory-info",
+               "--disable-features=BackForwardCache",     # else every page left stays alive, some 400 MB each with a full window
+               f"--window-size={window[0]},{window[1]}", *args]
         if angle != "default":
             cmd.append(f"--use-angle={angle}")
         if angle == "swiftshader":

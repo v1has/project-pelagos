@@ -60,3 +60,21 @@ def test_the_waters_closed_to_fishing_are_as_large_as_noaa_printed():
         if day in B.CLOSED:
             seen += 1; assert sum(B.square_miles(np.array(r)[:, ::-1]) for r in s["rings"]) == pytest.approx(B.CLOSED[day], rel=0.02), day
     assert seen == 33        # 2 May is not in degrees in the source
+
+
+def test_fate_is_what_the_runs_say():
+    """web/data/shores/fate.json holds shares that add up, only for winds at which both accounts close, and tracks that end where their scores say."""
+    d = json.loads((WEB / "data" / "shores" / "fate.json").read_text(encoding="utf-8")); a, n = d["ageing"], d["norse"]
+    assert d["branch"].endswith("2e8fc40") and len(d["sha256"]) == 8 and all(len(x) == 64 for x in d["sha256"].values())
+    assert a["winds"] == [0, 4, 8, 12] and a["hours"] == [24, 48, 72] and set(a["oils"]) == {"light", "medium", "heavy", "bunker"}
+    for oil in a["oils"].values():
+        for m in ("gnome", "openoil"):
+            for rows in oil[m].values():
+                assert len(rows) == 3 and all(0.96 < sum(r[:3]) < 1.002 for r in rows)
+                assert rows[0][0] >= rows[1][0] - 1e-9 >= rows[2][0] - 2e-9      # what floats grows less and less
+    for m in ("gnome", "openoil"):
+        t, end = n["tracks"][m], n["slicks"]["PO"][-1]["mid"]
+        assert t["h"] == sorted(set(t["h"])) and len(t["h"]) == len(t["mid"]) == len(t["specks"]) and {len(s) for s in t["specks"]} == {16}
+        assert abs(((t["mid"][-1][0] - end[0]) ** 2 + (t["mid"][-1][1] - end[1]) ** 2) ** 0.5 / 1000 - n["score"]["PO"][m]["off"]) < 0.15
+    assert {o: len(s) for o, s in n["slicks"].items()} == {"PO": 22, "E40": 22, "E60": 22, "E80": 21}
+    assert max(abs(x) for s in n["slicks"].values() for i in s for r in i["rings"] for p in r for x in p) < 6000      # all of it within 6 km
