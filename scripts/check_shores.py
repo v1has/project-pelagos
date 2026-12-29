@@ -112,9 +112,17 @@ class Walk:
             self.bad.append(f"a press on 1 000 m brought the sea to {m} m")
 
     def world(self):
-        """Nobody touches anything: a drop falls, oil follows it, the Gulf comes. Then a hand takes over, pauses, leaves, wanders and comes back."""
+        """The Earth, free; the light goes down and the story offers itself. Once taken it runs by itself; then a hand pauses, leaves, wanders and comes back."""
         c = self.c; c.goto(self.url); c.wait("window.__page && __pelagos.src.ocean?.shown && document.body.classList.contains('ready')"); time.sleep(0.5); self.look("arrival", "the sea.")
-        c.eval("(__page.quiet.world.idle = 14.5, true)"); c.wait("!!__page.quiet.tale", 10); c.wait("__page.quiet.tale?.told && !__pelagos.cam.fly", 25); time.sleep(0.8); self.look("found")
+        c.wait("__page.quiet.world.invited", 10); time.sleep(1.4); middle = c.eval("(() => { const r = document.querySelector('#on').getBoundingClientRect(), a = document.querySelector('#ask').getBoundingClientRect(); return [Math.abs(r.x + r.width / 2 - innerWidth / 2), r.x, innerWidth - r.right, a.top - r.bottom, innerHeight - a.bottom]; })()")
+        if middle[0] > 3 or min(middle[1:]) < 4:
+            self.bad.append(f"the story does not offer itself in the middle: {middle}")
+        if self.shots:
+            (self.shots / f"{self.tag}-invited.jpg").write_bytes(base64.b64decode(c.call("Page.captureScreenshot", format="jpeg", quality=80)["data"]))
+        self.press("look around first"); time.sleep(1.4); self.leads("free", "begin the story"); c.eval("(__page.quiet.world.idle = 60, true)"); time.sleep(0.6)
+        if c.eval("!!__page.quiet.tale || !!__page.quiet.act"):
+            self.bad.append("the free Earth did not stay free")
+        self.press("begin the story"); c.wait("!!__page.quiet.tale", 10); c.wait("__page.quiet.tale?.told && !__pelagos.cam.fly", 25); time.sleep(0.8); self.look("found")
         c.eval("(__page.quiet.world.wait.left = 0.1, true)"); c.wait("__pelagos.afloat?.facts()?.hours > 20", 25); time.sleep(0.2); self.look("oil-by-itself", "the wind")
         c.wait("__pelagos.afloat?.facts()?.hours > 70", 40); time.sleep(0.3)
         if not c.eval("!!__page.quiet.world.wait && !__page.quiet.act"):
@@ -141,7 +149,10 @@ class Walk:
         time.sleep(4.5)      # a moment without a hand: the light runs over the water, if what comes next has a place, and the clock must go on
         if not 3 < c.eval("__page.quiet.world.idle") < 20:
             self.bad.append("out in the open the world stands still")
-        self.leads("open", c.eval("__page.quiet.world.way().label")); c.eval("(__page.quiet.world.idle = 27, true)"); c.wait("!!__page.quiet.act", 10)
+        self.leads("open", "back to the story"); c.eval("(__page.quiet.world.idle = 27, true)"); time.sleep(0.6)
+        if c.eval("!!__page.quiet.act"):
+            self.bad.append("who had left the story was pulled back into it")
+        self.press("back to the story"); c.wait("!!__page.quiet.act", 10)
 
     def on(self):
         """The one button that leads on: it must be there, inside the window, and say something. What it says."""
@@ -172,9 +183,9 @@ class Walk:
     def thread(self):
         """A city left, a detour to another, the instruments and back, a street and back: the story knows where it was."""
         c = self.c; act = "__page.quiet.act"
-        c.goto(f"{self.url}?shore=land&city=amsterdam"); self.phase("city"); self.leads("city", "next: Jakarta"); self.press("the whole Earth"); c.wait(f"!{act} && !__pelagos.cam.fly", 10); time.sleep(0.6); self.leads("left", "next: Jakarta")
-        c.eval("(__page.quiet.world.visit('land', 'venice'), true)"); self.phase("city", wait=25); self.leads("detour", "next: Jakarta"); self.press("next: Jakarta"); c.wait(f"{act}?.k === 1 && {act}.phase === 'city'", 25)
-        self.press("all instruments"); c.wait("!document.body.classList.contains('open-sea')", 5); time.sleep(0.4); c.eval("(document.querySelector('#to-sea').click(), true)"); c.wait("document.body.classList.contains('open-sea') && !__pelagos.cam.fly", 10); time.sleep(0.6); self.leads("back-from-desk", "back to Jakarta")
+        c.goto(f"{self.url}?shore=land&city=amsterdam"); self.phase("city"); self.leads("city", "next: Jakarta"); self.press("the whole Earth"); c.wait(f"!{act} && !__pelagos.cam.fly", 10); time.sleep(0.6); self.leads("left", "back to the story")
+        c.eval("(__page.quiet.world.visit('land', 'venice'), true)"); self.phase("city", wait=25); self.leads("detour", "back to the Earth"); self.press("back to the Earth"); c.wait(f"!{act} && !__pelagos.cam.fly", 10); time.sleep(0.5); self.press("back to the story"); c.wait(f"{act}?.k === 1 && {act}.phase === 'city'", 25)
+        self.press("all instruments"); c.wait("!document.body.classList.contains('open-sea')", 5); time.sleep(0.4); c.eval("(document.querySelector('#to-sea').click(), true)"); c.wait("document.body.classList.contains('open-sea') && !__pelagos.cam.fly", 10); time.sleep(0.6); self.leads("back-from-desk", "back to the story"); self.press("back to the story"); c.wait(f"{act}?.k === 1 && {act}.phase === 'city'", 25)
         # Down into a street and back into the story.
         c.goto(f"{self.url}?shore=land&city=new-york"); self.phase("city"); self.to(20); self.press("stand in a street"); room = "location.pathname.endsWith('/sea-level/') && window.__room?.W && document.body.classList.contains('ready')"
         c.wait(room, 20); time.sleep(0.5); self.bad += [f"street: {f}" for f in c.eval(f"{FAULTS}({['#mast', '#ways button', '#towns button', '#left-out', '#said', '#from', '#on']})")]

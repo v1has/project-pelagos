@@ -16,6 +16,7 @@ import { drawKey } from "./key.js";
 import { corona, equator } from "./corona.js";
 import { Quiet } from "./quiet.js";
 
+const FRONT = LESSONS.filter((l) => l.front);
 const PHONE = matchMedia("(max-width: 820px), (max-height: 520px)"), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const status = (t, bad) => { $("status").textContent = t; $("status").classList.toggle("bad", !!bad); if (bad) $("status").hidden = false; };
 const rect = (id) => $(id).getBoundingClientRect(), box = (r) => [r.left, r.top, r.right, r.bottom];
@@ -38,8 +39,8 @@ async function main() {
   ];
   const cats = categories(core, { here: () => page.here, view, visit });
   const tools = { id: "tools", label: "Tools", act: true, current: () => TOOLS.find((t) => t.on?.())?.id ?? null, choose: (id) => [...TOOLS, ...TRY].find((t) => t.id === id).start(),
-    items: [{ id: "voyage", label: "Voyage", mark: true }, ...TOOLS.map((t) => ({ id: t.id, label: t.label, mark: true })), ...LESSONS.map((l) => ({ id: l.id, label: l.ask, mark: true }))] };
-  const TRY = [{ id: "voyage", start: () => startVoyage() }, ...LESSONS.map((l) => ({ id: l.id, start: () => begin(l.id) }))];
+    items: [{ id: "story", label: "The story", mark: true }, ...FRONT.map((l) => ({ id: l.id, label: l.ask, mark: true })), ...TOOLS.map((t) => ({ id: t.id, label: t.label, mark: true }))] };
+  const TRY = [{ id: "story", start: () => toStory() }, ...FRONT.map((l) => ({ id: l.id, start: () => begin(l.id) }))];
 
   // ---------------------------------------------------------------- going somewhere
   function leaveAll() { if (core.cut?.active) core.closeCut(); if (core.lab?.active) core.lab.close(); if (core.sound) core.endSound(); if (cam.map) core.setMap(false); }
@@ -140,9 +141,11 @@ async function main() {
   lettering.then(() => { spots.measure(); layout(); });
   const toolButtons = TOOLS.map((t) => { const b = button(t.label, t.start, { title: t.hint, ...(t.on ? { "aria-pressed": "false" } : {}) }); return [t, b]; });
   setChildren($("tools"), toolButtons.map(([, b]) => b));
-  const voyageButton = button("", () => startVoyage(), { class: "go" }); page.voyageButton = voyageButton;
-  page.nameVoyage = (n) => { voyageButton.style.setProperty("--n", `${12.5 * n}%`); setChildren(voyageButton, el("small", null, n ? `${n} of 8 stations seen` : "a voyage in 8 stations"), el("b", null, n >= 8 ? "Sail again" : n ? "Go on with the voyage" : "Sail around the Earth")); }; page.nameVoyage(new Set(/^#voyage=([1-8]{0,8})\.[1-8]$/.exec(location.hash)?.[1] || "").size);
-  setChildren($("try"), LESSONS.map((l) => { const b = button("", () => begin(l.id), { title: l.hint, class: "q" }); setChildren(b, el("small", null, "try it"), el("b", null, l.ask)); return b; }), voyageButton);
+  // Beneath the Earth stand three ways to begin, no more: two experiments, and the story. What the story tells itself (2010, the hill in the
+  // sea) and the older voyage are not offered twice; they keep their addresses, and the hill its place on the Gulf Stream.
+  const storyButton = button("", () => toStory(), { class: "go" });
+  const nameStory = () => { const b = page.quiet?.world.begun; setChildren(storyButton, el("small", null, b ? "where you left it" : "about ten minutes"), el("b", null, b ? "Back to the story" : "Begin the story")); };
+  setChildren($("try"), FRONT.map((l) => { const b = button("", () => begin(l.id), { title: l.hint, class: "q" }); setChildren(b, el("small", null, "try it"), el("b", null, l.ask)); return b; }), storyButton);
   const panels = mountPanels(core, $("panel"), { onChange: (k) => { page.open = k; layout(); say(); }, sure: (run, thing) => begin("adrift", { at: [run.lat, run.lon], t0: run.t0, thing, still: run.frozen }), place: (ll) => {
     const at = page.here && ll === page.here.at ? page.here : null;
     return [at?.lesson && ["try it yourself", () => begin(at.lesson), true], ["section through here", () => startSection(at?.section ? { id: at.section } : { through: ll }), !at?.lesson]];
@@ -169,9 +172,10 @@ async function main() {
   document.fonts?.ready.then(() => spots.measure());
 
   // ---------------------------------------------------------------- the quiet page, and the desk with all instruments
-  const openDesk = (first = true) => { page.quiet.stop(); page.fromSea = !first; history.replaceState(history.state, "", "?desk"); arrange(); if (first) hint(core.touch ? "Turn the Earth with a finger. Tap a name to go there. Hold the sea to pour dye." : "Drag the Earth. Press a name to go there. Hold the sea to pour dye."); };
+  const openDesk = (first = true) => { page.quiet.stop(); page.fromSea = !first; history.replaceState(history.state, "", "?desk"); nameStory(); if (first) { leaveAll(); view("currents"); core.setPlaying(true); } arrange(); if (first) hint(core.touch ? "Turn the Earth with a finger. Tap a name to go there. Hold the sea to pour dye." : "Drag the Earth. Press a name to go there. Hold the sea to pour dye."); };
   const openSea = () => { page.fromSea = false; if (core.lesson) core.lesson.leave(false); if (page.section) page.section.leave(false); if (page.voyage) page.voyage.leave(); leaveAll(); core.untilt(); hint(null); page.here = null; core.setWind("pred"); history.replaceState(history.state, "", location.pathname); page.quiet.start(); arrange(); core.home(); };
-  page.quiet = new Quiet(page, { desk: openDesk }); $("mast").addEventListener("click", () => { if (!page.quiet.on) openSea(); }); $("mast").after(button("", openSea, { id: "to-sea" })); $("to-sea").append("back", el("span", null, " to the sea"));
+  const toStory = () => { openSea(); page.quiet.world.forward(); };
+  page.quiet = new Quiet(page, { desk: openDesk }); nameStory(); $("mast").addEventListener("click", () => { if (!page.quiet.on) openSea(); }); $("mast").after(button("", openSea, { id: "to-sea" })); $("to-sea").append("back", el("span", null, " to the sea"));
   core.on("lesson", (h) => { if (!h && page.fromSea) setTimeout(() => { if (!core.lesson && page.fromSea) openSea(); }, 0); });      // who came from the sea goes back to the sea
 
   // ---------------------------------------------------------------- arriving
@@ -188,6 +192,8 @@ async function main() {
   else if (q.has("voyage")) startVoyage(Math.max(0, (parseInt(q.get("voyage"), 10) || 1) - 1));
   else if (want) begin(want);
   else if (!linked && !core.still) { const to = cam.lon; cam.dist = core.fitted * 1.3; cam.lon = to + 42; core.flyTo(cam.lat, to, core.fitted, 2.8); }
+  // First the Earth alone, for a moment; then the light goes down and the story offers itself.
+  if (page.quiet.on && !shore && !back && !want) setTimeout(() => page.quiet.world.invite(), core.still ? 600 : 3200);
   if (q.has("desk")) { hint(core.touch ? "Turn the Earth with a finger. Tap a name to go there. Hold the sea to pour dye." : "Drag the Earth. Press a name to go there. Hold the sea to pour dye."); const n = cam.hands; const t = setInterval(() => { const busy = S.picked || page.open || page.section || page.voyage; if (cam.hands > n + 1 || busy) { clearInterval(t); setTimeout(() => { if (!hint.cancel) hint(null); }, busy ? 0 : 2500); } }, 250); }
 }
 main().catch((e) => { console.error(e); status(e.message, true); });

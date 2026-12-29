@@ -183,7 +183,7 @@ export function startVoyage(page, host, at) {
     },
     leave() { v.free(); v.resume(false); core.S.turn = turn; core.turning(); hint(null); keep(); page.voyage = null; host.hidden = true; body.classList.remove("sailing"); delete body.dataset.station; if (core.S.windSrc === "both") core.setWind("pred"); page.layout(); page.say(); },
   };
-  const keep = () => { history.replaceState(null, "", location.pathname + location.search + writeProgress({ done: [...done], at: v.i })); page.nameVoyage(done.size); marks.forEach((b, i) => b.classList.toggle("done", done.has(STATIONS[i].id))); };
+  const keep = () => { history.replaceState(null, "", location.pathname + location.search + writeProgress({ done: [...done], at: v.i })); page.nameVoyage?.(done.size); marks.forEach((b, i) => b.classList.toggle("done", done.has(STATIONS[i].id))); };
   const mine = () => page.voyage === v;
   if (!page.sails) {                      // listeners once per page, whichever voyage is under way
     page.sails = true;
@@ -192,7 +192,7 @@ export function startVoyage(page, host, at) {
   v.frame = (dt, pen) => {
     if (!mine()) return; if (v.over) { way.frame(dt, -1, done); return; }
     age += dt; const s = v.station; way.frame(dt, v.i, done);
-    if (s.lesson) { if (core.lesson?.id === s.lesson && s.steps.includes(core.lesson.run?.step) && !v.told) { v.told = true; v.seen("The experiment is always open: it stays under “try it” on the globe."); } return; }
+    if (s.lesson) { if (core.lesson?.id === s.lesson && s.steps.includes(core.lesson.run?.step) && !v.told) { v.told = true; v.seen("You have done it yourself. On to the next."); } return; }
     if (core.lesson) return; s.frame?.(v, dt); if (page.section) return; s.ink?.(v, pen);
     for (const p of v.probes) { const q = pen.dot(...p.at, { r: 3.5, fill: YOURS, ring: "#04060a", width: 1.2 }); if (q) pen.text(p.text, q[0] + 9, q[1] - 9, { size: 14, color: "#ffd3e6" }); }
   };

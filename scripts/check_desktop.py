@@ -327,7 +327,8 @@ def run(c: Chrome, url: str, screen, shots: str | None, bad: list[str]) -> None:
     soon("__page.voyage?.i === 4", "the voyage did not start at a given station")
     press("#voyage", "look around freely")
     soon("!__page.voyage && location.hash.endsWith('.5')", "the voyage could not be left")
-    press("#try", "voyage")
+    check(c.eval("[...document.querySelectorAll('#try b')].map(b => b.textContent).join('|')") == "Where would the oil go?|Which raft will be torn apart?|Begin the story", "beneath the Earth stands something else than the three ways to begin")
+    c.eval("__page.startVoyage()")
     soon("__page.voyage?.i === 4", "the voyage did not go on where it was left")
     c.eval("__page.voyage.leave()")
     # 9. hold the water: dye
