@@ -33,13 +33,13 @@ HELPERS = """(() => {
     // Sticking out of the window, cut words, and parts of the page that lie on each other.
     faults: () => {
       const out = [], name = (n) => n.id || n.className || n.textContent.slice(0, 20) || n.tagName;
-      for (const n of document.querySelectorAll('#head *, #tools *, #try *, #foot *, #panel *, #voyage *, #paper header *, #paper footer *, #arcs button')) {
+      for (const n of document.querySelectorAll('#head *, #tools *, #try *, #foot *, #panel *, #paper header *, #paper footer *, #arcs button')) {
         if (!seen(n) || n.matches('option')) continue;
         const r = box(n); if (!r.width || !r.height) continue;
         if (r.left < -1 || r.right > W + 1) out.push(`${name(n)} spans ${r.left.toFixed(0)}..${r.right.toFixed(0)} of ${W}`);
         if (n.matches('button, b, h1, h2') && n.scrollWidth > n.clientWidth + 1 && n.clientWidth && getComputedStyle(n).overflow !== 'visible') out.push(`${name(n)} text is cut`);
       }
-      const parts = ['head', 'panel', 'voyage', 'foot', 'tools', 'try', 'hint'].map($).filter((n) => seen(n) && n.offsetHeight > 2);
+      const parts = ['head', 'panel', 'foot', 'tools', 'try', 'hint'].map($).filter((n) => seen(n) && n.offsetHeight > 2);
       for (const n of parts) { const r = box(n); if (r.top < -1 || r.bottom > H + 1) out.push(`${n.id} ${r.top.toFixed(0)}..${r.bottom.toFixed(0)} of ${H}`); }
       for (let i = 0; i < parts.length; i++) for (const m of parts.slice(i + 1)) { const a = box(parts[i]), b = box(m), x = Math.min(a.right, b.right) - Math.max(a.left, b.left), y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top); if (x > 2 && y > 2) out.push(`${parts[i].id} and ${m.id} overlap by ${x.toFixed(0)}x${y.toFixed(0)}`); }
       return out;
@@ -306,31 +306,22 @@ def run(c: Chrome, url: str, screen, shots: str | None, bad: list[str]) -> None:
     shot("event-if")
     c.eval("__pelagos.lesson.leave()")
     soon("!__pelagos.lesson", "the event could not be left")
-    # 8. the voyage: every station fits; left, and found again
-    c.eval("__page.startVoyage(0)")
-    c.wait("!!__page.voyage")
-    for i in range(8):
-        c.eval(f"__page.voyage.go({i})")
-        c.eval("T.still()")
-        faults(f"station {i + 1}")
-        shot(f"voyage-{i + 1}")
-    # what one station does to the clock ends with it; the Earth waits; stations left out come round again
-    c.eval("__pelagos.S.turn = true; __pelagos.setPlaying(true); __page.voyage.leave(); __pelagos.setScene({ current: true }, { fresh: true }); __pelagos.setPlaying(true); __page.startVoyage(3)")
-    c.wait("__page.voyage?.i === 3 && !__pelagos.S.playing")
-    c.eval("__page.voyage.go(5)")
-    check(c.eval("__pelagos.S.playing"), "the sea stands still after the storm")
-    c.eval("__page.voyage.go(1)")
-    check(not c.eval("__pelagos.cam.autoRotate"), "the Earth turns away from a station")
-    c.eval("__page.voyage.go(7); __page.voyage.seen('')")
-    check(c.eval("!!document.querySelector('#voyage .l-acts .main')?.textContent.includes('Gulf Stream')"), "the last station does not lead to those left out")
-    c.eval("__page.voyage.go(4); __page.voyage.leave(); __pelagos.S.turn = false; __pelagos.turning(); __page.startVoyage(4)")
-    soon("__page.voyage?.i === 4", "the voyage did not start at a given station")
-    press("#voyage", "look around freely")
-    soon("!__page.voyage && location.hash.endsWith('.5')", "the voyage could not be left")
-    check(c.eval("[...document.querySelectorAll('#try b')].map(b => b.textContent).join('|')") == "Where would the oil go?|Which raft will be torn apart?|Begin the story", "beneath the Earth stands something else than the three ways to begin")
-    c.eval("__page.startVoyage()")
-    soon("__page.voyage?.i === 4", "the voyage did not go on where it was left")
-    c.eval("__page.voyage.leave()")
+    # 8. the journey: the instruments fold up for it, and come back as they were
+    c.eval("__pelagos.S.turn = true; __pelagos.turning(); __page.into('travel', 4)")
+    c.wait("__page.quiet.act?.name === 'travel' && __page.quiet.act.station.id === 'storm' && __page.quiet.act.phase === 'ask'")
+    check(not c.eval("__pelagos.cam.autoRotate"), "the Earth turns away from a place")
+    c.eval("__page.quiet.away()")
+    soon("!__page.quiet.on && __page.fold.u === 1 && !__pelagos.cam.fly", "the instruments did not unfold")
+    c.eval("T.still()")
+    check(c.eval("__pelagos.S.playing && __pelagos.S.windSrc === 'pred' && __pelagos.S.scene.current && __pelagos.S.turn"), "the storm left something behind")
+    faults("after the journey")
+    shot("unfolded")
+    c.eval("__page.into('travel')")
+    soon("__page.quiet.act?.station?.id === 'storm'", "the journey did not go on where it was left")
+    c.eval("__page.quiet.away()")
+    soon("!__page.quiet.on && __page.fold.u === 1 && !__pelagos.cam.fly", "the instruments did not unfold again")
+    c.eval("__pelagos.S.turn = false; __pelagos.turning()")
+    check(c.eval("[...document.querySelectorAll('#try b')].map(b => b.textContent).join('|')") == "Travel the Earth|Where would the oil go?", "beneath the Earth stands something else than the journey and one experiment")
     # 9. hold the water: dye
     c.eval("__page.view('currents'); __pelagos.flyTo(0, -140, 2.2, 0.01)")
     c.eval("T.still()")

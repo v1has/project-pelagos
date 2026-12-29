@@ -1,5 +1,5 @@
 // The unified observatory: camera flights, the globe that unrolls, marks on the outline, labels, and
-// what the voyage and the experiments rely on.
+// what the journey and the experiments rely on.
 import { Camera, flightPath, glideIn } from "../src/camera.js";
 import { Tilt } from "../src/tilt.js";
 import { limbSine } from "../src/corona.js";
@@ -8,7 +8,8 @@ import { PLACES, placeOf } from "../src/places.js";
 import { LESSONS } from "../src/lesson-list.js";
 import { SECTIONS } from "../src/track.js";
 import { SURFACES, makeScene } from "../src/scene.js";
-import { largest, STATIONS, readProgress, writeProgress } from "../src/voyage.js";
+import { largest, STATIONS, TravelStory } from "../src/travel.js";
+import { reach, seedOf } from "../src/unfold.js";
 import { Balance, meant } from "../src/lesson-balance.js";
 import { Rafts } from "../src/lesson-rafts.js";
 import { angleBetween } from "../src/geo.js";
@@ -63,11 +64,16 @@ export function registerUnifiedTests(test, { assert, close }) {
     for (const p of PLACES) { const s = makeScene(p.scene); assert(Object.keys(p.scene).every((k) => s[k] === p.scene[k]), `${p.id}: scene`); assert(p.with.every((q) => SURFACES[q]), `${p.id}: quantity`); assert(!p.section || SECTIONS.some((x) => x.id === p.section), `${p.id}: section`); assert(!p.lesson || LESSONS.some((x) => x.id === p.lesson), `${p.id}: experiment`); assert(!/\d{2}/.test(p.note.replace("10 900", "").replace("22 km", "").replace("10\u00a0900", "")), `${p.id}: numbers are read, not written`); }
   });
 
-  test("voyage: stations are distinct, ask, and can be left; the search skips land and waits for data", () => {
-    assert(STATIONS.length === 8 && new Set(STATIONS.map((s) => s.id)).size === 8, "eight"); for (const s of STATIONS) assert(s.ask.endsWith("?") && (s.lesson ? LESSONS.some((l) => l.id === s.lesson) && s.steps.length : typeof s.enter === "function"), s.id);
-    for (const [id, C] of [["hill", Balance], ["rafts", Rafts]]) assert(STATIONS.find((s) => s.id === id).steps.every((x) => C.STEPS.some(([k]) => k === x)), "the steps that count exist");
+  test("journey: eight places, each asks and goes there; the search skips land and waits for data", () => {
+    assert(STATIONS.length === 8 && new Set(STATIONS.map((s) => s.id)).size === 8 && new Set(STATIONS.map((s) => s.name)).size === 8, "eight"); for (const s of STATIONS) assert(s.ask.endsWith("?") && typeof s.enter === "function" && !["done", "press", "turn"].includes(s.id), s.id);
     const f = (a, b) => (b > 5 ? NaN : a + b); assert(String(largest(f, [0, 4, 0, 10], 1).at) === "4,5" && String(largest(f, [0, 4, 0, 10], 1, -1).at) === "0,0", "largest and smallest"); assert(largest(() => null, [0, 1, 0, 1]) === null, "not loaded");
-    const p = { done: ["fast", "rafts", "deep"], at: 4 }; assert(writeProgress(p) === "#voyage=138.5" && JSON.stringify(readProgress("#voyage=138.5")) === JSON.stringify(p), "progress in the address"); for (const h of ["", "#voyage=", "#voyage=9.1", "#voyage=1.9", "#voyage=1<b>.1", "#x"]) assert(readProgress(h).done.length === 0 && readProgress(h).at === 0, `accepted ${h}`);
+  });
+  test("journey: the way on leads to every place once, from wherever one begins", () => {
+    for (const from of [0, 4, 7]) { const t = Object.assign(Object.create(TravelStory.prototype), { i: from, done: new Set(), quiet: {}, phase: "ask" }), been = []; for (let k = 0; k < 9 && t.i >= 0; k++) { been.push(t.i); t.done.add(STATIONS[t.i].id); const [label] = t.way(); assert(k === 7 ? label === "arrive" : label.startsWith("next: "), label); t.i = t._open(t.i); } assert(been.length === 8 && new Set(been).size === 8, `${from}: ${been}`); }
+  });
+  test("the open Earth: the circle begins in the point, grows without a step back, and ends beyond the corners", () => {
+    let was = 0; assert(reach(0) === 0 && reach(1) === 1, "ends"); for (let u = 0; u <= 1; u += 0.02) { assert(reach(u) >= was, "back"); was = reach(u); }
+    const core = { cam: { lat: 20, dist: 2.6, limb: () => ({ x: 500, y: 400, r: 300 }) } }, p = seedOf(core); assert(p[0] > 500 && p[1] > 400 && Math.abs(Math.hypot(p[0] - 500, p[1] - 400) - 300) < 1e-6, "on the outline, below the middle when one looks from the north"); assert(seedOf({ cam: { ...core.cam, pose: {} } }) === null && seedOf({ cam: { ...core.cam, limb: () => null } }) === null, "not from near");
   });
   test("experiments: an arrow is read as one of four guesses", () => { assert(["down", "right", "up", "left"].every((w, i) => meant([0, 90, 180, -90][i]) === w) && meant(-179) === "up" && meant(39) === "down", "words"); });
 }

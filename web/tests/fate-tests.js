@@ -1,5 +1,6 @@
 // What becomes of oil: the runs as they are read, how many specks stand where, and the North Sea of 10 June 2015.
-import { readFate, partsAt, placeOf, AIR, TOP, DEEP, LOST, SPECKS, TWO, WINDS, BELOW, TRY, along, seenBy, Column } from "../src/fate.js";
+import { readFate, partsAt, placeOf, AIR, TOP, DEEP, LOST, SPECKS, TWO, WINDS, BELOW, TRY, along, seenBy, sightOf, Column } from "../src/fate.js";
+import { Blocks, wave, WIDE, DEPTH, SKY } from "../src/block.js";
 import { createContext } from "../src/gl.js";
 
 export function registerFateTests(test, { assert, close }) {
@@ -28,8 +29,15 @@ export function registerFateTests(test, { assert, close }) {
     const good = await (await fetch("../data/shores/fate.json")).json(); for (const spoil of [(d) => { d.version = 2; }, (d) => { d.ageing.oils.light.gnome["8"][1][0] = 1.4; }, (d) => { d.ageing.oils.bunker.openoil["0"].pop(); }, (d) => { d.norse.slicks.E60[3].mid = [NaN, 0]; }, (d) => { d.norse.tracks.gnome.h.pop(); }]) { const d = structuredClone(good); spoil(d); let no = false; try { readFate(d); } catch { no = true; } assert(no, `accepted: ${spoil}`); }
     for (const b of BELOW) assert(WINDS.includes(b.wind) && good.ageing.oils[b.oil], b.id); assert(BELOW.reduce((a, b) => a + b.sec, 0) < 60 && TRY.reduce((a, b) => a + b.sec, 0) < 35, "it takes too long");
   });
+  test("fate: both blocks look equally large, and stay in their room", () => {
+    const gl = createContext(document.createElement("canvas")), b = new Blocks(gl), r = { x: 400, y: 80, w: 900, h: 600 }; for (const t of [0, 6.8, 20.5]) { b.place(r, t); const wide = [0, 1].map((k) => { const P = [-0.5, 0.5].flatMap((x) => [-DEPTH, 0, 0.7 * SKY].flatMap((y) => [-WIDE / 2, WIDE / 2].map((z) => b.project(k, [x, y, z])))); for (const [x, y] of P) assert(x > r.x - 2 && x < r.x + r.w + 2 && y > r.y - 2 && y < r.y + r.h + 2, `out of the room: ${x}, ${y}`); return Math.max(...P.map((p) => p[0])) - Math.min(...P.map((p) => p[0])); }); close(wide[0] / wide[1], 1, 0.06, "neither is larger"); } b.dispose();
+  });
+  test("fate: the leaning chart keeps north up and lines straight", () => {
+    const s = sightOf({ x: 0, y: 0, w: 900, h: 600 }, 1, 1, 0), p = [[0, 0], [0, 2000], [0, 4000]].map(s.to); assert(p[0][1] > p[1][1] && p[1][1] > p[2][1], "north is up"); assert(p[0][1] - p[1][1] > p[1][1] - p[2][1] && p[2][2] > p[0][2], "further away is smaller"); const [a, m, b] = [[-3000, -2000], [0, 0], [3000, 2000]].map(s.to); close((m[0] - a[0]) * (b[1] - a[1]) - (m[1] - a[1]) * (b[0] - a[0]), 0, 0.5, "straight");
+    const flat = sightOf({ x: 0, y: 0, w: 900, h: 600 }, 1, 0, 0); close(flat.to([1000, 0])[0] - flat.to([0, 0])[0], 1000 * flat.s, 1e-6, "a map before it leans");
+  });
   test("fate: the picture draws, and is put away", async () => {
-    const d = await load(), gl = createContext(Object.assign(document.createElement("canvas"), { width: 300, height: 200 })), c = new Column(gl), p = TWO.map((m) => partsAt(d.ageing.oils.light[m][8], 72)); c.step(0.02, p, 8, true); for (const above of [false, true]) c.draw(1, above); assert(gl.getError() === 0, "an error on the card");
-    let up = 0, down = 0; for (let i = 0; i < 2 * SPECKS; i++) { if (c.at[4 * i + 2] < 0.01) continue; const y = c.at[4 * i + 1], big = c.at[4 * i + 3]; if (big > 1.13) { up++; assert(y < c.top - 13, `vapour at ${y - c.top}`); } else if (big < 1) { down++; assert(y > c.top + 17, `mixed in at ${y - c.top}`); } } close(up / 1000, p[0].air + p[1].air, 0.01, "in the air"); close(down / 1000, p[0].deep + p[1].deep, 0.02, "in the water"); c.dispose(); assert(gl.getError() === 0, "an error when it was put away");
+    const d = await load(), gl = createContext(Object.assign(document.createElement("canvas"), { width: 300, height: 200 })), c = new Column(gl), p = TWO.map((m) => partsAt(d.ageing.oils.light[m][8], 72)); c.step(0.02, p, 8, true); for (const sight of [null, sightOf(c.room(), 1.5, 1, 3)]) c.draw(1, sight); assert(gl.getError() === 0, "an error on the card");
+    let up = 0, down = 0; for (let i = 0; i < 2 * SPECKS; i++) { if (c.at[5 * i + 3] < 0.01) continue; const [x, y, z, , big] = c.at.subarray(5 * i, 5 * i + 5); assert(Math.abs(x) < 0.5 && Math.abs(z) < WIDE / 2 && y > -DEPTH && y < 1.05 * SKY, `outside its block: ${x}, ${y}, ${z}`); if (big > 1.13) { up++; assert(y > 0.02, `vapour at ${y}`); } else if (big < 1) { down++; assert(y < wave(x, z, c.amp, c.t) - 0.02, `mixed in at ${y}`); } } close(up / 1000, p[0].air + p[1].air, 0.01, "in the air"); close(down / 1000, p[0].deep + p[1].deep, 0.02, "in the water"); c.dispose(); assert(gl.getError() === 0, "an error when it was put away");
   });
 }

@@ -214,8 +214,8 @@ their side (`PHONE` in `main.js`, which sets the classes `phone`, `tall` and `la
   turn it and what comes to rest in the middle is taken, or tap any other. On its side, the ring is the right edge. The globe is
   centred and sized in the space that is left, and moves when a sheet covers part of it (`Camera.shift`, an off-centre
   projection, so picking and drawing stay exact).
-* **Sheets** hold the values of a place, the lab, a cut, an experiment or a station of the voyage, one at a time, from
-  below or from the side. At normal text size a station of the voyage fits without scrolling. In an experiment the way on stays in sight.
+* **Sheets** hold the values of a place, the lab, a cut or an experiment, one at a time, from
+  below or from the side. In an experiment the way on stays in sight.
 * **Honest labels stay on screen:** data sources and "not live", and the key of the colours.
 * **Names get out of the way.** They never catch a touch; a tap that lands on one goes there.
 
@@ -238,7 +238,7 @@ Otherwise a page busy for a second loses a tap, or does not notice that a finger
 
 `scripts/check_phone.py` sends real touch events in Chrome's phone emulation at nine sizes from
 320×568 to 932 px tall, upright and on the side, and with text at 150% and 200%. It walks through the ring, the
-names, every station of the voyage, every scene of the experiments and of 2010, the section, dye, a cut, the comparison and the
+names, the journey folded up and back, every scene of the experiments and of 2010, the section, dye, a cut, the comparison and the
 lab. Its finger does not wait for the page, as a real one does not; `--touch` runs the gestures alone.
 `scripts/check_desktop.py` does the same with mouse and keyboard in three windows, `scripts/check_sea.py` on six screens for the quiet page and the
 sea-level room. They need the real

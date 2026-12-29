@@ -1,4 +1,4 @@
-"""The two drawn files of the page, the lettering and the seafloor under the voyage, are what their scripts make."""
+"""The two drawn files of the page, the lettering and the seafloor under the journey, are what their scripts make."""
 
 import importlib.util
 import re
@@ -43,7 +43,7 @@ def test_every_character_of_the_page_has_been_drawn():
     assert not set(missing) - set("▶❚`{}|\\^~$#@"), missing
 
 
-def test_the_floor_under_the_voyage_is_the_floor_of_the_globe():
+def test_the_floor_under_the_journey_is_the_floor_of_the_globe():
     if not (ROOT / "web" / "data" / "layers" / "index.json").is_file():
         pytest.skip("no layers here")
     m = load("build_route")
@@ -51,7 +51,7 @@ def test_the_floor_under_the_voyage_is_the_floor_of_the_globe():
     floor, _ = m.route()
     assert [int(x) for x in re.search(r"FLOOR = \[(.*)\]", made)[1].split(",")] == floor
     assert int(re.search(r"STEPS = (\d+)", made)[1]) == m.STEPS and len(floor) == m.STEPS * (len(m.STATIONS) - 1) + 1
-    voyage = (ROOT / "web" / "src" / "voyage.js").read_text(encoding="utf-8")
-    assert len(re.findall(r'^  \{ id: "', voyage, re.M)) == len(m.STATIONS)
-    for lat, lon in m.STATIONS:                 # the profile goes where the voyage goes
-        assert f"[{lat:g}, {lon:g}]" in voyage, (lat, lon)
+    travel = (ROOT / "web" / "src" / "travel.js").read_text(encoding="utf-8")
+    assert len(re.findall(r'^  \{ id: "', travel, re.M)) == len(m.STATIONS)
+    for lat, lon in m.STATIONS:                 # the profile goes where the journey goes
+        assert f"[{lat:g}, {lon:g}]" in travel, (lat, lon)

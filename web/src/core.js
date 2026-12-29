@@ -288,7 +288,7 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
   }
 
   // ------------------------------------------------------------------ instruments
-  async function toLoad(load) { try { return await load(); } catch (e) { console.warn(e); wrong("an instrument", `could not be loaded (${e.message})`); return null; } }
+  async function toLoad(load) { try { return await load(); } catch (e) { console.warn(e); wrong("an instrument", `could not be loaded (${e.message})`); emit("lost"); return null; } }
   // What can be let go at a place: dye into the water one is looking at, else smoke into the wind.
   function inkFor(lat, lon) {
     const s = S.scene, sea = src.ocean && s.sea > -20 && needsOcean(s), air = src.pred && s.wind;

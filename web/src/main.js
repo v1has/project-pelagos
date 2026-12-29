@@ -165,6 +165,7 @@ async function main() {
   core.on("pick", (ll) => { if (page.here && ll && ll !== page.here.at) { page.here = null; say(); } });
   core.on("sound", (l) => { $("sounding").hidden = !l; if (!l) setChildren($("sounding")); layout(); say(); });
   for (const e of ["loaded", "trouble", "cut", "lab", "play", "map"]) core.on(e, say);
+  core.on("lost", () => { if (!page.quiet?.on) hint("This part did not arrive: the server of this page does not answer.", [["reload the page", () => location.reload()]]); });
   core.on("tick", () => { const l = cam.limb(); body.classList.toggle("close", !PHONE.matches && (!l || l.x - l.r < 250)); drawKey(core, $("key")); measure(); adjust(); });
   core.on("frame", (dt, ink) => { if (!page.quiet?.on) equator(core, ink); });
   core.on("frame", (dt, ink) => corona(core, ink, dt, !PHONE.matches && !page.quiet?.on && !page.open && !page.section && !core.cut?.active, walls));

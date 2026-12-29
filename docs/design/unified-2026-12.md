@@ -54,7 +54,7 @@ belongs to the guess.
 The three rafts offered were chosen by letting 412 rafts go: the one in the fastest water travels 304 km
 and is 25 km wide after three days, a slower one is drawn out to 264 km.
 
-**The voyage watches the globe, not a button.** It goes on where one left it; "sail on" leads to the next station not seen
+**The voyage watches the globe, not a button.** (On `exp/one-world` it became the journey, `travel.js`; see [world-2026-12.md](world-2026-12.md).) It goes on where one left it; "sail on" leads to the next station not seen
 yet, and after the last one to those left out. The Earth stays put at a station, and a station that stops the clock
 (North Atlantic) gives it back. Eight stations, each with something to find, guess or do, with
 the real instruments. A station is seen when the thing has happened. One can leave and come back.

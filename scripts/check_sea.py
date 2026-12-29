@@ -68,7 +68,7 @@ def run(c: Chrome, url: str, w: int, h: int, touch: bool, shots: Path | None) ->
     c.call("Emulation.setDeviceMetricsOverride", width=w, height=h, deviceScaleFactor=2 if touch else 1, mobile=touch)
     c.call("Emulation.setTouchEmulationEnabled", enabled=touch, maxTouchPoints=5)
     v = Visitor(c, touch)
-    sea = ["#mast", "#to-desk", "#away", "#said", "#shelf", "#from", "#line", "#on", "#marks .town:not(.off)"]
+    sea = ["#mast", "#seed", "#said", "#shelf", "#from", "#line", "#on", "#marks .town:not(.off)"]
     room = ["#mast", "#ways button", "#towns button", "#left-out", "#said", "#from", "#on"]
 
     def look(tag, ids):
@@ -81,12 +81,12 @@ def run(c: Chrome, url: str, w: int, h: int, touch: bool, shots: Path | None) ->
         if not ok:
             bad.append(what)
 
-    c.goto(url)
+    c.goto(f"{url}?shore=water")
     c.wait("window.__page && __pelagos.src.ocean?.shown && document.body.classList.contains('ready')")
     time.sleep(0.6)
     look("arrival", sea)
     words = c.eval("[...document.querySelectorAll('button')].filter(b => b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden' && b.id !== 'mast' && !b.classList.contains('town')).map(b => b.textContent)")
-    check(sorted(words) == ["all instruments", "begin the story"], f"on arrival there is more to press than the sea: {words}")
+    check(sorted(words) == ["explore"], f"on arrival there is more to press than the sea: {words}")
     check("the sea." in c.eval(SAID) and len(c.eval(SAID)) < 75, "the first words are not short")
 
     first = c.eval("__pelagos.locate(31, -77.5)")
@@ -114,19 +114,13 @@ def run(c: Chrome, url: str, w: int, h: int, touch: bool, shots: Path | None) ->
     time.sleep(1.2)
     check(c.eval("__page.quiet.beneath.spin") > 0.95, "the Earth does not turn again")
 
-    v.press(*v.button("the whole Earth"))
-    c.wait("!__page.quiet.tale && !__pelagos.cam.fly", 10)
-    time.sleep(1.2)
-    look("again", sea)
-    v.press(*v.button("all instruments"))
-    c.wait("!document.body.classList.contains('open-sea')", 5)
+    v.press(*v.button("explore"))
+    c.wait("!__page.quiet.on && __page.fold.u === 1 && !__pelagos.cam.fly", 15)
     check(c.eval("!__pelagos.S.story"), "the story still rules the instruments")
-    if not c.eval("document.querySelector('#to-sea').getClientRects().length"):       # on a phone the first hint stands where the way back is
-        v.press(*c.eval("(() => { const r = document.querySelector('#hint button:last-child').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()"))
-        time.sleep(0.6)
-    v.press(*v.button("back to the sea"))
-    c.wait("document.body.classList.contains('open-sea') && !__pelagos.cam.fly", 10)
-    time.sleep(1)
+    c.eval("(__page.into('travel'), true)")
+    c.wait("__page.quiet.act?.name === 'travel' && __page.quiet.act.phase === 'ask'", 20)
+    v.press(*v.button("explore"))
+    c.wait("!__page.quiet.on && __page.fold.u === 1 && !__pelagos.cam.fly", 15)
     check(c.eval("__page.quiet.kept.length") == 1, "what was found is gone")
 
     c.goto(f"{url}sea-level/")
@@ -160,7 +154,7 @@ def run(c: Chrome, url: str, w: int, h: int, touch: bool, shots: Path | None) ->
     check("Walls, pumps" in c.eval(SAID), "what the map leaves out is not said")
     look("left-out", room)
     v.press(*v.button("back to the globe"))
-    c.wait("!!window.__page && document.body.classList.contains('open-sea')", 20)
+    c.wait("!!window.__page && document.body.classList.contains('ready')", 20)
     return bad
 
 

@@ -26,7 +26,7 @@ the science did not change.
 **A slider shows what was changed.** Where a thing has a true value (how fast the Earth turns, how steep the slope
 is), that value has a longer line and the magenta runs from there to the needle. Nothing coloured means: as it is.
 
-**The voyage is a section.** Its progress is the real seafloor between the eight stations, read from the layer the globe
+**The journey is a section.** Its progress is the real seafloor between the eight stations, read from the layer the globe
 shows (`scripts/build_route.py`, 155 values, 3 620 to 9 500 m at the stations). A station that has been seen has its
 line down to the bottom. The legs are drawn equally long; in truth they measure between 627 and 7 318 km.
 

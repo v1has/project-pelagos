@@ -40,7 +40,7 @@ HELPERS = """(() => {
     // What turns out of sight on the ring, and what can be pulled along (the tape), may run off the edge.
     faults: () => {
       const out = [], name = (n) => n.id || n.className || n.textContent.slice(0, 20) || n.tagName;
-      for (const n of document.querySelectorAll('#head *, #tabs *, #foot *, #panel *, #voyage *, #hint *, #paper header *, #paper footer *, #dial .mid')) {
+      for (const n of document.querySelectorAll('#head *, #tabs *, #foot *, #panel *, #hint *, #paper header *, #paper footer *, #dial .mid')) {
         if (!seen(n) || n.closest('.l-acts') && n.closest('.l-acts').scrollWidth > n.closest('.l-acts').clientWidth) continue;
         const r = n.getBoundingClientRect(); if (!r.width || !r.height) continue;
         if (r.left < -1 || r.right > W + 1) out.push(`${name(n)} spans ${r.left.toFixed(0)}..${r.right.toFixed(0)} of ${W}`);
@@ -51,12 +51,12 @@ HELPERS = """(() => {
         if (n.matches('button, b, h1, h2') && n.scrollWidth > n.clientWidth + 1 && n.clientWidth && getComputedStyle(n).overflow !== 'visible') out.push(`${name(n)} text is cut`);
       }
       const mid = document.querySelector('#dial .mid'), tabs = $('tabs'); if (mid && seen(mid) && seen(tabs) && W > H) { const t = document.createRange(); t.selectNodeContents(mid); const r = t.getBoundingClientRect(), b = tabs.getBoundingClientRect().left; if (r.right > b - 2) out.push(`the chosen name runs ${(r.right - b).toFixed(0)} px under the tabs`); }
-      for (const id of ['panel', 'voyage']) { const n = $(id); if (!seen(n) || !n.offsetHeight || ![...n.children].some(seen)) continue; const r = n.getBoundingClientRect(); if (r.top < -1 || r.bottom > H + 1) out.push(`${id} ${r.top.toFixed(0)}..${r.bottom.toFixed(0)} of ${H}`); if (H > W && r.top < 0.3 * H) out.push(`${id} leaves ${r.top.toFixed(0)} px for the Earth`); }
+      for (const id of ['panel']) { const n = $(id); if (!seen(n) || !n.offsetHeight || ![...n.children].some(seen)) continue; const r = n.getBoundingClientRect(); if (r.top < -1 || r.bottom > H + 1) out.push(`${id} ${r.top.toFixed(0)}..${r.bottom.toFixed(0)} of ${H}`); if (H > W && r.top < 0.3 * H) out.push(`${id} leaves ${r.top.toFixed(0)} px for the Earth`); }
       return out;
     },
     // How far one would have to scroll inside a sheet.
     hidden: (id) => { const n = $(id); return seen(n) ? Math.max(0, n.scrollHeight - n.clientHeight) : 0; },
-    still: () => new Promise((ok) => { let last = '', n = 0; const t0 = performance.now(), f = () => { const c = P.cam, q = [c.lat, c.lon, c.dist, ...c.shift].map((v) => v.toFixed(3)).join() + $('panel').offsetHeight + $('voyage').offsetHeight + !!c.fly; n = q === last ? n + 1 : 0; last = q; if (n > 8 || performance.now() - t0 > 25000) ok(true); else requestAnimationFrame(f); }; f(); }),
+    still: () => new Promise((ok) => { let last = '', n = 0; const t0 = performance.now(), f = () => { const c = P.cam, q = [c.lat, c.lon, c.dist, ...c.shift].map((v) => v.toFixed(3)).join() + $('panel').offsetHeight + !!c.fly; n = q === last ? n + 1 : 0; last = q; if (n > 8 || performance.now() - t0 > 25000) ok(true); else requestAnimationFrame(f); }; f(); }),
   };
 })()"""
 
@@ -194,27 +194,21 @@ def run(c: Chrome, url: str, screen, shots: str | None, bad: list[str], touch: b
         shot("place")
     if touch:
         return
-    # 7. the voyage: every station fits, can be skipped, left and found again
-    c.eval("__page.startVoyage(0)")
-    c.wait("!!__page.voyage")
-    for i in range(8):
-        c.eval(f"__page.voyage.go({i})")
-        c.eval("T.still()")
-        faults(f"station {i + 1}")
-        check(big or h < 600 or c.eval("T.hidden('voyage')") < 4, f"station {i + 1} has to be scrolled")
-        shot(f"voyage-{i + 1}")
-    c.eval("__page.voyage.go(0)")
-    c.wait("!!__pelagos.cam.limb()")            # out of the leaning view of the last station
+    # 7. the journey: the instruments fold up for it, and come back as they were
+    c.eval("__pelagos.S.turn = true; __pelagos.turning(); __page.into('travel', 4)")
+    c.wait("__page.quiet.act?.name === 'travel' && __page.quiet.act.station.id === 'storm' && __page.quiet.act.phase === 'ask'")
+    check(not c.eval("__pelagos.cam.autoRotate"), "the Earth turns away from a place")
+    c.eval("__page.quiet.away()")
+    soon("!__page.quiet.on && __page.fold.u === 1 && !__pelagos.cam.fly", "the instruments did not unfold")
     c.eval("T.still()")
-    cx, cy, r = c.eval("T.limb()")
-    p.tap(*c.eval("T.to([30, -60])"))
-    soon("__page.voyage.probes.length === 1", "a station did not take a tap on the sea")
-    c.eval("__page.voyage.go(4)")
-    press("#voyage .l-leave")
-    soon("!__page.voyage && location.hash.endsWith('.5')", "the voyage could not be left")
-    c.eval("__page.startVoyage()")
-    soon("__page.voyage?.i === 4", "the voyage did not go on where it was left")
-    c.eval("__page.voyage.leave()")
+    check(c.eval("__pelagos.S.playing && __pelagos.S.windSrc === 'pred' && __pelagos.S.scene.current && __pelagos.S.turn"), "the storm left something behind")
+    faults("after the journey")
+    shot("unfolded")
+    c.eval("__page.into('travel')")
+    soon("__page.quiet.act?.station?.id === 'storm'", "the journey did not go on where it was left")
+    c.eval("__page.quiet.away()")
+    soon("!__page.quiet.on && __page.fold.u === 1 && !__pelagos.cam.fly", "the instruments did not unfold again")
+    c.eval("__pelagos.S.turn = false; __pelagos.turning()")
     # 8. the experiments, scene by scene
     for which, steps in (("balance", ("where", "guess", "try", "sea", "buoys")), ("rafts", ("where", "place", "float", "map", "hunt")), ("adrift", ("where", "drift", "buoys")), ("dwh-2010", ("summer", "days", "if"))):
         c.eval(f"__page.begin('{which}')")

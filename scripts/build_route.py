@@ -1,4 +1,4 @@
-"""The seafloor under the voyage: web/src/route.js, from the ground layer that the globe shows.
+"""The seafloor under the journey: web/src/route.js, from the ground layer that the globe shows.
 
     python scripts/build_route.py
 
@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT))
 
 from pelagos.layers import read_layer  # noqa: E402
 
-# Where the stations of web/src/voyage.js look, in their order.
+# Where the stations of web/src/travel.js look, in their order.
 STATIONS = [(33.0, -64.0), (37.84, -68.88), (36.5, -62.0), (50.0, -35.0), (2.0, -27.0), (-37.5, 22.0), (0.0, 77.0), (11.35, 142.3)]
 STEPS = 22      # pieces of a leg
 
@@ -43,7 +43,7 @@ def route() -> tuple[list[int], list[float]]:
 if __name__ == "__main__":
     r, legs = route()
     (ROOT / "web" / "src" / "route.js").write_text(
-        "// Made by scripts/build_route.py from the ground layer: metres above the sea along the voyage, the shortest way\n"
+        "// Made by scripts/build_route.py from the ground layer: metres above the sea along the journey, the shortest way\n"
         f"// from station to station, {STEPS} steps a leg. Legs are drawn equally long; in truth they measure {min(legs):.0f} to {max(legs):.0f} km.\n"
         f"export const STEPS = {STEPS};\nexport const FLOOR = [{', '.join(map(str, r))}];\n", encoding="utf-8", newline="\n")
     print(len(r), "values,", min(r), "to", max(r), "m; stations:", r[::STEPS], [round(x) for x in legs])

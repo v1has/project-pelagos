@@ -140,7 +140,8 @@ optional is fetched when first used, so opening the page costs no more than befo
 | release lab | it is opened | `lab`, `tracks`, `drifters` |
 | section | it is opened | `section`, `track`, `chart` |
 | experiments | one begins | `lessons`, `stage`, `diagram`, `lesson-balance`, `lesson-rafts`, `balance`; for adrift: `lesson-adrift`, `adrift-run`, `adrift-draw`, `adrift-proof`, `drift-engine`, `drift-data`, `shore` |
-| voyage | it starts | `voyage` |
+| journey | it starts, or four seconds after the opening | `travel`; for its rafts `lesson-rafts`, `release` |
+| oil in the water column, the North Sea of 2015 | the scene of 2010 is over | `fate`, `block` |
 
 Four files carry the structure:
 
@@ -150,7 +151,7 @@ Four files carry the structure:
   one index. Python and the browser apply the same rules, tested against 32 malformed indexes.
 * **`earth.js`**: one shader that blends surfaces and displaces them. Trails, lines and dye use the same
   displacement (`EARTH_SHAPE`), and the CPU mirrors it so that marks sit on the surface.
-* **`core.setGuest`**: a section, an experiment or a station of the voyage may take the globe for a while: `{tap, press, grip,
+* **`core.setGuest`**: a section, an experiment or a place of the journey may take the globe for a while: `{tap, press, grip,
   frame, ink, end}`. `core.remember()` gives back a function that restores what was there before.
 
 ## Where the next things fit
@@ -159,7 +160,7 @@ None of these exist yet unless marked. This says where each would attach, so tha
 
 | Next | Attaches to | What is missing |
 |---|---|---|
-| **More stations and experiments** | an entry in `STATIONS` (`voyage.js`); a class with `STEPS`, `go`, `frame`, `ink`, `press` (`lessons.js`) | translations |
+| **More stations and experiments** | an entry in `STATIONS` (`travel.js`); a class with `STEPS`, `go`, `frame`, `ink`, `press` (`lessons.js`) | translations |
 | **More things adrift** (a container, a drifting net, sargassum) | one entry in `THINGS` of `pelagos/drift.py` and `drift-engine.js` with a source for its share of the wind, one name in `lesson-adrift.js` and `afloat.js`, `make_js_fixtures.py --drift` | a test against tracks of such things |
 | **Other seas and dates for adrift** | anything that gives `Film`s (`drift-data.js` does it for the site's artifacts, `event-data.js` for an event) | the data |
 | **More past events** | a folder in `web/data/events/` and an entry in `lesson-list.js`; the player stays as it is ([events.md](events.md)). **The oil of 2010 exists.** | the data; for a tsunami a layer for the wave front |
