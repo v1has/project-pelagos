@@ -19,7 +19,7 @@ export function startLesson(core, id, root, page = null, onEnd = () => {}, from 
   const restore = core.remember(), here = page?.here || null;
   if (core.lab?.active) core.lab.close(); if (core.cam.map) core.setMap(false);
   core.closeCut(); core.washDye(); core.endSound(); core.setPicked(null);
-  const what = about.event ? Event : MAKE[id], handle = { id, about, to: (other) => { handle.leave(); return startLesson(core, other, root, page, onEnd); }, leave: (back = true) => {
+  const what = about.event ? Event : MAKE[id], handle = { id, about, to: (other) => { const next = LESSONS.find((l) => l.id === other); if (next?.scene && page?.into) { page.into(next.scene); return null; } handle.leave(); return startLesson(core, other, root, page, onEnd); }, leave: (back = true) => {
     if (core.lesson !== handle) return;
     core.lesson = null; run.over = true; run.end(); core.setGuest(null); root.hidden = true; setChildren(root); core.S.trail = 1;
     if (back !== false) { restore(); if (page) page.here = here; } core.emit("lesson", null); page?.say(); onEnd();

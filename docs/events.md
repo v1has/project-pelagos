@@ -1,6 +1,6 @@
 # Past events: how they are made, and how to add one
 
-An event lets a visitor walk through something that happened. There is one so far: the oil of the Deepwater Horizon, 2010 (`?lesson=dwh-2010`).
+An event lets a visitor walk through something that happened. There is one so far: the oil of the Deepwater Horizon, 2010 (`?lesson=dwh-2010`). The buttons of the page lead to the scenes of the story instead (`gulf.js`); this one is kept at its address for its comparison of models.
 It is data that a general player reads. A test (`test_the_player_knows_no_event_in_particular`) fails if a word about one event gets into the player.
 
 ## Three sorts of scene
