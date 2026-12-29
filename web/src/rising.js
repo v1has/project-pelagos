@@ -28,7 +28,7 @@ export class RisingStory {
   say(...a) { this.quiet.say(...a); }
 
   async open() {
-    const { core } = this; this.on = true; this.phase = "coming"; this.hands = core.cam.hands; this.say("The sea itself.", "Not a wave, and not a storm: the level it stands at."); core.setPlaying(false); core.setScene({}, { fresh: true }); this.lights = new Lights(core.gl); this.lights.load(); this._fly(FROM, 2.6); const begun = performance.now();
+    const { core } = this; this.on = true; this.phase = "coming"; this.hands = core.cam.hands; this.say("The sea itself.", "A wave is gone in a day. This stays: the level it stands at."); core.setPlaying(false); core.setScene({}, { fresh: true }); this.lights = new Lights(core.gl); this.lights.load(); this._fly(FROM, 2.6); const begun = performance.now();
     try { const d = readGauges(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(await fetchLimited("data/shores/gauges.json", 5e5)))); if (!this.on) return false; this.d = d; this.pillars = new Pillars(core.gl, d.map((q) => ({ at: q.at, from: q.from, to: q.to, rate: q.mm }))); }
     catch (e) { console.warn(e); this.phase = "broken"; this.say("The gauges did not come.", "The records could not be loaded."); this.quiet.world.ready(4); return false; }
     core.setGuest({ tap: (ll, x, y) => this.press(ll, x, y), frame: (dt) => this.step(dt), draw: (view, scale, px) => this.draw(view, px) }); const wait = 2600 - (performance.now() - begun); if (wait > 0 && !core.still) await new Promise((ok) => setTimeout(ok, wait)); await this.quiet.read(); if (this.on) this.years(); return true;
@@ -50,12 +50,13 @@ export class RisingStory {
     this.phase = "all"; this.quiet.anchor = null; this.pillars.choose(-1); const up = this.d.filter((q) => q.mm > 0).length, n = this.d.length; this.quiet.world.ready(13);
     this.say("It is coming up.", `At ${up} of ${n} gauges the sea has risen, typically by a hand's length in a lifetime. We have warmed the Earth: its water takes more room, and its ice runs off the land. What does that do to a city?`, [["stand in a street", () => this.towns()]], "Pillars: straight lines through the records, some 3 000 000 times too tall. Press one.");
   }
-  towns() { const { core } = this; this.phase = "towns"; this.quiet.anchor = null; core.untilt(); this.quiet.world.ready(25); this.say("Five streets.", "Choose one, and pull the sea up there.", TOWNS.map((t) => [t.name, () => this.go(t)])); core.flyTo(30, -108, 1 + (core.fitted - 1) * (core.mobile ? 1 : 0.86), core.still ? 0.01 : 2); }
+  towns() { const { core } = this; this.phase = "towns"; this.quiet.anchor = null; core.untilt(); this.quiet.world.ready(25); this.say("Five streets.", "Choose one, and pull the sea up there.", [...TOWNS.map((t) => [t.name, () => this.go(t)]), ["all gauges", () => { this._fly(TO, 2); this.all(); }]]); core.flyTo(30, -108, 1 + (core.fitted - 1) * (core.mobile ? 1 : 0.86), core.still ? 0.01 : 2); }
   go(t) { this.phase = "going"; this.quiet.toTown(t); }
 
   press(ll, x, y) {
     if (!this.d || !["all", "towns", "one", "years"].includes(this.phase)) return true; const near = (list, d, f) => { let best = null; for (const q of list) { const p = this.core.locate(...q.at); if (!p) continue; const e = f ? f(q, p) : Math.hypot(p[0] - x, p[1] - y); if (e < d) { d = e; best = q; } } return best; };
-    if (this.phase === "towns") { const t = near(TOWNS, 34); if (t) { this.go(t); return true; } } const q = near(this.d, 26); if (!q) { if (this.phase === "one") this.all(); return true; }
+    if (this.phase === "towns") { const t = near(TOWNS, 34); if (t) { this.go(t); return true; } } const q = near(this.d, 26); if (!q) { if (this.phase === "one") { this.all(); return true; } return false; }
+    this.quiet.point?.hide();
     this.phase = "one"; this.year = TO; this.one = q; this.quiet.world.ready(14); this.pillars.choose(this.d.indexOf(q)); this.quiet.anchor = { at: q.at, rad: 10 }; this.say(`${q.name}, ${q.land}.`, saying(q)[0], [["all gauges", () => this.all()]], `A straight line through the record, give or take ${q.pm.toFixed(1)} mm a year.`); return true;
   }
   key(k) { if (k === "Escape") { this.quiet.leave(); return true; } return false; }

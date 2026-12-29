@@ -66,7 +66,7 @@ export class LastStory {
   }
   // A place where somebody has measured, asked who it was.
   press(ll, x, y) {
-    const { b } = at(this.s); if (b.id !== "points" || !this.places.length) return true; let best = null, far = 26; for (const p of this.places) { const q = this.core.locate(...p.at); if (!q) continue; const e = Math.hypot(q[0] - x, q[1] - y); if (e < far) { far = e; best = p; } }
+    const { b } = at(this.s); if (b.id !== "points" || !this.places.length) return false; this.quiet.point?.hide(); let best = null, far = 26; for (const p of this.places) { const q = this.core.locate(...p.at); if (!q) continue; const e = Math.hypot(q[0] - x, q[1] - y); if (e < far) { far = e; best = p; } }
     this.asked = 7; if (!best) { this.quiet.say("Not here.", "None of the measurements of this story was made here."); this.quiet.anchor = ll ? { at: ll, rad: 9 } : null; return true; } this.quiet.anchor = { at: best.at, rad: 9 }; this.quiet.say(...best.tell()); return true;
   }
   key(k) { if (k === "Escape") { this.quiet.leave(); return true; } return false; }

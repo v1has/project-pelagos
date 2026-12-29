@@ -88,7 +88,7 @@ export class Column {
 const calm = { wind: 0, oil: "light" }, blown = { wind: 8, oil: "light" }, fuel = { wind: 8, oil: "bunker" };
 export const BELOW = [
   { id: "above", sec: 10, h: [0, 0], ...calm }, { id: "calm", sec: 11.5, h: [0, 72], ...calm }, { id: "blow", sec: 7, still: 2, h: [0, 72], ...blown }, { id: "two", sec: 9.6, h: [72, 72], ...blown },
-  { id: "why", sec: 11, h: [72, 72], ...blown }, { id: "fuel", sec: 9, still: 0.5, h: [0, 72], ...fuel }, { id: "whom", sec: 10.4, h: [72, 72], ...blown }, { id: "choose", sec: 10.8, h: [72, 72], ...blown },
+  { id: "why", sec: 9.8, h: [72, 72], ...blown }, { id: "fuel", sec: 9, still: 0.5, h: [0, 72], ...fuel }, { id: "whom", sec: 9.8, h: [72, 72], ...blown }, { id: "choose", sec: 10, h: [72, 72], ...blown },
 ];
 export function pitchAt(id, since, sec) { return PITCH + (ABOVE - PITCH) * (id === "above" ? 1 - ease((since - sec + 2.8) / 2.8) : id === "two" ? ease((since - 1.2) / 2) * (1 - ease((since - sec + 2.6) / 2.4)) : 0); }
 export const WHOM = [["in the air", "who works beside it"], ["afloat", "birds, turtles, coasts"], ["mixed in", "eggs, larvae, the sea floor"]];
@@ -106,10 +106,10 @@ export function saidBelow(b, d) {
     calm: ["Cut the sea open.", "Three days without wind: part of it turns into vapour. The two blocks are two models that are used when real oil is loose. They nearly agree.", made],
     blow: ["The same, with wind.", "A fresh breeze. Waves break the oil into drops and press them under.", made],
     two: ["Now they part.", `From above, the second sea looks almost clean. ${pc(o.deep)} of 100 parts of its oil are in the water, where no satellite sees them.`, made],
-    why: ["Which of them is right?", "These runs cannot say. The oil is the same, the sea and the wind too. They differ in how hard a breaking wave beats oil into the water.", made],
+    why: ["Which of them is right?", "These runs cannot say. Same oil, same sea, same wind. They differ in how hard a breaking wave beats oil into the water.", made],
     fuel: ["Another oil, another answer.", `The fuel of big ships. Little of it turns into vapour. Afloat after three days: ${pc(g.top)} of 100 parts, or ${pc(o.top)}.`, made],
-    whom: ["Whom does it meet?", "In the air, those who work beside it. On the water, birds, turtles, coasts. In the water, eggs, larvae, and what lives on the floor.", ""],
-    choose: ["So one has to choose.", "In 2010 chemicals were poured on the oil to make it sink into the water. That spares birds and coasts. It burdens those below.", "Weighed case by case, says NOAA."],
+    whom: ["Whom does it meet?", "In the air, those who work beside it. On the water, birds, turtles, coasts. Below, eggs, larvae, and what lives on the floor.", ""],
+    choose: ["So one has to choose.", "In 2010 chemicals were poured on it to make it sink into the water. That spares birds and coasts, and burdens those below.", "Weighed case by case, says NOAA."],
   }[b.id];
 }
 // h: the hour. As in 2010 the title is the date, to ten minutes, and what is said under it stands still.
@@ -139,6 +139,8 @@ export class Fate {
   }
   _open(part, beats, s, done) { if (this.solo) this.core.melt(1.2); Object.assign(this, { part, beats, s, done, long: total(beats), solo: false, over: false, mine: null }); this.quiet.anchor = null; if (this.quiet.world) this.quiet.world.wait = null; }
   skip() { this.done(); }
+  // To a second of it, from wherever one is.
+  seek(s) { Object.assign(this, { s, over: false, mine: null }); if (this.quiet.world) this.quiet.world.wait = null; }
   step(dt) {
     const { core } = this; this.s = Math.min(this.long, this.s + dt); if (this.part === "below" && !this.solo && this.s >= 0) { core.melt(1.3); this.quiet.follow(null); this.solo = true; this.sea.fresh = true; } this.t = (this.t || 0) + dt; if (this.s < 0) return;
     const { b, x, h, since } = this._now();

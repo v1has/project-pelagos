@@ -23,11 +23,11 @@ import { angleBetween, latLonToXyz, xyzToLatLon, EARTH_RADIUS_M } from "./geo.js
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ease = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, num = (x, a, b) => typeof x === "number" && Number.isFinite(x) && x >= a && x <= b, R_KM = EARTH_RADIUS_M / 1000, MINE = "#f2559b", n0 = (x) => Math.round(x).toLocaleString("en-GB").replace(/,/g, "\u202f");
 // part: what follows when somebody does not want to wait (NEXT). run: from which hour, day or model to which.
 export const BEATS = [
-  { id: "lego", part: "things", sec: 7.5 }, { id: "five", part: "things", sec: 11.5, run: [0, 240] }, { id: "matter", part: "things", sec: 10.5 },
+  { id: "lego", part: "things", sec: 8.8 }, { id: "five", part: "things", sec: 11.5, run: [0, 240] }, { id: "matter", part: "things", sec: 10.5 },
   { id: "mouths", part: "from", sec: 11.5 }, { id: "january", part: "from", sec: 9.5, run: [0, 234] }, { id: "july", part: "from", sec: 11, run: [0, 234] },
   { id: "gather", part: "where", sec: 14, run: [0, 2] }, { id: "nets", part: "where", sec: 11.5 },
   { id: "calm", part: "beneath", sec: 10.5 }, { id: "wind", part: "beneath", sec: 9.5 }, { id: "grown", part: "beneath", sec: 14, run: [20, 62] },
-  { id: "asnow", part: "source", sec: 7, run: [2020, 2050] }, { id: "sea", part: "source", sec: 5 }, { id: "less", part: "source", sec: 8.5, run: [2020, 2050] }, { id: "bags", part: "source", sec: 9.2 },
+  { id: "asnow", part: "source", sec: 8.8, run: [2020, 2050] }, { id: "sea", part: "source", sec: 4.8 }, { id: "less", part: "source", sec: 8.2, run: [2020, 2050] }, { id: "bags", part: "source", sec: 9.1 },
 ];
 export const NEXT = { things: "where does it come from?", from: "where does it go?", where: "and beneath?", beneath: "what would change it?" };
 export const LONG = BEATS.reduce((a, b) => a + b.sec, 0);
@@ -60,7 +60,10 @@ export function walked(way, x) { const q = clamp(x, 0, 1) * (way.length - 1), i 
 export function bent(way, k = 5) { const out = []; for (let i = 0; i < way.length - 1; i++) { const [a, b, c, d] = [way[Math.max(0, i - 1)], way[i], way[i + 1], way[Math.min(way.length - 1, i + 2)]]; for (let j = 0; j < k; j++) { const t = j / k; out.push([0, 1].map((q) => b[q] + 0.5 * t * (c[q] - a[q] + t * (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q] + t * (3 * (b[q] - c[q]) + d[q] - a[q]))))); } } out.push(way.at(-1)); return out; }
 const pc = (v) => Math.round(v), tenth = (v) => (v / 1000).toFixed(v < 9950 ? 1 : 0);
 
-export const LEGO = ["13 February 1997.", "Off Cornwall a wave sweeps 62 containers from a ship. In one: nearly five million pieces of Lego.", ""];
+// The futures, counted out in beads on the globe: so many for the thousand tonnes of a year. They lie where one model has the plastic of today; only their number changes.
+export const EACH = 20, BEAD = `A bead: ${EACH}\u202f000 tonnes, placed as one model has them.`;
+export function beads(b, x, runs) { const end = (k) => runs[k].p50.at(-1), y = ease((x - 0.04) / 0.3), z = ease((x - 0.4) / 0.32), v = b.id === "asnow" ? runs.bau.p50[Math.min(30, Math.round(30 * clamp((x - 0.12) / 0.62, 0, 1)))] : b.id === "sea" ? end("sea") : b.id === "less" ? end("sea") + (end("mouths") - end("sea")) * y + (end("source") - end("mouths")) * z : end("source"); return v / EACH; }
+export const LEGO = ["13 February 1997.", "Off Cornwall, where the Torrey Canyon broke, a wave sweeps 62 containers from a ship. In one: nearly five million pieces of Lego.", ""];
 export function said(b, d) {
   if (b.id === "lego") return LEGO;
   const w = d.things.ways, f = d.futures.runs, end = (k) => `${tenth(f[k].p50.at(-1))}`, model = "Computed, not measured.";
@@ -75,9 +78,9 @@ export function said(b, d) {
     calm: ["A net takes the top of the sea.", "The uppermost 15 centimetres. On a calm day that is nearly all that floats.", "Pieces of 2 mm, by a formula. Waves are drawn."],
     wind: ["Then comes the wind.", "It stirs them under, and the same net misses nine of ten.", "Pieces of 2 mm, by a formula. Waves are drawn."],
     grown: ["And then the sea grows on it.", "Algae settle on every piece. After about a month the small ones are too heavy and sink, hundreds of metres, lose their cover in the dark, and rise again.", "One model of one column of water. Nobody has watched it happen."],
-    asnow: ["If it goes on as now.", `About three million tonnes drift or lie on coasts today. By 2050: ${end("bau")}.`, ""],
-    sea: ["Clean only the open sea?", `${end("sea")} million. The rivers go on.`, ""],
-    less: ["Turn it down where it begins.", `Half held back at a thousand rivers: ${end("mouths")} million. Far less made, used and lost: ${end("source")}.`, ""],
+    asnow: ["If it goes on as now.", `About three million tonnes drift or lie on coasts today. By 2050: ${end("bau")}.`, BEAD],
+    sea: ["Clean only the open sea?", `${end("sea")} million. The rivers go on.`, BEAD],
+    less: ["Turn it down where it begins.", `Half held back at a thousand rivers: ${end("mouths")} million. Far less made, used and lost: ${end("source")}.`, BEAD],
     bags: ["It has begun.", "Where American towns stopped handing out plastic bags, they are a quarter to a half less of what is picked up on the shore.", ""],
   }[b.id];
 }
@@ -137,11 +140,12 @@ export class PlasticStory {
     if (!this.on || !this.d) return; const { core, quiet } = this, still = core.still; this.clock = (this.clock || 0) + (still || quiet.paused ? 0 : dt); if (this.phase === "yours") { this._hour(this.hours ?? 0); if (!quiet.paused && this.hours !== undefined && this.hours < HOURS) { this.hours = Math.min(HOURS, this.hours + dt * (still ? 200 : 12)); this._tell(); } return; }
     const run = !quiet.paused && dt > 0; if (this.asked > 0) { if (run) this.asked -= dt; if (this.asked <= 0) { this.told = ""; quiet.anchor = null; if (this.look) { this.look = null; if (core.cam.hands === quiet.hands) quiet.follow(() => this._view(), 1.4); } } }
     else if (run && !this.mine) { const was = this.s; this.s = Math.min(LONG, this.s + dt); const a = at(was).b.part, b = at(this.s).b.part; if (a !== b && (a === "beneath" || b === "beneath")) core.melt(1.2); }
-    const T = this._now(), { b, run: hour } = T, k = still ? 1 : 1 - Math.exp(-dt * 1.7), want = { mouths: b.id === "mouths" ? 1 : b.part === "from" ? 0.5 : b.part === "source" ? 1 : 0, specks: b.id === "gather" ? 1 : 0, nets: b.id === "nets" ? 1 : 0 }; for (const q in want) this.light[q] += (want[q] - this.light[q]) * k;
-    const sea = b.part === "things" ? 1.3 : 0; if (sea !== this.flow) this._sea(still || Math.abs(sea - this.flow) < 0.01 ? sea : this.flow + (sea - this.flow) * (1 - Math.exp(-dt * 2.4)), sea ? 3 : 1);      // weak water off Cornwall: drawn stronger, or nobody sees it if (sea) this._hour(b.id === "lego" ? 0 : b.id === "five" ? hour ?? 0 : 240);
+    const T = this._now(), { b, run: hour } = T, k = still ? 1 : 1 - Math.exp(-dt * 1.7), want = { mouths: b.id === "mouths" ? 1 : b.part === "from" ? 0.5 : b.part === "source" ? 1 : 0, specks: b.id === "gather" || b.part === "source" ? 1 : 0, nets: b.id === "nets" ? 1 : 0 }; for (const q in want) this.light[q] += (want[q] - this.light[q]) * k;
+    const sea = b.part === "things" ? 1.3 : 0; if (sea !== this.flow) this._sea(still || Math.abs(sea - this.flow) < 0.01 ? sea : this.flow + (sea - this.flow) * (1 - Math.exp(-dt * 2.4)), sea ? 3 : 1);      // weak water off Cornwall: drawn stronger, or nobody sees it
+    if (sea) this._hour(b.id === "lego" ? 0 : b.id === "five" ? hour ?? 0 : 240);
     this.solo = b.part === "beneath"; if (this.solo || b.id === "nets") this.mixed ||= new Mixed(core.gl, this.d.deep); if (this.solo) this._stir(dt, T, still);
     if (this.asked > 0 || this.mine) return; if (this.told !== b.id) { this.told = b.id; this.over = false; } const [title, text, small] = said(b, this.d), chart = b.part === "source" && b.id !== "bags"; if (chart) this._chart(T); quiet.clock(title, text, chart ? [this.cv] : this.over ? this._more() : [], small);
-    if (this.s >= LONG && !this.over) { this.over = true; quiet.talk = ""; quiet.clock(title, text, this._more(), small); quiet.world.ready(5, null, "", true); }
+    if (this.s >= LONG && !this.over) { this.over = true; quiet.talk = ""; quiet.clock(title, text, this._more(), small); quiet.world.ready(3.4, null, "", true); }
   }
   _more() { return (this.more ||= [["another wind", () => this._wind()], ["let plastic go yourself", () => this._pick()]]); }
   _stir(dt, { b, run }, still) { const m = this.mine; this.mixed.step(dt, m ? [0, m.wind] : [b.id === "wind" ? 0 : 2, b.id === "wind" ? 8 : 2], !m && b.id === "grown" ? run : null, still); }
@@ -150,20 +154,21 @@ export class PlasticStory {
   // Another wind over the net.
   _wind() {
     const { quiet, core, d } = this; core.melt(1.2); this.s = begins("wind") + 1; this.solo = true; this.mine = { wind: 8 }; quiet.world.wait = null; const winds = d.deep.winds.filter((w) => w > 0), range = el("input", { type: "range", min: "0", max: `${winds.length - 1}`, step: "1", value: `${winds.indexOf(8)}`, "aria-label": "the wind" }), out = el("output");
-    const acts = [el("label", { class: "blow" }, out, range)], tell = () => { const w = (this.mine.wind = winds[+range.value]), n = Math.round(100 * caught(d.deep.mix[d.deep.winds.indexOf(w)], d.deep.rise.two)); out.textContent = `${w} m/s`; range.setAttribute("aria-valuetext", out.textContent); quiet.clock("How much does the net see?", `${n} of 100 pieces that float within five metres.`, acts, "Pieces of 2 mm, by a formula (Kukulka 2012). Waves are drawn."); };
+    const acts = [el("label", { class: "blow" }, out, range), this._more()[1]], tell = () => { const w = (this.mine.wind = winds[+range.value]), n = Math.round(100 * caught(d.deep.mix[d.deep.winds.indexOf(w)], d.deep.rise.two)); out.textContent = `${w} m/s`; range.setAttribute("aria-valuetext", out.textContent); quiet.clock("How much does the net see?", `${n} of 100 pieces that float within five metres.`, acts, "Pieces of 2 mm, by a formula (Kukulka 2012). Waves are drawn."); };
     range.addEventListener("input", () => { tell(); quiet.world.touch(); }); tell(); quiet.world.ready(14);
   }
-  _pick() { this._back(0); this.phase = "yours"; this.hours = undefined; this.from = null; const { core, quiet } = this; quiet.follow(null); this._sea(0.55); core.setPlaying(true); core.flyTo(24, -40, core.fitted, core.still ? 0.01 : 2.2); this.say("From where?", `${core.touch ? "Touch" : "Press"} the sea. A hundred pieces of plastic go in there, and as much water.`, [], "An experiment in the sea and the wind of January 2022."); quiet.world.ready(30); }
+  _pick() { this._back(0); this.phase = "yours"; this.hours = undefined; this.from = null; const { core, quiet } = this; quiet.follow(null); this._sea(0.55); core.setPlaying(true); core.flyTo(24, -40, core.fitted, core.still ? 0.01 : 2.2); this.say("From where?", `${core.touch ? "Touch" : "Press"} the sea. A hundred pieces of plastic go in there, and as much water.`, [], "An experiment in the sea and the wind of January 2022."); quiet.world.ready(24); }
+  // What nobody here has an answer for goes back to the stage: it says what is known of the place (point.js).
   press(ll, x, y) {
-    if (!this.d || !ll || !["story", "yours"].includes(this.phase)) return true; if (this.phase === "yours") { this.pour(ll); return true; } const { quiet, d } = this, { b } = at(this.s); if (this.solo) return true;
+    if (!this.d || !ll || !["story", "yours"].includes(this.phase)) return true; if (this.phase === "yours") { this.pour(ll); return true; } const { quiet, d } = this, { b } = at(this.s); if (this.solo) return true; quiet.point?.hide();
     const aside = (title, text, small = "", at_ = ll) => { this.asked = reading(title, text, small) + 1; quiet.anchor = { at: at_, rad: 9 }; if (this.over) quiet.world.ready(9); this.say(title, text, [], small); };
-    if (b.part === "things") { if (this.s > 3) this.pour(ll); return true; }
+    if (b.part === "things") { if (this.s <= 3 || this.core.onLand(...ll)) return false; this.pour(ll); return true; }
     if (b.part === "from") {
-      let best = null, far = 34; if (b.id !== "mouths") for (const m of d.monsoon) for (const at_ of [m.at, COAST[m.name], m.jan.way.at(-1), m.jul.way.at(-1)]) { const p = this.core.locate(...at_), e = p ? Math.hypot(p[0] - x, p[1] - y) : 1e9; if (e < far) { far = e; best = m; } } if (!best) return true;
+      let best = null, far = 34; if (b.id !== "mouths") for (const m of d.monsoon) for (const at_ of [m.at, COAST[m.name], m.jan.way.at(-1), m.jul.way.at(-1)]) { const p = this.core.locate(...at_), e = p ? Math.hypot(p[0] - x, p[1] - y) : 1e9; if (e < far) { far = e; best = m; } } if (!best) return false;
       const { jan, jul } = best, land = (q) => (q.ashore > 0.5 ? `, and ${pc(q.ashore)} of 100 pieces reach a coast` : ""); this.look = best; aside(`${best.name}.`, `They go in ${km(R_KM * angleBetween(COAST[best.name], best.at))} off the coast. Ten days of January move them ${km(jan.km)}${land(jan)}; ten days of July ${km(jul.km)}${land(jul)}.`, "Computed, 2022. The middle of each patch.", best.at); quiet.follow(() => this._view(), 1.4); return true;
     }
     if (b.part === "where" && !this.core.onLand(...ll)) { const q = askedAt(d, ...ll), s = q.says.filter((v) => v > 1), lo = Math.min(...s), hi = Math.max(...s), nets = q.nets ? `${n0(q.nets)} net${q.nets > 1 ? "s" : ""} on record here${q.caught === 0 ? ", and more than half of them came up empty" : ""}.` : "Nobody has pulled a net here that is on record."; aside(q.nets ? "Somebody has looked." : "Nobody has looked.", `${nets} ${s.length < 2 ? "The models say next to nothing about it." : `The most the models say is ${hi / lo < 1.5 ? "about the same as" : `${n0(hi / lo > 30 ? Math.round(hi / lo / 10) * 10 : hi / lo)} times`} the least.`}`, "A square of two degrees, some 200 km wide.", q.at); return true; }
-    return true;
+    return false;
   }
   key(k) { if (k === "Escape") { this.quiet.leave(); return true; } if (k === "Enter" && this.phase === "yours" && !/^(BUTTON|A)$/.test(document.activeElement?.tagName)) { const { cam } = this.core; this.pour([cam.lat, cam.lon]); return true; } return false; }
   // Water and plastic at one place, in the same hour, with the very engine that carries the oil of this page. The plastic takes 3 parts of 100 of the wind:
@@ -177,7 +182,7 @@ export class PlasticStory {
       const far = Math.max(60, ...this.runs.map((r) => R_KM * angleBetween(ll, r.mid.at(-1)))); if (!core.still) core.flyTo(ll[0], ll[1], 1 + clamp((3 * far) / R_KM, 0.08, 0.7), 2); this.hours = 0;
     } catch (e) { console.warn(e); if (turn === this.turn) { this.say("It did not come.", "The sea and the wind of these days could not be loaded. Press again."); quiet.world.ready(20); } } finally { this.loading = false; }
   }
-  _tell() { const h = this.hours, [w, b] = this.runs, apart = R_KM * angleBetween(w.mid[Math.floor(h)], b.mid[Math.floor(h)]), done = h >= HOURS, land = (r) => (r.dry > 0.005 ? `${Math.max(1, Math.round(100 * r.dry))} of 100` : "none"), drop = () => { this.quiet.anchor = null; }; drop(); if (!done) { this.quiet.clock(`Day ${Math.floor(h / 24) + 1}.`, "The plastic, and in orange the water it began in.", []); return; } this.say(apart < 8 ? "Side by side." : "They have parted.", `After five days the plastic is ${km(apart)} from its water. On a coast: ${land(b)} of the plastic, and ${land(w)} of the water.`, [["somewhere else", () => this._pick()]], "The wind takes it as it takes a bottle. Small pieces stay nearer their water. One January, not a forecast."); this.quiet.world.ready(13); }
+  _tell() { const h = this.hours, [w, b] = this.runs, apart = R_KM * angleBetween(w.mid[Math.floor(h)], b.mid[Math.floor(h)]), done = h >= HOURS, land = (r) => (r.dry > 0.005 ? `${Math.max(1, Math.round(100 * r.dry))} of 100` : "none"), drop = () => { this.quiet.anchor = null; }; drop(); if (!done) { this.quiet.clock(`Day ${Math.floor(h / 24) + 1}.`, "The plastic, and in orange the water it began in.", []); return; } this.say(apart < 8 ? "Side by side." : "They have parted.", `After five days the plastic is ${km(apart)} from its water. On a coast: ${land(b)} of the plastic, and ${land(w)} of the water.`, [["somewhere else", () => this._pick()], this._more()[0]], "The wind takes it as it takes a bottle. Small pieces stay nearer their water. One January, not a forecast."); this.quiet.world.ready(13); }
 
   // ---------------------------------------------------------------- pictures
   // How much a river still brings, in the picture: what the beat is about, a share of today.
@@ -185,7 +190,7 @@ export class PlasticStory {
   draw(view, scale, px) {
     if (this.phase === "yours") { this.crowds?.[0].draw(view, this.hours ?? 0, scale, px); return; } if (!this.d) return; if (this.solo) { this.mixed?.draw(px); return; } const T = this._now(), { light } = this, near = clamp(1.4 / (this.core.cam.dist - 0.6), 0.55, 1.5) * px, beat = this.core.still ? 0 : 0.12 * Math.sin(performance.now() / 700);
     const tap = this._tap(T); this.mouths.forEach((m, k) => m.draw(view, T.b.id === "mouths" ? 3 * T.x + 0.02 : 9, { size: 13 * near * (0.45 + 0.55 * tap[k]), show: light.mouths * (0.88 + beat) * (0.25 + 0.75 * tap[k]), flash: 2, calm: 0.9, inks: [[0.36, 0.92, 0.86]] }));
-    if (light.specks > 0.02) { this.dye.hidden = false; this.dye.fade = light.specks; this.dye.draw(view, T.b.id === "gather" ? this._between(T.run) : 2, scale, px); } this.nets.draw(view, T.b.id === "nets" ? 2.2 * T.x : 9, { size: 9 * near, show: light.nets, flash: 3, calm: 0.85, inks: [[1, 0.54, 0.36]] });      // orange as the line of the net in the next picture: white is plastic
+    if (light.specks > 0.02) { this.dye.hidden = false; this.dye.fade = light.specks; this.dye.limit = T.b.part === "source" ? beads(T.b, T.x, this.d.futures.runs) : undefined; this.dye.draw(view, T.b.id === "gather" ? this._between(T.run) : 2, scale, px); } this.nets.draw(view, T.b.id === "nets" ? 2.2 * T.x : 9, { size: 9 * near, show: light.nets, flash: 3, calm: 0.85, inks: [[1, 0.54, 0.36]] });      // orange as the line of the net in the next picture: white is plastic
   }
   // Each of the three stands for a while; the way from one to the next is short.
   _between(q) { const k = Math.min(1, Math.floor(q)), f = q - k; return k + ease((f - 0.45) / 0.55); }

@@ -43,8 +43,8 @@ export const LANDMARKS = [
 export const WANDER = 26, SOON = 10, LATE = 20, ASK = 14;       // seconds: in the story, without a hand and without a scene, until it goes on; how long before that one sees it coming; until a scene is late; how long the light stays down
 export const BEGIN = "begin the story", BACK = "back to the story", OUT = "back to the Earth", FREE = "explore the Earth";
 
-// The next scene that has not been seen, after one; the first unseen if none is left behind it; null when all have been.
-export function after(id, seen, order = SCORE.map((s) => s.id)) { const i = order.indexOf(id), rest = [...order.slice(i + 1), ...order.slice(0, Math.max(0, i))]; return rest.find((x) => !seen.has(x)) ?? null; }
+// The next scene that has not been seen, after one; the first unseen if none is left behind it; null when all have been, and after the last: it ends there.
+export function after(id, seen, order = SCORE.map((s) => s.id)) { const i = order.indexOf(id), rest = [...order.slice(i + 1), ...order.slice(0, Math.max(0, i))]; if (id === order.at(-1)) return null; return rest.find((x) => !seen.has(x)) ?? null; }
 
 export class World {
   constructor(quiet) {
@@ -96,7 +96,7 @@ export class World {
     const { wait: w, act } = this, still = this.core.still; if (w) return { label: w.label || this._next(), go: w.then, x: still ? 1 : 1 - w.left / w.all, lit: true };
     const own = act?.way?.(); if (own) return { label: own[0], go: own[1], x: 0, lit: false };
     if (!act && this.over) return { label: "from the beginning", go: () => this.again(), x: 0, lit: false };
-    if (this.free && !act && !this.thread) return { label: this.begun ? BACK : BEGIN, go: () => { if (this.begun && this._to()) this.next(); else this.again(); }, x: 1, lit: true };
+    if (this.free && !act && !this.thread) return { label: this.begun && this._to() ? BACK : this.begun ? "from the beginning" : BEGIN, go: () => { if (this.begun && this._to()) this.next(); else this.again(); }, x: 1, lit: true };
     const go = () => { if (act && this._whole) this.seen.add(this.at); this.next(); }; if (act || this.quiet.busy) return { label: this._next(), go, x: 0, lit: false };
     return { label: this._next(), go, x: still ? 1 : clamp((this.idle - WANDER + SOON) / SOON, 0, 1), lit: true };
   }

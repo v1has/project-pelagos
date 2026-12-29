@@ -81,9 +81,11 @@ export class Quiet {
 
   // ---------------------------------------------------------------- a press
   // It asks a place. Dye goes in only where it was asked for: by the first words, by the button beside the numbers, or by holding the sea.
+  // In a scene: what the scene itself has no answer for.
   press(ll, dye = !this.tried) {
-    if (!dye) { if (!this.act && ll) { this.aim = false; this.point.show(ll); } return true; } this.point.hide();
-    const { core } = this; if (this.act) return true; if (!ll) return true; this.aim = false; if (!this.tried && R_KM * angleBetween(ll, FIRST) < 260) ll = FIRST;
+    if (this.act) { if (ll && !["coming", "flying", "broken"].includes(this.act.phase)) this.point.show(ll, this.act.name === "plastic" || this.act.name === "last" ? undefined : ["floor"]); return true; }
+    if (!dye) { if (ll) { this.aim = false; this.point.show(ll); } return true; } this.point.hide();
+    const { core } = this; if (!ll) return true; this.aim = false; if (!this.tried && R_KM * angleBetween(ll, FIRST) < 260) ll = FIRST;
     if (this.beneath?.on) this._up(); this.world.pause(false); this.world.wait = null; this.presses = (this.presses || 0) + 1; this.asked_ = this.adrift = false;
     if (core.onLand(...ll)) { this._aside("That is land.", "The sea is everywhere else."); return true; }
     if (!core.pourable(...ll)) { this._aside("No data here.", "The model leaves this water out. It does not mean that it is still."); return true; }
@@ -150,7 +152,7 @@ export class Quiet {
   // The story asks it by itself: oil at the same place, in the same hour. Then it goes to where that happened.
   wonder() { const { core } = this; if (!core.src.ref || !core.dye?.run || this.tale?.k === "land") { this.world.next(); return; } this.other(); this.asked_ = true; this.things.at(-1).click(); }
   other() {
-    const { core } = this, { tale } = this; tale.told = true; tale.hands = core.cam.hands; const pick = (id, name) => { const b = button(name, () => { this.world.wait = null; this.adrift = true; core.letGo(id, 72).then((o) => { if (o) this._others(); else { this.adrift = false; this.world.ready(12); } }); setText(this.text, "Fetching the wind of these days…"); }, { "aria-pressed": "false" }); b.dataset.id = id; return b; };
+    const { core } = this, { tale } = this; tale.told = true; tale.hands = core.cam.hands; const pick = (id, name) => { const b = button(name, () => { this.world.wait = null; this.adrift = true; this.let_ = id; core.letGo(id, 72).then((o) => { if (o) this._others(); else { this.adrift = false; this.world.ready(12); } }); setText(this.text, "Fetching the wind of these days…"); }, { "aria-pressed": "false" }); b.dataset.id = id; return b; };
     this.things = [pick("raft", "a raft"), pick("person", "a person"), pick("oil", "oil")]; this.say("What if it were not water?", "Let something else go at the same place, in the same hour. The wind pushes it, the dye it cannot reach.", this.things); this.world.ready(25);
   }
   _others() {
@@ -158,7 +160,8 @@ export class Quiet {
     const it = { oil: "The oil", person: "The person", raft: "The raft" }[f.thing], land = f.land > 0.005 ? ` ${f.land < 0.01 ? "Fewer than 1" : Math.round(100 * f.land)} of 100 specks have reached a coast.` : "";
     const soon = f.hours < 44 || f.km === null; setText(this.title, soon ? "Now the wind." : "That is the wind."); setText(this.text, soon ? `Both began at the same place. The wind pushes only ${it.toLowerCase()}.` : `After ${Math.round(f.hours)} hours ${it.toLowerCase()} is ${km(f.km)} from the dye.${land}`);
     this.told_ = 0.62 + (0.38 * f.hours) / 72; if (f.hours > 70 && this.heard !== core.afloat.o) { this.heard = core.afloat.o; this.adrift = false; this.world.ready(this.asked_ ? 4 : 14); } else if (f.hours <= 70 && this.heard !== core.afloat.o) this.world.wait = null;
-    if (!this.sure) this.sure = button("how sure is this?", () => { const r = core.dye.run, q = { at: [r.lat, r.lon], t0: r.t0, thing: core.afloat.thing, still: r.frozen }; this.away(); this.page.begin("adrift", q); }); if (!this.sure.isConnected) this.acts.append(this.sure); this.talk = "";
+    if (!this.sure) this.sure = button("how sure is this?", () => { const r = core.dye?.run; if (!r) return; const q = { at: [r.lat, r.lon], t0: r.t0, thing: core.afloat?.thing ?? this.let_ ?? "oil", still: r.frozen };      // pressed while the next thing is still on its way: that one
+      this.away(); this.page.begin("adrift", q); }); if (!this.sure.isConnected) this.acts.append(this.sure); this.talk = "";
   }
 
   // ---------------------------------------------------------------- beneath
@@ -212,7 +215,7 @@ export class Quiet {
     const { core } = this, { tilt, cam } = core; if (!tilt || this.paused) return; if (cam.hands !== this.slid) { this.slid = cam.hands; this.loose = !!this.sliding; } this.sliding = true; const idle = this.world.idle; if (this.loose && idle < 7) return;
     const f = core.still ? 1 : 1 - Math.exp(-dt * (this.loose ? 1 : 3)); if (this.loose && idle > 10) this.loose = false; const turn = (a, b) => (((b - a + 540) % 360) + 360) % 360 - 180; tilt.lat += (want[0] - tilt.lat) * f; tilt.lon += turn(tilt.lon, want[1]) * f; tilt.toward += turn(tilt.toward, want[2]) * f; tilt.lean += (want[3] - tilt.lean) * f; tilt.far += (want[4] - tilt.far) * f; tilt.drift = 0;
   }
-  _drop() { this.sliding = this.loose = this.adrift = false; if (!this.act) return; const a = this.act; this.act = null; this.anchor = this.view = null; a.close(); document.body.classList.remove("telling"); }
+  _drop() { this.sliding = this.loose = this.adrift = false; this.point.hide(); if (!this.act) return; const a = this.act; this.act = null; this.anchor = this.view = null; a.close(); document.body.classList.remove("telling"); }
   leave() { this.away(); }
   // The title changes with the clock: no handwriting each time. And a word that comes and goes under the hand.
   still(text) { setText(this.title, text); this.title.style.setProperty("--weight", "360"); }
@@ -232,7 +235,7 @@ export class Quiet {
   // ---------------------------------------------------------------- every frame: marks on the water, and the words beside it
   _frame(dt, ink) {
     const { core, tale } = this, { cam } = core, phone = this.page.phone(), t = performance.now() / 1000;
-    this.world.tick(dt); if (!this.on) return; this.world.frame(dt, ink); this._seed(dt, ink); if (this.act) { this._lead(); this.act.ink?.(ink); if (!phone) this._stand(dt, ink); else if (this.moved) { this.moved = false; this.box.style.removeProperty("transform"); } return; }
+    this.world.tick(dt); if (!this.on) return; this.world.frame(dt, ink); this._seed(dt, ink); if (this.act) { this._lead(); this.act.ink?.(ink); this.point.frame(dt, ink, false); if (!phone) this._stand(dt, ink); else if (this.moved) { this.moved = false; this.box.style.removeProperty("transform"); } return; }
     if (!this.tried && !core.cam.fly) { const g = ink._on(), k = core.still ? 0.5 : (t % 2.6) / 2.6; for (const j of [0, 0.5]) { const q = core.still ? 0.4 : (k + j) % 1; g.globalAlpha = 1 - q; ink.dot(...FIRST, { r: 8 + 40 * q, fill: null, ring: "#fff", width: 2 }); } g.globalAlpha = 1; ink.dot(...FIRST, { r: 4, fill: "#fff" }); }
     // The ways of what was found stay on the Earth, in the visitor's ink.
     if (!this.beneath?.on) for (const q of this.kept) if (q.at[0] !== tale?.run.lat || q.at[1] !== tale?.run.lon) { ink.path(q.way, { color: "rgba(242,85,155,0.75)", width: 1.4 }); ink.dot(...q.at, { r: 2.6, fill: "#f2559b" }); }

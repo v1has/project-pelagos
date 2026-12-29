@@ -79,11 +79,24 @@ Watched untouched from the start, second by second, before and after.
   Untouched from the start it now runs **13:52** (before the review 15:05): dye 0:32, oil 3:15, plastic 2:36, wave 1:25, the sea itself 0:50, cities 2:00, the highest land 0:42, any height 0:54,
   what do we know 1:24, the Earth open 0:14. The table above is that of the first edit.
 
+## Once more from end to end: pace, thread, no dead ends
+
+* **The empty forty seconds** between plastic and the wave are gone. The futures of plastic are counted out on the globe in the white beads: one for 20 000 tonnes, so many as the year has in the middle run of its
+  scenario. They lie where one of the three models has plastic today; only their number changes, and the page says so. The wave opens on the floor of the sea that is about to move.
+* **Threads.** The containers of 1997 fall where the Torrey Canyon broke, whose ring was the last one lit. The wave begins with "not all of it is our doing", the level of the sea with "a wave is gone in a day, this
+  stays". After the ice age the words say that the water came back, where they used to say that it sinks while it rose.
+* **Shorter**: the first two weeks of 2010, the hundred years of tides in Venice, the talk beside the two blocks of oil.
+* **The line** of the oil scene now runs through all four parts of it. Before, it stood full for its last ninety seconds. A press on it goes to that moment, also into the later parts.
+* **No dead ends.** `scripts/check_ways.py` presses every button of every scene and the globe between them, on the open Earth too, and sees that the way on is in sight, that something follows, and that a press on the Earth is
+  answered. What a scene has no answer for is answered with what is known of the place; in scenes of other years only the height, because sea and wind are those of 2022. Side roads offer the other side roads and the way back.
+  After the last scene comes the end, also for those who skipped some; what they have not seen waits behind "back to the story".
+* **Length**, untouched from the start: **13:44** (13:52 before): dye 0:31, oil 3:09, plastic 2:37, wave 1:27, the sea itself 0:51, cities 1:55, the highest land 0:42, any height 0:54, what do we know 1:24, the Earth open 0:14.
+
 ## What it cannot say
 
 * The plastic paths are ten days of 2022 at one place, and at six in India; computed, without tides. The three maps of floating pieces are from 2015 and were tuned on the same nets.
 * The specks stand as thick as the square root of the pieces. By the pieces themselves half of them would lie in the Mediterranean.
-* The futures are scenarios with their band; they count what floats, not what has sunk.
+* The futures are scenarios with their band; they count what floats, not what has sunk. Where the beads lie in 2050 is not computed: they stand where a model of 2015 has the plastic of its day.
 * The two oil models are run on oils of a kind, in water of 25 degrees, not on the oil of 2010. Whom it meets is general knowledge, not a result.
 * The circles for tankers are drawn from ITOPF's percentage for the 2010s against the 1970s. Wells and pipes are not in it.
 * The points at the end are those of this story. There are many more measurements in the world, and satellites see the whole surface.

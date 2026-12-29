@@ -185,7 +185,7 @@ export class Dye {
     gl.bindBuffer(gl.ARRAY_BUFFER, this.qBuf);
     gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 4, 0);
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
-    gl.drawArrays(gl.POINTS, 0, this.n);
+    gl.drawArrays(gl.POINTS, 0, Math.min(this.n, Math.round(this.limit ?? this.n)));      // limit: only so many of them
     gl.depthMask(true); gl.disable(gl.BLEND);
     gl.bindVertexArray(null);
   }

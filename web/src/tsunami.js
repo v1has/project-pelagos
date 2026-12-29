@@ -41,13 +41,13 @@ const WAY = [[0, 38, 144, 0.36], [0.7, 38, 146, 0.42], [2, 36, 156, 0.75], [4.5,
 export class WaveStory {
   constructor(quiet) { Object.assign(this, { quiet, core: quiet.core, on: false, phase: "", t: 0, show: 0, peak: 0, floor: 0, guess: null, done: new Set(), pulses: [], jolt: null, told: 0, lag: 0 }); this.cv = el("canvas", { class: "trace", width: "640", height: "210", role: "img" }); }
   name = "wave";
-  get credit() { return this.jolt ? "Computed here. A thought experiment." : this.core.mobile ? "White: measured (NOAA). The wave: computed here from the earthquake (USGS). Open ocean only, not a warning." : "White: buoys, tide gauges and people, collected by NOAA. The moving wave: computed here from the earthquake (USGS), open ocean only, not a warning."; }
+  get credit() { return ["coming", "guess", "ready"].includes(this.phase) ? "The sea floor: ETOPO 2022 (NOAA). The earthquake: USGS." : this.jolt ? "Computed here. A thought experiment." : this.core.mobile ? "White: measured (NOAA). The wave: computed here from the earthquake (USGS). Open ocean only, not a warning." : "White: buoys, tide gauges and people, collected by NOAA. The moving wave: computed here from the earthquake (USGS), open ocean only, not a warning."; }
   say(...a) { this.quiet.say(...a); }
 
   async open() {
-    const { core } = this; this.on = true; this.phase = "coming"; core.setScene({}, { fresh: true }); this.say("The sea can also strike.", "Once in a while its floor moves."); core.flyTo(25, 172, core.fitted, core.still ? 0.01 : 2.4);
+    const { core } = this; this.on = true; this.phase = "coming"; core.setScene({}, { fresh: true }); this.say("The sea can also strike.", "Not all of it is our doing. Once in a while the floor moves."); core.flyTo(25, 172, core.fitted, core.still ? 0.01 : 2.4);
     try {
-      const [d] = await Promise.all([fetchLimited("data/shores/wave.json", 2e6).then((b) => readWave(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(b)))), core.loadLayers(["ground"])]); if (!this.on) return false; const g = core.layers?.get("ground"); if (!g) throw new Error("no sea floor");
+      const [d] = await Promise.all([fetchLimited("data/shores/wave.json", 2e6).then((b) => readWave(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(b)))), core.loadLayers(["ground"])]); if (!this.on) return false; const g = core.layers?.get("ground"); if (!g) throw new Error("no sea floor"); core.melt(1.2); core.setScene({ surface: "floor" }, { fresh: true });      // it is the floor that will move: there it is, with its trenches
       this.d = d; this.wave = new Wave(core.gl, g, { factor: g.grid.dlon > 0.5 || !core.mobile ? 1 : 2 }); if (!this.wave.ok) throw new Error("this graphics card cannot hold the sea");
     } catch (e) { console.warn(e); this.say("It cannot be shown here.", "The sea floor or the records could not be loaded.", []); this.phase = "broken"; this.quiet.world.ready(8); return false; }
     this.coast = this.d.coast.map((c) => ({ at: [c[0], c[1]], h: c[2], came: c[3], name: c[4], land: c[5] })); this.buoys = this.d.buoys; this.wave.watch(this.buoys.map((b) => b.at), 2);
@@ -64,13 +64,14 @@ export class WaveStory {
     if (!ll) return false; const { core } = this;
     if (this.phase === "guess" || this.phase === "ready") { const far = R_KM * angleBetween(EPI, ll); if (far < 200) return true; this.guess = { at: ll, far }; this.phase = "ready"; this.say(`${km(far)} in ten hours.`, far / ASKED > 1100 ? "That is faster than sound." : far / ASKED > 700 ? "That is an airliner." : far / ASKED > 200 ? "That is faster than any train." : far / ASKED > 60 ? "That is a car on a motorway." : "That is slower than a car.", []); this.quiet.world.ready(4, () => this.go(), "let the water go"); return true; }
     if (this.phase === "elsewhere") { if (!core.onLand(...ll) && this.wave.depth(...ll) > 0) this.shake(ll); else this.say("That is land, or too shallow.", "Press the open sea."); return true; }
-    if (this.phase === "after" || this.phase === "asked") { this.inquire(ll); return true; } return true;
+    if (this.phase === "after" || this.phase === "asked") { this.inquire(ll); return true; } return false;
   }
 
   // ---------------------------------------------------------------- the wave runs
   go() {
     this.quiet.world.wait = null; const L = lifter(this.d.lift); this.jolt = null; this._start(L, EPI); this.quiet.anchor = null; this.say("The floor moves.", "It lifts the sea above it, all of it at once, from the bottom to the top."); }
   _start(L, from) {
+    this.core.melt(1.2); this.core.setScene({}, { fresh: true });
     this.wave.lift(L.up, L.box, L.step); Object.assign(this, { from, phase: "lifting", t: 0, wait: 0, show: 0, peak: 0, floor: 0, lag: 0, told: 0, pulses: [], heard: [], stopped: false, field: null }); this.done.clear(); this.hands = this.core.cam.hands;
     const w = this._view(0); this.core.flyTo(...w, this.core.still ? 0.01 : 2.2);
   }
@@ -120,7 +121,7 @@ export class WaveStory {
   }
 
   // ---------------------------------------------------------------- questions afterwards
-  elsewhere() { this.phase = "elsewhere"; this.quiet.anchor = null; this.say("Where else?", "Press the sea, and the floor jumps there just as it did off Japan.", [], "A thought experiment: whether the floor can do that there is another question. It does where one plate dives under another."); this.quiet.world.ready(30); }
+  elsewhere() { this.phase = "elsewhere"; this.quiet.anchor = null; this.say("Where else?", "Press the sea, and the floor jumps there just as it did off Japan.", this.jolt ? [] : [["back to 2011", () => this._end()]], "A thought experiment: whether the floor can do that there is another question. It does where one plate dives under another."); this.quiet.world.ready(24); }
   shake(ll) { this.quiet.world.wait = null; this.jolt = ll; this.guess = null; this.quiet.anchor = null; const L = lifter(this.d.lift, ll); this._start(L, ll); this.say("What if it were here?", "The floor moves.", [], "A thought experiment."); }
   back() { this.jolt = null; this.guess = null; this.go(); }
   inquire(ll) {

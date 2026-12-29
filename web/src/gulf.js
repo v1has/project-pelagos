@@ -16,7 +16,7 @@ import { drift, disc, THINGS, DOUBT, ASHORE, LEFT } from "./drift-engine.js";
 import { Forcing } from "./drift-data.js";
 import { loadShore } from "./shore.js";
 import { Dye } from "./dye.js";
-import { Fate, readFate, NEXT } from "./fate.js";
+import { Fate, readFate, NEXT, BELOW, LEAD } from "./fate.js";
 import { angleBetween, latLonToXyz, xyzToLatLon, EARTH_RADIUS_M } from "./geo.js";
 
 const R_KM = EARTH_RADIUS_M / 1000, D = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), MINE = "#f2559b", num = (x, a, b) => typeof x === "number" && Number.isFinite(x) && x >= a && x <= b, txt = (x, n) => typeof x === "string" && x.length <= n;
@@ -27,9 +27,9 @@ const KIND = ["birds", "turtles", "dolphins and whales"], BOX = [24.5, 31, -98, 
 // records stands in front: oil on the water, waters closed, shore, animals. One at a time; the others step back. Everything on the screen
 // follows from the second one is at, so it can be halted, run again, and entered anywhere.
 export const BEATS = [
-  { id: "rig", sec: 7.5, to: 0, view: [28.1, -88.6, 0.2], light: [0, 0, 0, 0] },
-  { id: "well", sec: 6.5, to: 12, view: [28.65, -88.4, 0.13], light: [1, 0, 0, 0] },
-  { id: "oil", sec: 15, to: 34, view: [28.1, -88.1, 0.21], light: [1, 0, 0.12, 0] },
+  { id: "rig", sec: 6.2, to: 0, view: [28.1, -88.6, 0.2], light: [0, 0, 0, 0] },
+  { id: "well", sec: 6, to: 12, view: [28.65, -88.4, 0.13], light: [1, 0, 0, 0] },
+  { id: "oil", sec: 13.5, to: 34, view: [28.1, -88.1, 0.21], light: [1, 0, 0.12, 0] },
   { id: "shut", sec: 9, to: 45, view: [27.2, -87.6, 0.29], light: [0.6, 1, 0.12, 0] },
   { id: "shore", sec: 11, to: 62, view: [29.45, -89.6, 0.1], light: [0.5, 0, 1, 0] },
   { id: "life", sec: 13, to: 86, view: [29.75, -88.4, 0.14], light: [0.3, 0, 0.35, 1] },
@@ -71,7 +71,7 @@ export function warm() {
   records ||= Promise.all([loadEvent("dwh-2010"), json("data/shores/life.json", 2e6).then(readLife), json("data/shores/past.json", 1e5).then(readPast)]); records.catch(() => { records = null; }); return records;
 }
 
-const LESS = 13, WHERE_TO = "where did the oil go?";
+const LESS = 13, DEEP = LEAD.below + BELOW.reduce((a, b) => a + b.sec, 0), WHERE_TO = "where did the oil go?";
 export class GulfStory {
   constructor(quiet) { Object.assign(this, { quiet, core: quiet.core, on: false, phase: "", day: 0, t: 0, told: -1, runs: null, hits: [], turn: 0, cache: {}, from: null }); this.cv = el("canvas", { class: "trace dots", width: "640", height: "270", role: "img" }); }
   name = "oil";
@@ -107,10 +107,17 @@ export class GulfStory {
   }
   // Where the camera wants to be: from the view of one beat into that of the next, without a stop.
   _view() { const { i, b, x } = beatAt(this.s), n = BEATS[Math.min(BEATS.length - 1, i + 1)], e = clamp((x - 0.45) / 0.55, 0, 1), k = 0.5 * e * e * (3 - 2 * e), p = i && x < 0.45 ? BEATS[i - 1] : null, w = p ? 0.5 * (1 - clamp(x / 0.45, 0, 1)) ** 2 * (1 + 2 * clamp(x / 0.45, 0, 1)) : 0, v = [0, 1, 2].map((j) => b.view[j] + (n.view[j] - b.view[j]) * k + (p ? (p.view[j] - b.view[j]) * w : 0)); return [this.core.mobile && innerWidth < innerHeight ? v[0] - 9 * v[2] : v[0], v[1], this.far(v[2])]; }
-  seek(x) { if (["below", "tried"].includes(this.phase)) { this.core.melt(); this._up(); this.summer(clamp(x, 0, 0.999) * LONG); return; } if (["summer", "counted"].includes(this.phase)) { const s = clamp(x, 0, 0.999) * LONG; if (this.phase === "summer") { this.s = s; this.told = ""; this.asked = 0; } else this.summer(s); } }
+  // The four parts of it on the line, in seconds: the summer, what was found, where the oil went, what has changed. A side road is behind them all.
+  get parts() { return [LONG, 14, DEEP, LESS]; }
+  seek(x) {
+    if (!this.images || ["", "coming", "broken"].includes(this.phase)) return; const [a, b, c, d] = this.parts, s = clamp(x, 0, 0.999) * (a + b + c + d); if (this.quiet.world) this.quiet.world.wait = null;
+    if (this.phase !== "summer") { if (this.deep) { this.core.melt(); this._up(); } this.summer(0); } if (s < a) { this.s = s; this.told = ""; this.asked = 0; this.quiet.anchor = null; } else if (s < a + b) this.count(); else if (s < a + b + c) this.below(s - a - b); else this.less();
+  }
   // What the way on does while a scene is still running (world.js): to the end of this part of it.
   way() { if (["below", "tried"].includes(this.phase)) return [NEXT[this.phase], () => this.deep.skip()]; return this.phase === "summer" ? ["what was found", () => { this.asked = 0; this.quiet.anchor = null; this.s = LONG; }] : this.phase === "running" ? ["after 72 hours", () => { this.t = HOURS; }] : null; }
-  get progress() { if (["below", "tried"].includes(this.phase)) return 1; return this.phase === "summer" ? this.s / LONG : ["counted"].includes(this.phase) ? 1 : ["anywhere", "loading"].includes(this.phase) ? 0 : this.phase === "running" ? (0.6 * this.t) / HOURS : this.phase === "landed" ? 0.65 : 1; }
+  get progress() {
+    const [a, b, c, d] = this.parts, w = this.quiet.world?.wait, all = a + b + c + d; return this.phase === "summer" ? this.s / all : this.phase === "counted" ? (a + (w ? b * (1 - w.left / w.all) : 0)) / all : this.phase === "below" ? (a + b + Math.min(c, (this.deep?.s ?? 0) + LEAD.below)) / all : this.phase === "less" ? (a + b + c + d * clamp(this.years / LESS, 0, 1)) / all : ["", "coming", "broken"].includes(this.phase) ? 0 : 1;
+  }
   step(dt) {
     if (!this.on || this.quiet.paused) return; const { core } = this; if (["below", "tried"].includes(this.phase)) { this.deep?.step(dt); return; }
     if (["summer", "counted"].includes(this.phase)) {
@@ -125,7 +132,7 @@ export class GulfStory {
     const { b, day } = beatAt(this.s), d = Math.max(0, Math.floor(day)), key = `${b.id}${d}`; if (key === this.told) return; this.told = key; const { quiet, life } = this, date = b.id === "rig" ? "20 April 2010." : `${dayOf(DAY0 + 24 * d + 12, true)}.`, thousand = (x) => `${n0(x / 1000)} thousand km²`; let text = "", small = "";
     if (b.id === "rig") text = "In the Gulf of Mexico a drilling rig explodes. Eleven people die.";
     else if (b.id === "well") text = "From the broken well, 1 500 metres down, oil runs into the sea.";
-    else if (b.id === "oil") { const c = this.slick?.covers(day) || 0; text = c > 132e3 ? "Seen by now on more water than Greece has land." : c > 41300 ? "Seen by now on more water than Switzerland has land." : "Orange: where satellites saw oil within the last three days."; small = c > 1500 ? `Seen so far on ${thousand(c)}.` : ""; }
+    else if (b.id === "oil") { const c = this.slick?.covers(day) || 0; text = c > 132e3 ? "On more water by now than Greece has land." : c > 41300 ? "On more water by now than Switzerland has land." : "Orange: where satellites saw oil within the last three days."; small = c > 1500 ? `Seen so far on ${thousand(c)}.` : ""; }
     else if (b.id === "shut") { const s = this._shut(day); text = "Fishing is forbidden, further and further out. In the end more than a third of the American Gulf is closed."; small = s ? `Closed: ${thousand(s.km2)} of sea.` : ""; }
     else if (b.id === "shore") { let n = 0; for (const m of this.coast.marks) if (Math.min(...m.h.slice(1)) <= DAY0 + 24 * day) n++; text = "It reaches the land. Each spark is a piece of shore where people walking it found oil."; small = `${n0(n)} places so far.`; }
     else if (b.id === "life") { const k = [0, 0, 0]; for (const f of life.found) { if (f.day > day) break; k[f.kind]++; } text = "And each light is an animal that somebody found. Orange, if there was oil on it."; small = `${k.map((x, i) => `${n0(x)} ${KIND[i]}`).join(", ")}.`; }
@@ -150,9 +157,9 @@ export class GulfStory {
   // ---------------------------------------------------------------- where the oil went (fate.js)
   // Without those data the story goes on to the 72 hours, as it did before.
   fates() { this.fate_ ||= fetchLimited("data/shores/fate.json", 1e6).then((b) => readFate(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(b)))).catch((x) => { console.warn(x); this.fate_ = null; return null; }); return this.fate_; }
-  async below() {
+  async below(from = 0) {
     const turn = ++this.turn, d = await this.fates(); if (!this.on || turn !== this.turn) return; if (!d) { this.here(); return; } this.core.melt(); this.phase = "below"; this.runs = null; this._up(); this._spare(d); this.deep = this.spare; this.spare = null;
-    this.deep.below(() => this.less());
+    this.deep.below(() => this.less()); if (from > LEAD.below) this.deep.seek(from - LEAD.below);
   }
   // What has changed since: the spills of half a century, in their order, and how much less it has become. The way on goes to where the first of them was.
   less() {
@@ -169,7 +176,7 @@ export class GulfStory {
   // ---------------------------------------------------------------- a finger
   press(ll, x, y) {
     if (["anywhere", "landed", "month"].includes(this.phase)) { const s = this.past.map((p) => [p, this.core.locate(...p.at)]).filter((q) => q[1]).map(([p, q]) => [Math.hypot(q[0] - x, q[1] - y), p]).sort((a, b) => a[0] - b[0])[0]; const hit = this.phase === "anywhere" && s && s[0] < 22 ? s[1] : null; if (hit || ll) this.pour(hit ? hit.at : ll, hit); return true; }
-    if (!["counted", "summer"].includes(this.phase) || !ll) return true; const run = this.phase === "summer", more = run ? [] : [["what was found", () => this.count()]]; let best = null, d = 14; if (run) this.asked = 6; else this.quiet.world?.ready(12, () => this.below(), WHERE_TO);
+    if (["coming", "less"].includes(this.phase)) return false; if (!["counted", "summer"].includes(this.phase) || !ll) return true; this.quiet.point?.hide(); const run = this.phase === "summer", more = run ? [] : [["what was found", () => this.count()]]; let best = null, d = 14; if (run) this.asked = 6; else this.quiet.world?.ready(12, () => this.below(), WHERE_TO);
     for (const f of run && this.light[3] < 0.3 ? [] : this.life.found) { if (f.day > this.day) break; const p = this.core.locate(...f.at); if (!p) continue; const q = Math.hypot(p[0] - x, p[1] - y); if (q < d) { d = q; best = f; } }
     if (best) { this.quiet.anchor = { at: best.at, rad: 9 }; const h = DAY0 + 24 * best.day + 12; this.say(called(best.name), `Found ${dayOf(h, true)}${best.kind ? (best.alive === 1 ? ", alive" : best.alive === 0 ? ", dead" : "") : ", dead"}. ${best.oil === 1 ? "Oil was seen on it." : best.oil === 0 ? "No oil was seen on it." : "The record does not say whether there was oil on it."}`, more, best.kind ? "NOAA, animals found until October 2010." : "US Fish and Wildlife Service, birds collected in 2010 and 2011."); return true; }
     if (this.core.onLand(...ll)) { this.say("Land.", "Press the water, or a light.", more); return true; } const s = seenAt(run ? { items: this.images.items.filter((x) => (x.h - DAY0) / 24 <= this.day) } : this.images, ...ll, inside); this.quiet.anchor = { at: ll, rad: 10 };
@@ -247,7 +254,7 @@ export class GulfStory {
     }
     if (this.phase === "anywhere") { const free = []; for (const p of this.past) { const q = ink.dot(...p.at, { r: 5, fill: "rgba(4,6,10,0.6)", ring: "#fff", width: 1.8 }); if (q && !core.mobile && !free.some((f) => Math.abs(f[1] - q[1]) < 17 && Math.abs(f[0] - q[0]) < 150) && free.push(q)) ink.text(`${p.name} ${p.year}`, q[0] + 10, q[1], { size: 12.5, color: "#dfe5e8" }); } return; }
     if (this.phase === "less") {      // each spill in its year: a ring as large as its oil; the first of them, off Cornwall, stays lit
-      const year = 1964 + (60 * this.years) / (0.6 * LESS); for (const p of this.past) { const a = year - p.year; if (a < 0) continue; const k = Math.exp(-a / 5), r = 4 + 0.045 * Math.sqrt(p.tonnes ?? 2000), first = p.year === 1967, q = ink.dot(...p.at, { r: r * (1 + 0.7 * k), fill: `rgba(240,138,60,${0.14 + 0.5 * k})`, ring: OIL, width: 1.4 }); if (q && (first || k > 0.25)) { g.globalAlpha = first ? 1 : clamp(2 * k, 0, 1); const t = `${p.name} ${p.year}`, left = q[0] + r + 9 + ink.measure(t, 13.5) > innerWidth - 8; ink.text(t, q[0] + (left ? -r - 9 : r + 9), q[1], { size: 13.5, color: "#fff", align: left ? "right" : "left" }); g.globalAlpha = 1; } } return;
+      const year = 1964 + (60 * this.years) / (0.6 * LESS); const taken = []; for (const p of [...this.past].sort((a, b) => (b.year === 1967) - (a.year === 1967))) { const a = year - p.year; if (a < 0) continue; const k = Math.exp(-a / 5), r = 4 + 0.045 * Math.sqrt(p.tonnes ?? 2000), first = p.year === 1967, q = ink.dot(...p.at, { r: r * (1 + 0.7 * k), fill: `rgba(240,138,60,${0.14 + 0.5 * k})`, ring: OIL, width: 1.4 }); if (q && (first || k > 0.25) && !taken.some((f) => Math.abs(f[1] - q[1]) < 18 && Math.abs(f[0] - q[0]) < 170)) { taken.push(q); g.globalAlpha = first ? 1 : clamp(2 * k, 0, 1); const t = `${p.name} ${p.year}`, left = q[0] + r + 9 + ink.measure(t, 13.5) > innerWidth - 8; ink.text(t, q[0] + (left ? -r - 9 : r + 9), q[1], { size: 13.5, color: "#fff", align: left ? "right" : "left" }); g.globalAlpha = 1; } } return;
     }
     if (!this.from) return; const all = this.runs ? this.runs.length : 0;
     // Coasts it touched: what a visitor let happen is magenta; the more of the starts, the heavier.

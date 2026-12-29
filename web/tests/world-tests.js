@@ -14,7 +14,7 @@ export function registerWorldTests(test, { assert, close }) {
 
   test("world: left alone, the story goes through every scene once and ends", () => { const seen = new Set(), way = []; let at = "water"; while (at) { way.push(at); seen.add(at); at = after(at, seen); } assert(way.join() === order.join(), way.join()); });
   test("world: whoever goes his own way still meets every scene once", () => {
-    for (const first of order) { const seen = new Set(), way = []; let at = first; while (at) { assert(!seen.has(at), `${at} twice after starting with ${first}`); way.push(at); seen.add(at); at = after(at, seen); } assert(way.length === order.length, `${way}`); }
+    for (const first of order) { const seen = new Set(), way = []; let at = first; while (at) { assert(!seen.has(at), `${at} twice after starting with ${first}`); way.push(at); seen.add(at); at = after(at, seen); } assert(way.at(-1) === order.at(-1) && way.length === order.length - order.indexOf(first), `from ${first} to the end: ${way}`); }
     assert(after("last", new Set(order)) === null && order.at(-1) === "last", "no end");
   });
   test("world: every light on the Earth leads into a scene, and every city is one of the journey", () => {
