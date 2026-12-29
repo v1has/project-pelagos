@@ -64,6 +64,20 @@ Watched untouched from the start, second by second, before and after.
 * **For eyes that want no motion** the pictures stand as they end and the words keep their full time. Before, much of the story ran several times as fast there and nobody could have read it.
 * The flights between cities stay: they are the only place where one sees how far apart they are.
 
+## After the owner's review, the same day
+
+* **Plastic is not dye.** It does not run, it stays in pieces, and is now drawn so. Water stays the orange dye. Four looks can be compared in the same water and hour, with buttons to go
+  from one to the other: `?shore=plastic&look=bottles`, `strung`, `shards`, `threads` ([picture](plastic-looks.jpg)). Bottles on threads stand in the story until one is chosen. The computed wind on them
+  (3 % of its speed) is that of bottles, so fragments would be a picture and not that run.
+* **Cornwall**: one flight instead of a flight and a wait, and the currents of 1 to 6 January 2022 under the five ways. The ways are drawn as curves through the computed places.
+* **India**: names stand on the coast, where the places are; a dotted line leads to the point off the coast where the pieces go in. A press goes near, with January and July named. There are no
+  currents of July in this page, so none are shown.
+* **A press asks.** On the open Earth it shows what is known of that place: current, wind, height of the sea, depth. Dye goes in by the first invitation, by a button beside the numbers, or by holding the sea.
+* **Flights between cities**: rising, turning and coming down run into one another, and the houses rise during the descent.
+* **Pacing**: every stretch was measured against the time its words need, and where a picture stood still for longer, it was cut.
+  Untouched from the start it now runs **13:52** (before the review 15:05): dye 0:32, oil 3:15, plastic 2:36, wave 1:25, the sea itself 0:50, cities 2:00, the highest land 0:42, any height 0:54,
+  what do we know 1:24, the Earth open 0:14. The table above is that of the first edit.
+
 ## What it cannot say
 
 * The plastic paths are ten days of 2022 at one place, and at six in India; computed, without tides. The three maps of floating pieces are from 2015 and were tuned on the same nets.
