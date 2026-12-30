@@ -15,7 +15,7 @@ export function registerPlasticTests(test, { assert, close }) {
 
   test("plastic: every word stands long enough to be read", async () => {
     const d = await load(); for (const [i, b] of BEATS.entries()) { const [title, text, small] = said(b, d), known = i && said(BEATS[i - 1], d)[2] === small, need = reading(title, text, known ? "" : small); assert(title && text, b.id); assert(b.sec > need - 0.4, `${b.id}: ${b.sec} s for words that take ${need.toFixed(1)}`); }
-    assert(LONG < 155, `${LONG} s`); assert(at(0).b.id === "lego" && at(LONG).b.id === "bags" && at(begins("july") + 0.01).b.id === "july", "the order");
+    assert(LONG < 190, `${LONG} s`); assert(at(0).b.id === "lego" && at(LONG).b.id === "bags" && at(begins("july") + 0.01).b.id === "july", "the order");
   });
   test("plastic: what the page says of five things is in the runs", async () => {
     const { ways } = (await load()).things; assert(ways.foam.three > 99, `foam on land within three days: ${ways.foam.three}`); assert(said(beat("matter"), await load())[1].includes(`${Math.round(ways.bottle.three)} of 100 pieces`), "bottles"); assert(ways.water.ashore === 0 && ways.deep.ashore === 0, "the water never gets there"); assert(Object.keys(KINDS).every((k) => ways[k].way.length === 41), "ten days in steps of six hours");
@@ -59,7 +59,7 @@ export function registerPlasticTests(test, { assert, close }) {
   });
 
   test("the end: every word stands long enough to be read, and the view turns without a jump", () => {
-    const n = { drift: 171, wave: 780, gauges: 492, nets: 1876 }; for (const b of last.BEATS) { const [title, text, small] = last.said(b, n), need = reading(title, text, small); assert(b.sec > need - 0.4, `${b.id}: ${b.sec} s for words that take ${need.toFixed(1)}`); } assert(last.LONG < 95, `${last.LONG} s`);
+    const n = { drift: 171, wave: 780, gauges: 492, nets: 1876 }; for (const b of last.BEATS) { const [title, text, small] = last.said(b, n), need = reading(title, text, small); assert(b.sec > need - 0.4, `${b.id}: ${b.sec} s for words that take ${need.toFixed(1)}`); } assert(last.LONG < 100, `${last.LONG} s`);
     let was = last.viewAt(0); for (let s = 0; s <= last.LONG; s += 1 / 60) { const v = last.viewAt(s); assert(Math.abs(v[0] - was[0]) < 0.4 && Math.abs(v[1] - was[1]) < 0.15 && Math.abs(v[0]) < 80, `at ${s}: ${v}`); was = v; }
   });
   test("the end: what is counted is what the page has, and what could not be loaded is not named", async () => {

@@ -15,7 +15,7 @@ import { Balance, meant } from "../src/lesson-balance.js";
 import { Rafts } from "../src/lesson-rafts.js";
 import { angleBetween } from "../src/geo.js";
 import { swell } from "../src/arcs.js";
-import { CITIES, ROOF, voyage } from "../src/climb.js";
+import { CITIES, ROOF, tempo, voyage } from "../src/climb.js";
 import { reading } from "../src/parts.js";
 
 export function registerUnifiedTests(test, { assert, close }) {
@@ -91,8 +91,11 @@ export function registerUnifiedTests(test, { assert, close }) {
     assert(Math.abs(voyage([31, 121.5], [19, 72.8], 0.01, 0.01, 1, 0.5)[1] - 97) < 8 && voyage([0, 170], [0, -170], 0.01, 0.01, 1, 0.5)[1] > 170, "the short way round");
   });
   test("every city leaves its words standing long enough", () => {
-    for (const c of CITIES) { const w = c.words.filter((q) => q[1]); w.forEach((q, i) => { const next = c.words.find((x) => x[0] > q[0]); if (!next) return; const text = typeof q[2] === "function" ? q[2]({ lower: () => 0.5 }) : q[2], need = reading(q[1], text, q[3]), has = next[0] - q[0] + (i ? 0 : 3); assert(has > need - 0.5, `${c.name}, ${q[1]}: ${has} s for ${need.toFixed(1)}`); }); }
-    for (let i = 0; i < ROOF.length - 1; i++) { const has = ROOF[i + 1][0] - ROOF[i][0] + (i ? 0 : 2), need = reading(ROOF[i][1], ROOF[i][2]); assert(has > need - 0.5, `${ROOF[i][1]}: ${has} s for ${need.toFixed(1)}`); }
+    // The clock of the picture goes only as fast as its words can be read: counted here second by second, as it runs.
+    const stands = (rows, long) => { const out = rows.map(() => 0); for (let s = 0; s < long; s += 0.02) out[rows.findLastIndex((r) => s >= r[0])] += 0.02 / tempo(rows, long, s); return out; };
+    for (const [name, rows, long] of [...CITIES.map((c) => [c.name, c.words.map((q) => [q[0], q[1], typeof q[2] === "function" ? q[2]({ lower: () => 0.5 }) : q[2], q[3], q[4]]), c.long]), ["the roof", ROOF, 35.5]]) stands(rows, long).forEach((has, i) => {
+      const [, title, text, small] = rows[i]; if (!title) return; const need = reading(title, text, small), more = (i ? 0 : 2) + (i === rows.length - 1 ? 2.5 : 0); assert(has + more > need - 0.2, `${name}, ${title}: ${has.toFixed(1)} s for ${need.toFixed(1)}`); assert(has < need + 9, `${name}, ${title}: it drags, ${has.toFixed(1)} s`);
+    });
   });
   test("the open Earth: what the hand has not passed is hidden, a key lets everything stand, and what is made meanwhile comes too", () => {
     const box = document.createElement("div"); box.id = "tools"; box.style.cssText = "position:fixed;left:0;top:0;width:800px;height:600px"; const at = (x, y) => { const b = document.createElement("button"); b.style.cssText = `position:absolute;left:${x - 10}px;top:${y - 10}px;width:20px;height:20px`; box.append(b); return b; };

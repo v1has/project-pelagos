@@ -23,17 +23,18 @@ import { angleBetween, latLonToXyz, xyzToLatLon, EARTH_RADIUS_M } from "./geo.js
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ease = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, num = (x, a, b) => typeof x === "number" && Number.isFinite(x) && x >= a && x <= b, R_KM = EARTH_RADIUS_M / 1000, MINE = "#f2559b", n0 = (x) => Math.round(x).toLocaleString("en-GB").replace(/,/g, "\u202f");
 // part: what follows when somebody does not want to wait (NEXT). run: from which hour, day or model to which.
 export const BEATS = [
-  { id: "lego", part: "things", sec: 8.8 }, { id: "five", part: "things", sec: 11.5, run: [0, 240] }, { id: "matter", part: "things", sec: 10.5 },
-  { id: "mouths", part: "from", sec: 11.5 }, { id: "january", part: "from", sec: 9.5, run: [0, 234] }, { id: "july", part: "from", sec: 11, run: [0, 234] },
-  { id: "gather", part: "where", sec: 12.5, run: [0, 2] }, { id: "nets", part: "where", sec: 10.4 },
-  { id: "calm", part: "beneath", sec: 9.8 }, { id: "wind", part: "beneath", sec: 8.8 }, { id: "grown", part: "beneath", sec: 12.5, run: [20, 62] },
-  { id: "asnow", part: "source", sec: 8.8, run: [2020, 2050] }, { id: "sea", part: "source", sec: 4.8 }, { id: "less", part: "source", sec: 8.2, run: [2020, 2050] }, { id: "bags", part: "source", sec: 9.1 },
+  { id: "lego", part: "things", sec: 11.6 }, { id: "five", part: "things", sec: 12.5, run: [0, 144], goes: true }, { id: "matter", part: "things", sec: 13.4, run: [144, 240], went: true },
+  { id: "mouths", part: "from", sec: 14.2 }, { id: "january", part: "from", sec: 11.5, run: [0, 234] }, { id: "july", part: "from", sec: 11.5, run: [0, 234] },
+  { id: "gather", part: "where", sec: 16.2, run: [0, 2] }, { id: "nets", part: "where", sec: 13 },
+  { id: "calm", part: "beneath", sec: 12 }, { id: "wind", part: "beneath", sec: 10 }, { id: "grown", part: "beneath", sec: 15.4, run: [20, 62] },
+  { id: "asnow", part: "source", sec: 11.2, run: [2020, 2050] }, { id: "sea", part: "source", sec: 7.2 }, { id: "less", part: "source", sec: 10.4, run: [2020, 2050] }, { id: "bags", part: "source", sec: 14 },
 ];
 export const NEXT = { things: "where does it come from?", from: "where does it go?", where: "and beneath?", beneath: "what would change it?" };
 export const LONG = BEATS.reduce((a, b) => a + b.sec, 0);
 export const begins = (id) => { let a = 0; for (const b of BEATS) { if (b.id === id) return a; a += b.sec; } return LONG; };
-// Which beat, how far through it (x), since how many seconds, and the hour, day or year that belongs to it. The first third second stands, the last sixth too.
-export function at(s) { let i = 0, a = 0; while (i < BEATS.length - 1 && s >= a + BEATS[i].sec) a += BEATS[i++].sec; const b = BEATS[i], x = clamp((s - a) / b.sec, 0, 1), y = clamp((s - a - 0.8) / (0.84 * b.sec - 0.8), 0, 1); return { i, b, x, since: s - a, run: b.run ? b.run[0] + (b.run[1] - b.run[0]) * y : null }; }
+// Which beat, how far through it (x), since how many seconds, and the hour, day or year that belongs to it. The first moment stands, the last sixth too; but
+// what goes on into the next beat does not stop between them, so that something moves while the words are read.
+export function at(s) { let i = 0, a = 0; while (i < BEATS.length - 1 && s >= a + BEATS[i].sec) a += BEATS[i++].sec; const b = BEATS[i], x = clamp((s - a) / b.sec, 0, 1), w = b.went ? 0 : 0.8, y = clamp((s - a - w) / ((b.goes ? 1 : 0.84) * b.sec - w), 0, 1); return { i, b, x, since: s - a, run: b.run ? b.run[0] + (b.run[1] - b.run[0]) * y : null }; }
 
 export const KINDS = { deep: ["water, 15 m down", "#7f9bd6"], water: ["water", "#ff8f73"], oil: ["oil", "#f0a83a"], bottle: ["plastic", "#ffffff"], foam: ["foam", "#bfe9ff"] };
 // The coasts off which the six go in. Names stand here, on the land, and a dotted line leads out to where the pieces were let go.
@@ -70,14 +71,14 @@ export function said(b, d) {
   return {
     five: ["The same water, 2022.", "Five things go in at one place, in the same hour. Ten days pass.", `${model} Currents: HYCOM. Wind and waves: ERA5.`],
     matter: ["What it is made of decides.", `Nearly all foam, and ${pc(w.bottle.ashore)} of 100 pieces floating like a bottle reach land in three days. The water never does.`, `${model} One place, ten days.`],
-    mouths: ["Oil is an accident. This comes every day.", "Every light is the mouth of a river that carries plastic: together about a million tonnes a year.", "A modelled estimate, 0.8 to 2.7 million. The 1\u202f500 largest of 31\u202f819 are drawn."],
+    mouths: ["Oil is an accident. This comes every day.", "Every light is the mouth of a river that carries plastic: together about a million tonnes a year.", "A modelled estimate, 0.8 to 2.7 million. The 1\u202f500 largest are drawn."],
     january: ["January.", "Small pieces go in off six coasts. The winter monsoon blows from the land, and they are mostly carried out.", `${model} Ten days in 2022.`],
-    july: ["July.", "The monsoon has turned. At four of the six places the plastic goes the other way now; off Mumbai all of it is on the coast.", `${model} Ten days in 2022, not a climate.`],
+    july: ["July.", "The monsoon has turned. At four of the six places the plastic goes the other way now.", `${model} Ten days in 2022, not a climate.`],
     gather: ["Where does it stay?", "Three models agree on the great slow wheels of the ocean, and on little else. There is no island: most pieces are smaller than a grain of rice.", "One after the other. Twice as thick: four times as many."],
     nets: ["And who has looked?", `Orange: where somebody has pulled a net and it is on record. In ${pc(100 * d.nets.blank)} of 100 parts of the sea nobody has.`, "NOAA's collection. Dark does not mean clean."],
     calm: ["A net takes the top of the sea.", "The uppermost 15 centimetres. On a calm day that is nearly all that floats.", "Pieces of 2 mm, by a formula. Waves are drawn."],
     wind: ["Then comes the wind.", "It stirs them under, and the same net misses nine of ten.", "Pieces of 2 mm, by a formula. Waves are drawn."],
-    grown: ["And then the sea grows on it.", "Algae settle on it. After about a month small pieces are too heavy and sink, hundreds of metres, lose their cover in the dark, and rise again.", "One model. Nobody has watched it happen."],
+    grown: ["And then the sea grows on it.", "After about a month small pieces are heavy with algae, and sink. Hundreds of metres down, in the dark, they lose them and rise again.", "One model. Nobody has watched it happen."],
     asnow: ["If it goes on as now.", `About three million tonnes drift or lie on coasts today. By 2050: ${end("bau")}.`, BEAD],
     sea: ["Clean only the open sea?", `${end("sea")} million. The rivers go on.`, BEAD],
     less: ["Turn it down where it begins.", `Half held back at a thousand rivers: ${end("mouths")} million. Far less made, used and lost: ${end("source")}.`, BEAD],
@@ -93,7 +94,7 @@ export class PlasticStory {
   constructor(quiet) { Object.assign(this, { quiet, core: quiet.core, on: false, phase: "", s: 0, told: "", solo: false, mine: null, light: { mouths: 0, specks: 0, nets: 0 }, turn: 0, flow: 0, look: null }); this.cv = el("canvas", { class: "trace dots", width: "640", height: "310", role: "img" }); }
   name = "plastic";
   get near() { return this.phase === "story" && ["things"].includes(at(this.s).b.part) && this.s > 3; }
-  get credit() { const p = this.phase === "yours" ? "yours" : at(this.s).b.part; return { things: "Currents: HYCOM, the moving lines too, those of 1 to 6 January 2022. Wind, waves: ERA5. Computed, no forecast.", yours: "Currents: HYCOM. Wind: ERA5, 3 % of it, as for a bottle. Pieces drawn far too large. Not a forecast.", from: "Rivers: Meijer et al. 2021, a model. Ways: HYCOM, ERA5, 2022.", where: at(this.s).b.id === "nets" ? "Nets on record: NOAA NCEI." : "Models of van Sebille, Maximenko and Lebreton (van Sebille et al. 2015).", beneath: "Mixing: Kukulka et al. 2012. Growth: Kooi et al. 2017. Formulas, no measurement.", source: at(this.s).b.id === "bags" ? "A share, from 45\u202f067 clean-ups. Papp and Oremus, Science, 2025." : "Middle of 100 runs, the band holds 90. Scenarios after Kaandorp 2023, Meijer 2021 and Lau 2020, not a forecast." }[p]; }
+  get credit() { const p = this.phase === "yours" ? "yours" : at(this.s).b.part; return { things: "Currents: HYCOM, the moving lines too, those of 1 to 11 January 2022. Wind, waves: ERA5. Computed, no forecast.", yours: "Currents: HYCOM. Wind: ERA5, 3 % of it, as for a bottle. Pieces drawn far too large. Not a forecast.", from: "Rivers: Meijer et al. 2021, a model. Ways: HYCOM, ERA5, 2022.", where: at(this.s).b.id === "nets" ? "Nets on record: NOAA NCEI." : "Models of van Sebille, Maximenko and Lebreton (van Sebille et al. 2015).", beneath: "Mixing: Kukulka et al. 2012. Growth: Kooi et al. 2017. Formulas, no measurement.", source: at(this.s).b.id === "bags" ? "A share, from 45\u202f067 clean-ups. Papp and Oremus, Science, 2025." : "Middle of 100 runs, the band holds 90. Scenarios after Kaandorp 2023, Meijer 2021 and Lau 2020, not a forecast." }[p]; }
   say(...a) { this.quiet.say(...a); }
 
   async open() {
@@ -135,14 +136,14 @@ export class PlasticStory {
   _now() { const T = at(this.s), { b, run } = T; return this.core.still ? { ...T, x: 0.9, run: run === null ? null : b.id === "gather" ? Math.min(2, Math.floor(1.5 * run)) : b.run[1] } : T; }
   // The currents under the five things: how strongly they show, 0 to 1. They are those of the hour the picture is at, as far as they reach.
   _sea(x, stride = 1) { const { core } = this; core.S.stride = stride; const on = x > 0.02; if (on !== !!core.S.scene.current || !this.flowing) { this.flowing = true; core.setScene(on ? { current: true } : {}, { fresh: true }); } this.flow = x; core.S.trail = this.trail * x; }
-  _hour(h) { const { S, src } = this.core, t = src.ocean?.times; if (t?.length) S.t = Math.min(t[0] + h, t.at(-1)); }
+  _hour(h) { const { S, src } = this.core, t = src.ocean?.times; if (t?.length) S.t = Math.min(t[0] + h, t.at(-1) - 0.5); }      // at the very last hour nothing moves any more
   step(dt) {
     if (!this.on || !this.d) return; const { core, quiet } = this, still = core.still; this.clock = (this.clock || 0) + (still || quiet.paused ? 0 : dt); if (this.phase === "yours") { this._hour(this.hours ?? 0); if (!quiet.paused && this.hours !== undefined && this.hours < HOURS) { this.hours = Math.min(HOURS, this.hours + dt * (still ? 200 : 12)); this._tell(); } return; }
     const run = !quiet.paused && dt > 0; if (this.asked > 0) { if (run) this.asked -= dt; if (this.asked <= 0) { this.told = ""; quiet.anchor = null; if (this.look) { this.look = null; if (core.cam.hands === quiet.hands) quiet.follow(() => this._view(), 1.4); } } }
     else if (run && !this.mine) { const was = this.s; this.s = Math.min(LONG, this.s + dt); const a = at(was).b.part, b = at(this.s).b.part; if (a !== b && (a === "beneath" || b === "beneath")) core.melt(1.2); }
     const T = this._now(), { b, run: hour } = T, k = still ? 1 : 1 - Math.exp(-dt * 1.7), want = { mouths: b.id === "mouths" ? 1 : b.part === "from" ? 0.5 : b.part === "source" ? 1 : 0, specks: b.id === "gather" || b.part === "source" ? 1 : 0, nets: b.id === "nets" ? 1 : 0 }; for (const q in want) this.light[q] += (want[q] - this.light[q]) * k;
     const sea = b.part === "things" ? 1.3 : 0; if (sea !== this.flow) this._sea(still || Math.abs(sea - this.flow) < 0.01 ? sea : this.flow + (sea - this.flow) * (1 - Math.exp(-dt * 2.4)), sea ? 3 : 1);      // weak water off Cornwall: drawn stronger, or nobody sees it
-    if (sea) this._hour(b.id === "lego" ? 0 : b.id === "five" ? hour ?? 0 : 240);
+    if (sea) this._hour(b.id === "lego" ? 0 : ["five", "matter"].includes(b.id) ? hour ?? 0 : 240);
     this.solo = b.part === "beneath"; if (this.solo || b.id === "nets") this.mixed ||= new Mixed(core.gl, this.d.deep); if (this.solo) this._stir(dt, T, still);
     if (this.asked > 0 || this.mine) return; if (this.told !== b.id) { this.told = b.id; this.over = false; } const [title, text, small] = said(b, this.d), chart = b.part === "source" && b.id !== "bags"; if (chart) this._chart(T); quiet.clock(title, text, chart ? [this.cv] : this.over ? this._more() : [], small);
     if (this.s >= LONG && !this.over) { this.over = true; quiet.talk = ""; quiet.clock(title, text, this._more(), small); quiet.world.ready(2.6, null, "", true); }
@@ -214,9 +215,9 @@ export class PlasticStory {
     const T = this._now(), { b, x, run } = T; if (this.solo) { this.mixed?.ink(ink, this.mine ? 1 : b.id === "calm" ? ease(4 * x - 0.3) : 1); if (b.id === "grown" && !this.mine) { const r = room(), pad = r.w < 460 ? 14 : 34; dayLine(ink, r.x + pad, r.x + r.w - pad, r.y + r.h - 18, { from: 0, to: 62, now: run, names: [[0, "goes in"], [30, "a month"], [60, "two months"]], label: `day ${Math.floor(run)}` }); } return; }
     if (b.part === "things") {
       const p = core.locate(...d.things.at); if (!p || this.phase === "coming") return; const small = innerWidth < innerHeight; for (const [name, la, lo] of [["Cornwall", 50.42, -4.75], ["Isles of Scilly", 49.98, -6.32]]) { const q = core.locate(la, lo); if (q && (!small || name === "Cornwall")) ink.text(name, q[0], q[1] - (name === "Cornwall" ? 0 : 26), { size: 14, color: "#aeb8bd", align: "center" }); }
-      if (b.id !== "lego") for (const [k, [name, color]] of Object.entries(KINDS)) { const t = d.things.ways[k], part = b.id === "five" ? run / 240 : 1, w = walked(this.bent.get(t), part), end = w.at(-1), q = core.locate(...end), solid = k === "bottle" || k === "foam"; g.globalAlpha = b.id === "matter" && t.ashore < 50 ? 0.55 : 1; ink.path(w, { color, width: 2, halo: false }); if (solid) drawPieces(ink, handful(end, 7, 5.2, k === "foam" ? 0.4 : 0), this.clock, { color: k === "foam" ? color : undefined }); else ink.dot(...end, { r: 4.5, fill: color, ring: "#04060a", width: 1 }); if (q) { const left = small && k === "foam"; ink.text(name, q[0] + (left ? -14 : solid ? 21 : 10), q[1] + (left ? -13 : k === "oil" ? 13 : k === "water" ? -12 : k === "deep" ? 4 : 0), { size: small ? 13 : 15, color, align: left ? "right" : "left" }); } g.globalAlpha = 1; }
+      if (b.id !== "lego") for (const [k, [name, color]] of Object.entries(KINDS)) { const t = d.things.ways[k], part = run / 240, w = walked(this.bent.get(t), part), end = w.at(-1), q = core.locate(...end), solid = k === "bottle" || k === "foam"; g.globalAlpha = b.id === "matter" && t.ashore < 50 ? 0.55 : 1; ink.path(w, { color, width: 2, halo: false }); if (solid) drawPieces(ink, handful(end, 7, 5.2, k === "foam" ? 0.4 : 0), this.clock, { color: k === "foam" ? color : undefined }); else ink.dot(...end, { r: 4.5, fill: color, ring: "#04060a", width: 1 }); if (q) { const left = small && k === "foam"; ink.text(name, q[0] + (left ? -14 : solid ? 21 : 10), q[1] + (left ? -13 : k === "oil" ? 13 : k === "water" ? -12 : k === "deep" ? 4 : 0), { size: small ? 13 : 15, color, align: left ? "right" : "left" }); } g.globalAlpha = 1; }
       const q = core.still ? 0.4 : (performance.now() / 1900) % 1; if (b.id === "lego") { g.globalAlpha = 0.8 * (1 - q); ink.dot(...d.things.at, { r: 4 + 15 * q, fill: null, ring: "#fff", width: 1.4 }); g.globalAlpha = 1; } ink.dot(...d.things.at, { r: 3, fill: "#fff", ring: "#04060a" });
-      if (b.id === "five") { const r = room(); dayLine(ink, r.x + 34, r.x + r.w - 34, r.y + r.h - 18, { from: 0, to: 240, now: run, names: [[0, "1 January"], [120, "day 5"], [240, "day 10"]], label: `day ${Math.floor(run / 24)}` }); } return;
+      if (b.id !== "lego") { const r = room(); dayLine(ink, r.x + 34, r.x + r.w - 34, r.y + r.h - 18, { from: 0, to: 240, now: run, names: [[0, "1 January"], [120, "day 5"], [240, "day 10"]], label: `day ${Math.floor(run / 24)}` }); } return;
     }
     if (["january", "july"].includes(b.id)) for (const [i, m] of d.monsoon.entries()) {
       const july = b.id === "july", near = this.look === m, coast = COAST[m.name], part = near ? 1 : run / 234, jan = this.bent.get(m.jan), jul = this.bent.get(m.jul), turned = near ? 1 : july ? ease(T.since / 1.2) : 0, dim = this.look && !near ? 0.35 : 1, end = (w) => drawPieces(ink, handful(w.at(-1), 6, 4.4, 0.13 * i), this.clock, { size: 5.2 });

@@ -11,14 +11,14 @@ import { latLonToXyz, xyzToLatLon } from "./geo.js";
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ease = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, D = Math.PI / 180, n0 = (x) => Math.round(x).toLocaleString("en-GB").replace(/,/g, "\u202f");
 // scene: what of the page's own Earth is shown under it.
 export const BEATS = [
-  { id: "ask", sec: 8.5, scene: {} }, { id: "seen", sec: 9, scene: {} }, { id: "watched", sec: 11, scene: { surface: "height" } }, { id: "moves", sec: 10.5, scene: { current: true } },
-  { id: "points", sec: 12, scene: {} }, { id: "deep", sec: 13, scene: { surface: "floor" } }, { id: "one", sec: 14.2, scene: {} },
+  { id: "ask", sec: 9, scene: {} }, { id: "seen", sec: 11.5, scene: {} }, { id: "watched", sec: 13.8, scene: { surface: "height" } }, { id: "moves", sec: 13, scene: { current: true } },
+  { id: "points", sec: 14.4, scene: {} }, { id: "deep", sec: 15.4, scene: { surface: "floor" } }, { id: "one", sec: 17.2, scene: {} },
 ];
 export const LONG = BEATS.reduce((a, b) => a + b.sec, 0), begins = (id) => { let s = 0; for (const b of BEATS) { if (b.id === id) return s; s += b.sec; } return LONG; };
 export function at(s) { let from = 0; for (const b of BEATS) { if (s < from + b.sec || b === BEATS.at(-1)) return { b, since: s - from, x: clamp((s - from) / b.sec, 0, 1) }; from += b.sec; } }
 export const HALLEY = [-75.6, -26.2], SQUARE = { at: [4, -134], km: 62 };      // 3 823 square kilometres are a square of 62 by 62
 // [second, latitude, longitude, distance as a share of the whole Earth]. It turns the way it does: what is in the west comes into view.
-const VIEW = [[0, 16, 82, 1.12], [9.8, 6, 58, 1.12], [12.4, -20, 42, 1], [18.8, -18, 32, 1], [30, 8, 2, 1], [40.5, 18, -28, 1], [54.5, 16, -112, 1], [62.5, 6, -140, 1], [67.7, -62, -112, 0.96], [82.2, -72, -84, 0.92]];
+const VIEW = [[0, 16, 82, 1.12], [10.7, 6, 58, 1.12], [14, -20, 42, 1], [22.1, -18, 32, 1], [36.2, 8, 2, 1], [49.1, 18, -28, 1], [65.8, 16, -112, 1], [75.3, 6, -140, 1], [81.3, -62, -112, 0.96], [98.9, -72, -84, 0.92]];
 export function viewAt(s) { let i = 1; while (i < VIEW.length - 1 && VIEW[i][0] < s) i++; const a = VIEW[i - 1], b = VIEW[i], x = clamp((s - a[0]) / (b[0] - a[0]), 0, 1); return a.slice(1).map((v, k) => v + (b[k + 1] - v) * x); }
 // Under a satellite that measures the height of the sea (Jason and its followers: 66 degrees, once round in 112 minutes): where it is after so many minutes.
 export function track(min, lon0 = 12) { const u = (2 * Math.PI * min) / 112.4, i = 66 * D; return [Math.asin(Math.sin(i) * Math.sin(u)) / D, ((((lon0 + Math.atan2(Math.cos(i) * Math.sin(u), Math.cos(u)) / D - min / 4) + 540) % 360) + 360) % 360 - 180]; }
@@ -31,7 +31,7 @@ export function said(b, n = {}) {
     moves: ["Most of what moved here was computed.", "A few measurements, and the laws of water, fill in the whole ocean. Now take away what was filled in.", "Currents: a HYCOM analysis."],
     points: ["These are the measurements.", [n.drift && `${n.drift} buoys adrift.`, n.wave && `${n0(n.wave)} readings of one great wave.`, n.gauges && `${n.gauges} tide gauges.`, n.nets && `${n0(n.nets)} squares where somebody pulled a net.`].filter(Boolean).join(" "), "Those of this story, drawn far too large. Satellites see the surface, and hardly anything beneath it."],
     deep: ["And beneath?", "Not a third of the sea floor has been mapped closely. All that anybody has ever seen of the deep floor would fit into this square.", "28.7 % (GEBCO, 2026). 3\u202f823 km\u00b2 (Bell and others, 2025). The rest is mostly inferred."],
-    one: ["What a single point can do.", "At Halley people had measured the air since 1957. In 1985 they found its ozone going. Two years later the world agreed to cut back the gases that destroy it.", "They are almost gone from use. The hole should be closed by about 2066. WMO."],
+    one: ["What a single point can do.", "At Halley people had measured the air since 1957. In 1985 they found its ozone going. Two years later the world agreed to cut back the gases that destroy it.", "The hole should be closed by about 2066. WMO."],
   }[b.id];
 }
 

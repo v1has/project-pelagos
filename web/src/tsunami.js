@@ -81,7 +81,7 @@ export class WaveStory {
     const far = 1 + (fitted - 1) * p[2]; return [p[0], p[1], Math.max(far, cam.nearest ?? 1.05)];
   }
   // Hours of the wave in one second: slowly near the coast that it reaches first, then across the ocean.
-  pace() { return this.t < 0.42 ? 0.065 : this.t < 0.8 ? 0.1 : this.t < 2.2 ? 0.26 : this.t < ASKED ? 0.6 : 1.35; }
+  pace() { return this.t < 0.42 ? 0.055 : this.t < 0.8 ? 0.07 : this.t < 2.2 ? 0.16 : this.t < ASKED ? 0.3 : 0.9; }
   step(dt) {
     const { core, wave } = this; if (!wave || !this.on || this.quiet.paused) return; const { cam } = core, ease = (v, to, k) => (core.still ? to : v + (to - v) * (1 - Math.exp(-dt * k)));
     this.peak = ease(this.peak, ["after", "asked", "elsewhere"].includes(this.phase) ? 1 : 0, 1.6); this.floorShown = ease(this.floorShown || 0, this.floor, 6);

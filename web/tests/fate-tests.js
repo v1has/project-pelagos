@@ -31,7 +31,7 @@ export function registerFateTests(test, { assert, close }) {
   });
   test("fate: spoiled data are refused, and the story keeps to the winds there are", async () => {
     const good = await (await fetch("../data/shores/fate.json")).json(); for (const spoil of [(d) => { d.version = 2; }, (d) => { d.ageing.oils.light.gnome["8"][1][0] = 1.4; }, (d) => { d.ageing.oils.bunker.openoil["0"].pop(); }, (d) => { d.norse.slicks.E60[3].mid = [NaN, 0]; }, (d) => { d.norse.tracks.gnome.h.pop(); }]) { const d = structuredClone(good); spoil(d); let no = false; try { readFate(d); } catch { no = true; } assert(no, `accepted: ${spoil}`); }
-    for (const b of BELOW) assert(WINDS.includes(b.wind) && good.ageing.oils[b.oil], b.id); assert(BELOW.reduce((a, b) => a + b.sec, 0) < 90 && TRY.reduce((a, b) => a + b.sec, 0) < 66, "it takes too long");
+    for (const b of BELOW) assert(WINDS.includes(b.wind) && good.ageing.oils[b.oil], b.id); assert(BELOW.reduce((a, b) => a + b.sec, 0) < 95 && TRY.reduce((a, b) => a + b.sec, 0) < 80, "it takes too long");
   });
   test("fate: every word stands long enough to be read, and does not change while it is read", async () => {
     const d = await load(); for (const [beats, said] of [[BELOW, saidBelow], [TRY, saidTried]]) for (const [i, b] of beats.entries()) {

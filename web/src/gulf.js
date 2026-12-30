@@ -27,16 +27,16 @@ const KIND = ["birds", "turtles", "dolphins and whales"], BOX = [24.5, 31, -98, 
 // records stands in front: oil on the water, waters closed, shore, animals. One at a time; the others step back. Everything on the screen
 // follows from the second one is at, so it can be halted, run again, and entered anywhere.
 export const BEATS = [
-  { id: "rig", sec: 5.7, to: 0, view: [28.1, -88.6, 0.2], light: [0, 0, 0, 0] },
-  { id: "well", sec: 4.8, to: 12, view: [28.65, -88.4, 0.13], light: [1, 0, 0, 0] },
-  { id: "oil", sec: 13.5, to: 34, view: [28.1, -88.1, 0.21], light: [1, 0, 0.12, 0] },
-  { id: "shut", sec: 9, to: 45, view: [27.2, -87.6, 0.29], light: [0.6, 1, 0.12, 0] },
-  { id: "shore", sec: 11, to: 62, view: [29.45, -89.6, 0.1], light: [0.5, 0, 1, 0] },
-  { id: "life", sec: 13, to: 86, view: [29.75, -88.4, 0.14], light: [0.3, 0, 0.35, 1] },
-  { id: "end", sec: 9, to: 112, view: [28.4, -88.9, 0.22], light: [0.9, 0.25, 0.6, 0.55] },
+  { id: "rig", sec: 9.5, to: 0, view: [28.1, -88.6, 0.2], light: [0, 0, 0, 0] },
+  { id: "well", sec: 7, to: 12, view: [28.65, -88.4, 0.13], light: [1, 0, 0, 0] },
+  { id: "oil", sec: 18, rush: 0.6, to: 34, view: [28.1, -88.1, 0.21], light: [1, 0, 0.12, 0] },
+  { id: "shut", sec: 11.6, to: 45, view: [27.2, -87.6, 0.29], light: [0.6, 1, 0.12, 0] },
+  { id: "shore", sec: 12, to: 62, view: [29.45, -89.6, 0.1], light: [0.5, 0, 1, 0] },
+  { id: "life", sec: 14, to: 86, view: [29.75, -88.4, 0.14], light: [0.3, 0, 0.35, 1] },
+  { id: "end", sec: 11.5, to: 112, view: [28.4, -88.9, 0.22], light: [0.9, 0.25, 0.6, 0.55] },
 ];
 export const LONG = BEATS.reduce((a, b) => a + b.sec, 0);
-export function beatAt(s) { let i = 0, a = 0; while (i < BEATS.length - 1 && s >= a + BEATS[i].sec) a += BEATS[i++].sec; const b = BEATS[i], x = clamp((s - a) / b.sec, 0, 1), from = i ? BEATS[i - 1].to : -3; return { i, b, x, day: from + (b.to - from) * x }; }
+export function beatAt(s) { let i = 0, a = 0; while (i < BEATS.length - 1 && s >= a + BEATS[i].sec) a += BEATS[i++].sec; const b = BEATS[i], x = clamp((s - a) / b.sec, 0, 1), from = i ? BEATS[i - 1].to : -3; return { i, b, x, day: from + (b.to - from) * x * (1 + (b.rush || 0) * (1 - x)) }; }
 
 export function readLife(d) {
   const bad = (m) => { throw new Error(`life.json: ${m}`); }, r = d?.found?.rows; if (d?.format !== "pelagos-life" || d.version !== 1 || !Array.isArray(d.names) || d.names.length > 1000 || !d.names.every((x) => txt(x, 80)) || !Array.isArray(r) || r.length > 20000) bad("unknown format");
@@ -71,7 +71,7 @@ export function warm() {
   records ||= Promise.all([loadEvent("dwh-2010"), json("data/shores/life.json", 2e6).then(readLife), json("data/shores/past.json", 1e5).then(readPast)]); records.catch(() => { records = null; }); return records;
 }
 
-const LESS = 11.5, DEEP = LEAD.below + BELOW.reduce((a, b) => a + b.sec, 0), WHERE_TO = "where did the oil go?";
+const LESS = 15, DEEP = LEAD.below + BELOW.reduce((a, b) => a + b.sec, 0), WHERE_TO = "where did the oil go?";
 export class GulfStory {
   constructor(quiet) { Object.assign(this, { quiet, core: quiet.core, on: false, phase: "", day: 0, t: 0, told: -1, runs: null, hits: [], turn: 0, cache: {}, from: null }); this.cv = el("canvas", { class: "trace dots", width: "640", height: "270", role: "img" }); }
   name = "oil";
@@ -83,7 +83,7 @@ export class GulfStory {
   async open() {
     const { core } = this; this.on = true; this.phase = "coming"; this.was = core.S.t; const way = !core.still && angleBetween([core.cam.lat, core.cam.lon], [31, -77.5]) < 0.2;
     // The dye went in beside the Gulf Stream. Its water comes around Florida, out of the Gulf of Mexico: one goes there against the current.
-    if (way) { this.say("Follow the water back.", "Upstream, around Florida, into the Gulf of Mexico."); core.setScene({ current: true }, { fresh: true }); core.flyTo(24.4, -81.6, this.far(0.3), 3.6); } else { this.say("The Gulf of Mexico.", ""); core.flyTo(...this._start(), 2.6); }
+    if (way) { this.say("Follow the water back.", "Upstream, around Florida, into the Gulf of Mexico."); core.setScene({ current: true }, { fresh: true }); core.flyTo(24.4, -81.6, this.far(0.3), 5); } else { this.say("The Gulf of Mexico.", ""); core.flyTo(...this._start(), 2.6); }
     try { const [e, life, past] = await warm(); if (!this.on) return false; Object.assign(this, { e, life, past, images: e.layers.images, coast: e.layers.coast }); }
     catch (x) { console.warn(x); this.say("It cannot be shown here.", "The records could not be loaded.", []); this.phase = "broken"; this.quiet.world?.ready(8); return false; }
     for (const s of this.life.shut) s.km2 = s.rings.reduce((a, r) => a + area(r), 0);
@@ -108,7 +108,7 @@ export class GulfStory {
   // Where the camera wants to be: from the view of one beat into that of the next, without a stop.
   _view() { const { i, b, x } = beatAt(this.s), n = BEATS[Math.min(BEATS.length - 1, i + 1)], e = clamp((x - 0.45) / 0.55, 0, 1), k = 0.5 * e * e * (3 - 2 * e), p = i && x < 0.45 ? BEATS[i - 1] : null, w = p ? 0.5 * (1 - clamp(x / 0.45, 0, 1)) ** 2 * (1 + 2 * clamp(x / 0.45, 0, 1)) : 0, v = [0, 1, 2].map((j) => b.view[j] + (n.view[j] - b.view[j]) * k + (p ? (p.view[j] - b.view[j]) * w : 0)); return [this.core.mobile && innerWidth < innerHeight ? v[0] - 9 * v[2] : v[0], v[1], this.far(v[2])]; }
   // The four parts of it on the line, in seconds: the summer, what was found, where the oil went, what has changed. A side road is behind them all.
-  get parts() { return [LONG, 13, DEEP, LESS]; }
+  get parts() { return [LONG, 17, DEEP, LESS]; }
   seek(x) {
     if (!this.images || ["", "coming", "broken"].includes(this.phase)) return; const [a, b, c, d] = this.parts, s = clamp(x, 0, 0.999) * (a + b + c + d); if (this.quiet.world) this.quiet.world.wait = null;
     if (this.phase !== "summer") { if (this.deep) { this.core.melt(); this._up(); } this.summer(0); } if (s < a) { this.s = s; this.told = ""; this.asked = 0; this.quiet.anchor = null; } else if (s < a + b) this.count(); else if (s < a + b + c) this.below(s - a - b); else this.less();
@@ -166,7 +166,7 @@ export class GulfStory {
   less() {
     this.core.melt(1.2); this._up(); this.turn++; Object.assign(this, { phase: "less", years: 0 }); this.quiet.anchor = null; if (this.quiet.world) this.quiet.world.wait = null; this.quiet.follow(() => [30, -62 + 34 * clamp(this.years / LESS, 0, 1), this.core.fitted], 2.4);
     const cv = (this.drops ||= el("canvas", { class: "trace", width: "640", height: "176", role: "img" })), g = cv.getContext("2d"), r = 80, k = r * Math.sqrt(0.05); g.clearRect(0, 0, 640, 176); g.fillStyle = OIL; for (const [x, q] of [[r + 4, r], [330, k]]) { g.beginPath(); g.arc(x, 88, q, 0, 7); g.fill(); } g.fillStyle = "#f3f6f7"; g.font = "30px Pelagos, Geologica, sans-serif"; g.textBaseline = "middle"; g.fillText("1970s", 2 * r + 18, 88); g.fillText("2010s", 330 + k + 14, 88); cv.setAttribute("aria-label", "Oil lost by tankers: in the 2010s one twentieth of that in the 1970s.");
-    this.say("It does not have to be so.", "Tankers lost about twenty times as much oil in the 1970s as in the 2010s, and more is carried today. The ships were changed, and the rules.", [cv, ["has anybody tried a spill?", () => this.trial()], ["from anywhere else", () => this.anywhere()]], "Tankers only. The oil of 2010 came from a well."); this.quiet.world?.ready(LESS);
+    this.say("It does not have to be so.", "In the 1970s tankers lost about twenty times as much oil as in the 2010s. The ships were changed, and the rules.", [cv, ["has anybody tried a spill?", () => this.trial()], ["from anywhere else", () => this.anywhere()]], "Tankers only. The oil of 2010 came from a well."); this.quiet.world?.ready(LESS);
   }
   // An experiment that was made: a side road, and from it on to the 72 hours.
   async trial() { const turn = ++this.turn, d = await this.fates(); if (!this.on || turn !== this.turn || !d) return; this._up(); this._spare(d); this.deep = this.spare; this.spare = null; this.phase = "tried"; this.deep.tried(() => { this.core.melt(1.2); this._up(); this.here(); }); }

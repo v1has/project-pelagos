@@ -34,6 +34,8 @@ const times = (x) => { const a = Math.abs(x); return a < 0.8 ? "more than half w
 // The code of a scene. Called a little early by the story (world.js), so that nobody waits at a door.
 export const bring = (name) => (name === "wave" ? import("./tsunami.js") : name === "sea" ? import("./rising.js") : name === "oil" ? import("./gulf.js") : name === "plastic" ? import("./plastic.js") : name === "last" ? import("./last.js") : name === "travel" ? import("./travel.js") : import("./climb.js"));
 
+// What is left of words when the numbers that run in them are taken out.
+const plain = (t) => t.replace(/[\d\s.,]+/g, " ").trim();
 export class Quiet {
   constructor(page) {
     Object.assign(this, { page, core: page.core, on: false, kept: [], tale: null, at: null, side: 1, beneath: null, talk: "", act: null, anchor: null, view: null, been: new Set() });
@@ -59,11 +61,13 @@ export class Quiet {
 
   // ---------------------------------------------------------------- words
   say(title, text, acts = [], fine = "") {
-    const key = `${title}|${text}|${fine}|${acts.map((a) => a[0] ?? a.textContent)}`; if (key === this.talk) return; const fresh = title !== this.title.textContent; this.talk = key; this._new(title + text);
+    const key = `${title}|${text}|${fine}|${acts.map((a) => a[0] ?? a.textContent)}`; if (key === this.talk) return; const fresh = title !== this.title.textContent; this.talk = key; if (this._new(title + text) && !this.core.still) this._rise(fresh ? 450 : 0, fine && fine !== this.small.textContent);
     setText(this.title, title); setText(this.text, text); setText(this.small, fine); setChildren(this.acts, acts.map((a) => (Array.isArray(a) ? button(a[0], a[1], a[2] ? { class: "main" } : null) : a))); if (fresh) write(this.title, 360, this.core.still);
   }
   // Since when these words have been there; a number that runs in them does not make them new.
-  _new(words) { const w = words.replace(/[\d\s.,]+/g, " "); if (w !== this.words) { this.words = w; this.since = performance.now(); } }
+  _new(words) { const w = plain(words); if (w === this.words) return false; this.words = w; this.since = performance.now(); return true; }
+  // In the story one looks first and reads then: the title, what is said under it, and last the small print. Whoever has just pressed something gets the answer at once.
+  _rise(wait, small) { if (this.world.free || this.world.idle < 1.5) return; const up = (e, delay) => e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay, easing: "ease-out", fill: "backwards" }); up(this.text, wait); if (small) up(this.small, wait + 900); }
   // How many seconds they still need until somebody has read them; and a wait for just that long, for what would otherwise follow at once.
   left() { return Math.max(0, reading(this.title.textContent, this.text.textContent, this.small.textContent) - (performance.now() - (this.since ?? 0)) / 1000); }
   read() { const s = this.core.still ? 0 : this.left(); return s ? new Promise((ok) => setTimeout(ok, 1000 * s)) : null; }
@@ -109,7 +113,7 @@ export class Quiet {
     this._follow(m);
     if (core.S.t >= run.t0 + (run.shown ?? run.hours) - 0.02 && run.done === run.hours) core.setPlaying(false);      // the story ends where it ends
     if (tale.told || now < 1 || performance.now() < (this.quietly || 0)) return;
-    if (tale.k && now >= Math.min(tale.since + 2, run.hours)) { tale.told = true; this._tell(); }
+    if (tale.k && now >= Math.min(tale.since + 2, run.hours) && (this.left() <= 0 || core.still || this.world.free)) { tale.told = true; this._tell(); }
     else this.clock("Dye.", "It goes where the water goes.", [], now < 20 ? "" : `Day ${Math.floor(now / 24) + 1}: ${m.moved < 15 ? "hardly moved" : `${km(m.moved)} from where you let it go`}.`);
   }
   // The view goes with the dye, as long as the visitor does not hold the globe.
@@ -151,7 +155,7 @@ export class Quiet {
 
   // ---------------------------------------------------------------- what if
   // The story asks it by itself: oil at the same place, in the same hour. Then it goes to where that happened.
-  wonder() { const { core } = this; if (!core.src.ref || !core.dye?.run || this.tale?.k === "land") { this.world.next(); return; } this.other(); this.asked_ = true; this.things.at(-1).click(); setText(this.title, "Now the wind."); setText(this.text, "Both began at the same place. The wind pushes only the oil."); }      // the same words as when it comes: nothing flashes by
+  wonder() { const { core } = this; if (!core.src.ref || !core.dye?.run || this.tale?.k === "land") { this.world.next(); return; } this.core.S.speed = 5.7; this.other(); this.asked_ = true; this.things.at(-1).click(); setText(this.title, "Now the wind."); setText(this.text, "Both began at the same place. The wind pushes only the oil."); }      // the same words as when it comes: nothing flashes by
   other() {
     const { core } = this, { tale } = this; tale.told = true; tale.hands = core.cam.hands; const pick = (id, name) => { const b = button(name, () => { this.world.wait = null; this.adrift = true; this.let_ = id; core.letGo(id, 72).then((o) => { if (o) this._others(); else { this.adrift = false; this.world.ready(12); } }); setText(this.text, "Fetching the wind of these days…"); }, { "aria-pressed": "false" }); b.dataset.id = id; return b; };
     this.things = [pick("raft", "a raft"), pick("person", "a person"), pick("oil", "oil")]; this.say("What if it were not water?", "Let something else go at the same place, in the same hour. The wind pushes it, the dye it cannot reach.", this.things); this.world.ready(25);
@@ -221,7 +225,7 @@ export class Quiet {
   // The title changes with the clock: no handwriting each time. And a word that comes and goes under the hand.
   still(text) { setText(this.title, text); this.title.style.setProperty("--weight", "360"); }
   // Words that run with a clock: the buttons stay the same elements, or a finger would lose the one it is on.
-  clock(title, text, acts = [], fine = "") { const key = `clock|${acts.length}|${acts.map((a) => a[0])}`; if (this.talk !== key) { this.say(title, text, acts, fine); this.talk = key; } this._new(text); this.still(title); setText(this.text, text); if (!this.was) setText(this.small, fine); }
+  clock(title, text, acts = [], fine = "") { const key = `clock|${acts.length}|${acts.map((a) => a[0])}`; if (this.talk !== key) { this.say(title, text, acts, fine); this.talk = key; this.words = plain(text); } else if (this._new(text) && !this.core.still) this._rise(plain(title) === plain(this.title.textContent) ? 0 : 450, plain(fine) !== plain(this.small.textContent)); this.still(title); setText(this.text, text); if (!this.was) setText(this.small, fine); }
   whisper(text) { this.was ??= this.small.textContent; setText(this.small, text || this.was); if (!text) this.was = null; }
 
   // ---------------------------------------------------------------- leaving a place

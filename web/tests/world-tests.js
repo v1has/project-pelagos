@@ -5,7 +5,6 @@ import { Layers } from "../src/layers.js";
 import { DecodePool } from "../src/decode-pool.js";
 import { createContext } from "../src/gl.js";
 import { blur, Outlines } from "../src/veils.js";
-import { reading } from "../src/parts.js";
 import { cities, unpack, relief } from "../src/city.js";
 import { CITIES, ROUTE, ROOF, TIDES, tides, TIDE, levelAt, toScale, fromScale, hypsometry } from "../src/climb.js";
 
@@ -40,8 +39,8 @@ export function registerWorldTests(test, { assert, close }) {
     const d = await cities("../data/cities/index.json"), by = CITIES.map((c) => d.cities.find((x) => x.id === c.id)); assert(by.every(Boolean), "a city without ground"); const low = by.map((c) => c.lower["2"]); assert(low[0] === Math.max(...low), "the first is not the lowest");
     for (const c of by) { const k = Object.keys(c.lower).sort((a, b) => a - b).map((m) => c.lower[m]); assert(k.every((v, i) => !i || v >= k[i - 1]) && k[k.length - 1] <= 1, `${c.id}: ${k}`); }
   });
-  test("cities: the story goes to three by itself, and every word of them, of the roof and of the sea stands long enough", () => {
-    assert(ROUTE.length === 3 && ROUTE.map((k) => CITIES[k]?.id).join() === "jakarta,shanghai,venice", ROUTE.join()); for (const [i, r] of ROOF.entries()) { const end = ROOF[i + 1]?.[0] ?? 37.3, need = reading(r[1], r[2]); assert(end - r[0] + (i ? 0 : 2) > need - 0.4, `${r[1]} ${end - r[0]} s for words that take ${need.toFixed(1)}`); }
+  test("cities: the story goes to three by itself", () => {
+    assert(ROUTE.length === 3 && ROUTE.map((k) => CITIES[k]?.id).join() === "jakarta,shanghai,venice", ROUTE.join());
   });
   test("Venice: the tides are those of the table", () => {
     assert(TIDES.town.length === 2025 - TIDES.from + 1 || TIDES.town.length === 2024 - TIDES.from + 1, `${TIDES.town.length} years`); assert(tides(2020, 2030, TIDES.sea, 2020) === 68 && tides(2020, 2030) === 3, "since the barrier");

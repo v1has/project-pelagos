@@ -70,7 +70,7 @@ Watched untouched from the start, second by second, before and after.
   **white beads** the cut sea already had. They now stand for plastic everywhere: at the ends of the ways, on the globe of the three models, in the cut sea and in the visitor's own water. Foam is the same in
   pale blue, water stays the orange dye, and the places where nets were pulled are orange, as the line of the net is. The computed wind on the pieces (3 % of its speed) is that of a thing that floats as high
   as a bottle. Small pieces take next to none of it, and the page says so.
-* **Cornwall**: one flight instead of a flight and a wait, and the currents of 1 to 6 January 2022 under the five ways, drawn with longer lines than elsewhere, because this water is slow. The ways are drawn as curves through the computed places.
+* **Cornwall**: one flight instead of a flight and a wait, and the currents of the same ten days in January 2022 under the five ways, drawn with longer lines than elsewhere, because this water is slow. The ways are drawn as curves through the computed places.
 * **India**: names stand on the coast, where the places are; a dotted line leads to the point off the coast where the pieces go in. A press goes near, with January and July named. There are no
   currents of July in this page, so none are shown.
 * **A press asks.** On the open Earth it shows what is known of that place: current, wind, height of the sea, depth. Dye goes in by the first invitation, by a button beside the numbers, or by holding the sea.
@@ -120,6 +120,26 @@ The whole story was watched untouched, then left on purpose in six places. From 
   not contain keeps its hatching. The source line says that the strip is filled in (`layers.js`, `shaders.js`).
 * **Smaller**: names of places keep clear of the views on the right, the note at the equator of other words, and nothing flashes by before the wind takes the oil.
 * **Length**, untouched from the start: **12:34** (13:10 before): dye 0:29, oil 2:54, plastic 2:30, wave 1:06, the sea itself 0:41, cities 1:46, the highest land 0:41, any height 0:54, what do we know 1:20, the Earth open 0:14.
+
+## For somebody who sees it for the first time, 30 December 2026
+
+12:34 was too fast. Every scene had been cut to the seconds its words just need at 192 words a minute: whoever read them had not seen the picture. So the pace no longer comes from cutting but from a rule (`reading()` in `parts.js`), and the rule from what others have measured:
+
+* **160 words a minute, and no more.** Captions for grown-ups should not ask for more ([DCMP, Captioning Key](https://dcmp.org/learn/captioningkey/601)); for younger viewers it is 130 to 140.
+* **Two seconds to look, on top.** Whoever reads beside a moving picture divides the time between the two; how much goes to the words is what [studies of subtitles with eye tracking](https://cordis.europa.eu/project/id/702606/reporting) measure. A wide picture holds more and has to stand longer (Walter Murch, *In the Blink of an Eye*).
+* **One idea at a time, in parts.** Splitting helps most where the matter is hard, comes fast and is new ([Mayer, segmenting](https://www.cambridge.org/core/books/multimedia-learning/segmenting-principle/37240877DDA0362355ADB39936027982)): that is a first visit.
+* **As long as needed, but no longer.** Too slow loses people as well ([Heer and Robertson, 2007](https://homes.cs.washington.edu/~jheer/files/2007-AnimatedTrans-InfoVis.pdf)). So the flights between places are as short as before, and every scene still starts to move at once.
+
+What follows from it:
+
+* **First the picture, then the words.** In the story the title comes, then the text under it, last the small print. Whoever presses something gets the answer at once (`_rise()` in `quiet.js`).
+* **The picture waits for its words.** In the cities, on the way up to Lhasa and with the sea at any height the clock goes no faster than the line can be read (`tempo()` in `climb.js`); the years of the sea and the wave have slower clocks, and no line leaves before it has been read.
+  The sea at any height was the worst: some of its texts went by at more than 230 words a minute, and its titles changed under them.
+* **Rests where something weighs**: the eleven dead of the rig, the animals, the well closed, "It has begun", the question at the end.
+* **Fewer words** instead of still more seconds: the monsoon, the algae, the tankers, the ice.
+* A test plays every city, the roof, the oil, the plastic and the end by this rule, and also says when a line drags.
+* **Something moves while one reads.** Off Cornwall the ten days now run on under the words about what decides, and the currents with them to the last hour. The sea itself shows its first pillars, and those that sink, while the words speak of them.
+* **Length**, untouched from the start: **15:56** (12:34 before), at about 122 words a minute instead of 158. Measured 15:53; after that the very first line got three seconds more, until it has been read. Dye 0:38, oil 3:43, plastic 3:07, wave 1:36, the sea itself 0:59, cities 2:04, the highest land 0:51, any height 1:09, what do we know 1:35, the Earth open 0:14.
 
 ## What it cannot say
 
