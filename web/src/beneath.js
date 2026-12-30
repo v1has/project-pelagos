@@ -53,7 +53,7 @@ export class Beneath {
   }
   // places: where the specks are now, [[lat, lon], ...]; mid: what one looks at. false if the heights did not come.
   async open(places, mid, km) {
-    const { core } = this; core.loadLayers(["ground"]); await core.loadLayers(["height"]); if (!core.layers?.get("height")) return false;
+    const { core } = this; await core.loadLayers(["height", "ground"]); if (!core.layers?.get("height")) return false;
     this.slopes = new Slopes(this.height, ...mid); this.from = places; this.mid = mid; this.again(); if (!this.specks.live.some(Boolean)) return false;
     this.was = { tall: core.S.tall.hills, trail: core.S.trail }; this.on = true; this.held = false; this.spin = 1;
     this.rise = core.still ? 1 : 0; core.S.tall.hills = this.rise ? TALL : LOW; core.setScene({ surface: "height", shape: "hills", current: true }, { fresh: true }); core.S.trail = 0.3; if (core.dye) core.dye.hidden = true;

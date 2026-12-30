@@ -57,7 +57,7 @@ class Visitor:
         self.up(x, y)
 
     def button(self, name) -> tuple[float, float]:
-        at = self.c.eval(f"(() => {{ const b = [...document.querySelectorAll('button')].find(b => b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden' && b.textContent.trim() === {name!r}); if (!b) return null; const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }})()")
+        at = self.c.eval(f"(() => {{ const b = [...document.querySelectorAll('button')].find(b => b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden' && (b.matches('.hold') ? b.textContent.includes({name!r}) : b.textContent.trim() === {name!r})); if (!b) return null; const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }})()")
         if not at:
             raise TimeoutError(f"there is no button {name!r}")
         return at

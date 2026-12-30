@@ -12,9 +12,8 @@ body.going canvas, body.going #quiet { opacity: 0; transition: opacity 0.45s; }
 #said:not(.beside) { justify-items: center; text-align: center; width: 460px; }
 #said h2 { font-size: 2.5rem; line-height: 1.08; color: var(--bone); font-weight: var(--weight, 360); text-wrap: balance; } #said.first h2 { font-size: 3.1rem; }
 #said p { font-size: 1.16rem; line-height: 1.5; color: var(--bone); text-wrap: pretty; } #said p:empty, #said .acts:empty { display: none; } #said .fine { color: var(--ink); font-size: 1rem; }
-#said .acts { gap: 8px 22px; font-size: 1.16rem; padding-top: 3px; }
+#said .acts { align-items: flex-end; gap: 8px 22px; font-size: 1.16rem; padding-top: 3px; }
 #said .blow { display: grid; gap: 2px; width: 230px; flex: 0 0 100%; } #said .blow input { width: 230px; pointer-events: auto; }
-#said .hold { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 
 #shelf { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; gap: 14px; }
 body.lined:not(.phone) #shelf { bottom: 72px; }

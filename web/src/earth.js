@@ -11,6 +11,7 @@ import { EARTH_RAMPS, rampTexels } from "./colormap.js";
 export { EARTH_RAMPS };
 import { HEADER, COMMON, NEAR, EARTH_SHAPE, define, int16Fields } from "./shaders.js";
 import { setEarth } from "./projection-view.js";
+import { xyzToLatLon } from "./geo.js";
 
 export const RANGE = { touch: 40, parting: [0.08, 0.42], hills: [-1.4, 1.2], floor: [-7000, 0], level: 100 };
 const ORDER = ["touch", "parting", "hills", "floor", "level"];
@@ -19,9 +20,15 @@ const EARTH_VS = HEADER + COMMON + EARTH_SHAPE + `
 layout(location = 0) in vec3 aPos;
 uniform mat4 uMVP;
 out vec3 vN; out vec3 vP;
+uniform vec2 uAim;                   // the place in the middle of the view
+// The net is drawn together there: four times as fine, and wider on the far side. A slope 200 000 times too steep would else cut through the lines on it.
+float drawn(float x, float c, float lo, float hi) { float d = x - c, r = d < 0.0 ? c - lo : hi - c, k = clamp(abs(d) / max(r, 1e-3), 0.0, 1.0); return c + d * (0.25 + 0.75 * k * k); }
 void main() {
-  vN = aPos;
-  vP = aPos * (1.0 + lift(aPos));
+  vec2 at = xyzToLatLon(aPos); float e = mod(at.y - uAim.y + 540.0, 360.0) - 180.0;
+  at = vec2(drawn(at.x, uAim.x, -90.0, 90.0), uAim.y + drawn(e, 0.0, -180.0, 180.0)) * D2R;
+  vec3 n = vec3(cos(at.x) * cos(at.y), sin(at.x), -cos(at.x) * sin(at.y));
+  vN = n;
+  vP = n * (1.0 + lift(n));
   gl_Position = uMVP * vec4(vP, 1.0);
 }
 `;
@@ -76,12 +83,13 @@ void main() {
     c = mix(c * 0.82, vec3(1.0), 0.34 * contour(t.x, 0.2) * (1.0 - smoothstep(0.0010, 0.0022, length(fwidth(n)))));      // only close in: from afar they are noise
     col = mix(col, c, uW[2] * ok);
     shadeK = max(shadeK, uW[2] * ok);
-    if (land > 0.0 && uSoG.x > 1.0) {      // the land beside it: its own mountains, as light and shadow only. Not raised: the sea is, 200 000 times
+    if (land > 0.0 && uSoG.x > 1.0) {      // the land beside it: its own mountains, as light and shadow. How it is raised: ashore() in layers.js
       vec4 g = pairAt(uGround, uGridG, uDimsG, uSoG, ll); float h = max(g.x, 0.0), d = uGridG.y, k = max(0.2, cos(ll.x * D2R));
-      vec2 s = vec2(max(pairAt(uGround, uGridG, uDimsG, uSoG, ll + vec2(0.0, d / k)).x, 0.0) - max(pairAt(uGround, uGridG, uDimsG, uSoG, ll - vec2(0.0, d / k)).x, 0.0),
-                    max(pairAt(uGround, uGridG, uDimsG, uSoG, ll + vec2(d, 0.0)).x, 0.0) - max(pairAt(uGround, uGridG, uDimsG, uSoG, ll - vec2(d, 0.0)).x, 0.0)) / (2.0 * d * 111000.0) * 45.0;
-      float lit = dot(normalize(vec3(-s, 1.0)), normalize(vec3(-0.55, 0.55, 0.8))) / 0.717;
-      vec3 rock = mix(vec3(0.115, 0.122, 0.130), vec3(0.34, 0.335, 0.32), sqrt(clamp(h / 4500.0, 0.0, 1.0))) * clamp(lit, 0.35, 1.7);
+      float w = 1.5 * uGridH.y;      // one step east and one north: that of the mountains, and that of the rise from the shore
+      vec2 s = (max(vec2(pairAt(uGround, uGridG, uDimsG, uSoG, ll + vec2(0.0, d / k)).x, pairAt(uGround, uGridG, uDimsG, uSoG, ll + vec2(d, 0.0)).x), 0.0) - h) / (d * 111000.0) * 45.0
+             + (vec2(pairAt(uHeight, uGridH, uDimsH, uSoH, ll + vec2(0.0, w / k)).y, pairAt(uHeight, uGridH, uDimsH, uSoH, ll + vec2(w, 0.0)).y) - t.y) * uDisp.z / (w * D2R);
+      vec2 a = sinCosP(ll.y * D2R); vec3 e = vec3(-a.x, 0.0, -a.y); vec3 m = normalize(n - e * s.x - cross(n, e) * s.y);
+      vec3 rock = mix(vec3(0.150, 0.152, 0.152), vec3(0.40, 0.395, 0.375), sqrt(clamp(h / 4500.0, 0.0, 1.0))) * (0.62 + 0.70 * max(dot(m, uLight), 0.0));
       col = mix(col, rock, uW[2] * land * smoothstep(0.4, 0.7, g.z));
     }
   }
@@ -199,7 +207,7 @@ export class Earth {
   }
 
   _mesh() {
-    const gl = this.gl, m = this.fine ? sphereMesh(720, 360) : sphereMesh(360, 180);
+    const gl = this.gl, m = this.fine ? sphereMesh(480, 240) : sphereMesh(360, 180);
     this.vao = gl.createVertexArray();
     gl.bindVertexArray(this.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -222,7 +230,7 @@ export class Earth {
     if (!this.vao) this._mesh();
     gl.useProgram(p);
     gl.uniformMatrix4fv(u.uMVP, false, view.mvp);
-    gl.uniform3fv(u.uEye, view.eye);
+    gl.uniform3fv(u.uEye, view.eye); gl.uniform2f(u.uAim, ...aim(view));
     setEarth(gl, u, view);
     // Light from the upper left of the screen, where map readers expect it.
     const m = view.mvp, r = unit([m[0], m[4], m[8]]), up = unit([m[1], m[5], m[9]]), e = unit(view.eye);
@@ -251,6 +259,12 @@ export class Earth {
     gl.bindVertexArray(null);
     gl.disable(gl.CULL_FACE);
   }
+}
+
+// The place in the middle of the view, or on the edge of the globe next to it.
+export function aim({ eye, inv }) {
+  const p = [8, 9, 10, 11].map((i) => inv[i] + inv[i + 4]), d = unit([0, 1, 2].map((i) => p[i] / p[3] - eye[i])), b = eye[0] * d[0] + eye[1] * d[1] + eye[2] * d[2], q = b * b - (eye[0] ** 2 + eye[1] ** 2 + eye[2] ** 2 - 1), t = -b - Math.sqrt(Math.max(0, q));
+  return xyzToLatLon(...unit(eye.map((v, i) => v + t * d[i])));
 }
 
 const unit = (v) => { const n = Math.hypot(...v) || 1; return v.map((x) => x / n); };

@@ -7,7 +7,7 @@
 // What may be said, and why: docs/experiments/world-plan.md. Ground is spoken of in whole metres ("lies lower than"), never as
 // "will flood". Every scene is a function of one number, its second, so it can be halted, entered anywhere and run again.
 import { el } from "./ui.js";
-import { button, setText, reading } from "./parts.js";
+import { button, holder, setText, reading } from "./parts.js";
 import { City } from "./city.js";
 import { Lights } from "./veils.js";
 import { fetchLimited } from "./chunk.js";
@@ -172,8 +172,7 @@ export class ClimbStory {
   }
   // As long as the hand is on it, what holds the water back is gone. In magenta: it did not happen.
   holder(c) {
-    const b = el("button", { class: "hold" }, c.hold[0]), set = (v) => { if (this.held === v) return; this.held = v; b.classList.toggle("on", v); b.setAttribute("aria-pressed", `${v}`); this.quiet.whisper(v ? c.hold[2](this.city) + " A thought experiment: water would need time and a way in." : ""); };
-    b.addEventListener("pointerdown", (e) => { try { b.setPointerCapture(e.pointerId); } catch { /* synthetic */ } set(true); }); for (const n of ["pointerup", "pointercancel", "lostpointercapture", "blur"]) b.addEventListener(n, () => set(false)); b.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); e.stopPropagation(); if (!e.repeat) set(true); } }); b.addEventListener("keyup", () => set(false)); b.addEventListener("contextmenu", (e) => e.preventDefault()); return b;
+    return holder(c.hold[0], (v) => { this.held = v; this.quiet.whisper(v ? c.hold[2](this.city) + " A thought experiment: water would need time and a way in." : ""); });
   }
   // The cities beside the way, as long as there is one that has not been seen: offered wherever nothing else of the way is left.
   _others() { if (this.quiet.world.thread || this._on() !== null) return []; return CITIES.map((q, k) => [q.name, () => this.go(k), k]).filter(([, , k]) => !ROUTE.includes(k) && k !== this.k && !this.quiet.been.has(CITIES[k].id)).map((q) => q.slice(0, 2)); }

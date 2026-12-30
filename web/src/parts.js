@@ -11,6 +11,19 @@ import { n0 } from "./stops.js";
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 export const $ = (id) => document.getElementById(id);
 export const button = (text, fn, props = null) => { const b = el("button", props, text); b.addEventListener("click", fn); return b; };
+// A button that is held, not pressed: set(true) as long as the hand is on it. It says so in small words and has a colour of its own,
+// and whoever lets go too soon is told. A click that no hand made (a screen reader's) holds it for a while.
+export function holder(label, set, hint = "press and hold") {
+  const say = el("small", null, hint), b = el("button", { class: "hold", type: "button", "aria-pressed": "false" }, el("span", null, label, say)); let since = 0, timer = 0;
+  const hold = (v) => {
+    if (v === since > 0) return; const long = v ? 0 : performance.now() - since; since = v ? performance.now() : 0; clearTimeout(timer); b.classList.toggle("on", v); b.setAttribute("aria-pressed", `${v}`);
+    if (v) { say.textContent = "keep holding"; timer = setTimeout(() => { say.textContent = "now let go"; }, 3000); } else if (long < 600) { say.textContent = "keep it pressed"; timer = setTimeout(() => { say.textContent = hint; }, 3500); } else say.textContent = hint;
+    navigator.vibrate?.(v ? 20 : 8); set(v);
+  };
+  let hand = 0; b.addEventListener("pointerdown", (e) => { if (e.button) return; hand = e.timeStamp; try { b.setPointerCapture(e.pointerId); } catch { /* synthetic */ } hold(true); }); for (const n of ["pointerup", "pointercancel", "lostpointercapture", "blur", "keyup"]) b.addEventListener(n, () => hold(false));
+  b.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); e.stopPropagation(); if (!e.repeat) hold(true); } }); b.addEventListener("contextmenu", (e) => e.preventDefault());
+  b.addEventListener("click", (e) => { if (e.detail || e.timeStamp - hand < 1000) return; hold(true); setTimeout(() => hold(false), 4000); }); return b;
+}
 export const km = (x) => `${n0(x < 100 ? x : Math.round(x / 10) * 10)} km`;
 export const setText = (n, t) => { if (n.textContent !== t) n.textContent = t; };
 

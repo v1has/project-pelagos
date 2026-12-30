@@ -21,6 +21,9 @@ button::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; h
 button:hover { color: #fff; } button:hover::after, button:active::after { background-size: 100% 100%; border-color: var(--yours); }
 button.main { color: #fff; } button.main::after { background-color: var(--bone); border-color: var(--bone); }
 button:is([aria-pressed=true], .on) { color: #fff; } button:is([aria-pressed=true], .on)::after { background-size: 100% 100%; border-color: var(--yours); }
+/* What is held, not pressed (holder() in parts.js): the same line under it, in gold, and two small words. It fills only while it is held. */
+button.hold { --yours: #ffd166; --rule: #ffd166; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } button.hold small { display: block; font-size: 0.86em; line-height: 1.25; color: #ffd166; }
+button.hold:not(.on):is(:hover, :active)::after { background-size: 0% 100%; }
 button:disabled { opacity: 0.4; cursor: default; } select { background: var(--bg); border: none; border-bottom: 1px solid var(--rule); }
 /* One of several: one scale, divided. */
 .seg { display: flex; } .seg button { padding-right: 18px; } .seg button + button::after { border-left: none; } .seg button:last-child { padding-right: 8px; }

@@ -4,7 +4,7 @@
 // It is also the stage of the one story that runs through this world (world.js): each scene of it is an act here, on the same Earth.
 // The instruments of the observatory are folded up in the coloured scale at the edge of the Earth (unfold.js), and one word brings them back: explore.
 import { el, setChildren } from "./ui.js";
-import { $, button, km, setText, creditText, reading } from "./parts.js";
+import { $, button, holder, km, setText, creditText, reading } from "./parts.js";
 import { write } from "./hand.js";
 import { angleBetween, xyzToLatLon, EARTH_RADIUS_M } from "./geo.js";
 import { TAN } from "./camera.js";
@@ -182,13 +182,11 @@ export class Quiet {
     if (!ok) { this._up(); this.say("It cannot be shown here.", "The heights of the sea are missing."); this.world.ready(8, () => this.wonder(), OILY); return; }
     const { over, across } = this.beneath.relief(mid), cm = (v) => (v >= 0.95 ? `${v.toFixed(1)} m` : `${Math.round((100 * v) / 5) * 5} cm`), ring = tale.k === "ring" && Math.abs(over) >= 0.05;
     this.hold ||= this._holder(); this.side = this.beneath.landward(mid, this.beneath.toward); this.world.ready(24, () => { this.again(); this.wonder(); }, OILY);
-    this.say(ring ? (over > 0 ? "There is a hill beneath it." : "There is a hollow beneath it.") : "The sea leans here.", `${ring ? `The water in the middle stands ${cm(Math.abs(over))} ${over > 0 ? "higher" : "lower"} than the water around.` : `One side stands ${cm(across)} higher than the other.`} Why does it not run ${ring && over < 0 ? "in" : "down"}?`, [this.hold, ["back to the dye", () => this.again()]], "Drawn 200 000 times too tall. Heights from the same model, 5 January 2022.");
+    this.say(ring ? (over > 0 ? "There is a hill beneath it." : "There is a hollow beneath it.") : "The sea leans here.", `${ring ? `The water in the middle stands ${cm(Math.abs(over))} ${over > 0 ? "higher" : "lower"} than the water around.` : `One side stands ${cm(across)} higher than the other.`} Why does it not run ${ring && over < 0 ? "in" : "down"}?`, [this.hold, ["back to the dye", () => this.again()]], "The sea is drawn 200 000 times too tall, the land is not to that scale. Heights: the same model, 5 January 2022.");
   }
   // A button that is held, not pressed: as long as the hand is on it, the Earth stands still.
   _holder() {
-    const b = el("button", { class: "hold" }, "hold the Earth still"), set = (v) => { const w = this.beneath; if (!w?.on || w.held === v) return; if (v) w.again(); w.held = v; b.classList.toggle("on", v); b.setAttribute("aria-pressed", `${v}`); navigator.vibrate?.(v ? 20 : 8); this._held(v); };
-    b.addEventListener("pointerdown", (e) => { try { b.setPointerCapture(e.pointerId); } catch { /* synthetic */ } set(true); }); for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(n, () => set(false));
-    b.addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter")) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) set(true); } }); b.addEventListener("keyup", () => set(false)); b.addEventListener("blur", () => set(false)); b.addEventListener("contextmenu", (e) => e.preventDefault()); return b;
+    return holder("hold the Earth still", (v) => { const w = this.beneath; if (!w?.on || w.held === v) return; if (v) w.again(); w.held = v; this._held(v); });
   }
   // Only the words change; the button under the hand stays where it is.
   _held(v) {

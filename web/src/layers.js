@@ -84,6 +84,18 @@ export function carriedOn(d, g, times) {
   return out;
 }
 
+// Beside a sea raised some 100 000 times the land has to rise too, or it would lie below the hills of the water. It cannot be at the same scale (a hill of 100 m would leave the
+// picture): from the shore it climbs with the distance, over some 250 km, to HIGH metres of sea height. d: the sea as the model has it; full: the heights below the land, changed in place.
+const HIGH = 0.95, SLOPE = 2.4;
+export function ashore(d, full, { nlat, nlon, lat0, dlat }, scale) {
+  const far = new Float32Array(nlat * nlon), end = SLOPE + 0.3; for (let i = 0; i < far.length; i++) far[i] = d[2 * i] === MISSING ? end : 0;
+  const pass = (from, to, by, side) => { for (let r = from; r !== to; r += by) { const w = dlat * Math.max(0.05, Math.cos(((lat0 + r * dlat) * Math.PI) / 180)), x = Math.hypot(w, dlat), o = r - by, on = o >= 0 && o < nlat;
+    for (let turn = 0, n = 2 * nlon; turn < n; turn++) { const c = side > 0 ? turn % nlon : nlon - 1 - (turn % nlon), i = r * nlon + c, a = (c - 1 + nlon) % nlon, b = (c + 1) % nlon; let v = far[i]; if (!v) continue; v = Math.min(v, far[r * nlon + (side > 0 ? a : b)] + w); if (on) v = Math.min(v, far[o * nlon + c] + dlat, far[o * nlon + a] + x, far[o * nlon + b] + x); far[i] = v; } } };
+  pass(0, nlat, 1, 1); pass(nlat - 1, -1, -1, -1); pass(0, nlat, 1, -1); pass(nlat - 1, -1, -1, 1);
+  for (let i = 0; i < far.length; i++) if (far[i]) { const x = clamp((far[i] - 0.3) / SLOPE, 0, 1); full[2 * i + 1] += Math.round((HIGH * x * x * (3 - 2 * x)) / scale); }
+  return full;
+}
+
 // The heights of the sea carried on beneath the land, smoothly and for the shape only, or the raised sea would break off at every coast
 // and tear the land into splinters. Means of ever larger cells are taken where there is water, and handed back down where there is none.
 export function underLand(d, { nlat, nlon }) {
@@ -131,7 +143,7 @@ export class Layers {
       const levels = [...entry.levels].sort((a, b) => b.factor - a.factor), want = this.coarse ? levels.slice(0, 1) : levels;
       for (const lv of want) {
         const d = await this.pool.load(`${this.base}/${lv.file}`, { file: lv.file, bytes: lv.bytes, sha256: lv.sha256 }, lv.grid.nlat, lv.grid.nlon);
-        const g = lv.grid, on = ON.has(name) ? carriedOn(d, g, Math.round(REACH / g.dlat)) : d, full = name === "height" ? underLand(on, g) : null, tex = int16Texture(this.gl, g.nlon, g.nlat, full || on), old = this.items.get(name);
+        const g = lv.grid, on = ON.has(name) ? carriedOn(d, g, Math.round(REACH / g.dlat)) : d, full = name === "height" ? ashore(d, underLand(on, g), g, entry.channels[0].scale) : null, tex = int16Texture(this.gl, g.nlon, g.nlat, full || on), old = this.items.get(name);
         this.items.set(name, { entry, d, full, grid: g, tex, gridVec: new Float32Array([g.lat0, g.dlat, g.lon0, g.dlon]), dims: [g.nlat, g.nlon],
           scales: entry.channels.map((c) => (full ? entry.channels[0].scale : c.scale)) });      // full: height once as it is, once carried on beneath the land
         if (old) this.gl.deleteTexture(old.tex);

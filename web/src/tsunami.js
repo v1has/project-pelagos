@@ -6,7 +6,7 @@
 // What it may say was fixed before the numbers were known: docs/experiments/arrivals-plan.md, W. Never how high water stands on a coast,
 // except where somebody measured it.
 import { el } from "./ui.js";
-import { km } from "./parts.js";
+import { holder, km } from "./parts.js";
 import { angleBetween, latLonToXyz, xyzToLatLon, EARTH_RADIUS_M } from "./geo.js";
 import { fetchLimited } from "./chunk.js";
 import { Wave, prepare } from "./wave.js";
@@ -127,8 +127,7 @@ export class WaveStory {
   _floor(v) { if (this.floor === v) return; const was = this.floor > 0; this.floor = v; if (was !== v > 0) { this.core.melt(1); this.core.setScene(v ? { surface: "floor" } : {}, { fresh: true }); } }
   // As long as the hand is on it, the floor of the sea shows through.
   _holder() {
-    const b = el("button", { class: "hold" }, "look at the floor"), set = (v) => { if (this.floor === v || (!v && this.floor < 1)) return; this._floor(v); b.classList.toggle("on", !!v); b.setAttribute("aria-pressed", `${!!v}`); this.quiet.whisper(v ? "Ridges and shallows slow the wave on one side and bend it, as a lens bends light. The beams follow them." : ""); };
-    b.addEventListener("pointerdown", (e) => { try { b.setPointerCapture(e.pointerId); } catch { /* synthetic */ } set(1); }); for (const n of ["pointerup", "pointercancel", "lostpointercapture", "blur"]) b.addEventListener(n, () => set(0)); b.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); e.stopPropagation(); if (!e.repeat) set(1); } }); b.addEventListener("keyup", () => set(0)); b.addEventListener("contextmenu", (e) => e.preventDefault()); return b;
+    return holder("look at the floor", (v) => { if (this.floor === +v || (!v && this.floor < 1)) return; this._floor(+v); this.quiet.whisper(v ? "Ridges and shallows slow the wave on one side and bend it, as a lens bends light. The beams follow them." : ""); });
   }
 
   // ---------------------------------------------------------------- questions afterwards
