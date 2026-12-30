@@ -151,7 +151,7 @@ export class Quiet {
 
   // ---------------------------------------------------------------- what if
   // The story asks it by itself: oil at the same place, in the same hour. Then it goes to where that happened.
-  wonder() { const { core } = this; if (!core.src.ref || !core.dye?.run || this.tale?.k === "land") { this.world.next(); return; } this.other(); this.asked_ = true; this.things.at(-1).click(); }
+  wonder() { const { core } = this; if (!core.src.ref || !core.dye?.run || this.tale?.k === "land") { this.world.next(); return; } this.other(); this.asked_ = true; this.things.at(-1).click(); setText(this.title, "Now the wind."); setText(this.text, "Both began at the same place. The wind pushes only the oil."); }      // the same words as when it comes: nothing flashes by
   other() {
     const { core } = this, { tale } = this; tale.told = true; tale.hands = core.cam.hands; const pick = (id, name) => { const b = button(name, () => { this.world.wait = null; this.adrift = true; this.let_ = id; core.letGo(id, 72).then((o) => { if (o) this._others(); else { this.adrift = false; this.world.ready(12); } }); setText(this.text, "Fetching the wind of these days…"); }, { "aria-pressed": "false" }); b.dataset.id = id; return b; };
     this.things = [pick("raft", "a raft"), pick("person", "a person"), pick("oil", "oil")]; this.say("What if it were not water?", "Let something else go at the same place, in the same hour. The wind pushes it, the dye it cannot reach.", this.things); this.world.ready(25);

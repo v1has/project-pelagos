@@ -9,7 +9,7 @@ import { programLater, bindTex, int16Texture } from "./gl.js";
 import { sphereMesh } from "./globe.js";
 import { EARTH_RAMPS, rampTexels } from "./colormap.js";
 export { EARTH_RAMPS };
-import { HEADER, COMMON, EARTH_SHAPE, define, int16Fields } from "./shaders.js";
+import { HEADER, COMMON, NEAR, EARTH_SHAPE, define, int16Fields } from "./shaders.js";
 import { setEarth } from "./projection-view.js";
 
 export const RANGE = { touch: 40, parting: [0.08, 0.42], hills: [-1.4, 1.2], floor: [-7000, 0], level: 100 };
@@ -26,7 +26,7 @@ void main() {
 }
 `;
 
-const EARTH_FS = HEADER + COMMON + EARTH_SHAPE + `
+const EARTH_FS = HEADER + COMMON + NEAR + EARTH_SHAPE + `
 in vec3 vN; in vec3 vP;
 uniform vec3 uEye; uniform vec3 uLight;
 uniform sampler2D uLand; uniform sampler2D uRamps;
@@ -43,7 +43,7 @@ uniform float uShade;                // light on the shape, whatever its colour
 // A moving field as colour, so that any field can be seen on any shape: as globe.js.
 uniform sampler2D uRampL;
 uniform FIELD uA0; uniform FIELD uA1; uniform FIELD uB0; uniform FIELD uB1;
-uniform vec2 uSOA, uSOB; uniform float uMix, uMaxL, uLive; uniform vec4 uGridL; uniform ivec2 uDimsL; uniform int uMode;
+uniform vec2 uSOA, uSOB; uniform float uMix, uMaxL, uLive; uniform vec4 uGridL; uniform ivec2 uDimsL; uniform int uMode; uniform float uOnLand;
 #endif
 out vec4 frag;
 vec3 ramp(int k, float x) { return texture(uRamps, vec2(clamp(x, 0.0, 1.0) * (255.0 / 256.0) + 0.5 / 256.0, (float(k) + 0.5) / 5.0)).rgb; }
@@ -57,6 +57,7 @@ void main() {
   if (inCut(n)) discard;
   vec2 ll = xyzToLatLon(n);
   float land = texture(uLand, vec2((ll.y + 180.0) / 360.0, (90.0 - ll.x) / 180.0)).r;
+  vec2 near = nearLand(ll); land = mix(land, near.x, near.y);      // close in, the fine coast
   vec3 col = mix(vec3(0.012, 0.020, 0.031), vec3(0.066, 0.071, 0.077), land);
   float shadeK = 0.0;                // how much the light matters; 0 is the flat look of globe.js
   if (uW[0] > 0.0) {
@@ -106,13 +107,14 @@ void main() {
   {
     vec2 z = vec2(0.0);              // position on the ramp, validity
 #ifdef VORTICITY
-    z = rossby(uA0, uA1, uMix, uGridL, uDimsL, ll, uSOA);
+    z = rossby(uA0, uA1, uMix, uGridL, uDimsL, ll, uSOA); if (land < 0.99) z = rossbyToShore(z, uA0, uA1, uMix, uGridL, uDimsL, ll, uSOA);
     z.x = 0.5 + 0.5 * clamp(z.x / uMaxL, -1.0, 1.0); z.y *= 1.0 - land;
 #else
     vec3 a = sampleBlend(uA0, uA1, uMix, uGridL, uDimsL, ll, uSOA);
+    if (uMode == 1 && uOnLand == 0.0 && land < 0.99) a = toShore(a, uA0, uA1, uMix, uGridL, uDimsL, ll, uSOA);
     if (uMode == 2) { vec3 b = sampleBlend(uB0, uB1, uMix, uGridL, uDimsL, ll, uSOB); z = vec2(length(a.xy - b.xy), a.z * b.z); }
     else z = vec2(length(a.xy), a.z);
-    z.x = clamp(z.x / uMaxL, 0.0, 1.0); z.y *= mix(1.0, 0.8, land);
+    z.x = clamp(z.x / uMaxL, 0.0, 1.0); z.y *= mix(1.0, uOnLand, land);
 #endif
     col = mix(col, texture(uRampL, vec2(z.x, 0.5)).rgb * 0.85, uLive * z.y);
   }
@@ -140,7 +142,7 @@ export const liveSources = (kind) => [EARTH_SOURCES[0], int16Fields(define(kind 
 
 export class Earth {
   constructor(gl, globe, layers, { fine = true } = {}) {
-    Object.assign(this, { gl, layers, land: globe.landTex, fine });
+    Object.assign(this, { gl, globe, layers, land: globe.landTex, fine });
     this._ready = programLater(gl, ...EARTH_SOURCES);
     this._live = {};
     const tex = new Uint8Array(256 * 4 * ORDER.length);
@@ -216,7 +218,7 @@ export class Earth {
     // Light from the upper left of the screen, where map readers expect it.
     const m = view.mvp, r = unit([m[0], m[4], m[8]]), up = unit([m[1], m[5], m[9]]), e = unit(view.eye);
     gl.uniform3fv(u.uLight, unit(e.map((v, i) => 0.62 * v + 0.62 * up[i] - 0.55 * r[i])));
-    gl.uniform1i(u.uLand, bindTex(gl, 0, this.land));
+    gl.uniform1i(u.uLand, bindTex(gl, 0, this.land)); this.globe.bindNear(u);
     gl.uniform1i(u.uRamps, bindTex(gl, 1, this.ramps));
     for (const [name, unitNo, k] of [["push", 2, "T"], ["stretch", 3, "P"]]) {
       const l = this.layer(name);
@@ -227,7 +229,7 @@ export class Earth {
       const o = live;
       for (const [n, unitNo, t] of [["uA0", 4, o.a0], ["uA1", 5, o.a1], ["uB0", 8, o.b0 || o.a0], ["uB1", 9, o.b1 || o.a1], ["uRampL", 10, o.ramp]]) gl.uniform1i(u[n], bindTex(gl, unitNo, t));
       gl.uniform2fv(u.uSOA, o.soA); gl.uniform2fv(u.uSOB, o.soB || o.soA); gl.uniform1f(u.uMix, o.w); gl.uniform1f(u.uMaxL, o.max); gl.uniform1f(u.uLive, o.alpha);
-      gl.uniform4fv(u.uGridL, o.grid); gl.uniform2i(u.uDimsL, ...o.dims); gl.uniform1i(u.uMode, o.mode);
+      gl.uniform4fv(u.uGridL, o.grid); gl.uniform2i(u.uDimsL, ...o.dims); gl.uniform1i(u.uMode, o.mode); gl.uniform1f(u.uOnLand, o.sea ? 0 : 0.8);
     }
     gl.uniform1f(u.uClear, clear); gl.uniform1f(u.uShade, shade);
     gl.uniform1fv(u.uW, ORDER.map((k) => weights[k] || 0));

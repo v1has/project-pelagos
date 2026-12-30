@@ -159,6 +159,7 @@ export function creditScene(s, have) {
   if (s.surface === "height" || s.shape === "hills") out.push(["HYCOM sea height", "analysis"]);
   if (s.surface === "floor" || s.shape === "floor" || have.cut) out.push(["SRTM15+ seafloor", "compiled, partly inferred from gravity"]);
   if (s.surface === "geoid" || s.shape === "level") out.push(["EGM2008 geoid", "gravity model"]);
+  if (["height", "push", "pushback", "stretch", "cspeed", "rossby"].includes(s.surface)) out.push(["the strip along a coast", "filled in from the nearest water"]);      // up to some three cells of the map (layers.js, shaders.js)
   if (have.quakes) out.push([`USGS earthquakes, ${have.quakes}`, "observed"]);
   if (have.buoys) out.push(["NOAA drifters", "observed"]);
   return out;

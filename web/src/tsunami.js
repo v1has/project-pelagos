@@ -120,8 +120,8 @@ export class WaveStory {
   }
   // The answer, by itself: the floor comes up under the beams.
   _beams() {
-    const s = this.d.stats, { cam } = this.core; this._floor(0.55); this.quiet.world.ready(12); if (cam.hands === this.hands && !this.core.still) this.core.flyTo(8, -166, this.core.fitted, 9);
-    this.say("The floor of the sea.", "Ridges and shallows slow the wave on one side and bend it, as a lens bends light. The beams follow them.", [["shake the floor somewhere else", () => this.elsewhere()]], `Computed. At ${s["buoys used"]} buoys its height is off by a factor of ${s["W1 median factor"].toFixed(1)}, typically. A plain ring fitted to them does about as well (${s["ring, median factor"].toFixed(1)}): too few buoys to prove the beams.`);
+    const s = this.d.stats, { cam } = this.core; this._floor(0.55); this.quiet.world.ready(10); if (cam.hands === this.hands && !this.core.still) this.core.flyTo(8, -166, this.core.fitted, 9);
+    this.say("The floor of the sea.", "Ridges and shallows slow the wave on one side and bend it, as a lens bends light.", [["shake the floor somewhere else", () => this.elsewhere()]], `Computed. At ${s["buoys used"]} buoys typically off by a factor of ${s["W1 median factor"].toFixed(1)}. A plain ring fitted to them does about as well (${s["ring, median factor"].toFixed(1)}): too few to prove the beams.`);
   }
   // How much of the floor shows: all of it under the hand, half of it while it is told.
   _floor(v) { if (this.floor === v) return; const was = this.floor > 0; this.floor = v; if (was !== v > 0) { this.core.melt(1); this.core.setScene(v ? { surface: "floor" } : {}, { fresh: true }); } }

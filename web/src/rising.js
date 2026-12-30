@@ -51,8 +51,8 @@ export class RisingStory {
     this.quiet.clock(`${y}`, y < 1894 ? FIRST : y < 1940 ? "A pillar grows as the sea rises at that place." : y < 1984 ? "Where the ground itself rises, freed of old ice, the sea falls: those go down." : "More and more people read, on every coast.", [], `${n} gauge${n === 1 ? "" : "s"}`); if (this.year >= TO) this.all();
   }
   all() {
-    this.phase = "all"; this.quiet.anchor = null; this.pillars.choose(-1); const up = this.d.filter((q) => q.mm > 0).length, n = this.d.length; this.quiet.world.ready(13);
-    this.say("It is coming up.", `At ${up} of ${n} gauges the sea has risen, typically by a hand's length in a lifetime. We have warmed the Earth: its water takes more room, its ice runs off the land.`, [["stand in a street", () => this.towns()]], "Straight lines through the records, some 3 000 000 times too tall. Press one.");
+    this.phase = "all"; this.quiet.anchor = null; this.pillars.choose(-1); const up = this.d.filter((q) => q.mm > 0).length, n = this.d.length; this.quiet.world.ready(11);
+    this.say("It is coming up.", `At ${up} of ${n} gauges the sea has risen, typically by a hand's length in a lifetime. We have warmed the Earth: water takes more room, ice runs off the land.`, [["stand in a street", () => this.towns()]], "Drawn some 3 000 000 times too tall. Press one.");
   }
   towns() { const { core } = this; this.phase = "towns"; this.quiet.anchor = null; core.untilt(); this.quiet.world.ready(25); this.say("Five streets.", "Choose one, and pull the sea up there.", [...TOWNS.map((t) => [t.name, () => this.go(t)]), ["all gauges", () => { this._fly(TO, 2); this.all(); }]]); core.flyTo(30, -108, 1 + (core.fitted - 1) * (core.mobile ? 1 : 0.86), core.still ? 0.01 : 2); }
   go(t) { this.phase = "going"; this.quiet.toTown(t); }

@@ -3,7 +3,7 @@
 // as a fine hatching, the way charts mark unsurveyed water. Data: the layer "coverage"
 // (pelagos/coverage.py); findings: docs/experiments/coverage.md.
 import { programLater, bindTex } from "./gl.js";
-import { HEADER, COMMON, EARTH_SHAPE, UNROLL, define } from "./shaders.js";
+import { HEADER, COMMON, NEAR, EARTH_SHAPE, UNROLL, define } from "./shaders.js";
 import { setView, shaped } from "./projection-view.js";
 import { sphereMesh } from "./globe.js";
 
@@ -21,7 +21,7 @@ void main() {
   gl_Position = uProj == 0 ? uMVP * vec4(vAt, 1.0) : uProj == 2 ? halfway(aPos, 0.005, uMVP, uBasis, uView) : vec4((aPos.x - uView.x) * uView.z / uView.w, (aPos.y - uView.y) * uView.z, 0.8, 1.0);
 }
 `;
-const FS = HEADER + COMMON + EARTH_SHAPE + `
+const FS = HEADER + COMMON + NEAR + EARTH_SHAPE + `
 in vec3 vPos; in vec3 vAt;
 uniform vec3 uEye; uniform int uProj; uniform mat3 uBasis;
 uniform highp isampler2D uGap; uniform sampler2D uLand;
@@ -40,7 +40,8 @@ void main() {
   if (at.y < 0.0) discard;
   ivec2 c = ivec2(floor(at));
   float g = mix(mix(gapAt(c), gapAt(c + ivec2(1, 0)), f.x), mix(gapAt(c + ivec2(0, 1)), gapAt(c + ivec2(1, 1)), f.x), f.y);
-  g = smoothstep(0.35, 0.6, g) * (1.0 - texture(uLand, vec2((ll.y + 180.0) / 360.0, (90.0 - ll.x) / 180.0)).r);
+  vec2 near = nearLand(ll);
+  g = smoothstep(0.35, 0.6, g) * (1.0 - mix(texture(uLand, vec2((ll.y + 180.0) / 360.0, (90.0 - ll.x) / 180.0)).r, near.x, near.y));
   if (g < 0.01) discard;
   // Lines of constant width and spacing on the screen: marks on the chart, not something in the sea.
   float d = abs(fract((gl_FragCoord.x + gl_FragCoord.y) / (7.0 * uPx)) - 0.5) * 7.0 * uPx / 1.4142;
@@ -63,7 +64,7 @@ export class Coverage {
     if (form && !this.vao) this._mesh();
     gl.useProgram(p);
     setView(gl, u, view);
-    gl.uniform1i(u.uGap, bindTex(gl, 2, layer.tex)); gl.uniform1i(u.uLand, bindTex(gl, 0, this.globe.landTex));
+    gl.uniform1i(u.uGap, bindTex(gl, 2, layer.tex)); gl.uniform1i(u.uLand, bindTex(gl, 0, this.globe.landTex)); this.globe.bindNear(u);
     gl.uniform4fv(u.uGrid, layer.gridVec); gl.uniform2i(u.uDims, ...layer.dims);
     gl.uniform1f(u.uPx, px); gl.uniform1f(u.uShow, show);
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);

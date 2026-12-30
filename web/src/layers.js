@@ -65,6 +65,24 @@ export function samplePair(d, g, scales, lat, lon) {
   return wa < 0.5 && wb < 0.5 ? null : [wa >= 0.5 ? a / wa * scales[0] : NaN, wb >= 0.5 ? b / wb * scales[1] : NaN];
 }
 
+// For the picture only: the values of the last water carried on, cell by cell, to where the coast is drawn. The coast of a model
+// is a stair of its own cells, and between it and the shore there would be a black edge that looks like land. What is read at
+// a place (samplePair) stays as it was: no value where the model has none.
+const ON = new Set(["height", "push", "stretch"]), REACH = 0.75;      // the maps of the sea; how far, degrees
+export function carriedOn(d, g, times) {
+  const out = d.slice(), { nlat, nlon } = g; let left = [], two = false; for (let i = 1; i < d.length && !two; i += 2) two = d[i] !== MISSING && d[i] !== 0; for (let i = 0; i < nlat * nlon; i++) if (d[2 * i] === MISSING || (two && d[2 * i + 1] === MISSING)) left.push(i);
+  for (let n = 0; n < times; n++) {
+    const set = [], rest = [];
+    for (const i of left) {
+      const r = (i / nlon) | 0, c = i - r * nlon; let some = false;
+      for (let k = 0; k < (two ? 2 : 1); k++) { if (out[2 * i + k] !== MISSING) continue; let sum = 0, w = 0; for (let y = r > 0 ? -1 : 0; y <= (r < nlat - 1 ? 1 : 0); y++) for (let x = -1; x <= 1; x++) { const v = out[2 * ((r + y) * nlon + ((c + x + nlon) % nlon)) + k]; if (v !== MISSING) { const q = x && y ? 1 : 2; sum += q * v; w += q; } } if (w) { set.push(2 * i + k, Math.round(sum / w)); some = true; } }
+      if (!some) rest.push(i);
+    }
+    for (let j = 0; j < set.length; j += 2) out[set[j]] = set[j + 1]; left = rest;
+  }
+  return out;
+}
+
 export class Layers {
   constructor(gl, pool, { base = "data/layers", coarse = false } = {}) {
     Object.assign(this, { gl, pool, base, coarse });
@@ -94,7 +112,7 @@ export class Layers {
       const levels = [...entry.levels].sort((a, b) => b.factor - a.factor), want = this.coarse ? levels.slice(0, 1) : levels;
       for (const lv of want) {
         const d = await this.pool.load(`${this.base}/${lv.file}`, { file: lv.file, bytes: lv.bytes, sha256: lv.sha256 }, lv.grid.nlat, lv.grid.nlon);
-        const g = lv.grid, tex = int16Texture(this.gl, g.nlon, g.nlat, d), old = this.items.get(name);
+        const g = lv.grid, tex = int16Texture(this.gl, g.nlon, g.nlat, ON.has(name) ? carriedOn(d, g, Math.round(REACH / g.dlat)) : d), old = this.items.get(name);
         this.items.set(name, { entry, d, grid: g, tex, gridVec: new Float32Array([g.lat0, g.dlat, g.lon0, g.dlon]), dims: [g.nlat, g.nlon],
           scales: entry.channels.map((c) => c.scale) });
         if (old) this.gl.deleteTexture(old.tex);

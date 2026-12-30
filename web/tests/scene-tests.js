@@ -3,6 +3,7 @@ import { createContext, program } from "../src/gl.js";
 import { SURFACES, SHAPES, VIEWS, DRAINED, makeScene, sameScene, viewLike, layersOf, needsOcean, clockOf, sceneLook, easeLook, remarks, creditScene, formatValue, titleOf, keyOf } from "../src/scene.js";
 import { COVERAGE_SOURCES, stateAt, gapName } from "../src/coverage.js";
 import { liveSources } from "../src/earth.js";
+import { carriedOn, samplePair } from "../src/layers.js";
 import { define } from "../src/shaders.js";
 import { G, DRAG, coriolis, slopeAt, balanceFlow, dropParcel, turnBetween } from "../src/balance.js";
 import { Tilt } from "../src/tilt.js";
@@ -83,6 +84,11 @@ export function registerSceneTests(test, { assert, close }) {
     assert(gapName(-79, -50).includes("ice shelves") && gapName(36, -30) === null, "names only where certain");
   });
 
+  test("coast: the picture carries the last water on for a few cells, and what is read there stays without a value", () => {
+    const X = -32768, g = { nlat: 5, nlon: 10, lat0: 0, lon0: 0, dlat: 36, dlon: 36 }, d = new Int16Array(100).fill(X); for (let r = 0; r < 5; r++) { d[2 * (10 * r)] = 100; d[2 * (10 * r) + 1] = 0; }
+    const keep = d.slice(), a = carriedOn(d, g, 2), at = (c) => a[2 * (20 + c)]; assert(d.every((v, i) => v === keep[i]), "the numbers were changed");
+    assert([1, 2, 8, 9].every((c) => at(c) === 100) && [3, 5, 7].every((c) => at(c) === X), `${[...Array(10).keys()].map(at)}`); assert(samplePair(d, g, [1, 1], 72, 72) === null && samplePair(d, g, [1, 1], 72, 0)[0] === 100, "read");
+  });
   test("engine shaders compile: gaps, and moving fields on the shaped Earth", () => {
     const gl = createContext(document.createElement("canvas"));
     program(gl, ...COVERAGE_SOURCES); program(gl, ...COVERAGE_SOURCES.map((s) => define(s, "SHAPED")));

@@ -140,7 +140,7 @@ async function main() {
 
   // ---------------------------------------------------------------- assembling
   const arcs = new Arcs(core, $("arcs"), cats), dials = new Dial(core, $("dial"), $("tabs"), [...cats, tools], { onTab: (c) => { body.dataset.tab = c.id; } });
-  const spots = new Hotspots(core, $("names"), { here: () => page.here, visit, walls: () => walls, right: () => right, passed: (p) => fold.passed(p), off: () => !!(page.quiet?.on || cam.map || core.cut?.active || core.lab?.active || core.guest || page.section || core.sound || (PHONE.matches && page.open)) });
+  const spots = new Hotspots(core, $("names"), { here: () => page.here, visit, walls: () => [...walls, ...[...document.querySelectorAll("#arcs button, #arcs .name")].filter((b) => b.offsetWidth && getComputedStyle(b).visibility !== "hidden").map((b) => box(b.getBoundingClientRect()))], right: () => right, passed: (p) => fold.passed(p), off: () => !!(page.quiet?.on || cam.map || core.cut?.active || core.lab?.active || core.guest || page.section || core.sound || (PHONE.matches && page.open)) });
   lettering.then(() => { spots.measure(); layout(); });
   const toolButtons = TOOLS.map((t) => { const b = button(t.label, t.start, { title: t.hint, ...(t.on ? { "aria-pressed": "false" } : {}) }); return [t, b]; });
   setChildren($("tools"), toolButtons.map(([, b]) => b));
@@ -168,7 +168,7 @@ async function main() {
   for (const e of ["loaded", "trouble", "cut", "lab", "play", "map"]) core.on(e, say);
   core.on("lost", () => { if (!page.quiet?.on) hint("This part did not arrive: the server of this page does not answer.", [["reload the page", () => location.reload()]]); });
   core.on("tick", () => { const l = cam.limb(); body.classList.toggle("close", !PHONE.matches && (!l || l.x - l.r < 250)); drawKey(core, $("key")); measure(); adjust(); });
-  core.on("frame", (dt, ink) => { if (!page.quiet?.on) equator(core, ink); });
+  core.on("frame", (dt, ink) => { if (!page.quiet?.on) equator(core, ink, walls); });
   core.on("frame", (dt, ink) => corona(core, ink, dt, !PHONE.matches && !page.quiet?.on && !page.open && !page.section && !core.cut?.active, walls));
 
   const arrange = () => { spots.measure(); layout(true); say(); layout(true); };

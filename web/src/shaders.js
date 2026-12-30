@@ -113,6 +113,21 @@ vec3 sampleField(FIELD tex, vec4 grid, ivec2 dims, vec2 latlon, vec2 so) {
   float valid = a.z * b.z * c.z * d.z * inside;
   return vec3(uv, valid);
 }
+// For the picture only: what the nearest water with values shows, up to three cells away. The coast of a model is a stair of
+// its own cells; the colour goes on to the coast that is drawn. Numbers and drifting things keep to sampleField.
+vec3 nearbyField(FIELD tex, vec4 grid, ivec2 dims, vec2 ll, vec2 so) {
+  float row = (ll.x - grid.x) / grid.y, col = mod(ll.y - grid.z, 360.0) / grid.w; vec2 c = floor(vec2(col, row)), f = vec2(col, row) - c; vec3 s = vec3(0.0);
+  for (int j = -2; j <= 3; j++) for (int i = -2; i <= 3; i++) {
+    ivec2 q = ivec2(c) + ivec2(i, j); if (q.y < 0 || q.y >= dims.x) continue;
+    vec4 t = fieldTexel(tex, ivec2((q.x % dims.y + dims.y) % dims.y, q.y), so); vec2 d = vec2(i, j) - f; float r = dot(d, d);
+    if (r < 9.0) s += vec3(t.xy, 1.0) * t.z / ((r + 0.02) * (r + 0.02));
+  }
+  return s.z > 0.0 ? vec3(s.xy / s.z, 1.0) : vec3(0.0);
+}
+vec3 toShore(vec3 a, FIELD t0, FIELD t1, float w, vec4 grid, ivec2 dims, vec2 ll, vec2 so) {
+  if (a.z > 0.5 || abs(grid.w * float(dims.y) - 360.0) > 1e-3) return a;
+  vec3 p = nearbyField(t0, grid, dims, ll, so); if (w <= 0.0) return p; vec3 q = nearbyField(t1, grid, dims, ll, so); return vec3(mix(p.xy, q.xy, w), p.z * q.z);
+}
 // A zero-weight step neither contributes nor masks (exact step times), as
 // pelagos.interp.lerp_in_time; strictly between steps both ends must be valid.
 vec3 sampleBlend(FIELD t0, FIELD t1, float w, vec4 grid, ivec2 dims, vec2 latlon, vec2 so) {
@@ -135,6 +150,24 @@ vec2 rossby(FIELD t0, FIELD t1, float w, vec4 grid, ivec2 dims, vec2 ll, vec2 so
   float dx = 2.0 * EARTH_R * sc.y * grid.w * D2R, dy = 2.0 * EARTH_R * grid.y * D2R;
   float zeta = (e.y - o.y) / dx - (n.x - s.x) / dy + c.x * sc.x / sc.y / EARTH_R;
   return vec2(zeta / (2.0 * 7.2921159e-5 * sc.x), c.z * e.z * o.z * n.z * s.z);
+}
+// The same for the picture, beside a coast: from the grid's own points where it is defined, the nearer the more, up to three
+// cells away. Never within 5 degrees of the equator.
+vec2 spinAt(FIELD t, vec4 grid, ivec2 dims, ivec2 q, vec2 so) {
+  if (q.y < 1 || q.y >= dims.x - 1) return vec2(0.0);
+  int c = (q.x % dims.y + dims.y) % dims.y; float la = grid.x + float(q.y) * grid.y; if (abs(la) < 5.0 || abs(la) > 89.0) return vec2(0.0);
+  vec4 m = fieldTexel(t, ivec2(c, q.y), so), e = fieldTexel(t, ivec2((c + 1) % dims.y, q.y), so), o = fieldTexel(t, ivec2((c + dims.y - 1) % dims.y, q.y), so), n = fieldTexel(t, ivec2(c, q.y + 1), so), s = fieldTexel(t, ivec2(c, q.y - 1), so);
+  vec2 sc = sinCosP(la * D2R); float k = 2.0 * EARTH_R * D2R;
+  return vec2(((e.y - o.y) / (k * grid.w * sc.y) - (n.x - s.x) / (k * grid.y) + m.x * sc.x / sc.y / EARTH_R) / (2.0 * 7.2921159e-5 * sc.x), m.z * e.z * o.z * n.z * s.z);
+}
+vec2 rossbyToShore(vec2 z, FIELD t0, FIELD t1, float w, vec4 grid, ivec2 dims, vec2 ll, vec2 so) {
+  if (z.y > 0.5 || abs(ll.x) < 5.0 || abs(grid.w * float(dims.y) - 360.0) > 1e-3) return z;
+  vec2 at = vec2(mod(ll.y - grid.z, 360.0) / grid.w, (ll.x - grid.x) / grid.y), c = floor(at), f = at - c; vec2 s = vec2(0.0);
+  for (int j = -3; j <= 4; j++) for (int i = -3; i <= 4; i++) {
+    vec2 d = vec2(i, j) - f; float r = dot(d, d); if (r > 12.0) continue; ivec2 q = ivec2(c) + ivec2(i, j);
+    vec2 v = w < 1.0 ? spinAt(t0, grid, dims, q, so) : spinAt(t1, grid, dims, q, so); if (w > 0.0 && w < 1.0 && v.y > 0.5) { vec2 b = spinAt(t1, grid, dims, q, so); v = vec2(mix(v.x, b.x, w), v.y * b.y); } s += vec2(v.x, 1.0) * v.y / ((r + 0.05) * (r + 0.05));
+  }
+  return s.y > 0.0 ? vec2(s.x / s.y, 1.0) : z;
 }
 float hash(vec3 p) {
   p = fract(p * vec3(0.1031, 0.1030, 0.0973));
@@ -265,7 +298,7 @@ void main() {
 // kind: "PLAIN" (no field), "FIELD_MODES" (modes 1-3) or "VORTICITY" (mode 4).
 export const globeFS = (kind) => GLOBE_FS.replace(HEADER, () => HEADER + `#define ${kind}\n`);
 // The fine coast around one place (coast.js): 1 on land, 0 on water, -1 outside the window, soft across its edge.
-const NEAR = `
+export const NEAR = `
 uniform sampler2D uNear; uniform vec3 uBox;      // west, south, size in degrees
 vec2 nearLand(vec2 ll) {
   vec2 w = vec2(mod(ll.y - uBox.x, 360.0), ll.x - uBox.y) / uBox.z, e = min(w, 1.0 - w);
@@ -316,7 +349,7 @@ void main() {
 #endif
 #ifdef VORTICITY
   {
-    vec2 z = rossby(uA0, uA1, uW, uGrid, uDims, ll, uSOA);
+    vec2 z = rossby(uA0, uA1, uW, uGrid, uDims, ll, uSOA); if (land < 0.99) z = rossbyToShore(z, uA0, uA1, uW, uGrid, uDims, ll, uSOA);
     vec3 c = texture(uRamp, vec2(0.5 + 0.5 * clamp(z.x / uRangeMax, -1.0, 1.0), 0.5)).rgb;
     col = mix(col, c, uOverlayAlpha * z.y * (1.0 - land));
   }
@@ -324,6 +357,7 @@ void main() {
 #ifdef FIELD_MODES
   {
     vec3 a = sampleBlend(uA0, uA1, uW, uGrid, uDims, ll, uSOA);
+    if (uMode == 1 && uOnLand == 0.0 && land < 0.99) a = toShore(a, uA0, uA1, uW, uGrid, uDims, ll, uSOA);
     float v = 0.0, ok = a.z;
     if (uMode == 1) v = length(a.xy);
     else { vec3 b = sampleBlend(uB0, uB1, uW, uGrid, uDims, ll, uSOB); v = length(a.xy - b.xy); ok *= b.z; }

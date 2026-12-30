@@ -11,12 +11,12 @@ let show = 0;
 // The spin of the water is measured against the Earth's own turning, which is nothing at the equator.
 // So it has no value there (shaders.js, pelagos/diagnostics.py). Where it ends is drawn as what it is, a limit:
 // a fade would pass for water that does not turn.
-export function equator(core, ink) {
+export function equator(core, ink, walls = []) {
   const { cam } = core; if (core.S.scene.surface !== "rossby" || cam.map || core.cut?.active) return;
   const row = (lat) => { const p = []; for (let d = -88; d <= 88; d += 4) p.push([lat, cam.lon + d]); return p; };
   for (const lat of [-5, 5]) ink.path(row(lat), { color: "rgba(214,220,226,0.5)", width: 1 });
   const a = core.locate(5, cam.lon), b = core.locate(-5, cam.lon), m = core.locate(0, cam.lon); if (!a || !b || !m || b[1] - a[1] < 26) return;
-  const size = 13, t = "within 5° of the equator: not defined", w = ink.measure(t, size) / 2; if (m[0] - w > 8 && m[0] + w < innerWidth - 8) ink.text(t, m[0], m[1], { size, align: "center", color: "#c3ccd1" });
+  const size = 13, t = "within 5° of the equator: not defined", w = ink.measure(t, size) / 2; if (m[0] - w > 8 && m[0] + w < innerWidth - 8 && !walls.some((q) => m[0] + w > q[0] && m[0] - w < q[2] && m[1] + 10 > q[1] && m[1] - 10 < q[3])) ink.text(t, m[0], m[1], { size, align: "center", color: "#c3ccd1" });
 }
 // walls: boxes of text the figure's number must not touch; it is left out there, the bars remain.
 export function corona(core, ink, dt, wanted, walls = []) {

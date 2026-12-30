@@ -87,8 +87,8 @@ export class Column {
 // look: "above" is how a satellite sees it; whom: which of the three places is lit, one after the other.
 const calm = { wind: 0, oil: "light" }, blown = { wind: 8, oil: "light" }, fuel = { wind: 8, oil: "bunker" };
 export const BELOW = [
-  { id: "above", sec: 10, h: [0, 0], ...calm }, { id: "calm", sec: 11.5, h: [0, 72], ...calm }, { id: "blow", sec: 7, still: 2, h: [0, 72], ...blown }, { id: "two", sec: 9.6, h: [72, 72], ...blown },
-  { id: "why", sec: 9.8, h: [72, 72], ...blown }, { id: "fuel", sec: 9, still: 0.5, h: [0, 72], ...fuel }, { id: "whom", sec: 9.8, h: [72, 72], ...blown }, { id: "choose", sec: 10, h: [72, 72], ...blown },
+  { id: "above", sec: 8, h: [0, 0], ...calm }, { id: "calm", sec: 10.3, h: [0, 72], ...calm }, { id: "blow", sec: 7, still: 2, h: [0, 72], ...blown }, { id: "two", sec: 12.4, h: [72, 72], ...blown },
+  { id: "fuel", sec: 9.6, still: 0.5, h: [0, 72], ...fuel }, { id: "whom", sec: 9.1, h: [72, 72], ...blown }, { id: "choose", sec: 10, h: [72, 72], ...blown },
 ];
 export function pitchAt(id, since, sec) { return PITCH + (ABOVE - PITCH) * (id === "above" ? 1 - ease((since - sec + 2.8) / 2.8) : id === "two" ? ease((since - 1.2) / 2) * (1 - ease((since - sec + 2.6) / 2.4)) : 0); }
 export const WHOM = [["in the air", "who works beside it"], ["afloat", "birds, turtles, coasts"], ["mixed in", "eggs, larvae, the sea floor"]];
@@ -102,13 +102,12 @@ const total = (b) => b.reduce((a, x) => a + x.sec, 0), pc = (v) => Math.round(10
 export function saidBelow(b, d) {
   const [g, o] = TWO.map((k) => partsAt(d.ageing.oils[b.oil][k][b.wind], 72)), made = "Computed. How deep it hangs is drawn.";
   return {
-    above: ["What a satellite sees.", "A patch on the water: a thousand cubic metres of light oil, just run out. Each speck is one of them.", "Not the oil of 2010, but of its kind."],
-    calm: ["Cut the sea open.", "Three days without wind: part of it turns into vapour. The two blocks are two models that are used when real oil is loose. They nearly agree.", made],
+    above: ["What a satellite sees.", "A patch on the water: a thousand cubic metres of oil, a speck for each.", "Not the oil of 2010, but of its kind."],
+    calm: ["Cut the sea open.", "Three days without wind: part of it turns into vapour. The two blocks are two models used for real spills. They nearly agree.", made],
     blow: ["The same, with wind.", "A fresh breeze. Waves break the oil into drops and press them under.", made],
-    two: ["Now they part.", `From above, the second sea looks almost clean. ${pc(o.deep)} of 100 parts of its oil are in the water, where no satellite sees them.`, made],
-    why: ["Which of them is right?", "These runs cannot say. Same oil, same sea, same wind. They differ in how hard a breaking wave beats oil into the water.", made],
+    two: ["Now they part.", `From above, the second sea looks almost clean: ${pc(o.deep)} of 100 parts of its oil are in the water. The models differ in how hard a wave beats it in.`, "Computed. These runs cannot say which one is right."],
     fuel: ["Another oil, another answer.", `The fuel of big ships. Little of it turns into vapour. Afloat after three days: ${pc(g.top)} of 100 parts, or ${pc(o.top)}.`, made],
-    whom: ["Whom does it meet?", "In the air, those who work beside it. On the water, birds, turtles, coasts. Below, eggs, larvae, and what lives on the floor.", ""],
+    whom: ["Whom does it meet?", "In the air, those who work beside it. On the water, birds and turtles. Below, eggs, larvae, and the floor of the sea.", ""],
     choose: ["So one has to choose.", "In 2010 chemicals were poured on it to make it sink into the water. That spares birds and coasts, and burdens those below.", "Weighed case by case, says NOAA."],
   }[b.id];
 }
