@@ -170,10 +170,10 @@ export class World {
       g.fillStyle = been ? "rgba(255,255,255,0.5)" : `rgba(255,255,255,${0.65 + 0.35 * k})`; g.beginPath(); g.arc(p[0], p[1], been ? 2 : 2.8, 0, 7); g.fill(); if (!been) { g.strokeStyle = `rgba(255,255,255,${0.32 * (1 - k)})`; g.lineWidth = 1; g.beginPath(); g.arc(p[0], p[1], 4 + 7 * k, 0, 7); g.stroke(); }
       if (room) { free.push(box); m.b.style.setProperty("transform", `translate(${box[0].toFixed(1)}px, ${box[1].toFixed(1)}px)`); m.b.classList.toggle("been", !!been); }
     }
-    if (open && !follow && this.begun && !this.over && !core.still && this.idle > 3) this._comet(dt, ink); else this.comet = 0;
+    if (open && !follow && this.begun && !this.over && !core.still && this.idle > 3 && core.cam.dist > 0.8 * core.fitted) this._comet(dt, ink); else this.comet = 0;
   }
   _words(b) { return [this.quiet.box, this.on_, this.quiet.seed].some((e) => { const r = e.getBoundingClientRect(); return b[0] < r.right + 6 && b[2] > r.left - 6 && b[1] < r.bottom + 4 && b[3] > r.top - 4; }); }
-  // The guide: no arrow and no marker, but a run of light over the water towards where the story goes on, now and then, from the middle of the view.
+  // The guide: no arrow and no marker, but a run of light over the water towards where the story goes on, now and then, from the middle of the view. Only over the whole Earth: close by it would be a scratch on the water.
   _comet(dt, ink) {
     const go = this._to(), to = go && LANDMARKS.find((m) => m.go[0] === go.id && (!go.arg || m.go[1] === go.arg))?.at, { cam } = this.core; if (!to) return; const T = 7, L = 3.2; this.comet += dt; const t = this.comet % T; if (t < dt || !this.route) { const from = [cam.lat, cam.lon]; this.route = angleBetween(from, to) > 0.05 ? arc(from, to, 90) : null; } if (!this.route || t > L) return;
     const n = this.route.length / 2, x = (t / L) * 1.3, g = ink._on(); let was = null; g.lineCap = "round"; g.setLineDash([]); for (let i = 0; i < n; i++) { const s = i / (n - 1), a = s <= x ? Math.exp(-(x - s) * 7) * Math.min(1, s * 6) : 0, p = a > 0.02 ? this.core.locate(this.route[2 * i], this.route[2 * i + 1]) : null; if (p && was) { g.strokeStyle = `rgba(214,242,255,${(0.8 * a).toFixed(3)})`; g.lineWidth = 0.6 + 2 * a; g.beginPath(); g.moveTo(...was); g.lineTo(...p); g.stroke(); } was = p; }

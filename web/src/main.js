@@ -71,7 +71,7 @@ async function main() {
     body.classList.toggle("phone", phone); body.classList.toggle("land", land); body.classList.toggle("tall", phone && !land); body.classList.toggle("short", phone && h < 700); if (phone && !page.quiet?.on) body.style.setProperty("--top", `${Math.round(rect("head").bottom)}px`);
     let room, fill = 1, dial = null;
     if (page.quiet?.on) {        // the quiet page: the whole Earth and nothing beside it
-      const got = page.quiet.kept.length > 0, r = phone && !land ? Math.min(0.47 * w, 0.36 * h) : land ? 0.46 * h : Math.min((got ? 0.35 : 0.43) * h, 0.46 * w), x = land ? w - r - 24 : page.quiet.act && !phone ? Math.max(w / 2, Math.min(w * 0.6, w - 1.02 * r - 10)) : w / 2, y = (phone ? (land ? 0.48 : got ? 0.36 : 0.42) : got ? 0.385 : 0.46) * h; core.setRoom({ x: x - r, y: y - r, w: 2 * r, h: 2 * r }, { now });
+      const got = !page.quiet.shelf.hidden, r = phone && !land ? Math.min(0.47 * w, 0.36 * h) : land ? 0.46 * h : Math.min((got ? 0.35 : 0.43) * h, 0.46 * w), x = land ? w - r - 24 : page.quiet.act && !phone ? Math.max(w / 2, Math.min(w * 0.6, w - 1.02 * r - 10)) : w / 2, y = (phone ? (land ? 0.48 : got ? 0.36 : 0.42) : got ? 0.385 : 0.46) * h; core.setRoom({ x: x - r, y: y - r, w: 2 * r, h: 2 * r }, { now });
       dials.layout({ side: "bottom", centre: null, edge: 0, radius: 200, visible: false }); arcs.layout([0, h], 152, false); walls = []; right = w - 20; return;
     }
     // Where the answers would run into the key, the description gives way.

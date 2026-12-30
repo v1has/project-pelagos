@@ -18,8 +18,12 @@ export function saying(q) {
   return [way > 0 ? `The sea rises here by ${pace}: ${cm} cm from ${q.from} to ${q.to}.` : way < 0 ? `The sea falls here by ${pace}: ${cm} cm from ${q.from} to ${q.to}. Most likely the ground rises faster than the sea.` : `Since ${q.from} the sea has hardly changed here.`, way];
 }
 
+const FIRST = "A wave is gone in a day. This stays: how high the sea stands. Somewhere people begin to read it off a post, day after day.";
+export function warm() { return fetch("data/shores/gauges.json").then((r) => r.arrayBuffer()); }
+// Years in a second. Across the open ocean, where nobody reads, they go faster.
+export function pace(y) { const fast = (a, b) => clamp((y - a) / 4, 0, 1) * clamp((b - y) / 4, 0, 1); return ((TO - FROM) / SECONDS) * (1 + 0.9 * Math.max(fast(1909, 1932), fast(1957, 1974))); }
 // Where one looks from while the years go by, low over the Earth: [year, latitude, longitude, looking towards, lean, distance].
-const WAY = [[1850, 57, 17, -75, 56, 0.4], [1888, 57, 21, -88, 55, 0.46], [1909, 54, 12, -94, 52, 0.56], [1920, 46, -42, -95, 50, 0.85], [1934, 38, -76, -90, 58, 0.62], [1946, 42, -116, -60, 58, 0.62], [1956, 55, -140, -80, 54, 0.6], [1968, 41, 150, -120, 58, 0.6], [1988, 32, 132, -20, 60, 0.42], [2004, 16, 112, -10, 54, 0.7], [2024, 21, 127, 18, 56, 0.72]];
+const WAY = [[1850, 55, 8, -62, 52, 0.62], [1888, 57, 21, -88, 55, 0.46], [1909, 54, 12, -94, 52, 0.56], [1920, 46, -42, -95, 50, 0.85], [1934, 38, -76, -90, 58, 0.62], [1946, 42, -116, -60, 58, 0.62], [1956, 55, -140, -80, 54, 0.6], [1968, 41, 150, -120, 58, 0.6], [1988, 32, 132, -20, 60, 0.42], [2004, 16, 112, -10, 54, 0.7], [2024, 21, 127, 18, 56, 0.72], [2050, 27, 141, 4, 53, 0.95]];
 
 export class RisingStory {
   constructor(quiet) { Object.assign(this, { quiet, core: quiet.core, on: false, phase: "", year: FROM, night: 0 }); }
@@ -28,10 +32,10 @@ export class RisingStory {
   say(...a) { this.quiet.say(...a); }
 
   async open() {
-    const { core } = this; this.on = true; this.phase = "coming"; this.hands = core.cam.hands; this.say("The sea itself.", "A wave is gone in a day. This stays: the level it stands at."); core.setPlaying(false); core.setScene({}, { fresh: true }); this.lights = new Lights(core.gl); this.lights.load(); this._fly(FROM, 2.6); const begun = performance.now();
+    const { core } = this; this.on = true; this.phase = "coming"; this.hands = core.cam.hands; this.say("1850", FIRST); core.setPlaying(false); core.setScene({}, { fresh: true }); this.lights = new Lights(core.gl); this.lights.load(); this._fly(FROM, 2.6); const begun = performance.now();
     try { const d = readGauges(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(await fetchLimited("data/shores/gauges.json", 5e5)))); if (!this.on) return false; this.d = d; this.pillars = new Pillars(core.gl, d.map((q) => ({ at: q.at, from: q.from, to: q.to, rate: q.mm }))); }
     catch (e) { console.warn(e); this.phase = "broken"; this.say("The gauges did not come.", "The records could not be loaded."); this.quiet.world.ready(4); return false; }
-    core.setGuest({ tap: (ll, x, y) => this.press(ll, x, y), frame: (dt) => this.step(dt), draw: (view, scale, px) => this.draw(view, px) }); const wait = 2600 - (performance.now() - begun); if (wait > 0 && !core.still) await new Promise((ok) => setTimeout(ok, wait)); await this.quiet.read(); if (this.on) this.years(); return true;
+    core.setGuest({ tap: (ll, x, y) => this.press(ll, x, y), frame: (dt) => this.step(dt), draw: (view, scale, px) => this.draw(view, px) }); const wait = 2600 - (performance.now() - begun); if (wait > 0 && !core.still) await new Promise((ok) => setTimeout(ok, wait)); if (this.on) this.years(); return true;
   }
   close() { this.on = false; this.core.untilt(); this.pillars?.dispose(); this.lights?.dispose(); this.pillars = null; if (this.core.guest) this.core.setGuest(null); }
   _view(y) { let i = 1; while (i < WAY.length - 1 && WAY[i][0] < y) i++; const a = WAY[i - 1], b = WAY[i], x = clamp((y - a[0]) / (b[0] - a[0]), 0, 1), e = 0.5 * x + 0.5 * x * x * (3 - 2 * x), at = a.map((v, k) => v + (k === 2 || k === 3 ? ((b[k] - v + 540) % 360) - 180 : b[k] - v) * e); return [at[1], at[2], at[3], at[4], at[5] * (innerWidth < innerHeight ? 1.45 : 1)]; }
@@ -41,14 +45,14 @@ export class RisingStory {
   seek(x) { if (!this.d) return; this.quiet.world.wait = null; this.years(FROM + clamp(x, 0, 0.98) * (TO - FROM)); }
 
   // The first gauges stood in the Baltic; from there the view goes west as they are joined by others.
-  years(from = FROM) { Object.assign(this, { phase: "years", year: from }); this.quiet.anchor = null; this.pillars.choose(-1); if (!this.core.tilt) this._fly(from, 1.6); }
+  years(from = FROM) { Object.assign(this, { phase: "years", year: from, after: 0 }); this.quiet.anchor = null; this.pillars.choose(-1); if (!this.core.tilt) this._fly(from, 1.6); }
   step(dt) {
-    if (!this.on) return; this.night = Math.min(1, this.night + dt * 0.7); if (["years", "all"].includes(this.phase) && this.core.tilt?.x > 0.9) this.quiet.glide(this._view(this.year), dt); if (this.phase !== "years" || this.quiet.paused || !(this.core.tilt?.x > 0.9 || this.core.still || this.core.cam.hands !== this.hands)) return; this.year = Math.min(TO, this.year + (dt * (TO - FROM)) / (this.core.still ? 1 : SECONDS)); const y = Math.floor(this.year), n = this.d.filter((q) => q.from <= y).length;
-    this.quiet.clock(`${y}`, y < 1894 ? "Somewhere people begin to read, day after day, how high the sea stands at a post." : y < 1940 ? "A pillar grows as the sea rises at that place." : y < 1984 ? "Where the ground itself rises, freed of old ice, the sea falls: those go down." : "More and more people read, on every coast.", [], `${n} gauge${n === 1 ? "" : "s"}`); if (this.year >= TO) this.all();
+    if (!this.on) return; this.night = Math.min(1, this.night + dt * 0.7); if (["years", "all"].includes(this.phase) && this.core.tilt?.x > 0.9) { if (this.phase === "all" && !this.quiet.paused && !this.core.still) this.after = Math.min(26, (this.after || 0) + 1.6 * dt); this.quiet.glide(this._view(this.year + (this.phase === "all" ? this.after : 0)), dt); } if (this.phase !== "years" || this.quiet.paused || !(this.core.tilt?.x > 0.9 || this.core.still || this.core.cam.hands !== this.hands)) return; this.year = Math.min(TO, this.year + dt * (this.core.still ? TO - FROM : pace(this.year))); const y = Math.floor(this.year), n = this.d.filter((q) => q.from <= y).length;
+    this.quiet.clock(`${y}`, y < 1894 ? FIRST : y < 1940 ? "A pillar grows as the sea rises at that place." : y < 1984 ? "Where the ground itself rises, freed of old ice, the sea falls: those go down." : "More and more people read, on every coast.", [], `${n} gauge${n === 1 ? "" : "s"}`); if (this.year >= TO) this.all();
   }
   all() {
     this.phase = "all"; this.quiet.anchor = null; this.pillars.choose(-1); const up = this.d.filter((q) => q.mm > 0).length, n = this.d.length; this.quiet.world.ready(13);
-    this.say("It is coming up.", `At ${up} of ${n} gauges the sea has risen, typically by a hand's length in a lifetime. We have warmed the Earth: its water takes more room, and its ice runs off the land. What does that do to a city?`, [["stand in a street", () => this.towns()]], "Pillars: straight lines through the records, some 3 000 000 times too tall. Press one.");
+    this.say("It is coming up.", `At ${up} of ${n} gauges the sea has risen, typically by a hand's length in a lifetime. We have warmed the Earth: its water takes more room, its ice runs off the land.`, [["stand in a street", () => this.towns()]], "Straight lines through the records, some 3 000 000 times too tall. Press one.");
   }
   towns() { const { core } = this; this.phase = "towns"; this.quiet.anchor = null; core.untilt(); this.quiet.world.ready(25); this.say("Five streets.", "Choose one, and pull the sea up there.", [...TOWNS.map((t) => [t.name, () => this.go(t)]), ["all gauges", () => { this._fly(TO, 2); this.all(); }]]); core.flyTo(30, -108, 1 + (core.fitted - 1) * (core.mobile ? 1 : 0.86), core.still ? 0.01 : 2); }
   go(t) { this.phase = "going"; this.quiet.toTown(t); }

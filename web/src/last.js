@@ -18,7 +18,7 @@ export const LONG = BEATS.reduce((a, b) => a + b.sec, 0), begins = (id) => { let
 export function at(s) { let from = 0; for (const b of BEATS) { if (s < from + b.sec || b === BEATS.at(-1)) return { b, since: s - from, x: clamp((s - from) / b.sec, 0, 1) }; from += b.sec; } }
 export const HALLEY = [-75.6, -26.2], SQUARE = { at: [4, -134], km: 62 };      // 3 823 square kilometres are a square of 62 by 62
 // [second, latitude, longitude, distance as a share of the whole Earth]. It turns the way it does: what is in the west comes into view.
-const VIEW = [[0, 16, 82, 1.12], [10, 6, 58, 1.12], [13, -20, 42, 1], [20.5, -18, 32, 1], [33.5, 8, 2, 1], [44, 18, -28, 1], [58, 16, -112, 1], [72, 6, -146, 1], [77, -66, -120, 0.96], [87, -72, -84, 0.92]];
+const VIEW = [[0, 16, 82, 1.12], [10, 6, 58, 1.12], [13, -20, 42, 1], [20.5, -18, 32, 1], [33.5, 8, 2, 1], [44, 18, -28, 1], [58, 16, -112, 1], [66, 6, -140, 1], [71.5, -62, -112, 0.96], [87, -72, -84, 0.92]];
 export function viewAt(s) { let i = 1; while (i < VIEW.length - 1 && VIEW[i][0] < s) i++; const a = VIEW[i - 1], b = VIEW[i], x = clamp((s - a[0]) / (b[0] - a[0]), 0, 1); return a.slice(1).map((v, k) => v + (b[k + 1] - v) * x); }
 // Under a satellite that measures the height of the sea (Jason and its followers: 66 degrees, once round in 112 minutes): where it is after so many minutes.
 export function track(min, lon0 = 12) { const u = (2 * Math.PI * min) / 112.4, i = 66 * D; return [Math.asin(Math.sin(i) * Math.sin(u)) / D, ((((lon0 + Math.atan2(Math.cos(i) * Math.sin(u), Math.cos(u)) / D - min / 4) + 540) % 360) + 360) % 360 - 180]; }

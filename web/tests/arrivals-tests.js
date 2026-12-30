@@ -1,6 +1,6 @@
 // What reaches a shore: the wave's solver against theory, the records as they are read, and the words that are made of them.
 import { Wave } from "../src/wave.js";
-import { readWave, lifter, ring, spell } from "../src/tsunami.js";
+import { readWave, lifter, ring, spell, LIFTED } from "../src/tsunami.js";
 import { readLife, readPast, area, touched, named, called } from "../src/gulf.js";
 import { readGauges, saying, TOWNS } from "../src/rising.js";
 import { ASHORE } from "../src/drift-engine.js";
@@ -31,6 +31,7 @@ export function registerArrivalsTests(test, { assert, close }) {
     assert(d.buoys.length === 33 && d.stats["buoys used"] === 33 && d.stats.W1 && d.stats.W3 && d.stats.W2 === false, "what the tests said"); assert(Math.max(...d.coast.map((c) => c[2])) < 41, "higher than anybody measured");
     refuses(readWave, d, [(x) => x.lift.values.pop(), (x) => (x.buoys[0].at[0] = 95), (x) => (x.coast[0][2] = 1000), (x) => (x.version = 2)]);
   });
+  test("wave: the lift is as high as the words say", async () => { const { lift } = readWave(await json("wave")); assert(LIFTED === "nine" && Math.round(Math.max(...lift.values) * lift.scale) === 9, `${Math.max(...lift.values) * lift.scale}`); });
   test("wave: rings and hours", () => { for (const p of ring([38, 142], 5000)) close(angleBetween(p, [38, 142]) * 6371.0088, 5000, 1, "distance"); assert(spell(36) === "36 minutes" && spell(81) === "1 h 21 min" && spell(600) === "10 h", "words"); });
 
   test("oil: the records of 2010 are whole, and nobody is called what they are not", async () => {

@@ -4,7 +4,7 @@
 //
 // Two textures take turns: (height, highest so far, hour of arrival, water?) and (flow east, flow north).
 import { HEADER, QUAD_VS } from "./shaders.js";
-import { program, floatTexture } from "./gl.js";
+import { program, programLater, floatTexture } from "./gl.js";
 
 const G = 9.81, R = 6.371e6, SPIN = 7.292e-5, D = Math.PI / 180, SHALLOW = 10, ROWS = 4096;
 export const SOUTH = -75, NORTH = 66;      // beyond it the cells grow too narrow for the step in time; the waves of the Pacific do not need it
@@ -63,6 +63,9 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 // Water that stands higher than at rest, and lower. The slope that faces the light takes on their hue too (tint), so that it does not turn grey.
 const UP = [1.0, 0.86, 0.56], DOWN = [0.12, 0.44, 0.94];
 
+// What the card has to translate, asked for ahead of time: it does so beside the page, and the wave then begins without a halt.
+let ahead = null;
+export function prepare(gl) { ahead ||= [FLOW, RISE, GAUGE, DRAW].map((f) => programLater(gl, QUAD_VS, f)); }
 export class Wave {
   // ground: a layer of layers.js {d, grid, scales}: elevation first. factor: cells of the page's grid in one cell here (1 is 0.2 degrees).
   constructor(gl, ground, { factor = 1, dt = 0 } = {}) {
@@ -77,7 +80,7 @@ export class Wave {
       for (let c = 0; c < n; c++) { const i = r * n + c, a = h[i], e = h[r * n + ((c + 1) % n)], u = r < rows - 1 ? h[i + n] : 0; H.set([a && e ? (G * T * (a + e)) / 2 / dx : 0, a && u ? (G * T * (a + u)) / 2 / dy : 0, a ? 1 : 0, (2 * SPIN * Math.sin(la) * T) / 4], 4 * i); }
     }
     this.H = floatTexture(gl, n, rows, H); this.row = floatTexture(gl, rows, 1, row); this.Z = [0, 1].map(() => floatTexture(gl, n, rows)); this.F = [0, 1].map(() => floatTexture(gl, n, rows)); this.i = this.j = 0;
-    this.fbo = gl.createFramebuffer(); this.vao = gl.createVertexArray(); this.flow = program(gl, QUAD_VS, FLOW); this.rise = program(gl, QUAD_VS, RISE); this.gauge = program(gl, QUAD_VS, GAUGE); this.paint = program(gl, QUAD_VS, DRAW); this.ok = this._works();
+    this.fbo = gl.createFramebuffer(); this.vao = gl.createVertexArray(); [this.flow, this.rise, this.gauge, this.paint] = [FLOW, RISE, GAUGE, DRAW].map((f, i) => ahead?.[i]() || program(gl, QUAD_VS, f)); ahead = null; this.ok = this._works();
   }
   _works() { const { gl } = this; this._to(this.Z[0]); const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; gl.bindFramebuffer(gl.FRAMEBUFFER, null); return ok; }
   _to(tex, w = this.n, h = this.rows) { const { gl } = this; gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0); gl.viewport(0, 0, w, h); }

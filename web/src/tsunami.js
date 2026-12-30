@@ -1,5 +1,5 @@
-// The wave of 11 March 2011, told on the quiet Earth. First one says where it will be after ten hours; then the floor of the sea moves and
-// the wave runs, computed here while one looks (wave.js). White is what buoys, gauges and people on the coast recorded (web/data/shores/
+// The wave of 11 March 2011, told on the quiet Earth. The floor of the sea moves as soon as one is there, and
+// the wave runs; while it does one may say where it will be after ten hours. It is computed here while one looks (wave.js). White is what buoys, gauges and people on the coast recorded (web/data/shores/
 // wave.json); the moving picture is computed and has not seen them. Afterwards one may ask any place, look at the floor that steered it, and
 // let the same jolt happen elsewhere, in magenta: that did not happen.
 //
@@ -9,7 +9,7 @@ import { el } from "./ui.js";
 import { km } from "./parts.js";
 import { angleBetween, latLonToXyz, xyzToLatLon, EARTH_RADIUS_M } from "./geo.js";
 import { fetchLimited } from "./chunk.js";
-import { Wave } from "./wave.js";
+import { Wave, prepare } from "./wave.js";
 
 const R_KM = EARTH_RADIUS_M / 1000, D = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), EPI = [38.3, 142.4], MINE = "#f2559b", SEEN = "#fff", MODEL = "#4fe0d2";
 const HOURS = 24, ASKED = 10, num = (x, lo, hi) => typeof x === "number" && Number.isFinite(x) && x >= lo && x <= hi, txt = (x, n) => typeof x === "string" && x.length <= n;
@@ -38,31 +38,30 @@ const between = (a, b, f) => { const p = latLonToXyz(...a), q = latLonToXyz(...b
 // Where the view is while the wave of 2011 runs: hour, place, distance of the eye in whole-Earth views (1 is the whole Earth).
 const WAY = [[0, 38, 144, 0.36], [0.7, 38, 146, 0.42], [2, 36, 156, 0.75], [4.5, 30, 172, 1], [9, 22, -165, 1], [14, 5, -140, 1], [21, -14, -112, 1], [24, 0, -150, 1]];
 
+export function warm(core) { prepare(core.gl); return Promise.all([fetch("data/shores/wave.json").then((r) => r.arrayBuffer()), core.loadLayers(["ground"])]); }
+export const LIFTED = "nine";       // metres at the most, rounded (web/tests/arrivals-tests.js)
 export class WaveStory {
   constructor(quiet) { Object.assign(this, { quiet, core: quiet.core, on: false, phase: "", t: 0, show: 0, peak: 0, floor: 0, guess: null, done: new Set(), pulses: [], jolt: null, told: 0, lag: 0 }); this.cv = el("canvas", { class: "trace", width: "640", height: "210", role: "img" }); }
   name = "wave";
-  get credit() { return ["coming", "guess", "ready"].includes(this.phase) ? "The sea floor: ETOPO 2022 (NOAA). The earthquake: USGS." : this.jolt ? "Computed here. A thought experiment." : this.core.mobile ? "White: measured (NOAA). The wave: computed here from the earthquake (USGS). Open ocean only, not a warning." : "White: buoys, tide gauges and people, collected by NOAA. The moving wave: computed here from the earthquake (USGS), open ocean only, not a warning."; }
+  get credit() { return this.jolt ? "Computed here. A thought experiment." : this.core.mobile ? "White: measured (NOAA). The wave: computed here from the earthquake (USGS). Open ocean only, not a warning." : "White: buoys, tide gauges and people, collected by NOAA. The moving wave: computed here from the earthquake (USGS), open ocean only, not a warning."; }
   say(...a) { this.quiet.say(...a); }
 
   async open() {
-    const { core } = this; this.on = true; this.phase = "coming"; core.setScene({}, { fresh: true }); this.say("The sea can also strike.", "Not all of it is our doing. Once in a while the floor moves."); core.flyTo(25, 172, core.fitted, core.still ? 0.01 : 2.4);
+    const { core } = this; this.on = true; this.phase = "coming"; core.setScene({}, { fresh: true }); const begun = performance.now(); this.say("Not all of it is our doing.", `11 March 2011, 14:46 in Japan: the floor of the sea jumps up, by as much as ${LIFTED} metres.`); core.flyTo(...this._view(0), core.still ? 0.01 : 2.4); this.hands = core.cam.hands;
     try {
-      const [d] = await Promise.all([fetchLimited("data/shores/wave.json", 2e6).then((b) => readWave(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(b)))), core.loadLayers(["ground"])]); if (!this.on) return false; const g = core.layers?.get("ground"); if (!g) throw new Error("no sea floor"); core.melt(1.2); core.setScene({ surface: "floor" }, { fresh: true });      // it is the floor that will move: there it is, with its trenches
+      const [d] = await Promise.all([fetchLimited("data/shores/wave.json", 2e6).then((b) => readWave(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(b)))), core.loadLayers(["ground"])]); if (!this.on) return false; const g = core.layers?.get("ground"); if (!g) throw new Error("no sea floor");
       this.d = d; this.wave = new Wave(core.gl, g, { factor: g.grid.dlon > 0.5 || !core.mobile ? 1 : 2 }); if (!this.wave.ok) throw new Error("this graphics card cannot hold the sea");
     } catch (e) { console.warn(e); this.say("It cannot be shown here.", "The sea floor or the records could not be loaded.", []); this.phase = "broken"; this.quiet.world.ready(8); return false; }
     this.coast = this.d.coast.map((c) => ({ at: [c[0], c[1]], h: c[2], came: c[3], name: c[4], land: c[5] })); this.buoys = this.d.buoys; this.wave.watch(this.buoys.map((b) => b.at), 2);
-    core.setGuest({ tap: (ll, x, y) => this.press(ll, x, y), draw: (view) => this.draw(view), frame: (dt) => this.step(dt) }); await this.quiet.read(); if (!this.on) return false; if (this.phase === "coming") this.ask(); return true;
+    core.setGuest({ tap: (ll, x, y) => this.press(ll, x, y), draw: (view) => this.draw(view), frame: (dt) => this.step(dt) }); const wait = 1700 - (performance.now() - begun); if (wait > 0 && !core.still) await new Promise((ok) => setTimeout(ok, wait)); if (!this.on) return false; if (this.phase === "coming") { this.jolt = this.guess = null; this._start(lifter(this.d.lift), EPI, false); } return true;
   }
   close() { const { core } = this; this.on = false; if (this.wave) { this.wave.dispose(); this.wave = null; } if (core.guest) core.setGuest(null); this.floor = 0; }
 
-  // ---------------------------------------------------------------- the question
-  ask() {
-    this.phase = "guess"; this.guess = null; this.quiet.anchor = { at: EPI, rad: 26 };
-    this.say("11 March 2011, 14:46 in Japan.", `Off this coast the floor of the sea jumps up, by as much as ${Math.round(Math.max(...this.d.lift.values) * this.d.lift.scale)} metres, and lifts the water with it. How far will the wave be ten hours later? Put a finger there.`); this.quiet.world.ready(13, () => this.go(), "let the water go");
-  }
+  // ---------------------------------------------------------------- the question, while it runs
+  get open_() { return !this.jolt && ["lifting", "running"].includes(this.phase) && this.t < 8; }
   press(ll) {
     if (!ll) return false; const { core } = this;
-    if (this.phase === "guess" || this.phase === "ready") { const far = R_KM * angleBetween(EPI, ll); if (far < 200) return true; this.guess = { at: ll, far }; this.phase = "ready"; this.say(`${km(far)} in ten hours.`, far / ASKED > 1100 ? "That is faster than sound." : far / ASKED > 700 ? "That is an airliner." : far / ASKED > 200 ? "That is faster than any train." : far / ASKED > 60 ? "That is a car on a motorway." : "That is slower than a car.", []); this.quiet.world.ready(4, () => this.go(), "let the water go"); return true; }
+    if (this.open_) { const far = R_KM * angleBetween(EPI, ll); if (far < 200) return true; this.guess = { at: ll, far }; this.held = performance.now() + 4200; this.say(`${km(far)} in ten hours.`, far / ASKED > 1100 ? "That is faster than sound." : far / ASKED > 700 ? "That is an airliner." : far / ASKED > 200 ? "That is faster than any train." : far / ASKED > 60 ? "That is a car on a motorway." : "That is slower than a car.", []); return true; }
     if (this.phase === "elsewhere") { if (!core.onLand(...ll) && this.wave.depth(...ll) > 0) this.shake(ll); else this.say("That is land, or too shallow.", "Press the open sea."); return true; }
     if (this.phase === "after" || this.phase === "asked") { this.inquire(ll); return true; } return false;
   }
@@ -70,10 +69,11 @@ export class WaveStory {
   // ---------------------------------------------------------------- the wave runs
   go() {
     this.quiet.world.wait = null; const L = lifter(this.d.lift); this.jolt = null; this._start(L, EPI); this.quiet.anchor = null; this.say("The floor moves.", "It lifts the sea above it, all of it at once, from the bottom to the top."); }
-  _start(L, from) {
-    this.core.melt(1.2); this.core.setScene({}, { fresh: true });
-    this.wave.lift(L.up, L.box, L.step); Object.assign(this, { from, phase: "lifting", t: 0, wait: 0, show: 0, peak: 0, floor: 0, lag: 0, told: 0, pulses: [], heard: [], stopped: false, field: null }); this.done.clear(); this.hands = this.core.cam.hands;
-    const w = this._view(0); this.core.flyTo(...w, this.core.still ? 0.01 : 2.2);
+  // fresh: not the first time, the view has to come back.
+  _start(L, from, fresh = true) {
+    if (fresh) { this.core.melt(1.2); this.core.setScene({}, { fresh: true }); }
+    this.wave.lift(L.up, L.box, L.step); Object.assign(this, { from, phase: "lifting", t: 0, wait: 0, show: 0, peak: 0, floor: 0, lag: 0, told: 0, pulses: [], heard: [], stopped: false, field: null, line: -1, held: 0 }); this.done.clear(); this.hands = this.core.cam.hands;
+    if (fresh) this.core.flyTo(...this._view(0), this.core.still ? 0.01 : 2.2);
   }
   _view(t) {
     const { cam, fitted } = this.core; let p;
@@ -85,7 +85,7 @@ export class WaveStory {
   step(dt) {
     const { core, wave } = this; if (!wave || !this.on || this.quiet.paused) return; const { cam } = core, ease = (v, to, k) => (core.still ? to : v + (to - v) * (1 - Math.exp(-dt * k)));
     this.peak = ease(this.peak, ["after", "asked", "elsewhere"].includes(this.phase) ? 1 : 0, 1.6); this.floorShown = ease(this.floorShown || 0, this.floor, 6);
-    if (this.phase === "lifting") { this.wait += dt; this.show = clamp((this.wait - (core.still ? 0 : 1.6)) / 1.4, 0, 1); if (this.wait > (core.still ? 0.3 : 6.6)) this.phase = "running"; return; }
+    if (this.phase === "lifting") { this.wait += dt; this.show = clamp((this.wait - (core.still ? 0 : 0.5)) / 1.1, 0, 1); if (this.wait > (core.still ? 0.3 : 2.2)) this.phase = "running"; return; }
     if (this.phase !== "running") return; this.show = 1;
     // A slow card gets a slower wave, not a broken one: never more than a fair share of a frame.
     this.lag = clamp(this.lag + (dt * this.pace() * 3600) / wave.dt, 0, dt > 0.05 ? 6 : 14); const n = Math.floor(this.lag); this.lag -= n; if (n) wave.run(n); wave.collect(); const was = this.t; this.t = wave.t / 3600;
@@ -95,11 +95,14 @@ export class WaveStory {
     if (!this.jolt && this.guess && was < ASKED && this.t >= ASKED) { this._judge(); return; } if (this.t >= HOURS) { this._end(); return; } this._words();
   }
   _words() {
-    if (this.t < this.told) return; this.told = this.t + (this.t < 2 ? 0.05 : 0.12); const { quiet } = this, clock = spell(60 * this.t);
-    if (this.jolt) { quiet.clock(clock, "The same jolt, here. It did not happen.", [], "A thought experiment."); return; }
-    const felt = this.buoys.filter((b) => b.came / 60 <= this.t).length;
-    const text = this.t < 0.42 ? "In water four kilometres deep it runs like an airliner, and out there it is lower than a door." : this.t < 2.4 ? `It has reached Japan. Where people later measured how high the water had climbed, it was up to ${Math.round(Math.max(...this.coast.map((c) => c.h)))} metres. About 18 400 people died or were never found.` : this.t < ASKED ? "It runs on across the open sea. Where it comes into a harbour, a number says by how much the gauge there rose." : "It crosses the whole ocean. Chile, on the other side, feels it after almost a day.";
-    quiet.clock(clock, text, [], this.t < 1.6 ? "" : `${felt} of ${this.buoys.length} buoys at the bottom of the sea have felt it.`);
+    if (this.t < this.told || performance.now() < this.held) return; this.told = this.t + (this.t < 2 ? 0.05 : 0.12); const { quiet } = this, clock = spell(60 * this.t), read = quiet.left() <= 0 || this.core.still; if (this.line < 0 && !read) return;
+    if (this.jolt) { this.line = 0; quiet.clock(clock, "The same jolt, here. It did not happen.", [], "A thought experiment."); return; }
+    // One line after the other, each until it has been read: the wave does not wait for them, and none is left out.
+    const lines = [[0.42, `It has reached Japan. The highest mark that people later measured was ${Math.round(Math.max(...this.coast.map((c) => c.h)))} metres up. About 18 400 people died or were never found.`],
+      [1.7, this.guess ? "The ring is where you expect it after ten hours." : "How far will it be after ten hours? Put a finger there."],      // the whole ocean is in sight by then
+      [2.4, "Where it comes into a harbour, a number says by how much the gauge there rose."], [4, "Far out it is lower than a door, and as fast as an airliner."], [ASKED, "Chile, on the other side of the ocean, feels it after almost a day."]];
+    const next = lines[this.line + 1]; if (read && next && this.t >= next[0]) this.line++; if (this.line < 0) return; const text = lines[this.line][1], felt = this.buoys.filter((b) => b.came / 60 <= this.t).length;
+    quiet.clock(clock, text, [], this.line < 2 ? "" : `${felt} of ${this.buoys.length} buoys at the bottom of the sea have felt it.`);
   }
   // Ten hours: the ring of the guess against the front, looked for in the direction of the finger.
   _judge() {
@@ -109,23 +112,31 @@ export class WaveStory {
     this.say(k > 0.88 && k < 1.14 ? "You have a feeling for this." : `${km(best)}.`, `${k > 0.88 && k < 1.14 ? `${km(best)} in ten hours.` : k > 1 ? `Your ring is at ${km(g)}. The wave is ${k > 1.6 ? `${k.toFixed(1)} times as far` : "further"}.` : `Your ring is at ${km(g)}. The wave is not there yet.`} ${v} km in an hour, because the ocean is deep: the deeper the water, the faster the wave.`, []); this.quiet.world.ready(8, () => { this.phase = "running"; this.told = 0; }, "go on");
   }
   _end() {
-    this.phase = "after"; this.quiet.world.ready(17); this.quiet.anchor = null; this.wave.collect(true); this.field = this.wave.read(); const { cam } = this.core; if (cam.hands === this.hands) this.core.flyTo(...(this.jolt ? [this.jolt[0] * 0.4, this.jolt[1], this.core.fitted] : [12, 178, this.core.fitted]), this.core.still ? 0.01 : 2.2);
+    this.phase = "after"; this._floor(0); this.quiet.anchor = null; this.wave.collect(true); this.field = this.wave.read(); const { cam } = this.core; if (cam.hands === this.hands) this.core.flyTo(...(this.jolt ? [this.jolt[0] * 0.4, this.jolt[1], this.core.fitted] : [12, 178, this.core.fitted]), this.core.still ? 0.01 : 2.2);
     const s = this.d.stats, hold = (this.hold ||= this._holder());
     if (this.jolt) this.say("It would have come this way.", "Bright: where the wave was highest. Press the sea to ask when it would have come and how high it would have been.", [hold, ["shake another place", () => this.elsewhere()], ["back to 2011", () => this.back()]], "A thought experiment. The same jolt as in 2011, moved here. Nothing is said about coasts.");
-    else this.say("It did not go everywhere alike.", "Bright: where the wave was highest, all day long. What drew these beams? Press a white mark to see what a buoy felt.", [hold, ["shake the floor somewhere else", () => this.elsewhere()]], `Computed without having seen a buoy. At ${s["buoys used"]} buoys its height is off by a factor of ${s["W1 median factor"].toFixed(1)} at the median, its hour by ${s["W3 median error of time, %"].toFixed(1)}%. A plain ring that was fitted to the buoys does about as well on height (${s["ring, median factor"].toFixed(1)}): the beams follow from the sea floor, and the buoys are too few to prove them.`);
+    else this.say("It did not go everywhere alike.", "Bright: where the wave was highest, all day long. What drew these beams?", [hold, ["shake the floor somewhere else", () => this.elsewhere()]], "Press a white mark to see what a buoy felt.");
+    if (this.jolt) this.quiet.world.ready(17); else this.quiet.world.ready(7, () => this._beams(), "what drew them?");
   }
+  // The answer, by itself: the floor comes up under the beams.
+  _beams() {
+    const s = this.d.stats, { cam } = this.core; this._floor(0.55); this.quiet.world.ready(12); if (cam.hands === this.hands && !this.core.still) this.core.flyTo(8, -166, this.core.fitted, 9);
+    this.say("The floor of the sea.", "Ridges and shallows slow the wave on one side and bend it, as a lens bends light. The beams follow them.", [["shake the floor somewhere else", () => this.elsewhere()]], `Computed. At ${s["buoys used"]} buoys its height is off by a factor of ${s["W1 median factor"].toFixed(1)}, typically. A plain ring fitted to them does about as well (${s["ring, median factor"].toFixed(1)}): too few buoys to prove the beams.`);
+  }
+  // How much of the floor shows: all of it under the hand, half of it while it is told.
+  _floor(v) { if (this.floor === v) return; const was = this.floor > 0; this.floor = v; if (was !== v > 0) { this.core.melt(1); this.core.setScene(v ? { surface: "floor" } : {}, { fresh: true }); } }
   // As long as the hand is on it, the floor of the sea shows through.
   _holder() {
-    const { core } = this, b = el("button", { class: "hold" }, "look at the floor"), set = (v) => { if (this.floor === v) return; this.floor = v; b.classList.toggle("on", !!v); b.setAttribute("aria-pressed", `${!!v}`); core.setScene(v ? { surface: "floor" } : {}, { fresh: true }); this.quiet.whisper(v ? "Ridges and shallows slow the wave on one side and bend it, as a lens bends light. The beams follow them." : ""); };
+    const b = el("button", { class: "hold" }, "look at the floor"), set = (v) => { if (this.floor === v || (!v && this.floor < 1)) return; this._floor(v); b.classList.toggle("on", !!v); b.setAttribute("aria-pressed", `${!!v}`); this.quiet.whisper(v ? "Ridges and shallows slow the wave on one side and bend it, as a lens bends light. The beams follow them." : ""); };
     b.addEventListener("pointerdown", (e) => { try { b.setPointerCapture(e.pointerId); } catch { /* synthetic */ } set(1); }); for (const n of ["pointerup", "pointercancel", "lostpointercapture", "blur"]) b.addEventListener(n, () => set(0)); b.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); e.stopPropagation(); if (!e.repeat) set(1); } }); b.addEventListener("keyup", () => set(0)); b.addEventListener("contextmenu", (e) => e.preventDefault()); return b;
   }
 
   // ---------------------------------------------------------------- questions afterwards
-  elsewhere() { this.phase = "elsewhere"; this.quiet.anchor = null; this.say("Where else?", "Press the sea, and the floor jumps there just as it did off Japan.", this.jolt ? [] : [["back to 2011", () => this._end()]], "A thought experiment: whether the floor can do that there is another question. It does where one plate dives under another."); this.quiet.world.ready(24); }
+  elsewhere() { this._floor(0); this.phase = "elsewhere"; this.quiet.anchor = null; this.say("Where else?", "Press the sea, and the floor jumps there just as it did off Japan.", this.jolt ? [] : [["back to 2011", () => this._end()]], "A thought experiment: whether the floor can do that there is another question. It does where one plate dives under another."); this.quiet.world.ready(24); }
   shake(ll) { this.quiet.world.wait = null; this.jolt = ll; this.guess = null; this.quiet.anchor = null; const L = lifter(this.d.lift, ll); this._start(L, ll); this.say("What if it were here?", "The floor moves.", [], "A thought experiment."); }
   back() { this.jolt = null; this.guess = null; this.go(); }
   inquire(ll) {
-    const near = this.jolt ? null : this.buoys.map((b, i) => [this.core.kmBetween(b.at, ll), b, i]).sort((a, b) => a[0] - b[0])[0], reach = clamp(260 * (this.core.cam.dist - 1), 60, 420); this.phase = "asked"; this.quiet.world.ready(15); const more = [["the whole wave", () => this._end()]];
+    const near = this.jolt ? null : this.buoys.map((b, i) => [this.core.kmBetween(b.at, ll), b, i]).sort((a, b) => a[0] - b[0])[0], reach = clamp(260 * (this.core.cam.dist - 1), 60, 420); this.phase = "asked"; this._floor(0); this.quiet.world.ready(15); const more = [["the whole wave", () => this._end()]];
     if (near && near[0] < reach) { const [, b, i] = near; this.quiet.anchor = { at: b.at, rad: 14 }; this.trace(b, this.wave.probes[i].h); this.say(`A buoy, ${km(R_KM * angleBetween(EPI, b.at))} away.`, `It lies ${(b.depth / 1000).toFixed(1)} km down and felt the crest after ${spell(b.came)}: ${tall(b.crest / 100)} of extra water on top of it. Computed: ${tall(b.computed / 100)}.`, [this.cv, ...more], "White: what it recorded. Green: computed from the earthquake alone."); return; }
     const w = this.wave, r = Math.round((ll[0] - w.lat0) / w.step), c = ((Math.round((ll[1] - w.lon0) / w.step) % w.n) + w.n) % w.n, q = r >= 0 && r < w.rows ? this.field.subarray(4 * (r * w.n + c), 4 * (r * w.n + c) + 4) : null; this.quiet.anchor = { at: ll, rad: 14 };
     if (!q || q[3] < 0.5) { const p = this.jolt ? null : this.coast.map((k) => [this.core.kmBetween(k.at, ll), k]).filter((k) => k[0] < reach).sort((a, b) => b[1].h - a[1].h)[0]?.[1]; if (p) this.say(`${p.name}, ${p.land}.`, `The water came up ${tall(p.h)} here${p.came !== null ? `, ${spell(p.came)} after the earthquake` : ""}. Somebody measured that.`, more); else this.say("No water here.", "This wave is computed for the open sea only.", more); return; }
@@ -139,16 +150,16 @@ export class WaveStory {
     this.cv.setAttribute("aria-label", `Four hours at buoy ${b.id}: recorded crest ${b.crest} cm, computed ${b.computed} cm.`);
   }
   get progress() { return ["running", "lifting", "judged"].includes(this.phase) ? 0.05 + (0.9 * this.t) / HOURS : ["after", "asked", "elsewhere"].includes(this.phase) ? 1 : 0; }
-  key(k) { if (k === "Escape") { this.quiet.leave(); return true; } if (k === "Enter" && this.phase === "guess" && !/^(BUTTON|A)$/.test(document.activeElement?.tagName)) { const { cam } = this.core; this.press([cam.lat, cam.lon]); return true; } return false; }
+  key(k) { if (k === "Escape") { this.quiet.leave(); return true; } if (k === "Enter" && this.open_ && !/^(BUTTON|A)$/.test(document.activeElement?.tagName)) { const { cam } = this.core; this.press([cam.lat, cam.lon]); return true; } return false; }
 
   // ---------------------------------------------------------------- pictures
   draw(view) { if (!this.wave || !this.show) return; const full = this.t < 1 ? 5 : 5 * Math.max(0.09, (this.t + 0.4) ** -1.3); this.wave.draw(view, { full: this.peak > 0.5 ? 0.9 : full, show: this.show * (1 - 0.72 * (this.floorShown || 0)), peak: this.peak, lines: this.phase === "lifting" ? 0 : 1 }); }
   ink(ink) {
-    if (!this.d) return; const { core, t } = this, now = performance.now(), ran = !["guess", "ready", "coming", "elsewhere"].includes(this.phase) || this.phase === "elsewhere", after = ["after", "asked", "elsewhere"].includes(this.phase);
-    if (this.phase === "guess" || this.phase === "ready") { const g = ink._on(), k = core.still ? 0.4 : (now / 2600) % 1; g.globalAlpha = 1 - k; ink.dot(...EPI, { r: 6 + 30 * k, fill: null, ring: SEEN, width: 2 }); g.globalAlpha = 1; ink.dot(...EPI, { r: 4, fill: SEEN }); }
+    if (!this.d) return; const { core, t } = this, now = performance.now(), ran = this.phase !== "coming", after = ["after", "asked", "elsewhere"].includes(this.phase);
+    if (this.phase === "coming" || (this.phase === "lifting" && !this.jolt)) { const g = ink._on(), k = core.still ? 0.4 : (now / 2600) % 1; g.globalAlpha = 1 - k; ink.dot(...EPI, { r: 6 + 30 * k, fill: null, ring: SEEN, width: 2 }); g.globalAlpha = 1; ink.dot(...EPI, { r: 4, fill: SEEN }); }
     if (this.guess && !after) { ink.path(ring(EPI, this.guess.far), { color: MINE, width: 2 }); ink.dot(...this.guess.at, { r: 5, fill: MINE }); }
     if (this.jolt) { ink.dot(...this.jolt, { r: 9, fill: null, ring: MINE, width: 2.4 }); ink.dot(...this.jolt, { r: 2.6, fill: MINE }); return; }
-    if (!ran || this.floor) return; const T = after ? HOURS : t;
+    if (!ran || this.floor === 1) return; const T = after ? HOURS : t;
     // Coasts: a bar as tall as the water came up there, as somebody measured it, once the wave has been there.
     if (t > 0.45) { const g = ink._on(), grow = clamp((t - 0.45) / 0.35, 0, 1), k = 1.7 * clamp(1.5 / (core.cam.dist - 0.6), 0.6, 2.2); g.setLineDash([]); g.lineCap = "butt"; g.strokeStyle = "rgba(255,255,255,0.8)"; g.lineWidth = 1.3; g.beginPath(); for (const c of this.coast) { const near = c.at[1] > 128 && c.at[1] < 147 && c.at[0] > 30; if (c.came === null ? !near && T < HOURS - 0.5 : c.came / 60 > T) continue; const p = core.locate(...c.at); if (!p) continue; g.moveTo(p[0], p[1]); g.lineTo(p[0], p[1] - Math.max(2.5, c.h * k * (near ? grow : 1))); } g.stroke(); }
     // Not on the words at the edges of the window.

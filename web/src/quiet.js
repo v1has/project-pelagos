@@ -126,7 +126,7 @@ export class Quiet {
     if (["ring", "river"].includes(k) && Math.abs(tale.mid[0]) > 9) acts.push(["look beneath it", () => this.look()]);
     if ((this.world.free || ["still", "shore", "drift", "thread"].includes(k)) && core.src.ref) acts.push(["what if it were not water?", () => this.other()]);
     const [title, text] = {
-      ring: ["It goes round.", `Your dye has gone ${times(x.turns)} in five days, and is only ${km(x.moved)} from where you let it go. You have found a wheel of water.${name}`],
+      ring: ["It goes round.", `Your dye has gone ${times(x.turns)} in five days and is only ${km(x.moved)} from where it went in. A wheel of water.${name}`],
       river: ["It runs.", `${km(x.moved)} in five days, day and night, ${pace(v)}. There is a river here, without banks, in the middle of the sea.${name}`],
       thread: ["It is drawn out.", `It was ${km(2 * PATCH)} across. Now it is ${km(x.long)} long. The two marks went in side by side.`],
       parted: ["It comes apart.", "One patch went in, and there are two. Between them the sea pulls both ways."],
@@ -134,7 +134,7 @@ export class Quiet {
       still: ["It hardly moves.", `${x.moved < 10 ? "Less than 10 km" : km(x.moved)} in five days. About a quarter of the sea is like this.`],
       drift: ["It drifts.", `${km(x.moved)} in ${days === 5 ? "five" : days} days, and it is losing its shape. ${this._clue()}`],
     }[k] || ["It is gone.", "It has left the data."];
-    if (!this.world.free) { this.world.at = "water"; this.world.come(); this.world.show(); } this.told_ = 0.62; this.world.ready(9 + 5 * Math.min(4, (this.presses || 1) - 1), () => this.wonder(), core.src.ref ? OILY : ""); if (k === "thread" || k === "parted") this._pair(); this.say(title, text, acts, new_ && this.kept.length < KINDS.length && this.kept.length > 0 ? this._clue() : "");
+    if (!this.world.free) { this.world.at = "water"; this.world.come(); this.world.show(); } this.told_ = 0.62; this.world.ready(9 + 5 * Math.min(4, (this.presses || 1) - 1), () => this.wonder(), core.src.ref ? OILY : ""); if (k === "thread" || k === "parted") this._pair(); this.say(title, text, acts, this.world.free && new_ && this.kept.length < KINDS.length ? this._clue() : "");
   }
   // Two specks that began next to each other and ended furthest apart.
   _pair() {
@@ -144,7 +144,8 @@ export class Quiet {
   }
   _keep(tale) {
     if (this.kept.some((t) => t.k === tale.k)) return; const { run } = tale; this.kept.push({ k: tale.k, at: [run.lat, run.lon], way: tale.watch.at.filter((x) => x?.mid).map((x) => xyzToLatLon(...x.mid)) });
-    const s = this.slots.find((q) => q.k === tale.k); portrait(s.cv, run, tale.end.mid); setText(s.name, NAME[tale.k]); s.b.disabled = false; s.b.setAttribute("aria-label", `${NAME[tale.k]}: see it again`); s.b.classList.add("got"); this.shelf.hidden = false; s.b.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    const s = this.slots.find((q) => q.k === tale.k); portrait(s.cv, run, tale.end.mid); setText(s.name, NAME[tale.k]); s.b.disabled = false; s.b.setAttribute("aria-label", `${NAME[tale.k]}: see it again`); s.b.classList.add("got"); this.shelf.hidden = this.kept.length < 2;      // one alone is what one is looking at; places for what has not been found would only ask what they are
+    s.b.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }
   back(k) { const t = this.kept.find((q) => q.k === k); if (t) { this._up(); this.core.setScene({ current: true }, { fresh: true }); this.core.pour(...t.at, PATCH); } }
 
@@ -200,7 +201,7 @@ export class Quiet {
 
   // ---------------------------------------------------------------- what reaches a shore: a story of its own on the same Earth
   // It brings open, close, press, key, ink; it speaks through say, points with anchor {at, rad}, and leaves through leave.
-  early(name) { bring(name).then((M) => M.warm?.()).catch(() => { /* asked for again when it is needed */ }); }
+  early(name) { bring(name).then((M) => M.warm?.(this.core)).catch(() => { /* asked for again when it is needed */ }); }
   async enter(name, arg = null) {
     const { core } = this; if (!this.on) return; core.melt(); this.point.hide(); if (this.act?.scene === name && this.act.enter) { this.act.enter(arg); return; } const turn = (this.turn_ = (this.turn_ || 0) + 1); this.leaving_ = true; this._drop(); this._up(); core.untilt(); if (name !== "oil") core.washDye(); this.tale = null; this.box.classList.remove("first"); document.body.classList.add("telling");
     const M = await core.toLoad(() => bring(name)); if (turn !== this.turn_) return; this.leaving_ = false; if (!this.on) return; if (!M) { document.body.classList.remove("telling"); this.say("It cannot be shown here.", "This part of the page could not be loaded."); this.world.ready(8); return; } core.washDye(); const act = new (M.WaveStory || M.RisingStory || M.GulfStory || M.PlasticStory || M.LastStory || M.TravelStory || M.ClimbStory)(this, name); act.scene = name; this.act = act; this.world.at = name; this.world.come(); this.world.show(); this.page.layout(); await act.open(arg);

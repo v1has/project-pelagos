@@ -92,6 +92,21 @@ Watched untouched from the start, second by second, before and after.
   After the last scene comes the end, also for those who skipped some; what they have not seen waits behind "back to the story".
 * **Length**, untouched from the start: **13:44** (13:52 before): dye 0:31, oil 3:09, plastic 2:37, wave 1:27, the sea itself 0:51, cities 1:55, the highest land 0:42, any height 0:54, what do we know 1:24, the Earth open 0:14.
 
+## The owner's third look, 30 December 2026: start at once, stay on the place
+
+Every chapter was recorded at real speed (a sheet of pictures and a log of how long the words and the camera stand) and corrected in the order of the story.
+
+* **The six circles** under the dye were places for the six ways water can behave, five of them empty, and nothing said so. Now only what has been found is shown, and only when there are two of them, that is while exploring.
+  The run of light that points to the next scene is drawn over the whole Earth only: close by it looked like a scratch.
+* **"Was that luck?"** One computed drift is the weather of three days. So the same oil goes in again every twelve hours for a week, 14 times, and one sees how much of the first answer was the weather. The page did not say this, let the
+  14 pass within six seconds over the old cloud, and looked from too near, so that in the open ocean nothing was in the picture. Now the drift is computed first and the camera takes the place, the whole cloud and the coasts it touches into one
+  view; the oil starts when one is there; the 14 are drawn one after the other, the one on its way in white, with what became of it.
+* **The wave** begins 1.7 seconds after its chapter does (before, some 22 seconds of words and a question stood in front of it). The question is asked while it runs, when the whole ocean is in sight, and may be left. What drew the beams,
+  the floor of the sea, now comes by itself.
+* **The sea itself**: the years run as soon as the camera is there (2.7 seconds instead of 6.3), faster over the empty ocean, and the view goes on moving at the end.
+* **Smaller**: the first two scenes of 2010 are shorter, Halley comes into view with its words, the Ganges no longer runs through them.
+* **Length**, untouched from the start: **13:10** (13:44 before): dye 0:29, oil 3:07, plastic 2:37, wave 1:08, the sea itself 0:42, cities 1:53, the highest land 0:42, any height 0:54, what do we know 1:24, the Earth open 0:14.
+
 ## What it cannot say
 
 * The plastic paths are ten days of 2022 at one place, and at six in India; computed, without tides. The three maps of floating pieces are from 2015 and were tuned on the same nets.

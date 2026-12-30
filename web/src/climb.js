@@ -14,7 +14,7 @@ import { fetchLimited } from "./chunk.js";
 import { angleBetween, latLonToXyz, xyzToLatLon, EARTH_RADIUS_M } from "./geo.js";
 
 const R_KM = EARTH_RADIUS_M / 1000, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), MINE = "#f2559b", MAGENTA = [0.95, 0.33, 0.61], ease = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, up = (s, a, b) => ease((s - a) / (b - a)), n0 = (x) => Math.round(x).toLocaleString("en-GB").replace(/,/g, "\u202f");
-export const FINE = "Ground from satellite radar and laser (DeltaDTM), good to about a metre. In many places the real sea stands some decimetres higher than the level used here.";
+export const FINE = "Ground heights are good to about a metre. In many places the real sea stands some decimetres higher than used here.";
 
 // ------------------------------------------------------------------ Venice: tides of 110 cm and more, for each year (ISPRA and the city of Venice)
 export const TIDES = { from: 1924, town: [0, 0, 0, 1, 1, 0, 0, 0, 0, 2, 2, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 3, 0, 1, 3, 1, 0, 1, 0, 0, 1, 4, 2, 6, 1, 2, 5, 0, 1, 3, 3, 5, 4, 3, 3, 4, 2, 0, 2, 3, 1, 3, 10, 3, 6, 7, 1, 4, 1, 2, 3, 0, 0, 5, 1, 7, 4, 1, 1, 8, 8, 4, 5, 7, 5, 12, 0, 6, 1, 1, 0, 6, 16, 18, 1, 7, 5, 15, 8, 4, 1, 8, 28, 2, 0, 0, 0, 1, 0], gates: 2020, sea: [16, 10, 8, 18, 9, 7] };
@@ -235,7 +235,8 @@ export class ClimbStory {
   ink(ink) {
     if (this.name === "roof") {
       const { core, s } = this, { tilt } = core; if (this.phase !== "roof" || !(tilt?.x > 0.9)) return; const g = ink._on(), mast = (lat, lon, t, name) => { const p = core.locate(lat, lon); if (!p) return; g.strokeStyle = "rgba(255,255,255,0.8)"; g.lineWidth = 1.4; g.setLineDash([]); line(g, p[0], p[1] - 6, p[0], p[1] - 70); ink.text(t, p[0] + 9, p[1] - 62, { size: 26, color: "#fff" }); if (name) ink.text(name, p[0] + 9, p[1] - 40, { size: 14, color: "#fff" }); ink.dot(lat, lon, { r: 3.4, fill: "#fff" }); };
-      const river = up(s, 0.5, 3) * (1 - up(s, 19, 22.5)); if (river > 0.01) { g.globalAlpha = river; ink.path(RIVER, { color: "rgba(111,195,255,0.85)", width: 1.7 }); for (const [n, la, lo] of ALONG) { const p = ink.dot(la, lo, { r: 2.6, fill: "#fff" }); if (p) ink.text(n, p[0] + 8, p[1], { size: 13, color: "#e6ebee" }); } g.globalAlpha = 1; }
+      const river = up(s, 0.5, 3) * (1 - up(s, 19, 22.5)); if (river > 0.01) { const box = this.quiet.box.getBoundingClientRect(); g.globalAlpha = river; g.save(); g.beginPath(); g.rect(0, 0, innerWidth, innerHeight); g.rect(box.left - 8, box.top - 6, box.width + 16, box.height + 12); g.clip("evenodd"); ink.path(RIVER, { color: "rgba(111,195,255,0.85)", width: 1.7 }); g.restore();      // not through the words
+         for (const [n, la, lo] of ALONG) { const at = core.locate(la, lo); if (!at || (at[0] < box.right + 6 && at[0] > box.left - 90 && at[1] > box.top - 12 && at[1] < box.bottom + 12)) continue; const p = ink.dot(la, lo, { r: 2.6, fill: "#fff" }); if (p) ink.text(n, p[0] + 8, p[1], { size: 13, color: "#e6ebee" }); } g.globalAlpha = 1; }
       const top = TOPS.find((t) => s >= t[0] && s < t[1]); if (top) mast(top[2], top[3], top[4], top[5]); else mast(tilt.lat, tilt.lon, `${n0(this.up > 200 ? Math.round(this.up / 50) * 50 : Math.round(this.up / 5) * 5)} m`); return;
     }
     if (this.trip) { this._route(ink); return; }

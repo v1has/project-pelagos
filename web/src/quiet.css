@@ -19,7 +19,7 @@ body.going canvas, body.going #quiet { opacity: 0; transition: opacity 0.45s; }
 #shelf { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; gap: 14px; }
 body.lined:not(.phone) #shelf { bottom: 72px; }
 .slot { display: grid; justify-items: center; gap: 3px; width: 74px; padding: 0; align-items: start; } .slot::after { content: none; } .slot canvas { width: 48px; height: 48px; border-radius: 50%; border: 2px dotted rgba(243, 246, 247, 0.42); background: rgba(4, 6, 10, 0.5); }
-.slot:disabled { opacity: 1; } .slot.got canvas { border-color: transparent; } .slot span { font-size: 0.95rem; line-height: 1.2; color: var(--ink); min-height: 1.2em; white-space: nowrap; } .slot.got:hover span { color: #fff; } .slot.got:hover canvas { border: 1.5px solid var(--yours); }
+.slot:disabled { display: none; } .slot.got canvas { border-color: transparent; } .slot span { font-size: 0.95rem; line-height: 1.2; color: var(--ink); min-height: 1.2em; white-space: nowrap; } .slot.got:hover span { color: #fff; } .slot.got:hover canvas { border: 1.5px solid var(--yours); }
 
 .town { position: absolute; left: 0; top: 0; color: #fff; white-space: nowrap; font-weight: 460; font-size: 1.05rem; text-shadow: 0 0 6px var(--bg), 0 0 3px var(--bg); } .town.off { visibility: hidden; }
 #seed { position: absolute; left: 0; top: 0; align-items: center; padding: 8px 10px 9px 36px; line-height: 1.2; font-size: 1.12rem; white-space: nowrap; color: #fff; text-shadow: 0 0 8px var(--bg), 0 0 4px var(--bg), 0 0 2px var(--bg); } #seed::after { content: none; }
