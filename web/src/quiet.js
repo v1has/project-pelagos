@@ -20,7 +20,7 @@ export const STORY = { begin: Date.UTC(2022, 0, 3, 12) / 3.6e6, hours: 120 }, HE
 // Where the ring on the water invites the first press: a wheel of water off Georgia, beside the Gulf Stream. Of 140 places tried between
 // 24 and 52 degrees north it is the plainest: 2.7 times round in five days, and its water stays together (docs/design/press-2026-12.md).
 export const FIRST = [31, -77.5];
-const DROP = "let it fall for me", OILY = "what if it were oil?";      // what the way on says beside the dye
+const DROP = "let it fall for me", OILY = "what if it were oil?", BENEATH = "look beneath it", TOLD = { ring: 1, river: 1, thread: 1, parted: 1, still: 1, drift: 1 };      // what the way on says beside the dye
 // Hours in a second while the dye runs in the story: slow at first, so that one sees the drop become a shape, and then a little faster.
 export const flow = (h) => clamp(2.6 + 0.09 * h, 2.6, 6);
 export const KINDS = ["ring", "river", "thread", "parted", "shore", "still"];
@@ -82,7 +82,7 @@ export class Quiet {
   }
   get paused() { return this.world.paused; }
   // Something is still happening in the water, or was asked for by the visitor and is being read.
-  get busy() { return (!!this.tale && !this.tale.told) || !!this.adrift; }
+  get busy() { return (!!this.tale && (!this.tale.told || this.tale === this.looking)) || !!this.adrift; }
   _clue() { const left = KINDS.filter((k) => !this.kept.some((t) => t.k === k)); return left.length ? CLUE[left[0]] : "Bright is fast, a circle is a wheel, a gap between circles pulls things apart. Everything that measures it is behind the next word."; }
 
   // ---------------------------------------------------------------- a press
@@ -133,7 +133,8 @@ export class Quiet {
     const { tale, core } = this, { k, end: x, run } = tale, days = Math.round(run.hours / 24), new_ = KINDS.includes(k) && !this.kept.some((t) => t.k === k), near = PLACES.filter((p) => p.with.includes("cspeed") && p.id !== "caspian").map((p) => [R_KM * angleBetween(p.at, tale.mid), p]).sort((a, b) => a[0] - b[0])[0];
     if (KINDS.includes(k)) this._keep(tale);
     const name = near && near[0] < 650 && (k === "river" || k === "ring") ? ` On the map, this is ${/rings|storms/.test(near[1].name) ? "" : "near "}the ${near[1].name}.` : "", v = (1000 * x.moved) / (3600 * run.hours), acts = [];
-    if (["ring", "river"].includes(k) && Math.abs(tale.mid[0]) > 9) acts.push(["look beneath it", () => this.look()]);
+    // Every drop leads to what is beneath it, whoever let it fall; near the equator the height of the sea explains nothing, and at a coast there is none.
+    const free = this.world.free, deep = !!tale.mid && Math.abs(tale.mid[0]) > 9 && k !== "shore" && !!TOLD[k], on = deep && !tale.looked && !free; if (deep && !on) acts.push([BENEATH, () => this.look()]);
     if ((this.world.free || ["still", "shore", "drift", "thread"].includes(k)) && core.src.ref) acts.push(["what if it were not water?", () => this.other()]);
     const [title, text] = {
       ring: ["It goes round.", `Your dye has gone ${times(x.turns)} in five days, and only ${km(x.moved)} away: a wheel of water.${name}`],
@@ -144,7 +145,7 @@ export class Quiet {
       still: ["It hardly moves.", `${x.moved < 10 ? "Less than 10 km" : km(x.moved)} in five days. About a quarter of the sea is like this.`],
       drift: ["It drifts.", `${km(x.moved)} in ${days === 5 ? "five" : days} days, and it is losing its shape. ${this._clue()}`],
     }[k] || ["It is gone.", "It has left the data."];
-    if (!this.world.free) { this.world.at = "water"; this.world.come(); this.world.show(); } this.told_ = 0.62; this.world.ready(9 + 5 * Math.min(4, (this.presses || 1) - 1), () => this.wonder(), core.src.ref ? OILY : ""); if (k === "thread" || k === "parted") this._pair(); this.say(title, text, acts, this.world.free && new_ && this.kept.length < KINDS.length ? this._clue() : "");
+    if (!this.world.free) { this.world.at = "water"; this.world.come(); this.world.show(); } this.told_ = 0.62; this.world.ready(9 + 5 * Math.min(4, (this.presses || 1) - 1), () => (on ? this.look(true) : this.wonder()), on ? BENEATH : core.src.ref ? OILY : ""); if (k === "thread" || k === "parted") this._pair(); this.say(title, text, acts, this.world.free && new_ && this.kept.length < KINDS.length ? this._clue() : "");
   }
   // Two specks that began next to each other and ended furthest apart.
   _pair() {
@@ -176,13 +177,14 @@ export class Quiet {
   }
 
   // ---------------------------------------------------------------- beneath
-  async look() {
-    const { core, tale } = this, h = clamp(HEIGHTS - tale.run.t0, 0, tale.run.hours), m = tale.watch.at[h], mid = xyzToLatLon(...m.mid); this.say("Beneath it…", "Fetching the height of the sea.");
-    const B = await core.toLoad(() => import("./beneath.js")); if (!B || !this.on || this.tale !== tale) return; this.beneath ||= new B.Beneath(core); const ok = await this.beneath.open(B.placesOf(tale.run, h, core.mobile ? 2 : 3), mid, Math.max(120, m.long)); if (this.tale !== tale) { this._up(); return; }
-    if (!ok) { this._up(); this.say("It cannot be shown here.", "The heights of the sea are missing."); this.world.ready(8, () => this.wonder(), OILY); return; }
-    const { over, across } = this.beneath.relief(mid), cm = (v) => (v >= 0.95 ? `${v.toFixed(1)} m` : `${Math.round((100 * v) / 5) * 5} cm`), ring = tale.k === "ring" && Math.abs(over) >= 0.05;
-    this.hold ||= this._holder(); this.side = this.beneath.landward(mid, this.beneath.toward); this.world.ready(24, () => { this.again(); this.wonder(); }, OILY);
-    this.say(ring ? (over > 0 ? "There is a hill beneath it." : "There is a hollow beneath it.") : "The sea leans here.", `${ring ? `The water in the middle stands ${cm(Math.abs(over))} ${over > 0 ? "higher" : "lower"} than the water around.` : `One side stands ${cm(across)} higher than the other.`} Why does it not run ${ring && over < 0 ? "in" : "down"}?`, [this.hold, ["back to the dye", () => this.again()]], "The sea is drawn 200 000 times too tall, the land is not to that scale. Heights: the same model, 5 January 2022.");
+  // by: the story came here by itself, and goes on by itself if there is nothing to show.
+  async look(by = false) {
+    const { core, tale } = this, h = clamp(HEIGHTS - tale.run.t0, 0, tale.run.hours), m = tale.watch.at[h], mid = xyzToLatLon(...m.mid); tale.looked = true; this.looking = tale; this.world.wait = null; this.say("Beneath it…", "Fetching the height of the sea.");
+    const B = await core.toLoad(() => import("./beneath.js")); if (!this.on || this.tale !== tale) return; if (B) this.beneath ||= new B.Beneath(core); const ok = !!B && await this.beneath.open(B.placesOf(tale.run, h, core.mobile ? 2 : 3), mid, Math.max(120, m.long)); if (this.tale !== tale) { this._up(); return; } this.looking = null;
+    if (!ok) { this._up(); if (by) { this.wonder(); return; } this.say("It cannot be shown here.", "The heights of the sea are missing."); this.world.ready(8, () => this.wonder(), OILY); return; }
+    const { over, across } = this.beneath.relief(mid), cm = (v) => (v >= 0.95 ? `${v.toFixed(1)} m` : `${v >= 0.05 ? Math.round((100 * v) / 5) * 5 : Math.max(1, Math.round(100 * v))} cm`), ring = tale.k === "ring" && Math.abs(over) >= 0.05, flat = !ring && across < 0.05;
+    this.hold ||= this._holder(); this.side = this.beneath.landward(mid, this.beneath.toward);
+    this.say(ring ? (over > 0 ? "There is a hill beneath it." : "There is a hollow beneath it.") : flat ? "It is almost level here." : "The sea leans here.", `${ring ? `The water in the middle stands ${cm(Math.abs(over))} ${over > 0 ? "higher" : "lower"} than the water around.` : `One side stands ${flat ? "only " : ""}${cm(across)} higher than the other.`} Why does it not run ${ring && over < 0 ? "in" : "down"}?`, [this.hold, ["back to the dye", () => this.again()]], "The sea is drawn 200 000 times too tall, the land is not to that scale. Heights: the same model, 5 January 2022."); this.world.ready(17, () => { this.again(); this.wonder(); }, core.src.ref ? OILY : "");
   }
   // A button that is held, not pressed: as long as the hand is on it, the Earth stands still.
   _holder() {
@@ -253,14 +255,11 @@ export class Quiet {
     // The sea that is offered stays in view. Whoever goes closer or a little aside is left there; only one who has turned far away is brought back.
     if (this.asking && !cam.fly && !cam.held && (cam.hands === this.steady || (this.world.idle > 7 && (cam.dist > 1.7 || angleBetween([cam.lat, cam.lon], FIRST) > 0.24)))) { this.steady = cam.hands; cam.goal = [...FIRST, 1.28]; }
     if ((!this.tried || this.asking) && !cam.fly) this._offer(ink);
-    // The ways of what was found stay on the Earth, in the visitor's ink.
-    if (!this.beneath?.on) for (const q of this.kept) if (q.at[0] !== tale?.run.lat || q.at[1] !== tale?.run.lon) { ink.path(q.way, { color: "rgba(242,85,155,0.75)", width: 1.4 }); ink.dot(...q.at, { r: 2.6, fill: "#f2559b" }); }
     if (tale && !this.beneath?.on) {
-      const now = core.S.t - tale.run.t0, way = []; for (let h = 0; h <= Math.min(now, tale.watch.h); h += 2) { const x = tale.watch.at[h]; if (x?.mid) way.push(xyzToLatLon(...x.mid)); }
-      if (way.length > 1) { if (tale.mid) way.push(tale.mid); ink.path(way, { color: "#f2559b", width: 1.6 }); } ink.dot(tale.run.lat, tale.run.lon, { r: 4, fill: null, ring: "#f2559b", width: 1.6 });
+      // The dye alone tells where it went. Only once it is well away is there a point where it was let go: rings and curls beside it were taken for something of their own.
+      const now = core.S.t - tale.run.t0; if (tale.now?.moved > 60) ink.dot(tale.run.lat, tale.run.lon, { r: 3, fill: "#f2559b" });
       if (tale.pair && tale.told && !this.things?.[0].isConnected) { const { run, pair } = tale, n = run.pos.length / 3 / (run.hours + 1), h = clamp(Math.floor(now), 0, run.done), p = [pair.i, pair.j].map((i) => xyzToLatLon(...run.pos.subarray(3 * (n * h + i), 3 * (n * h + i) + 3))); ink.path(p, { color: "#fff", width: 1.2, dash: [2, 4] }); for (const q of p) ink.dot(...q, { r: 5, fill: "#fff", ring: "#04060a", width: 1.5 }); }
     }
-    const fell = tale && !core.still ? (performance.now() - tale.born) / 1000 : 9; if (fell < 2.2 && !this.beneath?.on) { const g = ink._on(); for (const w of [0, 0.35]) { const q = clamp((fell - w) / 1.7, 0, 1); if (q > 0 && q < 1) { g.globalAlpha = 0.9 * (1 - q) ** 1.5; ink.dot(tale.run.lat, tale.run.lon, { r: 5 + 95 * Math.sqrt(q), fill: null, ring: "#fff", width: 2 - q }); } } g.globalAlpha = 1; }      // where it fell in
     if (this.aim && !this.beneath?.on) { ink.dot(cam.lat, cam.lon, { r: 13, fill: null, ring: "#f2559b", width: 2 }); ink.dot(cam.lat, cam.lon, { r: 2, fill: "#f2559b" }); }
     if (core.afloat?.thing) this._others(); this.point.frame(dt, ink, this.world.free);
     if (!phone) this._stand(dt, ink); else if (this.moved) { this.moved = false; this.box.style.removeProperty("transform"); }

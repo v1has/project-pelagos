@@ -65,7 +65,7 @@ Checks behind these statements: [audit](experiments/futures-audit.md).
 
 ## Release lab: lost at sea
 
-**What happens to something lost at sea?** Oil, a person or a life raft is let go on any sea and followed for 72 hours. Magenta specks: the best guess.
+**Lost at sea?** Oil, a person or a life raft is let go on any sea and followed for 72 hours. Magenta specks: the best guess.
 Dashed line: the area that holds 90 % of the paths once the model's own errors are allowed for. Orange: stretches of coast that paths touch,
 larger where more do. Beside it, dashed in orange, goes the water it began in: the distance between the two is the wind.
 

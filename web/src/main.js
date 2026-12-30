@@ -19,7 +19,7 @@ import { Quiet } from "./quiet.js";
 import { Unfold } from "./unfold.js";
 
 // What is offered beneath the Earth beside the journey: the lab, by the question it answers. It took the place of the experiment "adrift".
-const LAB = { ask: "What happens to something lost at sea?", hint: "Let oil, a person or a raft go on any sea, and see where three days take it." };
+const LAB = { ask: "Lost at sea?", hint: "Let oil, a person or a raft go on any sea, and see where three days take it." };
 const PHONE = matchMedia("(max-width: 820px), (max-height: 520px)"), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const status = (t, bad) => { $("status").textContent = t; $("status").classList.toggle("bad", !!bad); if (bad) $("status").hidden = false; };
 const rect = (id) => $(id).getBoundingClientRect(), box = (r) => [r.left, r.top, r.right, r.bottom];
@@ -149,7 +149,7 @@ async function main() {
   // the story tells is in the story, and the way into the story is the one button in the corner (world.js): nothing is offered twice.
   const travel = button("", () => into("travel"), { class: "go", title: "Eight places, and at each something to find, to guess or to do." });
   const nameTravel = () => { const t = page.quiet?.trip, n = t?.done.size ?? 0; setChildren(travel, el("small", null, n && n < 8 ? `${n} of 8 places seen` : "eight places, eight questions"), el("b", null, n && n < 8 ? "Travel on" : "Travel the Earth")); };
-  const ask = button("", () => core.openLab("afloat"), { title: LAB.hint, class: "q" }); setChildren(ask, el("small", null, "try it"), el("b", null, LAB.ask)); setChildren($("try"), travel, ask);
+  const ask = button("", () => core.openLab("afloat"), { title: LAB.hint, class: "q" }); setChildren(ask, el("small", null, "oil, a person, a raft"), el("b", null, LAB.ask)); setChildren($("try"), travel, ask);
   const panels = mountPanels(core, $("panel"), { onChange: (k) => { page.open = k; layout(); say(); }, sure: (run, thing) => core.openLab("afloat", { at: [run.lat, run.lon], t0: run.t0, thing, still: run.frozen }), place: (ll) => {
     const at = page.here && ll === page.here.at ? page.here : null;
     return [at?.lesson && ["try it yourself", () => begin(at.lesson), true], ["section through here", () => startSection(at?.section ? { id: at.section } : { through: ll }), !at?.lesson]];

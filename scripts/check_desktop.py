@@ -242,8 +242,8 @@ def run(c: Chrome, url: str, screen, shots: str | None, bad: list[str]) -> None:
     c.eval("__pelagos.lesson.leave()")
     # 7b. the lab: something lost at sea, let go by a press, then another thing at the same place; the story's "how sure?" leads here with place, hour and thing
     c.eval("T.still()")
-    c.wait("!!T.button('#try', 'What happens to something lost at sea?')", 10)
-    press("#try", "What happens to something lost at sea?")
+    c.wait("!!T.button('#try', 'Lost at sea?')", 10)
+    press("#try", "Lost at sea?")
     c.wait("__pelagos.lab?.active && __pelagos.lab.mode === 'afloat'")
     c.eval("T.still()")
     faults("lab, lost at sea")
@@ -318,7 +318,7 @@ def run(c: Chrome, url: str, screen, shots: str | None, bad: list[str]) -> None:
     c.eval("__page.quiet.away()")
     soon("!__page.quiet.on && __page.fold.u === 1 && !__pelagos.cam.fly", "the instruments did not unfold again")
     c.eval("__pelagos.S.turn = false; __pelagos.turning()")
-    check(c.eval("[...document.querySelectorAll('#try b')].map(b => b.textContent).join('|')") == "Travel the Earth|What happens to something lost at sea?", "beneath the Earth stands something else than the journey and one experiment")
+    check(c.eval("[...document.querySelectorAll('#try b')].map(b => b.textContent).join('|')") == "Travel the Earth|Lost at sea?", "beneath the Earth stands something else than the journey and one experiment")
     # 9. hold the water: dye
     c.eval("__page.view('currents'); __pelagos.flyTo(0, -140, 2.2, 0.01)")
     c.eval("T.still()")

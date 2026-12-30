@@ -163,7 +163,8 @@ export class World {
 
   // ---------------------------------------------------------------- what lies on the Earth
   frame(dt, ink) {
-    const { core, quiet } = this, open = this.on && !this.act && !quiet.beneath?.on && !quiet.leaving && !core.cam.map && core.cam.dist > 1.25, l = open ? core.cam.limb() : null, free = [], now = performance.now() / 1000, follow = quiet.tale && !quiet.tale.told; let i = 0;
+    const { core, quiet } = this, open = this.on && !this.act && !quiet.beneath?.on && !quiet.leaving && !core.cam.map && core.cam.dist > 1.25, l = open ? core.cam.limb() : null, free = [], now = performance.now() / 1000, follow = quiet.tale && (!this.free || !quiet.tale.told);      // beside the dye of the story no other light pulses
+     let i = 0;
     for (const m of this.marks) {
       const p = open && !follow ? core.locate(...m.at) : null, far = p && l ? Math.hypot(p[0] - l.x, p[1] - l.y) / l.r : 2, ok = p && far < 0.95, w = (m.w ||= m.b.offsetWidth || 90), h = (m.h ||= m.b.offsetHeight || 26) / 2, left = p && p[0] < innerWidth / 2, box = p && [left ? p[0] - w - 12 : p[0] + 12, p[1] - h, left ? p[0] - 12 : p[0] + w + 12, p[1] + h], room = ok && far < 0.9 && box[0] > 6 && box[2] < innerWidth - 6 && box[1] > 6 && box[3] < innerHeight - 6 && !free.some((f) => f[0] < box[2] && f[2] > box[0] && f[1] < box[3] && f[3] > box[1]) && !this._words(box);
       m.b.classList.toggle("off", !room); m.b.tabIndex = room ? 0 : -1; i++; if (!ok) continue; const been = m.go[1] ? quiet.been.has(m.go[1]) : this.seen.has(m.go[0]), g = ink._on(), k = core.still ? 0.6 : 0.5 + 0.5 * Math.sin(now * 1.5 + 1.7 * i);

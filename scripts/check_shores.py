@@ -161,6 +161,7 @@ class Walk:
         if c.eval("__page.quiet.on || __page.fold.u < 1"):
             self.bad.append("the free Earth did not stay free")
         self.press("begin the story"); c.wait("__page.quiet.asking && !__pelagos.cam.fly && !!__page.quiet.world.wait", 10); time.sleep(0.4); self.look("asked", "Let a drop of dye fall"); self.at(31, -77.5); c.wait("!!__page.quiet.tale", 10); c.wait("__page.quiet.tale?.told && !__pelagos.cam.fly", 25); time.sleep(0.8); self.look("found")
+        c.eval("(__page.quiet.world.wait.left = 0.1, __page.quiet.world.idle = 60, true)"); c.wait("__page.quiet.beneath?.on && !!__page.quiet.world.wait && !__pelagos.tilt?.moving", 25); time.sleep(0.5); self.look("beneath-by-itself", "press and hold")
         c.eval("(__page.quiet.world.wait.left = 0.1, true)"); c.wait("__pelagos.afloat?.facts()?.hours > 20", 25); time.sleep(0.2); self.look("oil-by-itself", "the wind")
         c.wait("__pelagos.afloat?.facts()?.hours > 70", 40); time.sleep(0.3)
         if not c.eval("!!__page.quiet.world.wait && !__page.quiet.act"):

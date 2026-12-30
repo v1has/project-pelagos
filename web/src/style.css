@@ -39,8 +39,8 @@ body:not(.phone)::before { content: ""; position: fixed; left: 0; top: 0; bottom
 
 /* ---------------------------------------------------------------- instruments above, invitations below */
 #tools { position: fixed; right: 32px; top: 18px; display: flex; z-index: 5; transition: opacity 0.35s; } #tools button { padding: 3px 22px 11px 0; color: var(--ink); text-shadow: 0 0 6px var(--bg), 0 0 3px var(--bg); } #tools button + button::after { border-left: none; } #tools button:last-child { padding-right: 10px; }
-#try { position: fixed; right: 292px; bottom: 18px; display: flex; gap: 28px; align-items: stretch; z-index: 5; transition: opacity 0.35s; } #try button { width: 132px; padding: 0 0 13px; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 1px; } #try small { color: var(--dim); font-size: 0.92rem; } #try b { font-size: 1.2rem; line-height: 1.2; font-weight: 400; color: var(--bone); } #try button:hover b { color: #fff; }
-#try .go { width: 208px; } #try .go b { color: #fff; font-size: 1.6rem; white-space: nowrap; } #try .go::after { border-color: #fff; }      /* the journey: the first of the things to do here */
+#try { position: fixed; right: 208px; bottom: 22px; display: flex; gap: 32px; align-items: stretch; z-index: 5; transition: opacity 0.35s; } #try button { width: 132px; padding: 0 0 13px; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 1px; } #try small { color: var(--dim); font-size: 0.92rem; } #try b { font-size: 1.2rem; line-height: 1.2; font-weight: 400; color: var(--bone); } #try button:hover b { color: #fff; }
+#try button { width: auto; } #try b { font-size: 1.6rem; white-space: nowrap; } #try .go b { color: #fff; } #try .go::after { border-color: #fff; }      /* the journey: the first of the things to do here */
 
 /* ---------------------------------------------------------------- names on the globe */
 #names .tag { position: absolute; left: 0; top: 0; padding: 1px 3px; white-space: nowrap; color: #d4d9de; line-height: 1.15; min-height: 0; pointer-events: none; text-shadow: 0 0 7px var(--bg), 0 0 4px var(--bg), 0 0 2px var(--bg), 0 0 2px var(--bg); } canvas.name { cursor: pointer; }
@@ -52,7 +52,7 @@ body:not(.phone)::before { content: ""; position: fixed; left: 0; top: 0; bottom
 #panel .head span:first-child { color: #fff; }
 #place .row { display: flex; gap: 8px; padding: 2px 0; } #place .row button { flex: 1; min-height: 0; } #place .row b { font-size: 1.2rem; line-height: 1.3; } #place .row i { order: 1; text-align: left; color: var(--dim); font-size: 0.92rem; min-width: 0; } #place .rows { display: grid; gap: 1px; } #place .why { padding-top: 4px; }
 body[data-panel=place] #remark { display: none; } body:is([data-panel=lab], [data-panel=cut], [data-panel=lesson]) #head { display: none; } body[data-panel=dye] #remark { display: none; }
-body[data-panel=lab] #key { display: none; } #lab.panel { width: 300px; }
+body[data-panel=lab] #key { display: none; } #panel #lab.panel { width: 300px; }
 body[data-panel=cut] #panel .panel { width: 290px; } #cut h2 { font-size: 2.05rem; }
 #hint { position: fixed; left: 44%; bottom: 118px; transform: translateX(-50%); display: flex; align-items: center; gap: 18px; width: max-content; max-width: min(92vw, 37vw); padding: 12px 14px 12px 20px; background: rgba(4, 6, 10, 0.88); z-index: 8; color: #fff; font-size: 1.1rem; line-height: 1.4; } #hint button:not(:last-child) { padding: 3px 0 10px; } #hint button:last-child { font-size: 1.3em; line-height: 1; color: var(--dim); }
 #sounding { right: auto; left: calc(100% - var(--x, 120px)); top: 110px; bottom: 150px; z-index: 6; } .sounding .knot { font-size: 1.1rem; }
@@ -62,7 +62,7 @@ body[data-panel=cut] #panel .panel { width: 290px; } #cut h2 { font-size: 2.05re
 body[data-panel=lesson] :is(#foot, #tools, #try, #names) { opacity: 0; visibility: hidden; } body.quiet #try { opacity: 0; visibility: hidden; }
 body.drawn :is(#tools, #try, #names, #head, #mast) { opacity: 0; visibility: hidden; }
 
-@media (max-width: 1180px) { #title { font-size: 1.95rem; } #side { width: 220px; } #text, #remark { max-width: 206px; } #panel .panel { width: 214px; } #foot { width: 232px; } #now select { display: none; } #try { gap: 14px; } #try button { width: 108px; } #tools button { padding-right: 13px; } }
+@media (max-width: 1180px) { #title { font-size: 1.95rem; } #side { width: 220px; } #text, #remark { max-width: 206px; } #panel .panel { width: 214px; } #foot { width: 232px; } #now select { display: none; } #try { gap: 18px; right: 192px; } #tools button { padding-right: 13px; } }
 @media (max-height: 760px) { #title { font-size: 1.95rem; } #key { height: 62px; } #side { top: 52px; gap: 10px; } #foot { gap: 5px; bottom: 12px; } }
 @media (max-height: 640px) { #remark, body[data-panel=place] #text { display: none; } }
 
@@ -173,7 +173,7 @@ body.drawn:not(.phone) #hint { left: 23vw; top: 22px; bottom: auto; max-width: 3
 .land .l-foot { bottom: -10px; margin-bottom: -10px; } @media (max-width: 620px) { .land .l-head > span { visibility: hidden; } }
 @media (min-width: 14.01em) and (min-height: 17.01em) { .phone .l-foot { position: sticky !important; } }      /* below this size the sheet is read from top to bottom */
 body.crowded :is(#text, #remark) { display: none; } body.cramped #adjust{ display: none; } body.crowded #panel .panel { gap: 4px; } body.crowded #place .row { padding: 0; } body.crowded #place .row i { display: none; } body.crowded #place button { padding-top: 3px; padding-bottom: 3px; }
-body.close:not(.phone) #try::before { content: ""; position: absolute; z-index: -1; inset: -34px -40px -40px -70px; background: linear-gradient(to top, rgba(4, 6, 10, 0.86) 55%, transparent), linear-gradient(to right, transparent, rgba(4, 6, 10, 0.5) 22%); mask-image: linear-gradient(to right, transparent, #000 16%); }
+body.close:not(.phone) #try::before { content: ""; position: absolute; z-index: -1; inset: -10px -40px -40px -70px; background: linear-gradient(to top, rgba(4, 6, 10, 0.86) 62%, transparent), linear-gradient(to right, transparent, rgba(4, 6, 10, 0.5) 22%); mask-image: linear-gradient(to right, transparent, #000 16%); }
 @media (max-height: 360px) { .land #title { font-size: 1.12rem; } .land #hint { top: 62px; font-size: 13px; padding: 8px 12px; } }
 /* On a phone the journey and the story have a row of their own above the tabs; where the window is low, they stand beneath the title, in the corners that the round Earth leaves free. --top: the lower edge of the title. */
 .phone #try { right: auto; left: calc(16px + env(safe-area-inset-left)); bottom: calc(54px + env(safe-area-inset-bottom)); gap: 0; } .phone #try button { width: auto; min-height: 40px; } .phone #try .go b { font-size: min(1.12rem, 5vmin); }
