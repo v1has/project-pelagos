@@ -167,9 +167,17 @@ What follows from it:
   Each experiment of the lab now begins with the question it answers. Two old faults went: its numbers did not follow the clock, and a shared address (`?lab=`) did not open.
 * **Length**, untouched: about **15:55** (15:10 before): the plastic is longer by the two scenes, the drop of dye by the look beneath it (73 seconds, 54 before).
 
+## One more true scale, 30 December 2026
+
+* **One year of that ice.** After "It is coming up", which says that ice runs off the land, stands how much: what Greenland and Antarctica lose in a year, as one block on Manhattan, 7.9 km high (`ice.js`). It is seen from above first, as a map; the eye comes down to its side while it grows month by month, so that a flat shape becomes a wall; the tallest tower, true to scale, is under it after 25 days. The island and the shores around it are traced from the same ground as the cities (`build_manhattan.py`). It comes once; the years before it keep their pace.
+* Tried and left out: all the sea gathered into one drop beside the Earth, near the end. The ice was also tried as dark layers of thin lines; the solid block stayed.
+* What they rest on: [journey-plan.md](../experiments/journey-plan.md), I.
+* **Length**, untouched: about **16:10** (15:55 before): the sea itself 61 seconds (44 before), timed by itself; the rest is as it was.
+
 ## What it cannot say
 
 * The towers compare weights, not sizes: plastic is lighter than iron and would fill more room. The estimate behind them is a model of rivers alone and allows 36 to 122 km for the year.
+* The ice on Manhattan is a mean of 2002 to 2025. It leaves out the mountain glaciers, some 273 billion tonnes a year more, and other counts of the same two ice sheets make the block 7 to 9 km high.
 
 * The plastic paths are ten days of 2022 at one place, and at six in India; computed, without tides. The three maps of floating pieces are from 2015 and were tuned on the same nets.
 * The specks stand as thick as the square root of the pieces. By the pieces themselves half of them would lie in the Mediterranean.

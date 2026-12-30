@@ -106,6 +106,7 @@ class Walk:
         self.begin("sea"); self.phase("years"); time.sleep(3); self.look("years", "gauge"); self.to(2022.5, "year"); self.phase("all"); time.sleep(1); self.rest(12); self.look("all", "the sea has risen")
         self.v.press(*self.c.eval("(() => { const b = __page.quiet.act.d.find(b => { const p = __pelagos.locate(...b.at); return p && document.elementFromPoint(...p)?.id === 'globe'; }); return __pelagos.locate(...b.at); })()"))
         self.look("one", "mm a year"); self.press("all gauges"); time.sleep(0.4); self.press("stand in a street"); self.phase("towns"); self.rest(); time.sleep(0.4); self.rest(); self.look("towns", "Five streets")
+        self.press("all gauges"); time.sleep(0.4); self.c.eval("(__page.quiet.world.wait.then(), true)"); self.phase("ice"); self.c.wait("__page.quiet.act.cold > 12", 20); self.look("ice", "eight kilometres"); self.c.eval("(__page.quiet.act.towns(), true)"); time.sleep(2.4); self.rest()
         self.press("Miami"); self.c.wait("location.search === '?at=miami' && window.__room?.W && document.body.classList.contains('ready')", 15)
 
     def land(self):
@@ -214,7 +215,7 @@ class Walk:
         c = self.c; act = "__page.quiet.act"; again = "(async () => {{ const a = __page.quiet.act; while (a.wave.t < {0} * 3600) {{ a.wave.run(40); await new Promise(requestAnimationFrame); }} return true; }})()"
         self.begin("wave"); self.phase("running"); self.leads("wave-runs", "next: the sea itself")
         c.eval(again.format(23.9)); self.phase("after", wait=12); self.rest(); self.leads("wave-after", "what drew them?"); self.press("what drew them?"); self.leads("wave-floor", "next: the sea itself"); self.press("shake the floor somewhere else"); self.waits("where else?"); time.sleep(0.5); self.rest(); self.at(5, -160); self.phase("lifting", "running"); self.waits("a wave of one's own", False)
-        self.press("next: the sea itself"); c.wait(f"{act}?.name === 'sea' && {act}.phase === 'years'", 25); self.leads("sea-runs", "to today"); self.press("to today"); self.phase("all"); self.waits("the gauges"); self.leads("sea-all", "next: cities by the sea")
+        self.press("next: the sea itself"); c.wait(f"{act}?.name === 'sea' && {act}.phase === 'years'", 25); self.leads("sea-runs", "to today"); self.press("to today"); self.phase("all"); self.waits("the gauges"); self.leads("sea-all", "how much ice is that?"); self.press("how much ice is that?"); self.phase("ice"); self.waits("the ice"); self.leads("sea-ice", "next: cities by the sea")
         self.begin("oil"); self.phase("summer"); self.leads("oil-runs", "what was found"); self.press("what was found"); self.phase("counted"); self.leads("oil-counted", "where did the oil go?")
         c.eval(f"({act}.anywhere(), true)"); self.waits("from where?"); self.leads("oil-anywhere", "next: what does not go away"); c.eval(f"({act}.pour([60, 90]), true)"); c.wait(f"{act}.phase === 'anywhere'", 30); time.sleep(0.2); self.waits("no data here")
 
