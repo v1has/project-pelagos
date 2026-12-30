@@ -39,6 +39,8 @@ Status, 2026-12-18: **first implementation in `web/`**, running on real artifact
   mesh has a point every 0.5°, coastlines have far more and were raised point by point, so near the shore they left the
   surface by up to 75 km at 120 000 times and lay in pieces on the land. Where the sea is raised and coloured, coast and
   grid are not drawn (`core.js`); the edge of the colour shows the coast.
+  Since December 2026 the last values are carried on for about 0.75° in the texture (`carriedOn`, `layers.js`), so that this edge is the coast of the
+  map and not that of the model. `samplePair` reads the untouched numbers.
 
 ## Release lab, vorticity, ocean map, comparison (v0.1)
 

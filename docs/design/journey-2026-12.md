@@ -107,6 +107,20 @@ Every chapter was recorded at real speed (a sheet of pictures and a log of how l
 * **Smaller**: the first two scenes of 2010 are shorter, Halley comes into view with its words, the Ganges no longer runs through them.
 * **Length**, untouched from the start: **13:10** (13:44 before): dye 0:29, oil 3:07, plastic 2:37, wave 1:08, the sea itself 0:42, cities 1:53, the highest land 0:42, any height 0:54, what do we know 1:24, the Earth open 0:14.
 
+## A second pass, 30 December 2026: fewer words, whole events, the real coast
+
+The whole story was watched untouched, then left on purpose in six places. From here on the desktop comes first; the phone is only kept from breaking.
+
+* **Words over still pictures** were the slowest parts. Texts are shorter and the scenes with them, everywhere from the dead birds to Halley. "Which of them is right?" is now part of "Now they part": the same picture stood twice.
+  What was said under every city and every height in small print is in the source line, where it always stands.
+* **Plastic of one's own** was a speck in an empty dark view. The view now holds the place, both ways and the currents around them for all five days.
+* **The sea itself** looked over empty water around 1927 and 1967, and at its end the pillars stood cut off on the horizon. It now goes high over an ocean, so that the next coast is in sight before the last one is gone, and ends on Japan and its pillars, whole.
+* **Land follows the coast that is drawn.** The colour of the sea ended at the coast of the model, a stair of cells some 25 to 50 km wide, and the edge between was as black as land. In the picture the nearest value is now carried on for up to about three cells,
+  and the land and its fine coast (`coast.js`) are laid over it, in every coloured view. Numbers do not change: a press there still says that the model has no value, dye and oil still run by the model's own cells, and water the model does
+  not contain keeps its hatching. The source line says that the strip is filled in (`layers.js`, `shaders.js`).
+* **Smaller**: names of places keep clear of the views on the right, the note at the equator of other words, and nothing flashes by before the wind takes the oil.
+* **Length**, untouched from the start: **12:34** (13:10 before): dye 0:29, oil 2:54, plastic 2:30, wave 1:06, the sea itself 0:41, cities 1:46, the highest land 0:41, any height 0:54, what do we know 1:20, the Earth open 0:14.
+
 ## What it cannot say
 
 * The plastic paths are ten days of 2022 at one place, and at six in India; computed, without tides. The three maps of floating pieces are from 2015 and were tuned on the same nets.

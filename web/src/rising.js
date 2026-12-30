@@ -22,8 +22,9 @@ const FIRST = "A wave is gone in a day. This stays: how high the sea stands. Som
 export function warm() { return fetch("data/shores/gauges.json").then((r) => r.arrayBuffer()); }
 // Years in a second. Across the open ocean, where nobody reads, they go faster.
 export function pace(y) { const fast = (a, b) => clamp((y - a) / 4, 0, 1) * clamp((b - y) / 4, 0, 1); return ((TO - FROM) / SECONDS) * (1 + 0.9 * Math.max(fast(1909, 1932), fast(1957, 1974))); }
-// Where one looks from while the years go by, low over the Earth: [year, latitude, longitude, looking towards, lean, distance].
-const WAY = [[1850, 55, 8, -62, 52, 0.62], [1888, 57, 21, -88, 55, 0.46], [1909, 54, 12, -94, 52, 0.56], [1920, 46, -42, -95, 50, 0.85], [1934, 38, -76, -90, 58, 0.62], [1946, 42, -116, -60, 58, 0.62], [1956, 55, -140, -80, 54, 0.6], [1968, 41, 150, -120, 58, 0.6], [1988, 32, 132, -20, 60, 0.42], [2004, 16, 112, -10, 54, 0.7], [2024, 21, 127, 18, 56, 0.72], [2050, 27, 141, 4, 53, 0.95]];
+// Where one looks from while the years go by, low over the coasts where gauges are, high over the oceans between them, so that
+// one coast is still in sight when the next one comes: [year, latitude, longitude, looking towards, lean, distance].
+const WAY = [[1850, 55, 8, -62, 52, 0.62], [1888, 57, 21, -88, 55, 0.46], [1906, 54, 8, -90, 48, 0.62], [1922, 47, -34, -82, 30, 1.18], [1938, 40, -80, -70, 46, 0.72], [1950, 43, -104, -58, 42, 0.86], [1962, 52, -168, -88, 30, 1.18], [1974, 42, 158, -84, 36, 1.0], [1988, 35, 136, -30, 50, 0.6], [2004, 23, 117, 4, 42, 0.86], [2024, 34, 131, 6, 34, 1.02], [2050, 30, 134, 2, 18, 1.22]];
 
 export class RisingStory {
   constructor(quiet) { Object.assign(this, { quiet, core: quiet.core, on: false, phase: "", year: FROM, night: 0 }); }
