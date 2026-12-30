@@ -1,6 +1,7 @@
 // Release lab: let go of a particle and watch what different futures do with it.
 //
-// Three modes, three different quantities, never mixed (pelagos/release.py):
+// Four modes, four different quantities, never mixed (pelagos/release.py, pelagos/drift.py):
+//   afloat    something the wind pushes against the water it began in, and the land it reaches
 //   ocean     separation of two model tracks: changing against frozen currents
 //   wind      separation of forecast and reanalysis tracks
 //   drifters  observed error: model tracks against real buoys
@@ -10,6 +11,7 @@ import { el, setChildren, chartFont } from "./ui.js";
 import { TrackLayer } from "./tracks.js";
 import { releaseTracks, fieldSource, ring, positionAt, separationAt, meanSpreadAt, distanceKm } from "./release.js";
 import { loadDrifters } from "./drifters.js";
+import { Lost, THING, TRY, LASTS, landSaid } from "./lab-afloat.js";
 
 const HOURS = 72, NEIGHBOURS = 8;
 // Checked for colour-vision separation on the dark background; every track is also labelled
@@ -19,22 +21,28 @@ const rgba = (hex, a = 1) => { const n = parseInt(hex.slice(1), 16); return [(n 
 const km = (x) => (x === null || !Number.isFinite(x) ? "—" : `${x < 100 ? x.toFixed(1) : x.toFixed(0)} km`);
 
 const MODES = {
+  afloat: {
+    label: "lost at sea", ask: "Does it stay with its water? Let something go. The wind pushes it, and beside it goes the water it began in.",
+    a: { name: "what was let go", color: "#f2559b" }, b: { name: "its water", color: "#ff8f73", dashed: true },
+    measure: "apart",
+    note: "Computed, not a forecast: HYCOM currents, ERA5 wind, January 2022. The dashed line holds 90 of 100 computed ends. Against real buoys of that month it held 179 of 213; oil, people and rafts have no such check here. Oil also ages and mixes in: left out.",
+  },
   ocean: {
-    label: "ocean", ringKm: 10,
-    ask: "Two particles, one start. One rides currents that keep changing, the other rides currents frozen at release.",
+    label: "water", ringKm: 10,
+    ask: "Does it matter that the sea keeps changing? One particle rides the changing currents, the other the currents of its first hour.",
     a: { name: "changing currents", color: C.evolving }, b: { name: "frozen currents", color: C.frozen, dashed: true },
     measure: "separation",
     note: "Both tracks come from the model, so this is how much the changing ocean matters here, not an error. 0 m currents; no waves or wind slip.",
   },
   wind: {
     label: "wind", ringKm: 50,
-    ask: "Two particles, one start. One rides the GraphCast forecast, the other rides the ERA5 reanalysis.",
+    ask: "How far does a forecast lead astray? One particle rides the GraphCast forecast, the other the wind as ERA5 worked it out afterwards.",
     a: { name: "GraphCast forecast", color: C.forecast }, b: { name: "ERA5 reanalysis", color: C.truth, dashed: true },
     measure: "separation",
     note: "Tracers of the 10 m wind, not paths of air parcels. ERA5 is a reanalysis, not a direct observation.",
   },
   drifters: {
-    label: "real buoys", ask: "Real drifting buoys against two model particles, all starting together and followed for ten days.",
+    label: "real buoys", ask: "Is the model right? Real drifting buoys against two model particles, all starting together and followed for ten days.",
     measure: "distance from the buoy",
   },
 };
@@ -51,6 +59,7 @@ export function parseLink(search) {
   if (at && Math.abs(+at[1]) <= 90 && Math.abs(+at[2]) <= 180) out.at = [+at[1], +at[2]];
   const t = /^\d{4}-\d\d-\d\dT\d\d$/.test(q.get("t") ?? "") ? Date.parse(`${q.get("t")}:00:00Z`) / 3.6e6 : NaN;
   if (Number.isFinite(t)) out.tH = t;
+  if (mode === "afloat" && Object.hasOwn(THING, q.get("thing") ?? "")) out.thing = q.get("thing");
   return out;
 }
 
@@ -70,7 +79,8 @@ export class Lab {
     this.active = false;
     this.px ??= 1;             // device pixels per unit of track width
     this.verb = matchMedia("(pointer: coarse)").matches ? "Tap" : "Click";
-    this.mode = this.src.ocean ? "ocean" : "wind";
+    this.thing = "oil"; this.still = false;      // what is let go, and whether the sea is held still under it
+    this.mode = this.available("afloat") ? "afloat" : this.src.ocean ? "ocean" : "wind";
     this.box = document.getElementById("lab");
     this.run = null;           // {a, b, ring, t0, t1, lat, lon, progress, error}
     this.data = null;          // drifter file
@@ -79,6 +89,7 @@ export class Lab {
   }
 
   available(mode) {
+    if (mode === "afloat") return !!(this.src.ocean && this.src.ref) && this.src.ocean.times.length > 1 && this.src.ref.times.length > 1;
     if (mode === "ocean") return !!this.src.ocean && this.src.ocean.times.length > 1;
     if (mode === "wind") return !!(this.src.pred && this.src.ref) && this.src.pred.times.length > 1;
     return true;
@@ -110,19 +121,21 @@ export class Lab {
     addEventListener("keydown", (e) => { if (e.key === "Escape" && this.active) this.close(); });
   }
 
-  open(mode = this.mode) {
+  open(mode = this.mode, from = null) {
     if (!this.available(mode)) mode = Object.keys(MODES).find((k) => this.available(k));
     this.layer ||= new TrackLayer(this.gl);   // its shaders compile only when the lab is first opened
     this.active = true;
     this.box.hidden = false;
     this.openBtn.setAttribute("aria-expanded", "true");
     this.openBtn.textContent = "close lab";
+    if (from && mode === "afloat") this.thing = Object.hasOwn(THING, from.thing) ? from.thing : "oil";
     this.setMode(mode);
+    if (from && mode === "afloat") { this.still = !!from.still; this.S.t = from.t0; this.releaseAt(...from.at); }
   }
 
   close() {
     this.active = false;
-    this._cancel();
+    this._cancel(); this.lost?.clear();
     this.run = null; this.pick = null; this.S.loop = null;
     this.box.hidden = true;
     this.openBtn.setAttribute("aria-expanded", "false");
@@ -134,13 +147,14 @@ export class Lab {
   // Keep the address bar pointing at what is on screen, so a release can be shared.
   _link(params) {
     const u = new URL(location.href);
-    for (const k of ["lab", "at", "t"]) { if (params[k]) u.searchParams.set(k, params[k]); else u.searchParams.delete(k); }
+    for (const k of ["lab", "at", "t", "thing"]) { if (params[k]) u.searchParams.set(k, params[k]); else u.searchParams.delete(k); }
     history.replaceState(null, "", u.href.replaceAll("%2C", ",").replaceAll("%3A", ":").replace(/=(?=&|#|$)/g, ""));
   }
 
   openLink() {
     const l = parseLink(location.search);
     if (!l || !this.available(l.mode)) return;
+    if (l.thing) this.thing = l.thing;
     this.open(l.mode);
     if (l.tH !== null) this.S.t = l.tH;
     if (l.at && l.mode !== "drifters") this.releaseAt(l.at[0], l.at[1]);
@@ -149,7 +163,7 @@ export class Lab {
   _cancel() { this.ctrl?.abort(); this.ctrl = null; }
 
   setMode(mode) {
-    this._cancel();
+    this._cancel(); this.lost?.clear(); this.still = false;
     this.mode = mode; this.run = null; this.pick = null; this.S.loop = null;
     for (const [k, b] of this.tabs) { b.classList.toggle("on", k === mode); b.setAttribute("aria-pressed", k === mode); }
     this.ask.textContent = MODES[mode].ask;
@@ -163,6 +177,11 @@ export class Lab {
 
   _examples() {
     const items = [];
+    if (this.mode === "afloat") {
+      const things = Object.entries(THING).map(([k, name]) => { const b = el("button", { "aria-pressed": `${k === this.thing}` }, name); b.addEventListener("click", () => { this.thing = k; this._examples(); if (this.run) { this.S.t = this.run.t0; this.releaseAt(this.run.lat, this.run.lon); } else this.render(); }); return b; });
+      const places = this.run ? [] : TRY.map(([name, lat, lon, h]) => { const b = el("button", null, name); b.addEventListener("click", () => { this.S.t = this.src.ocean.times[0] + h; this.releaseAt(lat, lon); }); return b; });
+      setChildren(this.eg, el("div", null, el("span", { class: "dim" }, "let go "), things), places.length ? el("div", null, el("span", { class: "dim" }, "try "), places) : null); return;
+    }
     if (this.mode === "ocean") {
       for (const [name, lat, lon] of EXAMPLES) {
         const b = el("button", null, name);
@@ -202,8 +221,22 @@ export class Lab {
     this.cam.frame(points, this.share?.() ?? 0.6, { soft: !first, least });
   }
 
+  // Something afloat: worked out at once for all three days, when the days are here.
+  async _letGo(lat, lon) {
+    const { src } = this, first = Math.max(src.ocean.times[0], src.ref.times[0]), last = Math.min(src.ocean.times.at(-1), src.ref.times.at(-1)), t0 = Math.max(first, Math.min(Math.round(this.S.t), last - LASTS)), t1 = Math.min(last, t0 + LASTS);
+    const run = (this.run = { a: [], b: [], ring: [], t0, t1, lat, lon, done: 0, total: t1 - t0, part: 0, error: null }); this.S.t = t0; this.S.loop = [t0, t1];
+    this._link({ lab: "afloat", at: `${lat.toFixed(2)},${lon.toFixed(2)}`, t: new Date(t0 * 3.6e6).toISOString().slice(0, 13), thing: this.thing }); this.onChange("release"); this._examples(); this._geometry(); this.render();
+    this._show([[{ lat, lon }]], { first: true, least: 1.1 }); this.lost ||= new Lost(this);
+    try {
+      const o = await this.lost.go(lat, lon, t0, this.thing, this.still, (x) => { run.part = x; }); if (this.run !== run || !o) return;
+      if (o.error) run.error = o.error; else { Object.assign(run, { a: o.a, b: o.b, m: o.m, done: run.total }); this._show([[{ lat, lon }], o.a, o.b, o.round], { least: 1.04 }); this.S.t = t0; this.onChange("release"); }
+    } catch (e) { if (this.run !== run) return; console.warn(e); run.error = "The sea and the wind of these days could not be loaded. Try again."; }
+    this._geometry(); this.render();
+  }
+
   async releaseAt(lat, lon) {
     this._cancel();
+    if (this.mode === "afloat") return this._letGo(lat, lon);
     const m = MODES[this.mode], ocean = this.mode === "ocean";
     const fa = ocean ? this.src.ocean : this.src.pred, fb = ocean ? this.src.ocean : this.src.ref;
     const first = Math.max(fa.times[0], fb.times[0]), last = Math.min(fa.times.at(-1), fb.times.at(-1));
@@ -281,8 +314,11 @@ export class Lab {
     this.layer.setTracks(out);
   }
 
-  draw(view, width, height) {
+  ink(pen) { if (this.active && this.mode === "afloat" && this.run?.m) this.lost.ink(pen, this.S.t); }
+
+  draw(view, width, height, scale, px = 1) {
     if (!this.active) return;
+    if (this.mode === "afloat" && this.run?.m) this.lost.draw(view, this.S.t, scale, px);
     const marks = [], t = this.S.t;
     const add = (track, color, size, isRing = false, alpha = 1) => {
       const p = positionAt(track, t);
@@ -321,11 +357,19 @@ export class Lab {
     this.box.classList.toggle("ran", !!w);        // phones then leave out the introduction
     if (this.mode === "drifters") return this._renderDrifters(t);
     const r = this.run, m = MODES[this.mode];
-    if (!r) { setChildren(this.body, el("div", { class: "ask" }, `${this.verb} the globe to release.`)); return undefined; }
+    if (!r) { setChildren(this.body, el("div", { class: "ask" }, this.mode === "afloat" ? `${this.verb} the sea, wherever you like.` : `${this.verb} the globe to release.`)); return undefined; }
     if (r.error) { setChildren(this.body, el("div", { class: "warn" }, r.error)); return undefined; }
     const lead = Math.max(0, Math.min(r.t1 - r.t0, t - r.t0));
     const ended = (tr) => (tr.length && r.done >= r.total && tr.at(-1).tH < r.t1 - 0.5 ? ` · stopped at +${Math.round(tr.at(-1).tH - r.t0)} h (land or edge of data)` : "");
-    const rows = [
+    const it = this.mode === "afloat" && THING[this.thing], m_ = r.m;
+    if (it && !m_) { setChildren(this.body, el("div", { class: "note" }, `fetching the sea and the wind of these days: ${Math.round(100 * r.part)} %`)); return undefined; }
+    const rows = it ? [
+      this._row("let go", `${fmtLat(r.lat)} ${fmtLon(r.lon)}`),
+      this._row(it, `+${lead.toFixed(0)} h`, m.a.color),
+      this._row(m.b.name, this.still ? "held still" : `+${lead.toFixed(0)} h`, m.b.color, true),
+      this._row(m.measure, el("b", null, km(separationAt(r.a, r.b, t)))),
+      this._row("reach land", landSaid(m_)),
+    ] : [
       this._row("released", `${fmtLat(r.lat)} ${fmtLon(r.lon)}`),
       this._row(m.a.name, `+${lead.toFixed(0)} h${ended(r.a)}`, m.a.color),
       this._row(m.b.name, `+${lead.toFixed(0)} h${ended(r.b)}`, m.b.color, true),
@@ -336,7 +380,7 @@ export class Lab {
       r.done < r.total ? el("div", { class: "note" }, `computing +${r.done} of ${r.total} h from the full-resolution field`) : null);
     const hours = Array.from({ length: r.total + 1 }, (_, k) => r.t0 + k);
     this._plot(w, [
-      { name: "neighbours", color: C.dim, dash: [2, 3], y: hours.map((h) => meanSpreadAt(r.a, r.ring, h)) },
+      ...(it ? [] : [{ name: "neighbours", color: C.dim, dash: [2, 3], y: hours.map((h) => meanSpreadAt(r.a, r.ring, h)) }]),
       { name: m.measure, color: "#c9d1d9", dash: [], y: hours.map((h) => separationAt(r.a, r.b, h)) },
     ], hours);
     return undefined;

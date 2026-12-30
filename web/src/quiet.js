@@ -91,14 +91,16 @@ export class Quiet {
   press(ll, dye = !this.tried || this.asking) {
     if (this.act) { if (ll && !["coming", "flying", "broken"].includes(this.act.phase)) this.point.show(ll, this.act.name === "plastic" || this.act.name === "last" ? undefined : ["floor"]); return true; }
     if (!dye) { if (ll) { this.aim = false; this.point.show(ll); } return true; } this.point.hide();
-    const { core } = this; if (!ll) return true; this.aim = false; if ((!this.tried || this.asking) && R_KM * angleBetween(ll, FIRST) < 260) ll = FIRST;
+    const { core } = this; if (!ll) return true; this.aim = false;
     if (this.beneath?.on) this._up(); this.world.pause(false); this.world.wait = null; this.presses = (this.presses || 0) + 1; this.asked_ = this.adrift = false;
     if (core.onLand(...ll)) { this._aside("That is land.", "The sea is everywhere else."); this._again(); return true; }
     if (!core.pourable(...ll)) { this._aside("No data here.", "The model leaves this water out. It does not mean that it is still."); this._again(); return true; }
     this.tried = true; this.asking = false; core.pour(...ll, PATCH); return true;
   }
   // The story waits for a drop: whoever does not want to press anything gets one after a while, and everybody can see that coming.
-  _again() { if (this.asking) this.world.ready(12, () => this.press(FIRST, true), DROP); }
+  // Where the drop falls by itself: where it always did, or in the middle of what somebody has gone close to.
+  _offered() { const { core } = this, { cam } = core, p = core.locate(...FIRST), at = [cam.lat, ((((cam.lon + 180) % 360) + 360) % 360) - 180]; return p && p[0] > 0 && p[0] < innerWidth && p[1] > 0 && p[1] < innerHeight ? FIRST : core.pourable(...at) && !core.onLand(...at) ? at : FIRST; }
+  _again() { if (this.asking) this.world.ready(12, () => this.press(this._offered(), true), DROP); }
   // A word in passing: with dye in the water the story goes on underneath, and is taken up again.
   _aside(title, text) { if (!this.tale) { this.say(title, text); return; } if (this.tale.told || this.beneath?.on) return; this.say(title, text); this.quietly = performance.now() + 2200; }
   _dye() {
@@ -170,7 +172,7 @@ export class Quiet {
     const soon = f.hours < 44 || f.km === null; setText(this.title, soon ? "Now the wind." : "That is the wind."); setText(this.text, soon ? `Both began at the same place. The wind pushes only ${it.toLowerCase()}.` : `After ${Math.round(f.hours)} hours ${it.toLowerCase()} is ${km(f.km)} from the dye.${land}`);
     this.told_ = 0.62 + (0.38 * f.hours) / 72; if (f.hours > 70 && this.heard !== core.afloat.o) { this.heard = core.afloat.o; this.adrift = false; this.world.ready(this.asked_ ? 4 : 14); } else if (f.hours <= 70 && this.heard !== core.afloat.o) this.world.wait = null;
     if (!this.sure) this.sure = button("how sure is this?", () => { const r = core.dye?.run; if (!r) return; const q = { at: [r.lat, r.lon], t0: r.t0, thing: core.afloat?.thing ?? this.let_ ?? "oil", still: r.frozen };      // pressed while the next thing is still on its way: that one
-      this.away(); this.page.begin("adrift", q); }); if (!this.sure.isConnected) this.acts.append(this.sure); this.talk = "";
+      this.away(); core.openLab("afloat", q); }); if (!this.sure.isConnected) this.acts.append(this.sure); this.talk = "";
   }
 
   // ---------------------------------------------------------------- beneath
@@ -179,7 +181,7 @@ export class Quiet {
     const B = await core.toLoad(() => import("./beneath.js")); if (!B || !this.on || this.tale !== tale) return; this.beneath ||= new B.Beneath(core); const ok = await this.beneath.open(B.placesOf(tale.run, h, core.mobile ? 2 : 3), mid, Math.max(120, m.long)); if (this.tale !== tale) { this._up(); return; }
     if (!ok) { this._up(); this.say("It cannot be shown here.", "The heights of the sea are missing."); this.world.ready(8, () => this.wonder(), OILY); return; }
     const { over, across } = this.beneath.relief(mid), cm = (v) => (v >= 0.95 ? `${v.toFixed(1)} m` : `${Math.round((100 * v) / 5) * 5} cm`), ring = tale.k === "ring" && Math.abs(over) >= 0.05;
-    this.hold ||= this._holder(); this.world.ready(20, () => { this.again(); this.wonder(); }, OILY);
+    this.hold ||= this._holder(); this.side = this.beneath.landward(mid, this.beneath.toward); this.world.ready(24, () => { this.again(); this.wonder(); }, OILY);
     this.say(ring ? (over > 0 ? "There is a hill beneath it." : "There is a hollow beneath it.") : "The sea leans here.", `${ring ? `The water in the middle stands ${cm(Math.abs(over))} ${over > 0 ? "higher" : "lower"} than the water around.` : `One side stands ${cm(across)} higher than the other.`} Why does it not run ${ring && over < 0 ? "in" : "down"}?`, [this.hold, ["back to the dye", () => this.again()]], "Drawn 200 000 times too tall. Heights from the same model, 5 January 2022.");
   }
   // A button that is held, not pressed: as long as the hand is on it, the Earth stands still.
@@ -237,7 +239,7 @@ export class Quiet {
   // The drop is let fall by whoever is there. The globe stands so near already that nothing travels while it falls.
   water() {
     const { core } = this; this.away(false); this.presses = 0; this.asking = true; core.S.t = STORY.begin; core.S.speed = 0.7; core.flyTo(...FIRST, 1.28, core.still ? 0.01 : 2.6); this.steady = core.cam.hands; this.at = null; this.side = 1;
-    this.say("Let a drop of dye fall.", `${core.touch ? "Touch" : "Press"} the ring on the sea, and see where it goes.`); this._again();
+    this.say("Let a drop of dye fall.", `${core.touch ? "Touch" : "Press"} the sea, wherever you like.`); this._again();
   }
   finale() { this.away(false); this.world.at = "last"; this.world.show(); this.say("Enough to act on. Not enough to stop asking.", "One Earth, most of it hardly looked at. What would you like to know?"); this.core.home(14, -62); this.spun = this.core.cam.hands; this.spin = -62; }
   // Left by the visitor, everything unfolds around the Earth again.
@@ -249,8 +251,10 @@ export class Quiet {
   _frame(dt, ink) {
     const { core, tale } = this, { cam } = core, phone = this.page.phone(), t = performance.now() / 1000;
     this.world.tick(dt); if (!this.on) return; this.world.frame(dt, ink); this._seed(dt, ink); if (this.act) { this._lead(); this.act.ink?.(ink); this.point.frame(dt, ink, false); if (!phone) this._stand(dt, ink); else if (this.moved) { this.moved = false; this.box.style.removeProperty("transform"); } return; }
-    if (this.asking && !cam.fly && !cam.held && (cam.hands === this.steady || this.world.idle > 7)) { this.steady = cam.hands; cam.goal = [...FIRST, 1.28]; }      // the ring stays where one can press it
-    if ((!this.tried || this.asking) && !core.cam.fly) { const g = ink._on(), k = core.still ? 0.5 : (t % 2.6) / 2.6; for (const j of [0, 0.5]) { const q = core.still ? 0.4 : (k + j) % 1; g.globalAlpha = 1 - q; ink.dot(...FIRST, { r: 8 + 40 * q, fill: null, ring: "#fff", width: 2 }); } g.globalAlpha = 1; ink.dot(...FIRST, { r: 4, fill: "#fff" }); }
+    if (this.asking) cam.autoRotate = false;      // it does not turn away under a hand that aims
+    // The sea that is offered stays in view. Whoever goes closer or a little aside is left there; only one who has turned far away is brought back.
+    if (this.asking && !cam.fly && !cam.held && (cam.hands === this.steady || (this.world.idle > 7 && (cam.dist > 1.7 || angleBetween([cam.lat, cam.lon], FIRST) > 0.24)))) { this.steady = cam.hands; cam.goal = [...FIRST, 1.28]; }
+    if ((!this.tried || this.asking) && !cam.fly) this._offer(ink);
     // The ways of what was found stay on the Earth, in the visitor's ink.
     if (!this.beneath?.on) for (const q of this.kept) if (q.at[0] !== tale?.run.lat || q.at[1] !== tale?.run.lon) { ink.path(q.way, { color: "rgba(242,85,155,0.75)", width: 1.4 }); ink.dot(...q.at, { r: 2.6, fill: "#f2559b" }); }
     if (tale && !this.beneath?.on) {
@@ -262,6 +266,13 @@ export class Quiet {
     if (this.aim && !this.beneath?.on) { ink.dot(cam.lat, cam.lon, { r: 13, fill: null, ring: "#f2559b", width: 2 }); ink.dot(cam.lat, cam.lon, { r: 2, fill: "#f2559b" }); }
     if (core.afloat?.thing) this._others(); this.point.frame(dt, ink, this.world.free);
     if (!phone) this._stand(dt, ink); else if (this.moved) { this.moved = false; this.box.style.removeProperty("transform"); }
+  }
+  // Anywhere will do: rings come and go over all the sea in view, as if it had begun to rain, and one goes with the pointer.
+  _offer(ink) {
+    const { core } = this, g = ink._on(), now = performance.now(), sea = (ll) => ll && core.pourable(...ll) && !core.onLand(...ll), at = core.S.hover, W = innerWidth, H = innerHeight; this.drops = (this.drops || []).filter((d) => now - d.t < 2400);
+    if (now - (this.dropped || 0) > (core.still ? 0 : 420) && this.drops.length < (core.still ? 5 : 7)) { const ll = core.pickAt(W * (0.12 + 0.84 * Math.random()), H * (0.1 + 0.74 * Math.random())); if (sea(ll)) { this.dropped = now; this.drops.push({ ll, t: core.still ? Infinity : now }); } }
+    for (const d of this.drops) { const q = core.still ? 0.35 : (now - d.t) / 2400; g.globalAlpha = 0.6 * (1 - q) ** 1.4; ink.dot(...d.ll, { r: 3 + 26 * Math.sqrt(q), fill: null, ring: "#fff", width: 1.5 }); }
+    g.globalAlpha = 1; if (at && !core.touch && sea(at)) { ink.dot(...at, { r: 15, fill: null, ring: "#fff", width: 2 }); ink.dot(...at, { r: 3.5, fill: "#ff8f73" }); }
   }
   // The way back to the instruments: beside the folded scale at the edge of the Earth where there is room for it, else in the corner, beside a small one.
   // It is a way out, so it must be easy to hit: while the camera travels it does not ride along on the edge, but waits in the corner, and under a finger it stands.
@@ -275,12 +286,13 @@ export class Quiet {
   // The words stand on the water next to the dye, on the side where there is room, and a thin line leads to it.
   _stand(dt, ink) {
     if (this.act) { this._beside(dt, ink); return; }
-    const { core, tale, box } = this, mid = this.asking ? FIRST : this.beneath?.on ? this.beneath.mid : tale?.mid ?? (tale && [tale.run.lat, tale.run.lon]), W = innerWidth, H = innerHeight, p = mid && !core.cam.fly && core.locate(...mid), w = box.offsetWidth || 300, h = box.offsetHeight || 90; let to;
+    const { core, tale, box } = this, mid = this.asking ? null : this.beneath?.on ? this.beneath.mid : tale?.mid ?? (tale && [tale.run.lat, tale.run.lon]), W = innerWidth, H = innerHeight, p = mid && (!core.cam.fly || this.beneath?.on) && core.locate(...mid), w = box.offsetWidth || 300, h = box.offsetHeight || 90; let to;
     const gap = core.afloat?.thing ? 175 : 60, rad = this.asking ? 40 : tale && p ? clamp(((tale.long || 100) / 2 / R_KM / (core.cam.pose ? (core.tilt?.far ?? 0.3) : core.cam.dist - 1) / (2 * TAN)) * H, 30, 0.3 * W) : 0;
     // Rather on the side the dye did not come from: its way should stay in sight.
     if (p && tale && !this.beneath?.on) { const o = core.locate(tale.run.lat, tale.run.lon), d = o ? o[0] - p[0] : 0; if (Math.abs(d) > rad + 40) this.side = d > 0 ? -1 : 1; }
     if (p) { if (this.side > 0 ? p[0] + rad + gap + w > W - 28 : p[0] - rad - gap - w < 28) this.side = p[0] + rad + gap + w <= W - 28 ? 1 : -1; to = [this.side > 0 ? p[0] + rad + gap : p[0] - rad - gap - w, clamp(p[1] - h / 2, 70, H - h - 150)]; to[0] = clamp(to[0], 28, W - w - 28); }
-    else to = tale || this.asking ? this.at || [W * 0.62, H * 0.4] : [(W - w) / 2, H - h - (this.shelf.hidden ? (this.world.line.hidden ? 26 : 76) : 168)];
+    else if (this.asking) to = [Math.max(32, 0.045 * W), clamp(0.4 * H - h / 2, 96, H - h - 150)];      // on the land, so that all the sea is free
+    else to = tale ? this.at || [W * 0.62, H * 0.4] : [(W - w) / 2, H - h - (this.shelf.hidden ? (this.world.line.hidden ? 26 : 76) : 168)];
     const k = !this.at || core.still ? 1 : 1 - Math.exp(-dt * 6); this.at = this.at ? [this.at[0] + (to[0] - this.at[0]) * k, this.at[1] + (to[1] - this.at[1]) * k] : to; this.moved = true; box.style.setProperty("transform", `translate(${this.at[0].toFixed(1)}px, ${this.at[1].toFixed(1)}px)`); box.classList.toggle("beside", !!tale || !!this.asking);
     if (p && (tale || this.asking)) { const g = ink._on(), y = this.at[1] + 20, x = this.side > 0 ? this.at[0] - 12 : this.at[0] + w + 12, q = (tale && this._nearest(x, y)) || p, d = Math.hypot(q[0] - x, q[1] - y); if (d > 26) { const f = (d - (this.asking ? 50 : 14)) / d; g.setLineDash([]); g.strokeStyle = "rgba(243,246,247,0.55)"; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (q[0] - x) * f, y + (q[1] - y) * f); g.stroke(); } }
   }

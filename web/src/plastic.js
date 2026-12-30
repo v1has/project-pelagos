@@ -15,6 +15,7 @@ import { drawPieces, handful } from "./pieces.js";
 import { room } from "./block.js";
 import { eyeFor, dayLine } from "./north.js";
 import { INK } from "./event-draw.js";
+import { Week, Stack, RANGE, YEAR, EVEREST, SHARE, towers, TOWER, people, crowdOf } from "./weigh.js";
 import { drift, disc, THINGS, ASHORE, LEFT } from "./drift-engine.js";
 import { Forcing } from "./drift-data.js";
 import { loadShore } from "./shore.js";
@@ -24,11 +25,12 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ease = (x) => { x = clam
 // part: what follows when somebody does not want to wait (NEXT). run: from which hour, day or model to which.
 export const BEATS = [
   { id: "lego", part: "things", sec: 8.8 }, { id: "five", part: "things", sec: 10.6, run: [0, 144], goes: true }, { id: "matter", part: "things", sec: 12.6, run: [144, 240], went: true },
-  { id: "mouths", part: "from", sec: 11.6 }, { id: "january", part: "from", sec: 11.5, run: [0, 234] }, { id: "july", part: "from", sec: 11.5, run: [0, 234] },
+  { id: "mouths", part: "from", sec: 11.6 }, { id: "week", part: "from", sec: 10.4, run: [0, 7] }, { id: "stack", part: "from", sec: 13.6, run: [0, 1] }, { id: "january", part: "from", sec: 11.5, run: [0, 234] }, { id: "july", part: "from", sec: 11.5, run: [0, 234] },
   { id: "gather", part: "where", sec: 16.2, run: [0, 2] }, { id: "nets", part: "where", sec: 13 },
   { id: "calm", part: "beneath", sec: 12 }, { id: "wind", part: "beneath", sec: 10 }, { id: "grown", part: "beneath", sec: 15.4, run: [20, 62] },
   { id: "asnow", part: "source", sec: 11.2, run: [2020, 2050] }, { id: "sea", part: "source", sec: 7.2 }, { id: "less", part: "source", sec: 10.4, run: [2020, 2050] }, { id: "bags", part: "source", sec: 14 },
 ];
+const WEIGHED = ["week", "stack"];      // drawn at one scale, in place of the globe (weigh.js)
 export const NEXT = { things: "where does it come from?", from: "where does it go?", where: "and beneath?", beneath: "what would change it?" };
 export const LONG = BEATS.reduce((a, b) => a + b.sec, 0);
 export const begins = (id) => { let a = 0; for (const b of BEATS) { if (b.id === id) return a; a += b.sec; } return LONG; };
@@ -72,6 +74,8 @@ export function said(b, d) {
     five: ["The same water, 2022.", "Five things go in at one place, in the same hour. Ten days pass.", `${model} Currents: HYCOM. Wind and waves: ERA5.`],
     matter: ["What it is made of decides.", `Nearly all foam, and ${pc(w.bottle.ashore)} of 100 pieces floating like a bottle reach land in three days. The water never does.`, model],
     mouths: ["Oil is an accident. This comes every day.", "Every light is a river that brings plastic: together about a million tonnes a year.", "A modelled estimate: 0.8 to 2.7 million."],
+    week: ["One week of it.", "It weighs more than two and a half Eiffel Towers of iron.", "By weight, not size. A bead: 10 tonnes."],
+    stack: ["Stack them.", `A year of plastic, weighed in towers, stands ${tall(YEAR)} kilometres high: ${["", "", "", "", "four", "five", "six"][Math.round((1000 * tall(YEAR)) / EVEREST)]} times Mount Everest.`, `By weight, not size. The same estimate allows ${tall(RANGE[0])} to ${tall(RANGE[1])} kilometres.`],
     january: ["January.", "Small pieces go in off six coasts. The winter monsoon blows from the land, and they are mostly carried out.", `${model} Ten days in 2022.`],
     july: ["July.", "The monsoon has turned. At four of the six places the plastic goes the other way now.", `${model} Ten days in 2022, not a climate.`],
     gather: ["Where does it stay?", "Three models agree on the great slow wheels of the ocean, and on little else. There is no island: most pieces are smaller than a grain of rice.", "One after the other. Twice as thick: four times as many."],
@@ -86,6 +90,7 @@ export function said(b, d) {
   }[b.id];
 }
 
+const tall = (t) => Math.round((towers(t) * TOWER.high) / 1000);
 let data = null;
 export function warm() { data ||= fetchLimited("data/shores/plastic.json", 1e6).then((b) => readPlastic(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(b)))); data.catch(() => { data = null; }); return data; }
 
@@ -94,7 +99,7 @@ export class PlasticStory {
   constructor(quiet) { Object.assign(this, { quiet, core: quiet.core, on: false, phase: "", s: 0, told: "", solo: false, mine: null, light: { mouths: 0, specks: 0, nets: 0 }, turn: 0, flow: 0, look: null }); this.cv = el("canvas", { class: "trace dots", width: "640", height: "310", role: "img" }); }
   name = "plastic";
   get near() { return this.phase === "story" && ["things"].includes(at(this.s).b.part) && this.s > 3; }
-  get credit() { const p = this.phase === "yours" ? "yours" : at(this.s).b.part; return { things: "Currents: HYCOM, the moving lines too, those of 1 to 11 January 2022. Wind, waves: ERA5. Computed, no forecast.", yours: "Currents: HYCOM. Wind: ERA5, 3 % of it, as for a bottle. Pieces drawn far too large. Not a forecast.", from: "Rivers: Meijer et al. 2021, a model; the 1\u202f500 largest. Ways: HYCOM, ERA5, 2022.", where: at(this.s).b.id === "nets" ? "Nets on record: NOAA NCEI." : "Models of van Sebille, Maximenko and Lebreton (van Sebille et al. 2015).", beneath: "Mixing: Kukulka et al. 2012. Growth: Kooi et al. 2017. Formulas, no measurement.", source: at(this.s).b.id === "bags" ? "A share, from 45\u202f067 clean-ups. Papp and Oremus, Science, 2025." : "Middle of 100 runs, the band holds 90. Scenarios after Kaandorp 2023, Meijer 2021 and Lau 2020, not a forecast." }[p]; }
+  get credit() { const p = this.phase === "yours" ? "yours" : at(this.s).b.part; return { things: "Currents: HYCOM, the moving lines too, those of 1 to 11 January 2022. Wind, waves: ERA5. Computed, no forecast.", yours: "Currents: HYCOM. Wind: ERA5, 3 % of it, as for a bottle. Pieces drawn far too large. Not a forecast.", from: WEIGHED.includes(at(this.s).b.id) ? "Rivers: Meijer et al. 2021, a model. The tower, 7\u202f300 tonnes of iron: toureiffel.paris." : "Rivers: Meijer et al. 2021, a model; the 1\u202f500 largest. Ways: HYCOM, ERA5, 2022.", where: at(this.s).b.id === "nets" ? "Nets on record: NOAA NCEI." : "Models of van Sebille, Maximenko and Lebreton (van Sebille et al. 2015).", beneath: "Mixing: Kukulka et al. 2012. Growth: Kooi et al. 2017. Formulas, no measurement.", source: at(this.s).b.id === "bags" ? "A share, from 45\u202f067 clean-ups. Papp and Oremus, Science, 2025." : "Middle of 100 runs, the band holds 90. Scenarios after Kaandorp 2023, Meijer 2021 and Lau 2020, not a forecast." }[p]; }
   say(...a) { this.quiet.say(...a); }
 
   async open() {
@@ -119,7 +124,7 @@ export class PlasticStory {
       case "lego": { const [la, lo, far] = this._start(); return [la, lo, 1 + (far - 1) * (core.still ? 1 : 1.5 - 0.5 * ease(x))]; }      // it draws nearer all the while, so that nothing stands still and nothing jumps when the five go in
       case "five": case "matter": return this._start();
       case "mouths": return turning("mouths", 14, 30, 86);
-      case "january": case "july": return this.look ? this._near(this.look) : this._frame([13.4, 78.8], 2750e3, 2750e3);
+      case "week": case "stack": case "january": case "july": return this.look ? this._near(this.look) : this._frame([13.4, 78.8], 2750e3, 2750e3);
       case "gather": return x < 0.12 ? [10, 92, whole] : [12, 92 + 128 * ease((x - 0.1) / 0.9), whole];
       case "nets": return turning("nets", 14, 220, 318);
       case "bags": return [12 + 14 * ease(2.2 * x), 116.5 + 146 * ease(2.2 * x), whole];      // over to where it was counted
@@ -131,7 +136,7 @@ export class PlasticStory {
   get progress() { return this.phase === "yours" ? 1 : clamp(this.s / LONG, 0, 1); }
   seek(x) { if (this.d) this._back(clamp(x, 0, 0.995) * LONG); }
   // To the moment at which a part begins, or any other.
-  _back(s) { if (!this.d) return; const { core } = this; this.turn++; core.melt(0.9); this.crowds?.forEach((c) => c.clear()); Object.assign(this, { phase: "story", s, told: "", mine: null, from: null, asked: 0, look: null, over: false }); this.quiet.world.wait = null; this.quiet.anchor = null; this._sea(this.flow, core.S.stride); core.setPlaying(false); this.quiet.follow(() => this._view(), 1.6); }
+  _back(s) { if (!this.d) return; const { core } = this; this.turn++; core.melt(0.9); this.crowds?.forEach((c) => c.clear()); Object.assign(this, { phase: "story", s, told: "", mine: null, from: null, asked: 0, look: null, over: false, come: false }); this.quiet.world.wait = null; this.quiet.anchor = null; this._sea(this.flow, core.S.stride); core.setPlaying(false); this.quiet.follow(() => this._view(), 1.6); }
   way() { if (this.phase !== "story" || !this.d) return null; const { b } = at(this.s), k = BEATS.findIndex((q, i) => i > BEATS.indexOf(b) && q.part !== b.part); return k > 0 ? [NEXT[b.part], () => this._back(begins(BEATS[k].id))] : null; }
   // For eyes that want no motion every picture stands as it will be in the end, as long as its words do; the three models come one after the other.
   _now() { const T = at(this.s), { b, run } = T; return this.core.still ? { ...T, x: 0.9, run: run === null ? null : b.id === "gather" ? Math.min(2, Math.floor(1.5 * run)) : b.run[1] } : T; }
@@ -140,15 +145,17 @@ export class PlasticStory {
   _hour(h) { const { S, src } = this.core, t = src.ocean?.times; if (t?.length) S.t = Math.min(t[0] + h, t.at(-1) - 0.5); }      // at the very last hour nothing moves any more
   step(dt) {
     if (!this.on || !this.d) return; const { core, quiet } = this, still = core.still; this.clock = (this.clock || 0) + (still || quiet.paused ? 0 : dt); if (this.phase === "yours") { this._hour(this.hours ?? 0); if (!quiet.paused && this.hours !== undefined && this.hours < HOURS) { this.hours = Math.min(HOURS, this.hours + dt * (still ? 200 : 12)); this._tell(); } return; }
-    const run = !quiet.paused && dt > 0; if (this.asked > 0) { if (run) this.asked -= dt; if (this.asked <= 0) { this.told = ""; quiet.anchor = null; if (this.look) { this.look = null; if (core.cam.hands === quiet.hands) quiet.follow(() => this._view(), 1.4); } } }
-    else if (run && !this.mine) { const was = this.s; this.s = Math.min(LONG, this.s + dt); const a = at(was).b.part, b = at(this.s).b.part; if (a !== b && (a === "beneath" || b === "beneath")) core.melt(1.2); }
+    const run = !quiet.paused && dt > 0; if (this.asked > 0) { if (run) this.asked -= dt; if (this.asked <= 0) { if (this.come) { this.come = false; core.melt(0.9); } this.told = ""; quiet.anchor = null; if (this.look) { this.look = null; if (core.cam.hands === quiet.hands) quiet.follow(() => this._view(), 1.4); } } }
+    else if (run && !this.mine) { const was = this.s; this.s = Math.min(LONG, this.s + dt); const a = at(was).b.part, b = at(this.s).b.part; if (a !== b && (a === "beneath" || b === "beneath")) core.melt(1.2); const p = at(was).b.id, q = at(this.s).b.id; if (p !== q && (WEIGHED.includes(p) || WEIGHED.includes(q))) core.melt(1.2); }
     const T = this._now(), { b, run: hour } = T, k = still ? 1 : 1 - Math.exp(-dt * 1.7), want = { mouths: b.id === "mouths" ? 1 : b.part === "from" ? 0.5 : b.part === "source" ? 1 : 0, specks: b.id === "gather" || b.part === "source" ? 1 : 0, nets: b.id === "nets" ? 1 : 0 }; for (const q in want) this.light[q] += (want[q] - this.light[q]) * k;
     const sea = b.part === "things" ? 1.3 : 0; if (sea !== this.flow) this._sea(still || Math.abs(sea - this.flow) < 0.01 ? sea : this.flow + (sea - this.flow) * (1 - Math.exp(-dt * 2.4)), sea ? 3 : 1);      // weak water off Cornwall: drawn stronger, or nobody sees it
     if (sea) this._hour(b.id === "lego" ? 0 : ["five", "matter"].includes(b.id) ? hour ?? 0 : 240);
-    this.solo = b.part === "beneath"; if (this.solo || b.id === "nets") this.mixed ||= new Mixed(core.gl, this.d.deep); if (this.solo) this._stir(dt, T, still);
-    if (this.asked > 0 || this.mine) return; if (this.told !== b.id) { this.told = b.id; this.over = false; } const [title, text, small] = said(b, this.d), chart = b.part === "source" && b.id !== "bags"; if (chart) this._chart(T); quiet.clock(title, text, chart ? [this.cv] : this.over ? this._more() : [], small);
+    this.solo = b.part === "beneath" || WEIGHED.includes(b.id); if (b.part === "beneath" || b.id === "nets") this.mixed ||= new Mixed(core.gl, this.d.deep); if (b.part === "beneath") this._stir(dt, T, still);
+    if (this.asked > 0 || this.mine) return; if (this.told !== b.id) { this.told = b.id; this.over = false; } const [title, text, small] = said(b, this.d), chart = b.part === "source" && b.id !== "bags"; if (chart) this._chart(T); quiet.clock(title, text, chart ? [this.cv] : this.over ? this._more() : WEIGHED.includes(b.id) ? this._since() : [], small);
     if (this.s >= LONG && !this.over) { this.over = true; quiet.talk = ""; quiet.clock(title, text, this._more(), small); quiet.world.ready(2.6, null, "", true); }
   }
+  // The same amount told by one's own time: what has come since this page was opened, counted on while one looks.
+  _since() { return (this.since_ ||= [["and since I came here?", () => { const { core, quiet } = this, n = people(performance.now() / 1000); core.melt(0.9); quiet.world.wait = null; this.come = true; const w = ["Since you came here.", `The rivers have brought plastic as heavy as ${n0(n)} people. One more every ${Math.round(70 / SHARE)} seconds.`, [], "People of 70 kg. A modelled mean of the year."]; this.asked = reading(w[0], w[1], w[3]) + 5; this.say(...w); }]]); }
   _more() { return (this.more ||= [["another wind", () => this._wind()], ["let plastic go yourself", () => this._pick()]]); }
   _stir(dt, { b, run }, still) { const m = this.mine; this.mixed.step(dt, m ? [0, m.wind] : [b.id === "wind" ? 0 : 2, b.id === "wind" ? 8 : 2], !m && b.id === "grown" ? run : null, still); }
 
@@ -191,7 +198,7 @@ export class PlasticStory {
   // How much a river still brings, in the picture: what the beat is about, a share of today.
   _tap({ b, x }) { const y = ease((x - 0.04) / 0.26), z = ease((x - 0.36) / 0.32); return b.id === "less" ? [1 - 0.5 * y - 0.32 * z, 1 - 0.8 * z] : b.id === "bags" ? [0.18, 0.2] : [1, 1]; }
   draw(view, scale, px) {
-    if (this.phase === "yours") { this.crowds?.[0].draw(view, this.hours ?? 0, scale, px); return; } if (!this.d) return; if (this.solo) { this.mixed?.draw(px); return; } const T = this._now(), { light } = this, near = clamp(1.4 / (this.core.cam.dist - 0.6), 0.55, 1.5) * px, beat = this.core.still ? 0 : 0.12 * Math.sin(performance.now() / 700);
+    if (this.phase === "yours") { this.crowds?.[0].draw(view, this.hours ?? 0, scale, px); return; } if (!this.d) return; if (this.solo) { if (this.mine || !WEIGHED.includes(at(this.s).b.id)) this.mixed?.draw(px); return; } const T = this._now(), { light } = this, near = clamp(1.4 / (this.core.cam.dist - 0.6), 0.55, 1.5) * px, beat = this.core.still ? 0 : 0.12 * Math.sin(performance.now() / 700);
     const tap = this._tap(T); this.mouths.forEach((m, k) => m.draw(view, T.b.id === "mouths" ? 3 * T.x + 0.02 : 9, { size: 13 * near * (0.45 + 0.55 * tap[k]), show: light.mouths * (0.88 + beat) * (0.25 + 0.75 * tap[k]), flash: 2, calm: 0.9, inks: [[0.36, 0.92, 0.86]] }));
     if (light.specks > 0.02) { this.dye.hidden = false; this.dye.fade = light.specks; this.dye.limit = T.b.part === "source" ? beads(T.b, T.x, this.d.futures.runs) : undefined; this.dye.draw(view, T.b.id === "gather" ? this._between(T.run) : 2, scale, px); } this.nets.draw(view, T.b.id === "nets" ? 2.2 * T.x : 9, { size: 9 * near, show: light.nets, flash: 3, calm: 0.85, inks: [[1, 0.54, 0.36]] });      // orange as the line of the net in the next picture: white is plastic
   }
@@ -213,7 +220,7 @@ export class PlasticStory {
   ink(ink) {
     if (!this.d) return; const { core, d } = this, g = ink._on();
     if (this.phase === "yours") { if (!this.from) return; if (this.runs && this.hours !== undefined) this.runs.forEach((r, k) => { ink.path(r.mid.slice(0, Math.floor(this.hours) + 1), { color: k ? MINE : "#ffb7a2", width: 1.5 }); }); if (this.runs && this.hours !== undefined) drawPieces(ink, this._pieces(), this.clock, { size: core.touch ? 5.5 : 6 }); ink.dot(...this.from, { r: 6, fill: "#04060a", ring: MINE, width: 2 }); return; }
-    const T = this._now(), { b, x, run } = T; if (this.solo) { this.mixed?.ink(ink, this.mine ? 1 : b.id === "calm" ? ease(4 * x - 0.3) : 1); if (b.id === "grown" && !this.mine) { const r = room(), pad = r.w < 460 ? 14 : 34; dayLine(ink, r.x + pad, r.x + r.w - pad, r.y + r.h - 18, { from: 0, to: 62, now: run, names: [[0, "goes in"], [30, "a month"], [60, "two months"]], label: `day ${Math.floor(run)}` }); } return; }
+    const T = this._now(), { b, x, run } = T; if (WEIGHED.includes(b.id) && !this.mine) { const show = core.still ? 1 : ease(T.since / 0.9); if (this.come) crowdOf(ink, room(), people(performance.now() / 1000)); else if (b.id === "week") (this.weighed ||= new Week()).draw(ink, room(), run, show); else (this.stacked ||= new Stack()).draw(ink, room(), ease(1.0 * run), show); return; } if (this.solo) { this.mixed?.ink(ink, this.mine ? 1 : b.id === "calm" ? ease(4 * x - 0.3) : 1); if (b.id === "grown" && !this.mine) { const r = room(), pad = r.w < 460 ? 14 : 34; dayLine(ink, r.x + pad, r.x + r.w - pad, r.y + r.h - 18, { from: 0, to: 62, now: run, names: [[0, "goes in"], [30, "a month"], [60, "two months"]], label: `day ${Math.floor(run)}` }); } return; }
     if (b.part === "things") {
       const p = core.locate(...d.things.at); if (!p || this.phase === "coming") return; const small = innerWidth < innerHeight; for (const [name, la, lo] of [["Cornwall", 50.42, -4.75], ["Isles of Scilly", 49.98, -6.32]]) { const q = core.locate(la, lo); if (q && (!small || name === "Cornwall")) ink.text(name, q[0], q[1] - (name === "Cornwall" ? 0 : 26), { size: 14, color: "#aeb8bd", align: "center" }); }
       if (b.id !== "lego") for (const [k, [name, color]] of Object.entries(KINDS)) { const t = d.things.ways[k], part = run / 240, w = walked(this.bent.get(t), part), end = w.at(-1), q = core.locate(...end), solid = k === "bottle" || k === "foam"; g.globalAlpha = b.id === "matter" && t.ashore < 50 ? 0.55 : 1; ink.path(w, { color, width: 2, halo: false }); if (solid) drawPieces(ink, handful(end, 7, 5.2, k === "foam" ? 0.4 : 0), this.clock, { color: k === "foam" ? color : undefined }); else ink.dot(...end, { r: 4.5, fill: color, ring: "#04060a", width: 1 }); if (q) { const left = small && k === "foam"; ink.text(name, q[0] + (left ? -14 : solid ? 21 : 10), q[1] + (left ? -13 : k === "oil" ? 13 : k === "water" ? -12 : k === "deep" ? 4 : 0), { size: small ? 13 : 15, color, align: left ? "right" : "left" }); } g.globalAlpha = 1; }

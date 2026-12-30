@@ -1,11 +1,11 @@
-// The experiment "adrift": what is said about a run, and the two proofs (adrift-run.js, adrift-proof.js).
+// Something lost at sea: what is said about a run (drift-run.js), and the lab that lets it go (lab-afloat.js, lab.js).
 import { Film, DEG_M } from "../src/drift-engine.js";
-import { follow, PLAIN, HOURS } from "../src/adrift-run.js";
-import { readBuoys } from "../src/adrift-proof.js";
+import { follow, PLAIN, HOURS } from "../src/drift-run.js";
+import { landSaid, THING, TRY } from "../src/lab-afloat.js";
+import { parseLink } from "../src/lab.js";
 import { loadShore } from "../src/shore.js";
-import { ArtifactError } from "../src/artifact.js";
 
-export function registerAdriftTests(test, { assert, close }) {
+export function registerDriftRunTests(test, { assert, close }) {
   const flat = (u, v, lat, lon) => { const g = { lat0: lat - 8, dlat: 0.5, nlat: 33, lon0: lon - 8, dlon: 0.5, nlon: 33 }, n = 33 * 33, a = (x) => new Float64Array(n).fill(x); return new Film([0, 100], g, [a(u), a(u)], [a(v), a(v)]); };
   const steady = (at, u, v, wu = 0, wv = 0) => [flat(u, v, ...at), flat(wu, wv, ...at)], how = (o = {}) => ({ ...PLAIN, t0: 0, ...o });
 
@@ -23,8 +23,10 @@ export function registerAdriftTests(test, { assert, close }) {
   });
   test("adrift: specks are on the unit sphere, or gone", async () => { const at = [0, -30], s = follow(at, steady(at, 0.5, 0), how(), await loadShore(), { n: [50, 20] }).specks(); for (let i = 0; i < s.pos.length; i += 3) { const r = Math.hypot(s.pos[i], s.pos[i + 1], s.pos[i + 2]); assert(r === 0 || Math.abs(r - 1) < 1e-5, `${r}`); } });
 
-  test("buoys: tracks are whole and make sense; a damaged file is refused", async () => {
-    const d = await (await fetch("../data/adrift/buoys.json")).json(), { buoys } = readBuoys(d); assert(buoys.length === 852, "852"); for (const b of buoys) { assert(b.length === 41, "41"); assert(b.every(([a, o]) => Math.abs(a) <= 90 && o >= -180 && o < 180), "on Earth"); }
-    for (const f of [(x) => (x.format = "x"), (x) => x.buoys[0][0].pop(), (x) => (x.buoys[3][1][2] = 0.5)]) { const x = structuredClone(d); f(x); let e = null; try { readBuoys(x); } catch (y) { e = y; } assert(e instanceof ArtifactError, "refused"); }
+  test("lost at sea: what is said of the land is in the run, and the address names the thing", async () => {
+    const at = [50.1, -6.4], o = follow(at, steady(at, 1, 0), how({ noWind: true }), await loadShore(), { n: [200, 200] }), said = landSaid(o); assert(said.startsWith(`${Math.round(100 * o.ashore)} of 100, the first after ${Math.round(o.first)} hours`), said);
+    const sea = [0, -30]; assert(landSaid(follow(sea, steady(sea, 0.5, 0), how(), await loadShore(), { n: [50, 50] })) === "none in three days", "the open sea");
+    const l = parseLink("?lab=afloat&at=49.6,-7&t=2022-01-03T12&thing=raft"); assert(l.mode === "afloat" && l.thing === "raft" && l.at[0] === 49.6, JSON.stringify(l)); assert(parseLink("?lab=afloat&thing=constructor").thing === undefined, "an invented thing");
+    const sh = await loadShore(); for (const [name, la, lo] of TRY) assert(!sh.land(la, lo), `${name} is on land`); assert(Object.keys(THING).join() === "oil,person,raft");
   });
 }

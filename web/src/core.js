@@ -359,7 +359,7 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
 
   const makeLab = lazy(async () => {
     const { Lab } = await PARTS.lab();
-    lab = new Lab({ gl, src, S, cam, onChange: (what) => {
+    lab = new Lab({ gl, src, S, cam, coastAt, onChange: (what) => {
       jumped = true;
       if (lab.active && what === "mode") {
         setPicked(null); washDye();
@@ -372,7 +372,8 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
     lab.share = () => { const r = room || { w: canvas.clientWidth, h: canvas.clientHeight }; return (0.72 * Math.min(r.w, r.h)) / (canvas.clientHeight || 1); };
     return lab;
   });
-  async function openLab(mode) { const l = await toLoad(makeLab); if (l) { if (cut?.active) closeCut(); l.open(mode); } }
+  // from: { at, t0, thing, still }: what was let go elsewhere on the page, to be let go here again.
+  async function openLab(mode, from = null) { const l = await toLoad(makeLab); if (l) { if (cut?.active) closeCut(); if (mode === "link") l.openLink(); else l.open(mode, from); } }
 
   // ------------------------------------------------------------------ view and hands
   let room = null, aim = null, fitted = 0, tilt = null, next = null, refit = null;      // refit: a whole globe is on its way to its new size
@@ -407,7 +408,7 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
     next = null;
     flyTo(lat, lon, look ? 1 + look.far * 1.2 : dist, seconds);
     if (!look) return;
-    const T = cam.fly?.T ?? 1, plan = { ...look, yields: true, delay: 0.42 * T, time: Math.max(0.9, 0.66 * T), lift: () => liftAt(lat, lon) };
+    const T = cam.fly?.T ?? 1, plan = { ...look, yields: true, delay: look.delay ?? 0.42 * T, time: look.time ?? Math.max(0.9, 0.66 * T), lift: () => liftAt(lat, lon) };
     if (busy || tilt) next = { lat, lon, plan, hands: cam.hands }; else tilt = new Tilt(cam, lat, lon, plan);
   }
   // Look across a place instead of down on it; untilt() comes back to the globe.
@@ -591,8 +592,7 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
     const solid = !cam.map && earth?.ready && (look.body || cut?.active), px = canvas.width / (canvas.clientWidth || 1);
     if (solid) mats.earth = earth.shape(look, cut?.active ? cut.notch : null, cut?.active ? cut.flat : 0);
     const colour = liveColour(wb, ob), bare = solid ? look.weights.floor * (1 - look.clear) : 0;
-    // Where the sea is raised, the land stands as a block with steep sides, and coast and grid would lie in torn pieces on it.
-    // The edge of the colour shows the coast there. Without colour the lines stay, until one looks across.
+    // Where the sea is raised, the grid would clutter the slopes; the coast stays, on a land that goes on where the sea ends (layers.js).
     // The hatching of water without data goes with them in a lesson; elsewhere it stays in the view from above.
     const raised = solid ? clamp((look.disp[2] * 6371000) / 30000, 0, 1) : 0, across = raised * (tilt ? tilt.pose.mix : 0);
     const lines = 1 - Math.max(across, raised * Math.min(1, look.live + Object.values(look.weights).reduce((a, b) => a + b, 0)));
@@ -600,7 +600,7 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
       const live = colour && look.live > 0.01;
       if (solid) earth.draw(mats, look.weights, { diff: S.scene.surface === "pushback" ? 1 : 0, px, clear: look.clear, shade: look.shade, live: live ? { ...colour, alpha: 0.92 * look.live } : null });
       else globe.draw(mats, live ? { ...colour, alpha: 0.85 * look.live } : null);
-      globe.drawLines(mats, live && !solid ? { coast: 0.7, graticule: 0.05 } : { coast: lines * (tilt ? 0.12 : 0.5 - 0.25 * bare), graticule: lines * 0.06 * (1 - bare) });
+      globe.drawLines(mats, live && !solid ? { coast: 0.7, graticule: 0.05 } : { coast: lines * (tilt ? 0.12 : 0.5 - 0.25 * bare) * (1 - raised) + 0.42 * raised, graticule: lines * 0.06 * (1 - bare) });
       if (needsOcean(S.scene)) coverage?.draw(mats, layers?.get("coverage"), (guest ? lines : 1 - across) * (1 - bare), px);
       if (ob && oceanOn) oceanLayer.draw(mats, 0.9 * look.ocean * back * S.trail);
       if (wf && windOn) wl.draw(mats, 0.9 * look.wind * back * S.trail);
@@ -618,7 +618,7 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
     }
     if (dye?.run && !cut?.active) { const scale = canvas.height / (2 * Math.tan(FOV / 2) * cam.height); dye.draw(mats, dyeTime(), scale, px); afloat?.draw(mats, scale, px); }
     guest?.draw?.(mats, canvas.height / (2 * Math.tan(FOV / 2) * cam.height), px);
-    lab?.draw(mats, canvas.width, canvas.height);
+    lab?.draw(mats, canvas.width, canvas.height, canvas.height / (2 * Math.tan(FOV / 2) * cam.height), px);
     if (thread) globe.drawPath(mats, thread, [1, 0.93, 0.8, 0.9]);
     if (pouring) globe.drawPath(mats, circle(...pouring.at, pourKm()), [1, 0.6, 0.45, 0.95]);
     if (cut?.active) cut.draw(mats, px);
@@ -627,9 +627,9 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
     if (cut?.active) cutMarks();
     if (S.picked && !cut?.active) ink.dot(...S.picked, { r: 11, fill: null, ring: "#f1ead9", width: 1.3 });
     if (dye?.run && !cut?.active) afloat?.ink(ink);
-    guest?.ink?.(ink);
+    guest?.ink?.(ink); lab?.ink(ink);
     emit("frame", dt, ink);
-    if (now - lastUI > 120) { lastUI = now; followCoast(now); emit("tick", now); }
+    if (now - lastUI > 120) { lastUI = now; followCoast(now); if (lab?.active && lab.run?.error == null) lab.render(); emit("tick", now); }
   }
   // Depths beside the wall and the places of its ends. Numbers only where there is room for them.
   function cutMarks() {

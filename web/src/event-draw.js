@@ -2,7 +2,7 @@
 // was forecast at the time is violet; what was computed afterwards is green-blue; what a visitor changed is magenta. Shore on
 // which people found oil is orange, and nothing computed ever is.
 import { HUE } from "./diagram.js";
-import { TRUE, HIT, PALE } from "./adrift-draw.js";
+export const HIT = "#ff8a5c", PALE = "#aab6be", TRUE = "#f4efe2";          // coast that is reached, how it was before, what was measured
 
 export const INK = { seen: TRUE, forecast: HUE.balance, computed: HUE.model, whatif: HUE.you, found: HIT, pale: PALE };
 const clock = (h) => { const d = new Date(h * 3.6e6); return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };

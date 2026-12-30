@@ -344,10 +344,10 @@ export class Camera {
   matrices(aspect) {
     let eye = latLonToXyz(this.lat, this.lon).map((v) => v * this.dist), at = [0, 0, 0], up = [0, 1, 0];
     if (this.pose?.mix > 0 && !this.map) {        // on the way from the orbit to the pose, or back
-      const p = this.pose, k = p.mix, mid = (a, b) => a.map((v, i) => v + (b[i] - v) * k);
+      const p = this.pose, k = p.mix, eye0 = latLonToXyz(this.lat, this.lon), mid = (a, b) => a.map((v, i) => v + (b[i] - v) * k);
       const [a, b] = [Math.hypot(...eye), Math.hypot(...p.eye)], dir = mid(eye.map((v) => v / a), p.eye.map((v) => v / b)), n = Math.hypot(...dir) || 1;
-      eye = dir.map((v) => (v / n) * (a + (b - a) * k));        // around the globe, not through it
-      at = mid(at, p.target); up = mid(up, p.up);
+      eye = dir.map((v) => (v / n) * (a + (b - a) * k));        // around the globe, not through it; and from the place itself, not from the middle of the Earth, or the view would sweep over other shores
+      at = mid(eye0, p.target); up = mid(up, p.up);
     }
     const view = lookAt(eye, at, up);
     const proj = perspective(FOV, aspect, this.pose?.mix > 0 ? 0.01 : Math.min(0.01, 0.3 * (this.dist - 1)), 50);      // from some kilometres up the ground is nearer than that

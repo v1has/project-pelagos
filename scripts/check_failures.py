@@ -118,7 +118,7 @@ def main() -> int:
              [ready, "(__page.begin('dwh-2010'), true)", "document.body.textContent.includes('Nothing is shown in their place')", "!__pelagos.lesson.run.scene", "(__pelagos.lesson?.leave(), !__pelagos.lesson)", running], web)
         flip(web / "data" / "shore" / "shore.bin.gz")
         case("a tampered coast is refused; the experiment that needs it says so, and the page keeps running", good,
-             [ready, "(__page.begin('adrift'), true)", "document.body.textContent.includes('shore') || /could not/.test(document.body.textContent)", "(__pelagos.lesson?.leave(), !__pelagos.lesson)", running], web)
+             [ready, "(__pelagos.src.ref ||= __pelagos.src.pred, __pelagos.openLab('afloat', { at: [49.6, -7], t0: 0, thing: 'oil' }), true)", "/could not/.test(document.getElementById('lab-body').textContent)", "(__pelagos.lab.close(), !__pelagos.lab.active)", running], web)
         (web / "src" / "section.js").unlink()
         case("an instrument whose code is missing is named; the page keeps running", good,
              [ready, "(__page.startSection({ id: 'gulf' }), true)", f"{note}.includes('an instrument') && !__page.section", running], web)

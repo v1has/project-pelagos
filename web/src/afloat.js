@@ -3,7 +3,7 @@
 // coast that is drawn. So what is seen between the two is what the wind does. One thing at a time: three together hid each other.
 //
 // Not in here, and said so on the page: oil ageing, sinking or being stirred in, waves, tides. How sure all this is: the
-// experiment "adrift", which "how sure?" opens at the same place.
+// release lab, which "how sure?" opens at the same place (lab-afloat.js).
 import { drift, disc, THINGS, ASHORE, LEFT } from "./drift-engine.js";
 import { Forcing } from "./drift-data.js";
 import { loadShore } from "./shore.js";

@@ -25,7 +25,7 @@ TOOL = "[...document.querySelectorAll('#tools button')].find((b) => b.textConten
 # address, what must become true, what is done then, what must follow
 VISITS = {
     "open": [("", "__page.quiet.world.invited", "", ""), ("?desk", SEA, "__page.startSection({})", "!!__page.section"), ("?desk", SEA, TOOL.format("Sounding line"), "!!__pelagos.sound"),
-             ("?desk", SEA, TOOL.format("Release lab"), "!!__pelagos.lab?.active"), ("?desk", SEA, "__pelagos.openCut([20, -70], [20, -40])", "!!__pelagos.cut?.active"), ("?desk", SEA, "__page.begin('adrift')", "!!__pelagos.lesson")]
+             ("?desk", SEA, TOOL.format("Release lab"), "!!__pelagos.lab?.active"), ("?desk", SEA, "__pelagos.openCut([20, -70], [20, -40])", "!!__pelagos.cut?.active"), ("?desk", SEA, "__pelagos.openLab('afloat', { at: [49.6, -7], t0: __pelagos.src.ocean.times[0], thing: 'oil' })", "!!__pelagos.lab?.run?.m")]
             + [("?desk", SEA, f"__page.view('{v}')", "!document.getElementById('trouble').textContent") for v in ("wind", "error", "eddies", "hills", "seafloor", "level")],
     "story": [(f"?shore={s}", f"!!{ACT}", "", "") for s in ("wave", "plastic", "sea", "roof", "level", "last")] + [(f"?shore=land&city={c}", f"!!{ACT}?.city", "", "") for c in ("amsterdam", "jakarta", "shanghai", "venice", "mumbai", "newyork")]
              + [("sea-level/", "document.readyState === 'complete'", "", "")],

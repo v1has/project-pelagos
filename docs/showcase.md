@@ -64,4 +64,4 @@ projections for this century are below that. A slider would have drawn noise as 
 
   Then open http://127.0.0.1:8000 and switch the network off to be sure.
 * Record the fallback video.
-* Straight to a place: add `?lesson=adrift` or `?lesson=dwh-2010` to the page's address.
+* Straight to a place: add `?lab=afloat` or `?lesson=dwh-2010` to the page's address.

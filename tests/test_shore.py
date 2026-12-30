@@ -43,11 +43,11 @@ def test_every_coast_cell_is_land_beside_water():
 
 
 def test_the_buoys_of_the_page():
-    d = json.loads((shore.DIR.parent / "adrift" / "buoys.json").read_text(encoding="utf-8"))
+    d = json.loads((shore.DIR.parents[2] / "docs" / "experiments" / "adrift-tracks.json").read_text(encoding="utf-8"))
     assert len(d["buoys"]) == 852 and all(len(x) == d["steps"] for b in d["buoys"] for x in b)
-    js = (shore.DIR.parents[1] / "src" / "lesson-adrift.js").read_text(encoding="utf-8")
+    js = (shore.DIR.parents[1] / "src" / "lab.js").read_text(encoding="utf-8")
     # Revised release-conditioned OU model withdraws the unverified July 85%/83% claims
     # until independently re-evaluated on July 2022 forcing, and explicitly states oil is uncalibrated.
-    assert "179 of 213 buoy endpoints" in js
-    assert "Oil, people and rafts have no calibration here" in js
+    assert "Against real buoys of that month it held 179 of 213" in js
+    assert "oil, people and rafts have no such check here" in js
     assert "only 83 in water as fast" not in js and "Of 100 real buoys, 85 ended" not in js

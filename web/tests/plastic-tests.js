@@ -15,7 +15,7 @@ export function registerPlasticTests(test, { assert, close }) {
 
   test("plastic: every word stands long enough to be read", async () => {
     const d = await load(); for (const [i, b] of BEATS.entries()) { const [title, text, small] = said(b, d), known = i && said(BEATS[i - 1], d)[2] === small, need = reading(title, text, known ? "" : small); assert(title && text, b.id); assert(b.sec > need - 0.4, `${b.id}: ${b.sec} s for words that take ${need.toFixed(1)}`); }
-    assert(LONG < 190, `${LONG} s`); assert(at(0).b.id === "lego" && at(LONG).b.id === "bags" && at(begins("july") + 0.01).b.id === "july", "the order");
+    assert(LONG < 205, `${LONG} s`); assert(at(0).b.id === "lego" && at(LONG).b.id === "bags" && at(begins("july") + 0.01).b.id === "july", "the order");
   });
   test("plastic: what the page says of five things is in the runs", async () => {
     const { ways } = (await load()).things; assert(ways.foam.three > 99, `foam on land within three days: ${ways.foam.three}`); assert(said(beat("matter"), await load())[1].includes(`${Math.round(ways.bottle.three)} of 100 pieces`), "bottles"); assert(ways.water.ashore === 0 && ways.deep.ashore === 0, "the water never gets there"); assert(Object.keys(KINDS).every((k) => ways[k].way.length === 41), "ten days in steps of six hours");

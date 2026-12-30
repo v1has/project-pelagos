@@ -58,6 +58,7 @@ void main() {
   vec2 ll = xyzToLatLon(n);
   float land = texture(uLand, vec2((ll.y + 180.0) / 360.0, (90.0 - ll.x) / 180.0)).r;
   vec2 near = nearLand(ll); land = mix(land, near.x, near.y);      // close in, the fine coast
+  land = clamp((land - 0.5) / max(fwidth(land), 0.004) + 0.5, 0.0, 1.0);      // a clean edge, however near
   vec3 col = mix(vec3(0.012, 0.020, 0.031), vec3(0.066, 0.071, 0.077), land);
   float shadeK = 0.0;                // how much the light matters; 0 is the flat look of globe.js
   if (uW[0] > 0.0) {
@@ -75,6 +76,14 @@ void main() {
     c = mix(c * 0.82, vec3(1.0), 0.34 * contour(t.x, 0.2) * (1.0 - smoothstep(0.0010, 0.0022, length(fwidth(n)))));      // only close in: from afar they are noise
     col = mix(col, c, uW[2] * ok);
     shadeK = max(shadeK, uW[2] * ok);
+    if (land > 0.0 && uSoG.x > 1.0) {      // the land beside it: its own mountains, as light and shadow only. Not raised: the sea is, 200 000 times
+      vec4 g = pairAt(uGround, uGridG, uDimsG, uSoG, ll); float h = max(g.x, 0.0), d = uGridG.y, k = max(0.2, cos(ll.x * D2R));
+      vec2 s = vec2(max(pairAt(uGround, uGridG, uDimsG, uSoG, ll + vec2(0.0, d / k)).x, 0.0) - max(pairAt(uGround, uGridG, uDimsG, uSoG, ll - vec2(0.0, d / k)).x, 0.0),
+                    max(pairAt(uGround, uGridG, uDimsG, uSoG, ll + vec2(d, 0.0)).x, 0.0) - max(pairAt(uGround, uGridG, uDimsG, uSoG, ll - vec2(d, 0.0)).x, 0.0)) / (2.0 * d * 111000.0) * 45.0;
+      float lit = dot(normalize(vec3(-s, 1.0)), normalize(vec3(-0.55, 0.55, 0.8))) / 0.717;
+      vec3 rock = mix(vec3(0.115, 0.122, 0.130), vec3(0.34, 0.335, 0.32), sqrt(clamp(h / 4500.0, 0.0, 1.0))) * clamp(lit, 0.35, 1.7);
+      col = mix(col, rock, uW[2] * land * smoothstep(0.4, 0.7, g.z));
+    }
   }
   if (uW[3] > 0.0) {
     vec4 t = pairAt(uGround, uGridG, uDimsG, uSoG, ll);
@@ -167,8 +176,8 @@ export class Earth {
 
   // How far the surface is raised at a place, in globe radii: lift() of EARTH_SHAPE.
   lift(lat, lon, { disp, sea }) {
-    const g = disp[0] || disp[1] ? this.layers.sample("ground", lat, lon) : null, h = disp[2] ? this.layers.sample("height", lat, lon) : null;
-    return (g ? Math.max(g[0], sea) * disp[0] + g[1] * disp[1] : 0) + (h ? h[0] * disp[2] : 0);
+    const g = disp[0] || disp[1] ? this.layers.sample("ground", lat, lon) : null;
+    return (g ? Math.max(g[0], sea) * disp[0] + g[1] * disp[1] : 0) + (disp[2] ? this.layers.shape(lat, lon) * disp[2] : 0);
   }
 
   // Share of today's seafloor that is dry when the water stands at `level` (m, negative).

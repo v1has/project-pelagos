@@ -1,8 +1,8 @@
-"""Build web/data/adrift/: what the experiment "adrift" is held against on the page.
+"""The drifting buoys the doubt of the drift engine was fitted on (the lab, web/src/lab-afloat.js, says how it did on them).
 
     python scripts/build_adrift.py          # the source is that of scripts/check_drift_buoys.py
 
-buoys.json   852 drifters without a drogue, 1 to 11 January 2022, a position every 6 hours (NOAA AOML). These are the buoys
+docs/experiments/adrift-tracks.json   852 drifters without a drogue, 1 to 11 January 2022, a position every 6 hours (NOAA AOML). These are the buoys
              the doubt was fitted on; the test on others is in docs/experiments/adrift-buoys.json.
 
 The oil of 2010 is an event of its own: scripts/build_event_dwh.py, which uses cut() from here. Until 27 December 2026 this
@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
 import check_drift_buoys as buoys  # noqa: E402
 
-OUT, SCALE, MISSING = ROOT / "web" / "data" / "adrift", 0.005, -32768
+OUT, SCALE, MISSING = ROOT / "docs" / "experiments", 0.005, -32768
 BOX = (25.0, 31.0, -93.0, -83.0)
 
 
@@ -34,7 +34,7 @@ def drifters() -> None:
     for j in range(len(b["id"])):
         la, lo = np.rint(b["lat"][:, j] * 100).astype(int), np.rint(np.unwrap(b["lon"][:, j], period=360) * 100).astype(int)
         rows.append([[int(la[0]), *map(int, np.diff(la))], [int(lo[0]), *map(int, np.diff(lo))]])
-    save("buoys.json", {"format": "pelagos-buoys", "format_version": 1, "start": "2022-01-01T06:00:00Z", "step_hours": 6, "steps": 41, "unit_deg": 0.01,
+    save("adrift-tracks.json", {"format": "pelagos-buoys", "format_version": 1, "start": "2022-01-01T06:00:00Z", "step_hours": 6, "steps": 41, "unit_deg": 0.01,
                         "source": "NOAA AOML Global Drifter Program, 6-hourly (drifter_6hour_qc); drifters that had lost their drogue", "buoys": rows})
 
 

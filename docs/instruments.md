@@ -12,7 +12,7 @@ two things here are measured directly: the earthquakes, and the buoys in the lab
 | parting | HYCOM currents, computed by Pelagos | derived | 3–6 Jan |
 | hills | HYCOM GOFS 3.1 surface elevation | model analysis | 5 Jan, 12 UTC |
 | seafloor | SRTM15+ v2.7 | compiled from soundings and satellite gravity | no date |
-| adrift | HYCOM currents and ERA5 wind, drift computed by Pelagos | experiment; held against buoys (measured) | 1–11 Jan 2022 |
+| release lab, lost at sea | HYCOM currents and ERA5 wind, drift computed by Pelagos | experiment; held against buoys (measured) | 1–11 Jan 2022 |
 | the oil of 2010 | NOAA/NESDIS outlines, SCAT surveys, NOAA's forecast maps; HYCOM and ERA5; Pelagos, PyGNOME, OpenOil | seen, forecast of the time, and computed, each named | April–August 2010 |
 | level | EGM2008 | gravity model | no date |
 
@@ -58,16 +58,16 @@ has no data below the surface**, and the wall must not be read as temperature or
 shows earthquakes of magnitude 4.5 and above within 200 km, from one month (USGS); the text says when some lie deeper than the wall reaches. *Copy as CSV* gives the
 profile with its source.
 
-**Release lab.** Unchanged: single particles, forecast against reference, and the drifter experiment
+**Release lab.** Something lost at sea (below), single particles, forecast against reference, and the drifter experiment
 ([results](experiments/drifters-results.md)).
 
 Checks behind these statements: [audit](experiments/futures-audit.md).
 
-## Adrift
+## Release lab: lost at sea
 
-**Where would the oil go?** Oil, a person or a life raft is let go on any sea and followed for 72 hours. Magenta specks: the best guess.
+**What happens to something lost at sea?** Oil, a person or a life raft is let go on any sea and followed for 72 hours. Magenta specks: the best guess.
 Dashed line: the area that holds 90 % of the paths once the model's own errors are allowed for. Orange: stretches of coast that paths touch,
-larger where more do. Thin line: how it was before the last change.
+larger where more do. Beside it, dashed in orange, goes the water it began in: the distance between the two is the wind.
 
 * It is an experiment on January 2022 and not a forecast. No tides, no evaporation, no response at sea, no small bays.
 * Of 825 buoys that nothing was fitted on, 85 of 100 ended inside the line that is meant to hold 90.

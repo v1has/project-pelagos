@@ -6,7 +6,7 @@ import { G, DRAG, coriolis, slopeAt } from "./balance.js";
 import { EARTH_RADIUS_M, latLonToXyz, xyzToLatLon } from "./geo.js";
 import { Dye } from "./dye.js";
 
-const D = Math.PI / 180, M = D * EARTH_RADIUS_M, STEP = 0.24, REACH = 7, PACE = 8;      // PACE: hours of the experiment in one second
+const D = Math.PI / 180, M = D * EARTH_RADIUS_M, STEP = 0.24, REACH = 7, PACE = 8, TALL = 200000, LOW = 20000, SECONDS = 4.2;      // TALL: how many times too tall; SECONDS: the way there. PACE: hours of the experiment in one second
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
 // The slope of the sea around a place, once and for all, so that a thousand specks can ask for it in every frame.
@@ -53,18 +53,28 @@ export class Beneath {
   }
   // places: where the specks are now, [[lat, lon], ...]; mid: what one looks at. false if the heights did not come.
   async open(places, mid, km) {
-    const { core } = this; await core.loadLayers(["height"]); if (!core.layers?.get("height")) return false;
+    const { core } = this; core.loadLayers(["ground"]); await core.loadLayers(["height"]); if (!core.layers?.get("height")) return false;
     this.slopes = new Slopes(this.height, ...mid); this.from = places; this.mid = mid; this.again(); if (!this.specks.live.some(Boolean)) return false;
     this.was = { tall: core.S.tall.hills, trail: core.S.trail }; this.on = true; this.held = false; this.spin = 1;
-    core.S.tall.hills = 200000; core.setScene({ surface: "height", shape: "hills", current: true }, { fresh: true }); core.S.trail = 0.3; if (core.dye) core.dye.hidden = true;
+    this.rise = core.still ? 1 : 0; core.S.tall.hills = this.rise ? TALL : LOW; core.setScene({ surface: "height", shape: "hills", current: true }, { fresh: true }); core.S.trail = 0.3; if (core.dye) core.dye.hidden = true;
     const n = this.specks.n; this.pos = new Float32Array(6 * n); this._place(); this.dye.show({ pos: this.pos, q: new Float32Array(n).map((_, i) => Math.sqrt((i + 0.5) / n)), hours: 1, lat: mid[0], lon: mid[1], space: clamp(km / 26, 2.4, 5) });
     core.setGuest({ tap: (ll, x, y) => core.tapped?.(ll, x, y) ?? false, frame: (dt) => this._frame(dt), draw: (view, scale, px) => this.dye.draw(view, 0, scale, px) });
-    core.travel(mid, { look: { toward: mid[0] < 0 ? 200 : 20, lean: 50, far: clamp(km / 900, core.mobile ? 0.3 : 0.2, 0.5) } }); return true;
+    this.toward = this._from(mid); core.travel(mid, { look: { toward: this.toward, lean: 46, far: clamp(km / 900, core.mobile ? 0.3 : 0.2, 0.5), delay: 0.5, time: SECONDS }, seconds: SECONDS }); return true;
   }
+  // From which side one looks: up the slope the dye lies on, so that it is turned towards the eye; not over land that would hide it, and rather with the north ahead, as on maps.
+  _from([lat, lon]) {
+    const { core } = this, at = (a, r) => this.height(...core.offset(lat, lon, r * Math.sin(a * D), r * Math.cos(a * D))); const mid = this.height(lat, lon); let x = 0, y = 0; for (let a = 0; a < 360; a += 15) for (const r of [60, 120]) { const v = at(a, r) - mid; if (Number.isFinite(v)) { x += v * Math.sin(a * D); y += v * Math.cos(a * D); } }
+    const l = Math.hypot(x, y), up = Math.atan2(x, y) / D, steep = Math.min(1, l / 3); let best = 20, most = -9; for (let a = 0; a < 360; a += 20) {
+      let land = 0; for (const b of [-35, 0, 35]) for (const r of [150, 280, 420]) land += !Number.isFinite(at(a + 180 + b, r)); const s = steep * Math.cos((a - up) * D) + 0.15 * Math.cos((a - (lat < 0 ? 200 : 20)) * D) - 0.45 * land / 9; if (s > most) { most = s; best = a; } }
+    return best;
+  }
+  // On which side of the view there is more land, 1 right, -1 left: words stand well on it.
+  landward([lat, lon], toward) { const { core } = this, n = (side) => { let k = 0; for (const b of [50, 80, 110]) for (const r of [200, 350, 500]) k += !Number.isFinite(this.height(...core.offset(lat, lon, r * Math.sin((toward + side * b) * D), r * Math.cos((toward + side * b) * D)))); return k; }; return n(1) >= n(-1) ? 1 : -1; }
   again() { this.specks = new Specks(this.slopes, this.from); this.hours = 0; }
   _place() { const { specks: s, pos } = this, n = s.n; for (let i = 0; i < n; i++) { const p = s.live[i] ? latLonToXyz(s.lat[i], s.lon[i]) : [0, 0, 0]; pos.set(p, 3 * i); pos.set(p, 3 * (n + i)); } }
   _frame(dt) {
-    if (!this.on) return; dt = Math.min(dt, 0.1); this.spin += ((this.held ? 0 : 1) - this.spin) * (1 - Math.exp(-dt * 7)); if (this.held && this.spin < 0.004) this.spin = 0;
+    if (!this.on) return; dt = Math.min(dt, 0.1); if (this.rise < 1) { this.rise = Math.min(1, this.rise + dt / (SECONDS + 0.5)); const x = this.rise; this.core.S.tall.hills = LOW + (TALL - LOW) * x * x * (3 - 2 * x); }      // the sea rises while one leans over
+    this.spin += ((this.held ? 0 : 1) - this.spin) * (1 - Math.exp(-dt * 7)); if (this.held && this.spin < 0.004) this.spin = 0;
     this.specks.step(PACE * dt, this.spin); this.hours += PACE * dt; this._place(); const gl = this.core.gl; gl.bindBuffer(gl.ARRAY_BUFFER, this.dye.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.pos);
   }
   // How far down the hill the specks have come since they were let go, metres: the median.

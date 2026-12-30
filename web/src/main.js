@@ -4,7 +4,7 @@
 // The Earth is open or closed (unfold.js): open, all this stands around it; closed, a story runs on it (quiet.js, world.js).
 import { createCore } from "./core.js";
 import { SHAPES, VIEWS, DRAINED, viewLike, titleOf, remarks, clockOf, needsOcean } from "./scene.js";
-import { $, button, setText, mountPanels, mountSplit, wireClock, wireKeys, openLink, beginLesson, creditText, troubleText, about, askLine, hint, LESSONS } from "./parts.js";
+import { $, button, setText, mountPanels, mountSplit, wireClock, wireKeys, openLink, beginLesson, creditText, troubleText, about, askLine, hint } from "./parts.js";
 import { TITLE, answer, lettering, matter, write } from "./hand.js";
 import { el, setChildren } from "./ui.js";
 import { n0 } from "./stops.js";
@@ -18,7 +18,8 @@ import { corona, equator } from "./corona.js";
 import { Quiet } from "./quiet.js";
 import { Unfold } from "./unfold.js";
 
-const FRONT = LESSONS.filter((l) => l.front);
+// What is offered beneath the Earth beside the journey: the lab, by the question it answers. It took the place of the experiment "adrift".
+const LAB = { ask: "What happens to something lost at sea?", hint: "Let oil, a person or a raft go on any sea, and see where three days take it." };
 const PHONE = matchMedia("(max-width: 820px), (max-height: 520px)"), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const status = (t, bad) => { $("status").textContent = t; $("status").classList.toggle("bad", !!bad); if (bad) $("status").hidden = false; };
 const rect = (id) => $(id).getBoundingClientRect(), box = (r) => [r.left, r.top, r.right, r.bottom];
@@ -36,14 +37,14 @@ async function main() {
   const TOOLS = [
     { id: "section", label: "Section", hint: "Every quantity along one line", start: () => startSection(page.here?.section ? { id: page.here.section } : S.picked ? { through: S.picked } : {}) },
     { id: "sound", label: "Sounding line", hint: "From the wind down to the shape of level", on: () => !!core.sound, start: () => { if (core.sound) core.endSound(); else { $("sounding").hidden = false; core.startSound($("sounding")); } } },
-    { id: "lab", label: "Release lab", hint: "Let particles go and compare what carries them", on: () => !!core.lab?.active, start: () => (core.lab?.active ? core.lab.close() : core.openLab(S.scene.wind && !needsOcean(S.scene) ? "wind" : "ocean")) },
+    { id: "lab", label: "Release lab", hint: "Let something go, and see where it drifts and how sure that is", on: () => !!core.lab?.active, start: () => (core.lab?.active ? core.lab.close() : core.openLab(S.scene.wind && !needsOcean(S.scene) ? "wind" : "afloat")) },
     { id: "cut", label: "Cut", hint: "Open the Earth along a line", start: line },
     { id: "map", label: "Flat map", hint: "All oceans at once, equal in area", on: () => !!cam.map, start: () => core.setMap(!cam.map) },
   ];
   const cats = categories(core, { here: () => page.here, view, visit });
   const tools = { id: "tools", label: "Tools", act: true, current: () => TOOLS.find((t) => t.on?.())?.id ?? null, choose: (id) => [...TOOLS, ...TRY].find((t) => t.id === id).start(),
-    items: [{ id: "travel", label: "Travel", mark: true }, ...FRONT.map((l) => ({ id: l.id, label: l.ask, mark: true })), ...TOOLS.map((t) => ({ id: t.id, label: t.label, mark: true }))] };
-  const TRY = [{ id: "travel", start: () => into("travel") }, ...FRONT.map((l) => ({ id: l.id, start: () => begin(l.id) }))];
+    items: [{ id: "travel", label: "Travel", mark: true }, ...TOOLS.map((t) => ({ id: t.id, label: t.label, mark: true }))] };
+  const TRY = [{ id: "travel", start: () => into("travel") }];
 
   // ---------------------------------------------------------------- going somewhere
   function leaveAll() { if (core.cut?.active) core.closeCut(); if (core.lab?.active) core.lab.close(); if (core.sound) core.endSound(); if (cam.map) core.setMap(false); }
@@ -148,8 +149,8 @@ async function main() {
   // the story tells is in the story, and the way into the story is the one button in the corner (world.js): nothing is offered twice.
   const travel = button("", () => into("travel"), { class: "go", title: "Eight places, and at each something to find, to guess or to do." });
   const nameTravel = () => { const t = page.quiet?.trip, n = t?.done.size ?? 0; setChildren(travel, el("small", null, n && n < 8 ? `${n} of 8 places seen` : "eight places, eight questions"), el("b", null, n && n < 8 ? "Travel on" : "Travel the Earth")); };
-  setChildren($("try"), travel, FRONT.map((l) => { const b = button("", () => begin(l.id), { title: l.hint, class: "q" }); setChildren(b, el("small", null, "try it"), el("b", null, l.ask)); return b; }));
-  const panels = mountPanels(core, $("panel"), { onChange: (k) => { page.open = k; layout(); say(); }, sure: (run, thing) => begin("adrift", { at: [run.lat, run.lon], t0: run.t0, thing, still: run.frozen }), place: (ll) => {
+  const ask = button("", () => core.openLab("afloat"), { title: LAB.hint, class: "q" }); setChildren(ask, el("small", null, "try it"), el("b", null, LAB.ask)); setChildren($("try"), travel, ask);
+  const panels = mountPanels(core, $("panel"), { onChange: (k) => { page.open = k; layout(); say(); }, sure: (run, thing) => core.openLab("afloat", { at: [run.lat, run.lon], t0: run.t0, thing, still: run.frozen }), place: (ll) => {
     const at = page.here && ll === page.here.at ? page.here : null;
     return [at?.lesson && ["try it yourself", () => begin(at.lesson), true], ["section through here", () => startSection(at?.section ? { id: at.section } : { through: ll }), !at?.lesson]];
   } }); page.panels = panels;
@@ -204,6 +205,8 @@ async function main() {
   if (shore) { page.quiet.tried = true; if (shore === "travel") page.quiet.world.visit(shore, q.get("at") ?? q.get("voyage")); else page.quiet.world.go(shore, q.get("city")); }
   else if (q.get("place")) visit(placeOf(q.get("place")));
   else if (q.has("section")) startSection({ id: q.get("section") });
+  else if (q.has("lab")) core.openLab("link");      // a release somebody has shared
+  else if (q.get("lesson") === "adrift") core.openLab("afloat");      // the old address of what the lab does now
   else if (want) begin(want);
   else if (!linked && !core.still) { const to = cam.lon; cam.dist = core.fitted * 1.3; cam.lon = to + 42; core.flyTo(cam.lat, to, core.fitted, 2.8); }
   // First the Earth alone, with a short coloured scale at its edge; from there everything comes out, once around; then the light goes down once, and the story offers itself.

@@ -207,7 +207,7 @@ vec4 pairAt(highp isampler2D t, vec4 grid, ivec2 dims, vec2 so, vec2 ll) {
 float raisedAt(vec2 ll, vec3 k) {
   float r = 0.0;
   if (k.x != 0.0 || k.y != 0.0) { vec4 g = pairAt(uGround, uGridG, uDimsG, uSoG, ll); r += max(g.x, uSea) * k.x + g.y * k.y; }
-  if (k.z != 0.0) r += pairAt(uHeight, uGridH, uDimsH, uSoH, ll).x * k.z;
+  if (k.z != 0.0) r += pairAt(uHeight, uGridH, uDimsH, uSoH, ll).y * k.z;      // the second: carried on beneath the land (layers.js)
   return r;
 }
 float raised(vec3 n, vec3 k) { return raisedAt(xyzToLatLon(n), k); }

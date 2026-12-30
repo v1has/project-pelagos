@@ -152,7 +152,20 @@ What follows from it:
 * **Arrows.** Beside the oil and in "Adrift" they read one cell of the grid after the other; now they read between the cells and follow within a third of a second. The dashed line, worked out every three hours, goes over from one shape into the next. In between it is drawn, not worked out.
 * **Length**, untouched: about **15:10** (15:56 before): dye 0:54, of which twelve seconds wait for the press, oil 3:32, plastic 2:59, wave 1:20, the sea itself 0:44, what do we know 1:25, each timed by itself; cities 2:04, the highest land 0:51, any height 1:09 and the Earth open 0:14 are from the run before.
 
+## Dye wherever one likes, a true scale, and one lab, 30 December 2026
+
+* **Beneath the dye.** The way to the hill in the sea was too quick and looked straight down on it, so that the dye was lost. Now the view leans over in 4.2 seconds and stays on the dye, the sea rises while it does, and the side one looks from is chosen so that the slope faces the eye.
+  The land beside it was in splinters, because the raised sea broke off at the model's coast. For the shape only, the height is carried on beneath the land (`underLand()` in `layers.js`), and the land shows its own relief and its real coast. Numbers do not change.
+* **The drop falls where the visitor wants it**, anywhere in the sea that is shown. Rings come and go over all of it, and one follows the pointer. Whoever goes closer is left there: before, the view pulled them back after seven seconds, and the Earth went on turning beneath them.
+* **How much is that?** Two scenes after the river mouths, drawn at one scale (`weigh.js`). One week of plastic fills more than two and a half Eiffel Towers by weight, a bead for every ten tonnes. Then the towers are stacked while one steps back: past the highest building, Mount Everest and the airliners, to 45 km for one year.
+  A button counts what has come since the page was opened, in people of 70 kg. With the birds and turtles of 2010 stands the oil as one block of 80 m. Comparisons with things one knows help people to remember and judge numbers ([Barrio, Goldstein and Hofman 2016](https://microsoft.com/en-us/research/?p=215388)). What they rest on: [journey-plan.md](../experiments/journey-plan.md), P11 and O.
+* **"Adrift" is gone; the release lab does what only it could do.** Its first experiment, "lost at sea", lets oil, a person or a raft go beside the water it began in, for three days, with the line that holds 90 of 100 ends and the coast that is reached. "How sure is this?" in the story leads there with the place, the hour and the thing. `?lesson=adrift` still works.
+  Each experiment of the lab now begins with the question it answers. Two old faults went: its numbers did not follow the clock, and a shared address (`?lab=`) did not open.
+* **Length**, untouched: about **15:35** (15:10 before): the plastic is longer by the two scenes, the rest is as it was.
+
 ## What it cannot say
+
+* The towers compare weights, not sizes: plastic is lighter than iron and would fill more room. The estimate behind them is a model of rivers alone and allows 36 to 122 km for the year.
 
 * The plastic paths are ten days of 2022 at one place, and at six in India; computed, without tides. The three maps of floating pieces are from 2015 and were tuned on the same nets.
 * The specks stand as thick as the square root of the pieces. By the pieces themselves half of them would lie in the Mediterranean.

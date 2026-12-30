@@ -31,7 +31,7 @@ def front(wide, steps):
 
 
 def january():
-    data = json.loads((ROOT / "web/data/adrift/buoys.json").read_bytes())
+    data = json.loads((ROOT / "docs/experiments/adrift-tracks.json").read_bytes())
     tracks = np.cumsum(np.array(data["buoys"]), axis=2) * data["unit_deg"]
     origin = np.datetime64("2022-01-01T06", "s")
     site = ROOT / "runs/site/artifacts"

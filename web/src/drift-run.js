@@ -1,5 +1,5 @@
 // One experiment with something adrift, from what was set to what can be said about it: the two crowds, when and where
-// they touch land, how far they went. Arithmetic only; lesson-adrift.js draws it and asks for it.
+// they touch land, how far they went. Arithmetic only; lab-afloat.js draws it and asks for it.
 import { drift, disc, crowd, THINGS, DOUBT, ASHORE, LEFT, AFLOAT } from "./drift-engine.js";
 import { latLonToXyz } from "./geo.js";
 import { distanceKm } from "./release.js";

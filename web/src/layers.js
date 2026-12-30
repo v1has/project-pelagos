@@ -68,6 +68,7 @@ export function samplePair(d, g, scales, lat, lon) {
 // For the picture only: the values of the last water carried on, cell by cell, to where the coast is drawn. The coast of a model
 // is a stair of its own cells, and between it and the shore there would be a black edge that looks like land. What is read at
 // a place (samplePair) stays as it was: no value where the model has none.
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const ON = new Set(["height", "push", "stretch"]), REACH = 0.75;      // the maps of the sea; how far, degrees
 export function carriedOn(d, g, times) {
   const out = d.slice(), { nlat, nlon } = g; let left = [], two = false; for (let i = 1; i < d.length && !two; i += 2) two = d[i] !== MISSING && d[i] !== 0; for (let i = 0; i < nlat * nlon; i++) if (d[2 * i] === MISSING || (two && d[2 * i + 1] === MISSING)) left.push(i);
@@ -81,6 +82,24 @@ export function carriedOn(d, g, times) {
     for (let j = 0; j < set.length; j += 2) out[set[j]] = set[j + 1]; left = rest;
   }
   return out;
+}
+
+// The heights of the sea carried on beneath the land, smoothly and for the shape only, or the raised sea would break off at every coast
+// and tear the land into splinters. Means of ever larger cells are taken where there is water, and handed back down where there is none.
+export function underLand(d, { nlat, nlon }) {
+  const up = [{ h: nlat, w: nlon, v: new Float32Array(nlat * nlon), k: new Float32Array(nlat * nlon) }], full = up[0]; for (let i = 0; i < nlat * nlon; i++) if (d[2 * i] !== MISSING) { full.v[i] = d[2 * i]; full.k[i] = 1; }
+  for (let a = full; a.h > 2 && a.w > 2; ) {
+    const h = (a.h + 1) >> 1, w = (a.w + 1) >> 1, b = { h, w, v: new Float32Array(h * w), k: new Float32Array(h * w) };
+    for (let r = 0; r < a.h; r++) for (let c = 0; c < a.w; c++) { const i = r * a.w + c, j = (r >> 1) * w + (c >> 1); if (a.k[i] > 0) { b.v[j] += a.v[i]; b.k[j] += 1; } }
+    for (let j = 0; j < h * w; j++) if (b.k[j]) { b.v[j] /= b.k[j]; b.k[j] = 1; } up.push(b); a = b;
+  }
+  for (let n = up.length - 2; n >= 0; n--) {
+    const a = up[n], b = up[n + 1]; for (let r = 0; r < a.h; r++) for (let c = 0; c < a.w; c++) {
+      const i = r * a.w + c; if (a.k[i] > 0) continue; const y = clamp((r - 0.5) / 2, 0, b.h - 1), x = (c - 0.5) / 2, r0 = Math.min(b.h - 2, Math.floor(y)), c0 = Math.floor(x), fy = y - r0, fx = x - c0, at = (q, p) => b.v[q * b.w + ((p + b.w) % b.w)];
+      a.v[i] = (at(r0, c0) * (1 - fx) + at(r0, c0 + 1) * fx) * (1 - fy) + (at(r0 + 1, c0) * (1 - fx) + at(r0 + 1, c0 + 1) * fx) * fy;
+    }
+  }
+  const out = d.slice(); for (let i = 0; i < nlat * nlon; i++) out[2 * i + 1] = Math.round(full.v[i]); return out;
 }
 
 export class Layers {
@@ -112,9 +131,9 @@ export class Layers {
       const levels = [...entry.levels].sort((a, b) => b.factor - a.factor), want = this.coarse ? levels.slice(0, 1) : levels;
       for (const lv of want) {
         const d = await this.pool.load(`${this.base}/${lv.file}`, { file: lv.file, bytes: lv.bytes, sha256: lv.sha256 }, lv.grid.nlat, lv.grid.nlon);
-        const g = lv.grid, tex = int16Texture(this.gl, g.nlon, g.nlat, ON.has(name) ? carriedOn(d, g, Math.round(REACH / g.dlat)) : d), old = this.items.get(name);
-        this.items.set(name, { entry, d, grid: g, tex, gridVec: new Float32Array([g.lat0, g.dlat, g.lon0, g.dlon]), dims: [g.nlat, g.nlon],
-          scales: entry.channels.map((c) => c.scale) });
+        const g = lv.grid, on = ON.has(name) ? carriedOn(d, g, Math.round(REACH / g.dlat)) : d, full = name === "height" ? underLand(on, g) : null, tex = int16Texture(this.gl, g.nlon, g.nlat, full || on), old = this.items.get(name);
+        this.items.set(name, { entry, d, full, grid: g, tex, gridVec: new Float32Array([g.lat0, g.dlat, g.lon0, g.dlon]), dims: [g.nlat, g.nlon],
+          scales: entry.channels.map((c) => (full ? entry.channels[0].scale : c.scale)) });      // full: height once as it is, once carried on beneath the land
         if (old) this.gl.deleteTexture(old.tex);
       }
       this.errors.delete(name);
@@ -127,6 +146,8 @@ export class Layers {
 
   get(name) { return this.items.get(name) || null; }
   stats() { return Object.fromEntries((this.entries || []).map((l) => [l.name, l.stats])); }
+  // How high the drawn sea stands, also where land lies on it.
+  shape(lat, lon) { const l = this.items.get("height"); return l ? samplePair(l.full, l.grid, l.scales, lat, lon)?.[1] ?? 0 : 0; }
   sample(name, lat, lon) { const l = this.items.get(name); return l ? samplePair(l.d, l.grid, l.scales, lat, lon) : null; }
 }
 

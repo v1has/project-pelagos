@@ -7,10 +7,9 @@ import { LESSONS } from "./lesson-list.js";
 import { Stage } from "./stage.js";
 import { Balance } from "./lesson-balance.js";
 import { Rafts } from "./lesson-rafts.js";
-import { Adrift } from "./lesson-adrift.js";
 import { Event } from "./event.js";
 
-const MAKE = { adrift: Adrift, balance: Balance, rafts: Rafts };
+const MAKE = { balance: Balance, rafts: Rafts };
 // Begin an experiment. root: an element the page lays out. Returns {id, leave()}. What was on the globe
 // before is put back (from: what an experiment is to begin with, if one comes from somewhere), unless the caller of leave says that something else follows (leave(false)).
 export function startLesson(core, id, root, page = null, onEnd = () => {}, from = null) {

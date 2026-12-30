@@ -6,6 +6,8 @@
 //
 // What it may say was fixed beforehand: docs/experiments/arrivals-plan.md, O and L. "Found" never means "killed by oil". A coast that the
 // specks touch is not a forecast, and over nine real spills this model came no closer than saying "it stays where it is" (arrivals-results.md).
+import { letters } from "./hand.js";
+import { block, OIL as OIL_ALL } from "./weigh.js";
 import { el } from "./ui.js";
 import { km } from "./parts.js";
 import { fetchLimited } from "./chunk.js";
@@ -145,7 +147,8 @@ export class GulfStory {
   // What it left. First what was found, then what those who assessed it think it was.
   count(kind = 0) {
     this.phase = "counted"; this.day = 500; this.quiet.anchor = null; this.quiet.world?.ready(kind ? 12 : 10, () => this.below(), WHERE_TO); this.fates().then((d) => { if (this.phase === "counted") this._spare(d); }); const c = this.life.counts, birds = c.birds, oiled = c["birds, oil 1"], tu = c.Turtles, dead = c["Turtles, alive 0"], E = (what) => this.e.harm.find((h) => h.what === what)?.value.replace(/(\d),(?=\d{3})/g, "$1\u202f");
-    const acts = [this.cv, kind ? ["birds", () => this.count(0)] : ["and the turtles?", () => this.count(1)]];
+    const acts = [this.cv, ...[["birds", 0], ["and the turtles?", 1], ["how much oil was it?", 2]].filter(([, k]) => k !== kind).map(([name, k]) => [name, () => this.count(k)])];
+    if (kind === 2) { block(this.cv, letters(22)); this.cv.setAttribute("aria-label", "The oil as one block of 80 metres, beside the Eiffel Tower and a person."); this.say("As one block.", `The oil that ran into the sea would make a block ${Math.round(OIL_ALL.edge)} metres high, wide and deep: about ${Math.round(OIL_ALL.m3 / OIL_ALL.pool / 10) * 10} Olympic pools.`, acts, "3.19 million barrels, as a court found in 2015. All at one scale. Nobody knows it exactly."); return; }
     if (kind) { this._dots(tu, 0, 59900, 167600, "turtles"); this.say(`${n0(tu)} turtles were found.`, `${n0(dead)} of them dead. Those who assessed the spill estimate that it killed ${E("young sea turtles killed")} young ones and ${E("grown sea turtles killed")} grown ones. Nearly all were never seen.`, acts, "One mark is 100 turtles. Full: found, alive or dead. Rings: estimated, from the lowest to the highest number."); return; }
     this._dots(birds, oiled, 51600, 84500, "birds"); this.say(`${n0(birds)} dead birds were found.`, `Oil was seen on ${n0(oiled)}. Some would have died in any summer, but most are never found: the estimate is ${E("birds killed")}.`, acts, "A mark: 100 birds. Full: found. Orange: with oil. Rings: estimated, lowest to highest.");
   }

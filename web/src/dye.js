@@ -134,7 +134,7 @@ export class Dye {
     }
   }
 
-  // Specks worked out elsewhere (lesson-adrift.js). pos: one row of unit vectors per hour, 0 0 0 = gone; q: 0..1 for each,
+  // Specks worked out elsewhere (lab-afloat.js). pos: one row of unit vectors per hour, 0 0 0 = gone; q: 0..1 for each,
   // its place between the two colours of the ink; km: how large the patch is, for the size of a speck, or space: km between them.
   show({ pos, q, hours, lat = 0, lon = 0, km = 0, space = 0, t0 = 0, ink = "water" }) {
     const gl = this.gl; this.clear(); this.n = q.length;

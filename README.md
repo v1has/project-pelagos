@@ -17,7 +17,7 @@ warning, and the wind and ocean fields come from separate models, not a coupled 
 > the buoy stays put: [results](docs/experiments/drifters-results.md),
 > [plan fixed beforehand](docs/experiments/drifters-plan.md).
 
-> **Where would the oil go?** Let oil, a person or a life raft go on any sea of January 2022, follow 72 hours of drift, and
+> **What happens to something lost at sea?** In the release lab, let oil, a person or a life raft go on any sea of January 2022, follow 72 hours of drift, and
 > see which coasts are touched. An experiment, not a forecast: of 825 buoys, 85 of 100 ended inside the line meant to hold 90:
 > [results](docs/experiments/adrift-results.md), [plan fixed beforehand](docs/experiments/adrift-plan.md).
 >
