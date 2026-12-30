@@ -1,7 +1,7 @@
 # Five minutes with Pelagos
 
 A proposal for the campus showcase, to be cut and changed by whoever speaks. Slides are due on 30 December.
-It follows the experimental branch. The public site does not have the oil, the person, the raft or 2010 yet.
+It was written for the version before One world; the scenes it names are on the public site, some under other names.
 
 **One sentence.** Pelagos lets anyone run an experiment on the sea, and then shows how far the experiment can be trusted.
 

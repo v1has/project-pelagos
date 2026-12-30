@@ -1,6 +1,6 @@
 # The final journey
 
-29 December 2026, branch `exp/final-journey`, on top of One world as it is live (`b3a1652`, tag `checkpoint/one-world-live`). Not published.
+29 December 2026, branch `exp/final-journey`, on top of One world as it is live (`b3a1652`, tag `checkpoint/one-world-live`). Released to the public site on 30 December 2026.
 What may be said and from where: [journey-plan.md](../experiments/journey-plan.md), written before the scenes.
 
 ## One thread
