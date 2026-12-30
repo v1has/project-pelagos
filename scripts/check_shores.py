@@ -91,7 +91,7 @@ class Walk:
     def fate(self):
         """Where the oil went: the sea cut open, the wind in the visitor's hand, the North Sea, and on to the 72 hours, always by the one button."""
         act = "__page.quiet.act"; self.begin("oil"); self.phase("summer"); self.to(90); self.phase("counted"); self.rest(); self.leads("counted", "where did the oil go?"); self.press("where did the oil go?"); self.c.wait(f"{act}.phase === 'below' && {act}.deep?.solo", 20)
-        for s, name, words in ((4, "above", "What a satellite sees"), (20, "calm", "They nearly agree"), (42, "two", "64 of 100 parts"), (46, "which", "cannot say which"), (58, "fuel", "85 of 100 parts, or 9"), (70, "whom", "birds and turtles"), (83, "choose", "chemicals")):
+        for s, name, words in ((1, "above", "lost sight of it"), (15, "calm", "they nearly agree"), (36, "two", "64 of 100 parts"), (40, "which", "cannot say which"), (52, "fuel", "85 of 100 parts, or 9"), (64, "whom", "birds and turtles"), (77, "choose", "chemicals")):
             self.c.eval(f"({act}.deep.s = {s}, true)"); time.sleep(1.2); self.look(name, words)
         self.leads("below", "does it have to be so?"); self.c.eval(f"({act}.deep.s = {act}.deep.long - 0.1, true)"); self.c.wait(f"{act}.deep.over", 5); time.sleep(0.4); self.look("yours", "fresh breeze"); self.press("heavy"); time.sleep(0.3); self.look("heavy", "are afloat"); self.press("light oil"); time.sleep(0.3); self.look("light", "58 of 100 parts are afloat")
         self.v.press(*self.c.eval("(() => { const r = document.querySelector('.blow input').getBoundingClientRect(); return [r.right - 3, r.y + r.height / 2]; })()")); time.sleep(1.5); self.look("strong", "3 of 100 parts are missing")
@@ -118,10 +118,10 @@ class Walk:
     def plastic(self):
         """Every beat with its words, a place asked, another wind, and plastic from the visitor's own place."""
         act = "__page.quiet.act"; self.begin("plastic"); self.phase("story")
-        for s, name, words in ((5, "lego", "nearly five million"), (19, "five", "Five things"), (31, "matter", "What it is made of"), (45, "mouths", "mouth of a river"), (57, "january", "January"), (69, "july", "turned"), (83, "gather", "no island"), (97, "nets", "who has looked"), (110, "calm", "A net takes"), (121, "wind", "misses nine of ten"), (134, "grown", "algae"), (147, "asnow", "By 2050"), (155.5, "sea", "Clean only the open sea?"), (165, "less", "where it begins"), (177, "bags", "It has begun")):
+        for s, name, words in ((5, "lego", "nearly five million"), (15, "five", "Five things"), (28, "matter", "What it is made of"), (40, "mouths", "brings plastic"), (52, "january", "January"), (63, "july", "turned"), (76, "gather", "no island"), (90, "nets", "who has looked"), (104, "calm", "A net takes"), (114, "wind", "misses nine of ten"), (127, "grown", "algae"), (140, "asnow", "By 2050"), (148.5, "sea", "Clean only the open sea?"), (158, "less", "where it begins"), (170, "bags", "It has begun")):
             self.to(s); time.sleep(0.9); self.look(name, words)
         self.c.eval(f"({act}._back(0), true)"); self.leads("plastic-things", "where does it come from?"); self.press("where does it come from?"); self.leads("plastic-from", "where does it go?"); self.press("where does it go?"); self.leads("plastic-where", "and beneath?"); self.press("and beneath?"); self.leads("plastic-beneath", "what would change it?"); self.press("what would change it?"); time.sleep(0.4); self.leads("plastic-source", "next: a wave")
-        self.to(95.5); self.c.wait("!__pelagos.cam.fly", 8); self.at(20, -60); self.look("asked", "has looked."); self.c.eval(f"({act}._back(181), true)"); self.c.wait(f"{act}.over", 6); time.sleep(0.4); self.press("another wind"); time.sleep(0.6); self.look("net", "of 100 pieces")
+        self.to(88); self.c.wait("!__pelagos.cam.fly", 8); self.at(20, -60); self.look("asked", "has looked."); self.c.eval(f"({act}._back(172), true)"); self.c.wait(f"{act}.over", 6); time.sleep(0.4); self.press("another wind"); time.sleep(0.6); self.look("net", "of 100 pieces")
         self.c.eval(f"({act}._pick(), true)"); time.sleep(0.5); self.rest(); self.look("from", "A hundred pieces of plastic"); self.at(24, -40); self.c.wait(f"{act}.hours >= 120", 40); self.look("parted", "After five days")
 
     def last(self):
@@ -160,7 +160,7 @@ class Walk:
         self.press("look around first"); time.sleep(1.4); self.leads("free", "begin the story"); c.eval("(__page.quiet.world.idle = 60, true)"); time.sleep(0.6)
         if c.eval("__page.quiet.on || __page.fold.u < 1"):
             self.bad.append("the free Earth did not stay free")
-        self.press("begin the story"); c.wait("!!__page.quiet.tale", 10); c.wait("__page.quiet.tale?.told && !__pelagos.cam.fly", 25); time.sleep(0.8); self.look("found")
+        self.press("begin the story"); c.wait("__page.quiet.asking && !__pelagos.cam.fly && !!__page.quiet.world.wait", 10); time.sleep(0.4); self.look("asked", "Let a drop of dye fall"); self.at(31, -77.5); c.wait("!!__page.quiet.tale", 10); c.wait("__page.quiet.tale?.told && !__pelagos.cam.fly", 25); time.sleep(0.8); self.look("found")
         c.eval("(__page.quiet.world.wait.left = 0.1, true)"); c.wait("__pelagos.afloat?.facts()?.hours > 20", 25); time.sleep(0.2); self.look("oil-by-itself", "the wind")
         c.wait("__pelagos.afloat?.facts()?.hours > 70", 40); time.sleep(0.3)
         if not c.eval("!!__page.quiet.world.wait && !__page.quiet.act"):

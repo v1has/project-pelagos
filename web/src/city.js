@@ -28,9 +28,9 @@ void main() {
   float light = clamp(0.62 + (0.8 * n - 0.8 * e) * 0.30, 0.25, 1.25), up = clamp((high - uFloor) / 14.0, 0.0, 1.0);
   vec3 dry = mix(vec3(0.050, 0.058, 0.070), vec3(0.20, 0.205, 0.21), sqrt(up)) * light, sea = vec3(0.010, 0.034, 0.058);
   float edge = uLevel - 0.5 * uMap.x;      // between two counts: ground exactly as high as the level is not lower than it
-  float under = uMark * smoothstep(0.05, -0.05, (g.x - edge) / max(1.0, fwidth(g.x) * 6.0)), deep = clamp((uLevel - g.x) / 5.0, 0.0, 1.0);
+  float under = uMark * smoothstep(0.05, -0.05, (g.x - edge) / max(1.0, fwidth(g.x) * 16.0)), deep = clamp((uLevel - g.x) / 5.0, 0.0, 1.0);
   vec3 wet = mix(uLow * 0.62, uLow * 0.20, deep) * (0.7 + 0.4 * light); vec3 c = mix(dry, wet, under);
-  float w = max(fwidth(g.x), 0.05), line = (1.0 - smoothstep(0.0, 1.5 * uPx, abs(g.x - edge) / w)) * uMark; c += uEdge * line * 0.75;
+  float w = max(fwidth(g.x), 0.05), cells = max(length(dFdx(vAt)), length(dFdy(vAt))) * 640.0, line = (1.0 - smoothstep(0.0, 1.5 * uPx, abs(g.x - edge) / w)) * uMark * (1.0 - smoothstep(0.8, 2.6, cells)); c += uEdge * line * 0.75;
   c = mix(sea + uLow * 0.10 * uMark * clamp(uLevel * 0.2 + 0.4, 0.0, 1.0), c, land);
   c = mix(c + vec3(0.10, 0.42, 0.62) * uGlow * 0.9, c + vec3(0.04, 0.12, 0.17) * uGlow, land);
   float shore = 1.0 - smoothstep(0.0, 0.32, abs(g.y - 0.5)); c += vec3(0.16, 0.30, 0.36) * shore * 0.55;
@@ -91,7 +91,7 @@ export class City {
   static async fetch(id) { const d = await cities(), c = d.cities.find((x) => x.id === id); if (!c) throw new Error(`cities: ${id}`); const size = d.n * d.n + 2 * c.roads, rest = () => new Promise((ok) => setTimeout(ok, 0)), raw = new Uint8Array(await gunzipLimited(await fetchLimited(`data/cities/${id}.bin.gz`, 1.5e6), size, `${id}.bin.gz`)); await rest(); const u = unpack(raw, d.n, c.roads, d.unit); return { ...c, ...u, s: await relief(u.q, d.n, d.step, d.low, rest), n: d.n, step: d.step, base: d.low }; }
   put(c) {
     const { gl } = this; if (!this.pl) this._make(); Object.assign(this, { id: c.id, c, show: 0, level: 0, mark: 0, sheet: 0, grow: 0, glow: 0, dim: 1 }); const px = new Uint8Array(2 * c.n * c.n); for (let i = 0; i < c.q.length; i++) if (c.q[i] !== 255) { px[2 * i] = c.q[i]; px[2 * i + 1] = 255; }
-    for (const [t, a] of [[this.tex, [gl.RG8, c.n, c.n, 0, gl.RG, gl.UNSIGNED_BYTE, px]], [this.calm, [gl.R16F, c.n, c.n, 0, gl.RED, gl.FLOAT, c.s]]]) { gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, ...a); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); }
+    for (const [t, a] of [[this.tex, [gl.RG8, c.n, c.n, 0, gl.RG, gl.UNSIGNED_BYTE, px]], [this.calm, [gl.R16F, c.n, c.n, 0, gl.RED, gl.FLOAT, c.s]]]) { gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, ...a); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); if (t === this.tex) { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); const x = gl.getExtension("EXT_texture_filter_anisotropic"); if (x) gl.texParameterf(gl.TEXTURE_2D, x.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(x.MAX_TEXTURE_MAX_ANISOTROPY_EXT))); } }      // far off, many cells fall into one pixel: without their mean the picture trembles as soon as it moves
     gl.bindBuffer(gl.ARRAY_BUFFER, this.rbuf); gl.bufferData(gl.ARRAY_BUFFER, c.seg, gl.STATIC_DRAW); this.nSeg = c.seg.length / 3;
   }
   // Metres of ground at a place given in km from the middle, east and north. NaN on water.

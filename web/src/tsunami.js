@@ -81,7 +81,7 @@ export class WaveStory {
     const far = 1 + (fitted - 1) * p[2]; return [p[0], p[1], Math.max(far, cam.nearest ?? 1.05)];
   }
   // Hours of the wave in one second: slowly near the coast that it reaches first, then across the ocean.
-  pace() { return this.t < 0.42 ? 0.055 : this.t < 0.8 ? 0.07 : this.t < 2.2 ? 0.16 : this.t < ASKED ? 0.3 : 0.9; }
+  pace() { return this.t < 0.42 ? 0.065 : this.t < 0.8 ? 0.1 : this.t < 2.2 ? 0.26 : this.t < ASKED ? 0.42 : 1.1; }
   step(dt) {
     const { core, wave } = this; if (!wave || !this.on || this.quiet.paused) return; const { cam } = core, ease = (v, to, k) => (core.still ? to : v + (to - v) * (1 - Math.exp(-dt * k)));
     this.peak = ease(this.peak, ["after", "asked", "elsewhere"].includes(this.phase) ? 1 : 0, 1.6); this.floorShown = ease(this.floorShown || 0, this.floor, 6);
@@ -100,9 +100,9 @@ export class WaveStory {
     // One line after the other, each until it has been read: the wave does not wait for them, and none is left out.
     const lines = [[0.42, `It has reached Japan. The highest mark that people later measured was ${Math.round(Math.max(...this.coast.map((c) => c.h)))} metres up. About 18 400 people died or were never found.`],
       [1.7, this.guess ? "The ring is where you expect it after ten hours." : "How far will it be after ten hours? Put a finger there."],      // the whole ocean is in sight by then
-      [2.4, "Where it comes into a harbour, a number says by how much the gauge there rose."], [4, "Far out it is lower than a door, and as fast as an airliner."], [ASKED, "Chile, on the other side of the ocean, feels it after almost a day."]];
+      [2.4, "Far out it is lower than a door, and as fast as an airliner."], [ASKED, "Chile, on the other side of the ocean, feels it after almost a day."]];
     const next = lines[this.line + 1]; if (read && next && this.t >= next[0]) this.line++; if (this.line < 0) return; const text = lines[this.line][1], felt = this.buoys.filter((b) => b.came / 60 <= this.t).length;
-    quiet.clock(clock, text, [], this.line < 2 ? "" : `${felt} of ${this.buoys.length} buoys at the bottom of the sea have felt it.`);
+    quiet.clock(clock, text, [], this.line < 1 ? "" : this.line === 1 ? "Numbers: how far the water rose in a harbour." : `${felt} of ${this.buoys.length} buoys at the bottom of the sea have felt it.`);
   }
   // Ten hours: the ring of the guess against the front, looked for in the direction of the finger.
   _judge() {

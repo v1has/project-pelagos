@@ -14,6 +14,7 @@ export const BEATS = [
   { id: "ask", sec: 9, scene: {} }, { id: "seen", sec: 11.5, scene: {} }, { id: "watched", sec: 13.8, scene: { surface: "height" } }, { id: "moves", sec: 13, scene: { current: true } },
   { id: "points", sec: 14.4, scene: {} }, { id: "deep", sec: 15.4, scene: { surface: "floor" } }, { id: "one", sec: 17.2, scene: {} },
 ];
+export const BRISK = 1.15;      // how much faster than its own seconds it runs: whoever has come this far reads quickly
 export const LONG = BEATS.reduce((a, b) => a + b.sec, 0), begins = (id) => { let s = 0; for (const b of BEATS) { if (b.id === id) return s; s += b.sec; } return LONG; };
 export function at(s) { let from = 0; for (const b of BEATS) { if (s < from + b.sec || b === BEATS.at(-1)) return { b, since: s - from, x: clamp((s - from) / b.sec, 0, 1) }; from += b.sec; } }
 export const HALLEY = [-75.6, -26.2], SQUARE = { at: [4, -134], km: 62 };      // 3 823 square kilometres are a square of 62 by 62
@@ -58,7 +59,7 @@ export class LastStory {
 
   step(dt) {
     if (!this.on) return; const { core, quiet } = this, { still } = core, run = !quiet.paused && dt > 0;
-    if (this.asked > 0) { if (run) this.asked -= dt; if (this.asked <= 0) { this.told = ""; quiet.anchor = null; } } else if (run && !core.cam.fly?.old) this.s = Math.min(LONG, this.s + dt);
+    if (this.asked > 0) { if (run) this.asked -= dt; if (this.asked <= 0) { this.told = ""; quiet.anchor = null; } } else if (run && !core.cam.fly?.old) this.s = Math.min(LONG, this.s + BRISK * dt);
     const { b, since } = at(this.s), k = still ? 1 : 1 - Math.exp(-dt * 1.6); this.lamps += ((b.id === "ask" ? 1 : 0) - this.lamps) * k; this.light += ((b.id === "points" ? 1 : 0) - this.light) * k;
     if (this.shows !== b.id) { if (this.shows && b.scene !== BEATS.find((q) => q.id === this.shows).scene) core.melt(1.6); this.shows = b.id; core.setScene(b.scene, { fresh: true }); core.setPlaying(!!b.scene.current && !quiet.paused); }
     if (this.asked > 0 || (b.id === "ask" && since < 2.2 && this.s < 5)) return; if (this.told !== b.id) { this.told = b.id; quiet.say(said(b, this.n)[0], said(b, this.n)[1], [], said(b, this.n)[2]); }

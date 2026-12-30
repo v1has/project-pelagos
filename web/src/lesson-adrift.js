@@ -15,6 +15,7 @@ import { follow, Outcome, PLAIN, HOURS } from "./adrift-run.js";
 import { THINGS } from "./drift-engine.js";
 import { Landfall, HIT, PALE, button, dateOf } from "./adrift-draw.js";
 import { Buoys } from "./adrift-proof.js";
+import { around, Even } from "./even.js";
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), km = (x) => `${n0(x < 95 ? Math.round(x) : Math.round(x / 10) * 10)}\u00a0km`, ROSE = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
 const of100 = (x) => { const n = Math.round(100 * x); return x > 0 && n < 1 ? "fewer than 1" : `${n}`; }, short = (name) => name.replace("United States of America", "USA").replace("United Kingdom", "UK");
@@ -134,8 +135,8 @@ export class Adrift {
     if (!this.ready) return; if (this.proof) { this.proof.ink(pen); return; } const m = this.mine, { core } = this, { h } = this;
     if (this.step === "where") { const ll = core.touch ? null : core.S.hover; if (ll && !this._dry(...ll)) pen.dot(...ll, { r: 7, fill: null, ring: HUE.you, width: 1.6 }); return; }
     if (!m) return; const other = this.changed() ? this.pin : null;
-    if (other) { const o = other.outline(h || 3); if (h > 1) for (const l of o.lines) pen.path(l, { color: PALE, width: 1.1 }); }
-    if (h > 1) for (const l of m.outline(h).lines) pen.path(l, { color: HUE.you, width: 1.5, dash: [6, 5] });
+    if (other) { if (h > 1) for (const l of other.between(h || 3).lines) pen.path(l, { color: PALE, width: 1.1 }); }
+    if (h > 1) for (const l of m.between(h).lines) pen.path(l, { color: HUE.you, width: 1.5, dash: [6, 5] });
     const q = [0, 0.05].map((d) => core.locate(this.at[0] + d, this.at[1])), big = q[0] && q[1] ? clamp(0.55 * Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1]), 1.4, 9) : 2;
     if (this.isles?.at !== this.at) this.isles = { at: this.at, list: this.playing || !this.isles || core.kmBetween(this.at, this.isles.from) > 150 ? this.shore.islets(...this.at, 4) : this.isles.list, from: this.at };
     if (!core.near?.holds(...this.at)) for (const ll of this.isles.list) pen.dot(...ll, { r: big * 0.8, fill: "#3a3f45" });
@@ -146,13 +147,12 @@ export class Adrift {
     for (const d of [24, 48]) if (h > d + 2 && m.path[d]) { const p = pen.dot(...m.path[d], { r: 2.6, fill: HUE.you }), clear = p && last && Math.hypot(p[0] - last[0], p[1] - last[1]) > 34; if (clear) last = p; if (clear) pen.text(`${d} h`, p[0] + 7, p[1] - 9, { size: 12, color: "#f6c1dc" }); }
     const sea = h > 0.5 && m.afloat(h); if (sea) this._pushes(pen, sea, h); this._towns(pen, h);
   }
-  _read(f, t, at) { const g = f.grid, w = f.at(t), r = (at[0] - g.lat0) / g.dlat, c = ((((at[1] - g.lon0) % 360) + 360) % 360) / g.dlon, i = Math.round(r) * g.nlon + Math.round(c); return [w.u[i], w.v[i]]; }
   // What carries it at this moment, at the middle: the current, and the wind's share.
   _pushes(pen, here, h) {
     const m = this.mine, t = m.how.still ? m.how.t0 : m.how.t0 + h, [cur, wind] = this.films, what = THINGS[m.how.thing], a = m.how.thing === "oil" && m.how.wind !== null ? m.how.wind : (what.along[0] + what.along[1]) / 2, p = this.core.locate(...here); if (!p) return;
-    const read = (f) => this._read(f, t, here); let was = null;
-    for (const [on, v, k, color, name] of [[!m.how.noCurrent, read(cur), 1, "#ffffff", "current"], [!m.how.noWind && a > 0, read(wind), a, HUE.push, "wind"]]) { const s = Math.hypot(...v) * k; if (!on || !(s > 0.02)) continue; const l = clamp(170 * s, 14, 95), u = pen.heading(...here, v), tip = u && [u[0] * (l + 9), u[1] * (l + 9)];
-      const near = was && tip && Math.abs(tip[0] - was[0]) < 62 && Math.abs(tip[1] - was[1]) < 16, drop = near ? (tip[1] >= was[1] ? 1 : -1) * 16 - (tip[1] - was[1]) : 0;      // wind and current the same way: the two words stand below each other
+    const { still } = this.core, even = (this.even ||= new Even()), read = (f, key) => { const v = around(f, t, here); return Number.isFinite(v[0]) ? even.to(key, v, still) : [0, 0]; }; let was = null;
+    for (const [on, v, k, color, name] of [[!m.how.noCurrent, read(cur, "current"), 1, "#ffffff", "current"], [!m.how.noWind && a > 0, read(wind, "wind"), a, HUE.push, "wind"]]) { const s = Math.hypot(...v) * k; if (!on || !(s > 0.02)) continue; const l = clamp(170 * s, 14, 95), u = pen.heading(...here, v), tip = u && [u[0] * (l + 9), u[1] * (l + 9)];
+      const near = was && tip && Math.abs(tip[0] - was[0]) < 62 && Math.abs(tip[1] - was[1]) < 16, [drop] = even.to("drop", [near ? (tip[1] >= was[1] ? 1 : -1) * 16 - (tip[1] - was[1]) : 0], still);      // wind and current the same way: the two words stand below each other
       pen.arrowAt(...here, v, l, { color, width: 2, label: name, size: 13, drop }); was = tip; }
   }
   _towns(pen, h) {

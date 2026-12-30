@@ -3,6 +3,7 @@
 import { drift, disc, crowd, THINGS, DOUBT, ASHORE, LEFT, AFLOAT } from "./drift-engine.js";
 import { latLonToXyz } from "./geo.js";
 import { distanceKm } from "./release.js";
+import { between, evenly } from "./even.js";
 
 export const HOURS = 72, SLICK_KM = 5;
 // What a visitor can set. wind: null for the usual share of this thing, else a share 0..0.06.
@@ -41,6 +42,11 @@ export class Outcome {
     const k = Math.min(this.hours, Math.max(3, 3 * Math.round(h / 3))); if (!this.doubt) return null;
     if (!this.held.has(k)) { const d = this.doubt, la = [], lo = []; for (let i = 0; i < d.n; i++) if (!(d.fate[i] === LEFT && d.when[i] <= k)) { la.push(d.lat[k * d.n + i]); lo.push(d.lon[k * d.n + i]); } this.held.set(k, crowd(la, lo)?.outline(0.9) || { lines: [], km2: 0 }); }
     return this.held.get(k);
+  }
+  // Between two of those hours the line goes over from the one into the other, point by point, so that it does not jump while the hours run. Where it falls into pieces it stays as it was worked out.
+  between(h) {
+    const T = this.hours, a = Math.min(T, Math.max(3, 3 * Math.floor(h / 3))), b = Math.min(T, a + 3), w = Math.min(1, Math.max(0, (h - a) / 3)), p = this.outline(a), q = this.outline(b); if (!p || !q || a === b) return p ?? { lines: [] }; if (p.lines.length !== 1 || q.lines.length !== 1) return w < 0.5 ? p : q;
+    this.ways ||= new Map(); if (!this.ways.has(a)) this.ways.set(a, between(evenly(p.lines[0]), evenly(q.lines[0]))); return { lines: [this.ways.get(a)(w)] };
   }
   middle(h) { const p = this.path; if (!p.length) return null; const k = Math.min(p.length - 1, Math.floor(h)), a = p[k], b = p[Math.min(p.length - 1, k + 1)], w = h - Math.floor(h); return [a[0] + (b[0] - a[0]) * w, a[1] + (((b[1] - a[1] + 540) % 360) - 180) * w]; }
   // Water inside that outline at hour h, km2: what a search would have to cover. Counted on cells of 0.05 degrees.

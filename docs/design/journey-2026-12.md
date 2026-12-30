@@ -141,6 +141,17 @@ What follows from it:
 * **Something moves while one reads.** Off Cornwall the ten days now run on under the words about what decides, and the currents with them to the last hour. The sea itself shows its first pillars, and those that sink, while the words speak of them.
 * **Length**, untouched from the start: **15:56** (12:34 before), at about 122 words a minute instead of 158. Measured 15:53; after that the very first line got three seconds more, until it has been read. Dye 0:38, oil 3:43, plastic 3:07, wave 1:36, the sea itself 0:59, cities 2:04, the highest land 0:51, any height 1:09, what do we know 1:35, the Earth open 0:14.
 
+## The owner's notes, section by section, 30 December 2026
+
+* **The drop is the visitor's.** The story now stops at a ring off Georgia and says what to do: "Let a drop of dye fall. Press the ring on the sea, and see where it goes." Whoever presses nothing gets the drop after about twelve seconds, and the button in the corner ("let it fall for me") fills up meanwhile. The globe stands close already, so nothing travels while the drop falls; the dye starts at 2.6 hours a second and goes no faster than 6 (it was 8).
+* **The view from above is only a passage.** The oil comes into sight as a satellite sees it and tips over into the cut at once, while the question "Was it gone?" still stands: 3.8 seconds instead of 11. What the specks are is now said beside the cut.
+* **Cornwall and the river mouths** are shorter (8.8 instead of 11.6 seconds, 11.6 instead of 14.2), with shorter texts. Off Cornwall the view draws nearer all the while, so that the five things do not begin with a jump.
+* **The wave** begins at its earlier pace. One line went, so that Chile is still reached before the day is over; what the numbers at the harbours are stands in the small print. **The sea itself** is exactly as it was before 30 December's slowing.
+* **What do we know?** runs 1.15 times as fast.
+* **The cities** did not shake, they halted: the view stopped at every one of its waypoints, and its clock changed speed from one line to the next. It now goes through them (a monotone curve), and far streets and outlines are averaged instead of trembling.
+* **Arrows.** Beside the oil and in "Adrift" they read one cell of the grid after the other; now they read between the cells and follow within a third of a second. The dashed line, worked out every three hours, goes over from one shape into the next. In between it is drawn, not worked out.
+* **Length**, untouched: about **15:10** (15:56 before): dye 0:54, of which twelve seconds wait for the press, oil 3:32, plastic 2:59, wave 1:20, the sea itself 0:44, what do we know 1:25, each timed by itself; cities 2:04, the highest land 0:51, any height 1:09 and the Earth open 0:14 are from the run before.
+
 ## What it cannot say
 
 * The plastic paths are ten days of 2022 at one place, and at six in India; computed, without tides. The three maps of floating pieces are from 2015 and were tuned on the same nets.

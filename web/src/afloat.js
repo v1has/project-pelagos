@@ -11,6 +11,7 @@ import { Dye } from "./dye.js";
 import { distanceKm } from "./release.js";
 import { latLonToXyz } from "./geo.js";
 import { HUE } from "./diagram.js";
+import { around, Even } from "./even.js";
 
 export const NAMES = { oil: "oil", person: "a person", raft: "a raft" };
 export const LONG = { oil: 24, person: 72, raft: 72 };       // hours followed at first: beyond a day, too much happens to oil that is not in here
@@ -41,10 +42,9 @@ export class Afloat {
   ink(pen) {
     const f = this.facts(); if (!f?.at || f.hours < 2) return; const { core } = this, p = core.locate(...f.at), q = f.dye && core.locate(...f.dye); if (!p) return;
     const far = q ? Math.hypot(p[0] - q[0], p[1] - q[1]) : 0; if (far > 46) { pen.text("dye", q[0], q[1], { size: 14, align: "center", color: "#fff" }); pen.text(NAMES[this.thing], p[0], p[1], { size: 14, align: "center", color: "#fff" }); }
-    const v = wind(this.films[1], core.dye.run.frozen ? core.dye.run.t0 : core.dyeTime(), f.at), s = v && Math.hypot(...v); if (s > 1) pen.arrowAt(...f.at, v, Math.min(110, 16 + 7 * s), { color: HUE.push, width: 2, label: `wind, ${Math.round(s)} m/s`, size: 13 });
+    const raw = around(this.films[1], core.dye.run.frozen ? core.dye.run.t0 : core.dyeTime(), f.at), v = Number.isFinite(raw[0]) && (this.even ||= new Even()).to("wind", raw, core.still), s = v && Math.hypot(...v); if (s > 1) pen.arrowAt(...f.at, v, Math.min(110, 16 + 7 * s), { color: HUE.push, width: 2, label: `wind, ${Math.round(s)} m/s`, size: 13 });
   }
 }
-function wind(film, t, [lat, lon]) { const g = film.grid, w = film.at(t), r = Math.round((lat - g.lat0) / g.dlat), c = Math.round(((((lon - g.lon0) % 360) + 360) % 360) / g.dlon), i = r * g.nlon + c; return r >= 0 && r < g.nlat && c < g.nlon ? [w.u[i], w.v[i]] : null; }
 
 // The reckoning, without a page: n specks of a thing from the disc of the dye. wet: how many began in the water.
 export function letGo({ lat, lon, km, t0, hours, frozen = false }, thing, [cur, air], land, n = 1500) {

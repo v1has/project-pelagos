@@ -23,8 +23,8 @@ import { angleBetween, latLonToXyz, xyzToLatLon, EARTH_RADIUS_M } from "./geo.js
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ease = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, num = (x, a, b) => typeof x === "number" && Number.isFinite(x) && x >= a && x <= b, R_KM = EARTH_RADIUS_M / 1000, MINE = "#f2559b", n0 = (x) => Math.round(x).toLocaleString("en-GB").replace(/,/g, "\u202f");
 // part: what follows when somebody does not want to wait (NEXT). run: from which hour, day or model to which.
 export const BEATS = [
-  { id: "lego", part: "things", sec: 11.6 }, { id: "five", part: "things", sec: 12.5, run: [0, 144], goes: true }, { id: "matter", part: "things", sec: 13.4, run: [144, 240], went: true },
-  { id: "mouths", part: "from", sec: 14.2 }, { id: "january", part: "from", sec: 11.5, run: [0, 234] }, { id: "july", part: "from", sec: 11.5, run: [0, 234] },
+  { id: "lego", part: "things", sec: 8.8 }, { id: "five", part: "things", sec: 10.6, run: [0, 144], goes: true }, { id: "matter", part: "things", sec: 12.6, run: [144, 240], went: true },
+  { id: "mouths", part: "from", sec: 11.6 }, { id: "january", part: "from", sec: 11.5, run: [0, 234] }, { id: "july", part: "from", sec: 11.5, run: [0, 234] },
   { id: "gather", part: "where", sec: 16.2, run: [0, 2] }, { id: "nets", part: "where", sec: 13 },
   { id: "calm", part: "beneath", sec: 12 }, { id: "wind", part: "beneath", sec: 10 }, { id: "grown", part: "beneath", sec: 15.4, run: [20, 62] },
   { id: "asnow", part: "source", sec: 11.2, run: [2020, 2050] }, { id: "sea", part: "source", sec: 7.2 }, { id: "less", part: "source", sec: 10.4, run: [2020, 2050] }, { id: "bags", part: "source", sec: 14 },
@@ -64,14 +64,14 @@ const pc = (v) => Math.round(v), tenth = (v) => (v / 1000).toFixed(v < 9950 ? 1 
 // The futures, counted out in beads on the globe: so many for the thousand tonnes of a year. They lie where one model has the plastic of today; only their number changes.
 export const EACH = 20, BEAD = `A bead: ${EACH}\u202f000 tonnes, placed as one model has them.`;
 export function beads(b, x, runs) { const end = (k) => runs[k].p50.at(-1), y = ease((x - 0.04) / 0.3), z = ease((x - 0.4) / 0.32), v = b.id === "asnow" ? runs.bau.p50[Math.min(30, Math.round(30 * clamp((x - 0.12) / 0.62, 0, 1)))] : b.id === "sea" ? end("sea") : b.id === "less" ? end("sea") + (end("mouths") - end("sea")) * y + (end("source") - end("mouths")) * z : end("source"); return v / EACH; }
-export const LEGO = ["13 February 1997.", "Off Cornwall, where the Torrey Canyon broke, a wave sweeps 62 containers from a ship. In one: nearly five million pieces of Lego.", ""];
+export const LEGO = ["13 February 1997.", "A wave sweeps 62 containers off a ship. In one: nearly five million pieces of Lego.", ""];
 export function said(b, d) {
   if (b.id === "lego") return LEGO;
   const w = d.things.ways, f = d.futures.runs, end = (k) => `${tenth(f[k].p50.at(-1))}`, model = "Computed, not measured.";
   return {
     five: ["The same water, 2022.", "Five things go in at one place, in the same hour. Ten days pass.", `${model} Currents: HYCOM. Wind and waves: ERA5.`],
-    matter: ["What it is made of decides.", `Nearly all foam, and ${pc(w.bottle.ashore)} of 100 pieces floating like a bottle reach land in three days. The water never does.`, `${model} One place, ten days.`],
-    mouths: ["Oil is an accident. This comes every day.", "Every light is the mouth of a river that carries plastic: together about a million tonnes a year.", "A modelled estimate, 0.8 to 2.7 million. The 1\u202f500 largest are drawn."],
+    matter: ["What it is made of decides.", `Nearly all foam, and ${pc(w.bottle.ashore)} of 100 pieces floating like a bottle reach land in three days. The water never does.`, model],
+    mouths: ["Oil is an accident. This comes every day.", "Every light is a river that brings plastic: together about a million tonnes a year.", "A modelled estimate: 0.8 to 2.7 million."],
     january: ["January.", "Small pieces go in off six coasts. The winter monsoon blows from the land, and they are mostly carried out.", `${model} Ten days in 2022.`],
     july: ["July.", "The monsoon has turned. At four of the six places the plastic goes the other way now.", `${model} Ten days in 2022, not a climate.`],
     gather: ["Where does it stay?", "Three models agree on the great slow wheels of the ocean, and on little else. There is no island: most pieces are smaller than a grain of rice.", "One after the other. Twice as thick: four times as many."],
@@ -94,7 +94,7 @@ export class PlasticStory {
   constructor(quiet) { Object.assign(this, { quiet, core: quiet.core, on: false, phase: "", s: 0, told: "", solo: false, mine: null, light: { mouths: 0, specks: 0, nets: 0 }, turn: 0, flow: 0, look: null }); this.cv = el("canvas", { class: "trace dots", width: "640", height: "310", role: "img" }); }
   name = "plastic";
   get near() { return this.phase === "story" && ["things"].includes(at(this.s).b.part) && this.s > 3; }
-  get credit() { const p = this.phase === "yours" ? "yours" : at(this.s).b.part; return { things: "Currents: HYCOM, the moving lines too, those of 1 to 11 January 2022. Wind, waves: ERA5. Computed, no forecast.", yours: "Currents: HYCOM. Wind: ERA5, 3 % of it, as for a bottle. Pieces drawn far too large. Not a forecast.", from: "Rivers: Meijer et al. 2021, a model. Ways: HYCOM, ERA5, 2022.", where: at(this.s).b.id === "nets" ? "Nets on record: NOAA NCEI." : "Models of van Sebille, Maximenko and Lebreton (van Sebille et al. 2015).", beneath: "Mixing: Kukulka et al. 2012. Growth: Kooi et al. 2017. Formulas, no measurement.", source: at(this.s).b.id === "bags" ? "A share, from 45\u202f067 clean-ups. Papp and Oremus, Science, 2025." : "Middle of 100 runs, the band holds 90. Scenarios after Kaandorp 2023, Meijer 2021 and Lau 2020, not a forecast." }[p]; }
+  get credit() { const p = this.phase === "yours" ? "yours" : at(this.s).b.part; return { things: "Currents: HYCOM, the moving lines too, those of 1 to 11 January 2022. Wind, waves: ERA5. Computed, no forecast.", yours: "Currents: HYCOM. Wind: ERA5, 3 % of it, as for a bottle. Pieces drawn far too large. Not a forecast.", from: "Rivers: Meijer et al. 2021, a model; the 1\u202f500 largest. Ways: HYCOM, ERA5, 2022.", where: at(this.s).b.id === "nets" ? "Nets on record: NOAA NCEI." : "Models of van Sebille, Maximenko and Lebreton (van Sebille et al. 2015).", beneath: "Mixing: Kukulka et al. 2012. Growth: Kooi et al. 2017. Formulas, no measurement.", source: at(this.s).b.id === "bags" ? "A share, from 45\u202f067 clean-ups. Papp and Oremus, Science, 2025." : "Middle of 100 runs, the band holds 90. Scenarios after Kaandorp 2023, Meijer 2021 and Lau 2020, not a forecast." }[p]; }
   say(...a) { this.quiet.say(...a); }
 
   async open() {
@@ -116,7 +116,8 @@ export class PlasticStory {
   _view() {
     const { core } = this, whole = core.fitted, { b, x } = this._now(), turning = (id, lat, from, to) => [lat, from + (to - from) * x, whole];
     switch (b.id) {
-      case "lego": case "five": case "matter": return this._start();
+      case "lego": { const [la, lo, far] = this._start(); return [la, lo, 1 + (far - 1) * (core.still ? 1 : 1.5 - 0.5 * ease(x))]; }      // it draws nearer all the while, so that nothing stands still and nothing jumps when the five go in
+      case "five": case "matter": return this._start();
       case "mouths": return turning("mouths", 14, 30, 86);
       case "january": case "july": return this.look ? this._near(this.look) : this._frame([13.4, 78.8], 2750e3, 2750e3);
       case "gather": return x < 0.12 ? [10, 92, whole] : [12, 92 + 128 * ease((x - 0.1) / 0.9), whole];

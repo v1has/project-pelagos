@@ -84,26 +84,27 @@ export class Column {
 // ------------------------------------------------------------------ both, told
 // Everything follows from the second one is at. h: from which hour to which; still: for so many seconds it does not run yet. The words of a beat
 // stay as they are until the next one. The last beat stays, and there the wind is the visitor's.
-// look: "above" is how a satellite sees it; whom: which of the three places is lit, one after the other.
+// above: how a satellite sees it, no more than a passage: the question from before still stands, and the view is already on its way down beside it. whom: which of the three places is lit, one after the other.
 const calm = { wind: 0, oil: "light" }, blown = { wind: 8, oil: "light" }, fuel = { wind: 8, oil: "bunker" };
 export const BELOW = [
-  { id: "above", sec: 11, h: [0, 0], ...calm }, { id: "calm", sec: 13.4, h: [0, 72], ...calm }, { id: "blow", sec: 10, still: 2, h: [0, 72], ...blown }, { id: "two", sec: 15.6, h: [72, 72], ...blown },
+  { id: "above", sec: 3.8, h: [0, 0], ...calm }, { id: "calm", sec: 15, h: [0, 72], ...calm }, { id: "blow", sec: 10, still: 2, h: [0, 72], ...blown }, { id: "two", sec: 15.6, h: [72, 72], ...blown },
   { id: "fuel", sec: 13, still: 0.5, h: [0, 72], ...fuel }, { id: "whom", sec: 13, h: [72, 72], ...blown }, { id: "choose", sec: 14, h: [72, 72], ...blown },
 ];
-export function pitchAt(id, since, sec) { return PITCH + (ABOVE - PITCH) * (id === "above" ? 1 - ease((since - sec + 2.8) / 2.8) : id === "two" ? ease((since - 1.2) / 2) * (1 - ease((since - sec + 2.6) / 2.4)) : 0); }
+export function pitchAt(id, since, sec) { return PITCH + (ABOVE - PITCH) * (id === "above" ? 1 - ease((since - sec + 3.3) / 3.3) : id === "two" ? ease((since - 1.2) / 2) * (1 - ease((since - sec + 2.6) / 2.4)) : 0); }
 export const WHOM = [["in the air", "who works beside it"], ["afloat", "birds, turtles, coasts"], ["mixed in", "eggs, larvae, the sea floor"]];
 // The way of the oil once; then the same hours again, with the models. see: what lies in the middle, metres, and how much sea fits into the picture.
 const NEAR = { at: [600, 1150], box: [5200, 4600] }, ALL = { at: [700, 620], box: [7000, 7500] }, FAR = { at: [3400, -1500], box: [14600, 9600] };
 export const TRY = [{ id: "pour", sec: 14.6, still: 3.4, h: [FIRST_H, 5.6], see: NEAR }, { id: "south", sec: 14, h: [5.6, 8.92], see: ALL }, { id: "dark", sec: 8, h: [8.92, 11.75], see: ALL }, { id: "back", sec: 9.4, h: [11.75, LAST_H], see: ALL }, { id: "models", sec: 17, still: 1.5, h: [FIRST_H, LAST_H], see: FAR }, { id: "miss", sec: 12, h: [LAST_H, LAST_H], see: FAR }];
-export const LEAD = { below: 6.6, tried: 8 };      // seconds for the first words, while the globe is still there
+export const LEAD = { below: 4.2, tried: 8 };      // seconds for the first words, while the globe is still there
 export const at = (beats, s) => { let i = 0, a = 0; while (i < beats.length - 1 && s >= a + beats[i].sec) a += beats[i++].sec; const b = beats[i], w = b.still || 0, x = clamp((s - a) / b.sec, 0, 1), y = clamp((s - a - w) / (b.sec - w), 0, 1); return { b, i, x, since: s - a, h: b.h[0] + (b.h[1] - b.h[0]) * y }; };
 const total = (b) => b.reduce((a, x) => a + x.sec, 0), pc = (v) => Math.round(100 * v);
+const LOST_SIGHT = ["And the oil?", "The satellites lost sight of it. Was it gone?", ""];
 // What is said at each beat: [title, text, small]. d: the runs (readFate).
 export function saidBelow(b, d) {
   const [g, o] = TWO.map((k) => partsAt(d.ageing.oils[b.oil][k][b.wind], 72)), made = "Computed. How deep it hangs is drawn.";
   return {
-    above: ["What a satellite sees.", "A patch on the water: a thousand cubic metres of oil, a speck for each.", "Not the oil of 2010, but of its kind."],
-    calm: ["Cut the sea open.", "Three days without wind: part of it turns into vapour. The blocks are two models used for real spills. They nearly agree.", made],
+    above: LOST_SIGHT,
+    calm: ["Cut the sea open.", "Two models used for real spills. Three days without wind: part of the oil turns into vapour, and they nearly agree.", "Each speck a cubic metre of oil, not that of 2010 but of its kind. How deep it hangs is drawn."],
     blow: ["The same, with wind.", "A fresh breeze. Waves break the oil into drops and press them under.", made],
     two: ["Now they part.", `From above, the second sea looks almost clean: ${pc(o.deep)} of 100 parts are in the water. The models differ in how hard a wave beats it in.`, "Computed. These runs cannot say which one is right."],
     fuel: ["Another oil, another answer.", `The fuel of big ships. Little of it turns into vapour. Afloat after three days: ${pc(g.top)} of 100 parts, or ${pc(o.top)}.`, made],
@@ -128,7 +129,7 @@ export const NEXT = { below: "does it have to be so?", tried: "where would it go
 export class Fate {
   constructor(quiet, data) { Object.assign(this, { quiet, core: quiet.core, data, part: "", s: 0, solo: false, mine: null }); this.sea = new Column(quiet.core.gl); this.north = new North(quiet.core.gl, data.norse); }
   // done(): what follows. The globe is still there while one flies; then the blocks take the window. The North Sea stays on the globe.
-  below(done) { this._open("below", BELOW, -LEAD.below, done); this.quiet.follow(() => [28.74, -88.37, 1.06], LEAD.below + 0.4); this.quiet.say("And the oil?", "The satellites lost sight of it. Was it gone?"); }
+  below(done) { this._open("below", BELOW, -LEAD.below, done); this.quiet.follow(() => [28.74, -88.37, 1.12], LEAD.below + 0.4); this.quiet.say(LOST_SIGHT[0], LOST_SIGHT[1]); }
   tried(done) { this._open("tried", TRY, -LEAD.tried, done); this.quiet.follow(() => this._view(), LEAD.tried - 0.6); this.quiet.say("Somebody has tried it.", "Not in the Gulf of Mexico: in the North Sea, on 10 June 2015."); }
   // Where the camera of the globe wants to be over the North Sea: first so high that its coasts are there, then down to the patches, and out again
   // as far as the oil and the models go.

@@ -93,6 +93,12 @@ export const ROOF = [[0, "The mouth of the Ganges.", "More than a hundred millio
 // [second, metres, latitude, longitude, distance as a share of the whole Earth]
 const DOWN = 48;      // from here on the water sinks back
 export const TIDE = [[0, 0, 12, 105, 0.8], [2, 0, 8, 108, 0.6], [7, -130, 4, 110, 0.5], [14, -130, 8, 112, 0.55], [18, 0, 30, 60, 0.8], [23, 70, 46, 12, 0.5], [29, 70, 30, 96, 0.6], [30.5, 70, 27, 92, 0.6], [37, 1000, 28, 90, 0.7], [43, 4500, 31, 88, 0.62], [DOWN, 4500, 32, 88, 0.55], [51.5, 0, 22, 84, 1], [52.5, 0, 18, 82, 1.1]];
+// Through the places of a list without stopping at any of them: never past one, and never with a jerk (Fritsch and Carlson's monotone curve).
+export function passing(keys, s) {
+  let i = 1; while (i < keys.length - 1 && keys[i][0] < s) i++; const a = keys[i - 1], b = keys[i], h = b[0] - a[0], x = clamp((s - a[0]) / h, 0, 1), v = {}, slope = (j, k) => (keys[j][1][k] - keys[j - 1][1][k]) / (keys[j][0] - keys[j - 1][0]);
+  const at = (j, k) => { if (j < 1 || j > keys.length - 2) return 0; const p = slope(j, k), q = slope(j + 1, k); if (!(p * q > 0)) return 0; const g = keys[j][0] - keys[j - 1][0], w = keys[j + 1][0] - keys[j][0]; return (3 * (g + w)) / ((2 * w + g) / p + (w + 2 * g) / q); };
+  for (const k in b[1]) { const m = at(i - 1, k) * h, n = at(i, k) * h, d = b[1][k] - a[1][k]; v[k] = a[1][k] + x * m + x * x * (3 * d - 2 * m - n) + x * x * x * (m + n - 2 * d); } return v;
+}
 // How long each part of it takes, for tempo(): how high?, down to the ice age, up again, all the ice, no such water, Tibet, and back.
 const SPANS = [[0, 5.2], [3.2, 13.2], [14, 7.2], [18.6, 15], [30.7, 12], [41.8, 9.6], [48, 5.2]].map(([s, need]) => [s, "", "", "", need]);
 export const MARKS = [[-130, "the last ice age"], [0, "today"], [70, "all ice melted"], [1000, "1 000 m"], [4500, "Tibet"], [8849, "Everest"]];
@@ -159,7 +165,7 @@ export class ClimbStory {
   async until(ok, turn) { while (this.on && turn === this.turn && !ok()) await new Promise((r) => setTimeout(r, 60)); }
   zoom(z) { const v = this.city.view, far = v.far * z; this.mine = true; if (far > 2 * this.city.c.km) { this.quiet.away(); return; } v.far = clamp(far, 2.2, 2.1 * this.city.c.km); }
   // Where the eye is at a second of the scene.
-  at(s) { const [a, b, x] = track(this.place.keys, s), e = ease(x), v = {}; for (const k in b[1]) v[k] = a[1][k] + (b[1][k] - a[1][k]) * e; v.far *= this.wide || 1; return v; }
+  at(s) { const v = passing(this.place.keys, s); v.far *= this.wide || 1; return v; }
   words() {
     const { place: c, city, quiet } = this, own = c.say?.(this.s); if (own) { quiet.clock(own[0], own[1], [], own[2]); return; } let w = c.words[0]; for (const q of c.words) if (this.s >= q[0] && q[1]) w = q; const key = `${c.id}${w[0]}`; if (key === this.told) return; this.told = key; const last = w === c.words.at(-1), acts = !last ? [] : [...(c.hold ? [this.holder(c)] : c.street ? [["stand in a street", () => quiet.toTown({ id: "new-york" })]] : []), ...this._others()];
     this.say(w[1], typeof w[2] === "function" ? w[2](city) : w[2], acts, w[3] || "");
@@ -182,7 +188,7 @@ export class ClimbStory {
   step(dt) {
     if (!this.on) return; const { core, quiet, city } = this, still = core.still; this.night = this.name === "land" ? Math.min(1, this.night + dt * 0.8) : 0; const idle = quiet.world.idle, run = !quiet.paused && !this.held && dt > 0;
     if (this.name === "land") {
-      if (this.trip) { this._fly(dt, !quiet.paused && dt > 0); return; } if (this.phase !== "city") return; this.shown = city.show = 1; if (run) this.s = Math.min(this.long, this.s + dt * tempo(this.place.words.map((w) => (typeof w[2] === "function" ? [w[0], w[1], w[2](city), w[3]] : w)), this.long, this.s)); city.glow = 0; city.sheet = 0; city.grow = clamp((this.grown + this.s) / GROW, 0, 1.2); this.place.set(city, this.s); if (this.held) { this.wet = Math.min(1, (this.wet || 0) + dt * 0.7); } else this.wet = Math.max(0, (this.wet || 0) - dt); if (this.wet > 0) { city.mark = this.wet; city.level = this.place.hold[1]; city.low = [0.10, 0.36, 0.85]; city.edge = MAGENTA; } else { city.low = [0.12, 0.40, 0.95]; city.edge = [0.75, 0.92, 1]; }
+      if (this.trip) { this._fly(dt, !quiet.paused && dt > 0); return; } if (this.phase !== "city") return; this.shown = city.show = 1; if (run) { const fast = tempo(this.place.words.map((w) => (typeof w[2] === "function" ? [w[0], w[1], w[2](city), w[3]] : w)), this.long, this.s); this.fast = (this.fast ?? fast) + (fast - (this.fast ?? fast)) * (1 - Math.exp(-dt * 2)); this.s = Math.min(this.long, this.s + dt * Math.min(this.fast, 1.15 * fast)); } city.glow = 0; city.sheet = 0; city.grow = clamp((this.grown + this.s) / GROW, 0, 1.2); this.place.set(city, this.s); if (this.held) { this.wet = Math.min(1, (this.wet || 0) + dt * 0.7); } else this.wet = Math.max(0, (this.wet || 0) - dt); if (this.wet > 0) { city.mark = this.wet; city.level = this.place.hold[1]; city.low = [0.10, 0.36, 0.85]; city.edge = MAGENTA; } else { city.low = [0.12, 0.40, 0.95]; city.edge = [0.75, 0.92, 1]; }
       if (!this.mine || idle > 7) { const want = this.at(still ? this.place.words.map((w) => w[0]).find((t) => t > this.s) ?? this.long : this.s), e = this.mine ? 1 - Math.exp(-dt * 1.1) : still ? 1 : 1 - Math.exp(-dt * 2.4); for (const q in want) city.view[q] += (want[q] - city.view[q]) * e; if (this.mine && Math.abs(want.far - city.view.far) < 0.02 * want.far) this.mine = false; } this.words(); if (this.s >= this.long && !quiet.world.wait) quiet.world.ready(this.place.hold || this.place.street ? 9 : 3, () => this.next(), this._city()); return;
     }
     if (!this.phase) return;      // the heights are still on their way

@@ -321,7 +321,7 @@ export async function createCore({ canvas, inkCanvas, status = () => {} }) {
     const last = field.times.at(-1), tale = !window && !frozen && S.story, begin = tale ? clamp(tale.begin, field.times[0], last - 1) : window ? window[0] : frozen ? S.t : clamp(Math.round(S.t), field.times[0], Math.max(field.times[0], last - DYE_HOURS)), hours = Math.round(Math.min(tale ? tale.hours : DYE_HOURS, last - begin));
     if (hours < 1) return;
     dyeClock = linger = 0;
-    if (!frozen) { S.t = begin; S.loop = [begin, begin + hours]; setPlaying(true); jumped = true; }
+    if (!frozen) { if (Math.abs(S.t - begin) > 12) jumped = true; S.t = begin; S.loop = [begin, begin + hours]; setPlaying(true); }      // from nearly the same hour the lines on the water stay
     const run = dye.pour({ field, lat, lon, km, t0: begin, hours, frozen, ink: kind, shore: kind === "water" ? coastAt(lat, lon) : null }), close = 1 + Math.max(0.28, (km / R_KM) * 26) * (mobile ? 1.6 : 1);
     if (cam.dist > 1.15 * close) flyTo(lat, lon, close, 2.4);
     turning(); emit("dye"); await run;

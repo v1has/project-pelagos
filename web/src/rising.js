@@ -6,7 +6,7 @@ import { Pillars, Lights } from "./veils.js";
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), num = (x, a, b) => typeof x === "number" && Number.isFinite(x) && x >= a && x <= b, txt = (x, n) => typeof x === "string" && !!x && x.length <= n;
 export const TOWNS = [{ id: "norfolk", name: "Norfolk", at: [36.91, -76.29], off: [12, 5] }, { id: "new-orleans", name: "New Orleans", at: [29.97, -90.06], off: [-96, 0] }, { id: "miami", name: "Miami", at: [25.79, -80.16] }, { id: "honolulu", name: "Honolulu", at: [21.31, -157.86] }, { id: "new-york", name: "New York", at: [40.71, -73.99], off: [12, -5] }];
-const FROM = 1850, TO = 2024, SECONDS = 34, TALL = 0.00052;       // seconds for all the years; Earth radii for a millimetre
+const FROM = 1850, TO = 2024, SECONDS = 26, TALL = 0.00052;       // seconds for all the years; Earth radii for a millimetre
 
 export function readGauges(d) {
   if (d?.format !== "pelagos-gauges" || d.version !== 1 || !txt(d.source, 300) || !Array.isArray(d.gauges) || !d.gauges.length || d.gauges.length > 3000) throw new Error("gauges.json: unknown format");
@@ -19,10 +19,9 @@ export function saying(q) {
 }
 
 const FIRST = "A wave is gone in a day. This stays: how high the sea stands. Somewhere people begin to read it off a post, day after day.";
-const LINES = [[FROM, FIRST], [1884, "A pillar grows as the sea rises at that place."], [1902, "Where the ground itself rises, freed of old ice, the sea falls: those go down."], [1974, "More and more people read, on every coast."]];
 export function warm() { return fetch("data/shores/gauges.json").then((r) => r.arrayBuffer()); }
 // Years in a second. Across the open ocean, where nobody reads, they go faster.
-export function pace(y) { const fast = (a, b) => clamp((y - a) / 4, 0, 1) * clamp((b - y) / 4, 0, 1); const early = 1 - 0.4 * clamp((1908 - y) / 4, 0, 1); return ((TO - FROM) / SECONDS) * early * (1 + 0.9 * Math.max(fast(1909, 1932), fast(1957, 1974))); }
+export function pace(y) { const fast = (a, b) => clamp((y - a) / 4, 0, 1) * clamp((b - y) / 4, 0, 1); return ((TO - FROM) / SECONDS) * (1 + 0.9 * Math.max(fast(1909, 1932), fast(1957, 1974))); }
 // Where one looks from while the years go by, low over the coasts where gauges are, high over the oceans between them, so that
 // one coast is still in sight when the next one comes: [year, latitude, longitude, looking towards, lean, distance].
 const WAY = [[1850, 55, 8, -62, 52, 0.62], [1888, 57, 21, -88, 55, 0.46], [1906, 54, 8, -90, 48, 0.62], [1922, 47, -34, -82, 30, 1.18], [1938, 40, -80, -70, 46, 0.72], [1950, 43, -104, -58, 42, 0.86], [1962, 52, -168, -88, 30, 1.18], [1974, 42, 158, -84, 36, 1.0], [1988, 35, 136, -30, 50, 0.6], [2004, 23, 117, 4, 42, 0.86], [2024, 34, 131, 6, 34, 1.02], [2050, 30, 134, 2, 18, 1.22]];
@@ -50,15 +49,11 @@ export class RisingStory {
   years(from = FROM) { Object.assign(this, { phase: "years", year: from, after: 0 }); this.quiet.anchor = null; this.pillars.choose(-1); if (!this.core.tilt) this._fly(from, 1.6); }
   step(dt) {
     if (!this.on) return; this.night = Math.min(1, this.night + dt * 0.7); if (["years", "all"].includes(this.phase) && this.core.tilt?.x > 0.9) { if (this.phase === "all" && !this.quiet.paused && !this.core.still) this.after = Math.min(26, (this.after || 0) + 1.6 * dt); this.quiet.glide(this._view(this.year + (this.phase === "all" ? this.after : 0)), dt); } if (this.phase !== "years" || this.quiet.paused || !(this.core.tilt?.x > 0.9 || this.core.still || this.core.cam.hands !== this.hands)) return; this.year = Math.min(TO, this.year + dt * (this.core.still ? TO - FROM : pace(this.year))); const y = Math.floor(this.year), n = this.d.filter((q) => q.from <= y).length;
-    this.quiet.clock(`${y}`, this._line(y), [], `${n} gauge${n === 1 ? "" : "s"}`); if (this.year >= TO) this.all();
+    this.quiet.clock(`${y}`, y < 1894 ? FIRST : y < 1940 ? "A pillar grows as the sea rises at that place." : y < 1984 ? "Where the ground itself rises, freed of old ice, the sea falls: those go down." : "More and more people read, on every coast.", [], `${n} gauge${n === 1 ? "" : "s"}`); if (this.year >= TO) this.all();
   }
   all() {
     this.phase = "all"; this.quiet.anchor = null; this.pillars.choose(-1); const up = this.d.filter((q) => q.mm > 0).length, n = this.d.length; this.quiet.world.ready(11);
     this.say("It is coming up.", `At ${up} of ${n} gauges the sea has risen, typically by a hand's length in a lifetime. We have warmed the Earth: water takes more room, ice runs off the land.`, [["stand in a street", () => this.towns()]], "Drawn some 3 000 000 times too tall. Press one.");
-  }
-  // One line after the other, each until it has been read.
-  _line(y) {
-    const next = LINES[(this.line ?? 0) + 1]; while (this.line > 0 && y < LINES[this.line][0]) this.line--; if (next && y >= next[0] && (this.quiet.left() <= 0 || this.core.still)) this.line = (this.line ?? 0) + 1; return LINES[this.line ?? 0][1];
   }
   towns() { const { core } = this; this.phase = "towns"; this.quiet.anchor = null; core.untilt(); this.quiet.world.ready(25); this.say("Five streets.", "Choose one, and pull the sea up there.", [...TOWNS.map((t) => [t.name, () => this.go(t)]), ["all gauges", () => { this._fly(TO, 2); this.all(); }]]); core.flyTo(30, -108, 1 + (core.fitted - 1) * (core.mobile ? 1 : 0.86), core.still ? 0.01 : 2); }
   go(t) { this.phase = "going"; this.quiet.toTown(t); }
