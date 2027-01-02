@@ -316,9 +316,9 @@ def about(drift_short: str, gc_short: str) -> tuple[str, str, str, str, list[dic
 <li>Let particles go and compare them with <a href="../findings/ocean-drift/">real drifting buoys</a>.</li>
 <li>Cut the Earth along any line and see the seafloor beneath it, and copy the profile as CSV.</li>
 <li>Compare <a href="../findings/graphcast/">a ten-day AI wind forecast</a> with what the reference says happened.</li>
-<li>Visit <a href="../places/">named places</a> such as the Gulf Stream or the Mariana Trench, or <a href="../?shore=travel">start the guided journey</a>.</li>
+<li>Visit <a href="../places/">named places</a> such as the Gulf Stream or the Mariana Trench, or take the <a href="../?shore=travel">eight-stop tour</a>.</li>
 </ul>
-<p>The guided journey includes the <a href="../?shore=oil">2010 Deepwater Horizon oil spill</a>, ocean plastic, the 2011 Tōhoku tsunami and sea-level scenarios. The oil-spill chapter separates the observations and NOAA forecast from the model reconstructions.</p>
+<p>The <a href="../?shore=water">guided story</a> includes the <a href="../?shore=oil">2010 Deepwater Horizon oil spill</a>, ocean plastic, the 2011 Tōhoku tsunami and sea-level scenarios. The oil-spill chapter separates the observations and NOAA forecast from the model reconstructions.</p>
 <h2>What it found</h2>
 <p><strong><a href="../findings/ocean-drift/">Can an ocean model tell where a drifting buoy will go?</a></strong> {drift_short}</p>
 <p><strong><a href="../findings/graphcast/">How accurate is GraphCast_small over ten days?</a></strong> {gc_short}</p>
@@ -394,7 +394,7 @@ def llms(ds: str, gs: str) -> str:
 
 - [What Pelagos is]({SITE}about/): what one can do with it, sources, questions, how to refer to it
 - [Places in the sea worth knowing]({SITE}places/): {len(places())} named places with coordinates and a link to each on the globe
-- [The globe]({SITE}): interactive. `?place=gulf` opens a place, `?shore=travel` starts the guided journey, and `?lab=ocean` opens the release lab.
+- [The globe]({SITE}): interactive. `?place=gulf` opens a place, `?shore=travel` starts the eight-stop tour, `?shore=water` begins the story, and `?lab=ocean` opens the release lab.
 
 ## Documents
 
