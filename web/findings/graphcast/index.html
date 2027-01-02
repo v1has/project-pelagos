@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<!-- written by scripts/build_pages.py; change it there -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="text-scale" content="scale">
+<title>How accurate is GraphCast_small over ten days? · Pelagos</title>
+<meta name="description" content="In one ten-day forecast from 1 January 2022, 06 UTC, the error of the 10 m wind (vector RMSE against ERA5) grew from 0.92 m/s at 6 hours to 6.26 m/s at 10 days. GraphCast_small stayed ahead of persistence at all 40 steps, with a skill of 0.78 on day 1 and 0.27 on day 10. This is a single case, not a benchmark.">
+<link rel="canonical" href="https://v1has.github.io/project-pelagos/findings/graphcast/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pelagos">
+<meta property="og:title" content="How accurate is GraphCast_small over ten days?">
+<meta property="og:description" content="In one ten-day forecast from 1 January 2022, 06 UTC, the error of the 10 m wind (vector RMSE against ERA5) grew from 0.92 m/s at 6 hours to 6.26 m/s at 10 days. GraphCast_small stayed ahead of persistence at all 40 steps, with a skill of 0.78 on day 1 and 0.27 on day 10. This is a single case, not a benchmark.">
+<meta property="og:url" content="https://v1has.github.io/project-pelagos/findings/graphcast/">
+<meta property="og:image" content="https://v1has.github.io/project-pelagos/assets/card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Gulf Stream on the Pelagos globe: the sea surface drawn as hills, with the current running along the slope">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="../../fonts/geologica-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../src/read.css">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "How accurate is GraphCast_small over ten days?",
+   "description": "In one ten-day forecast from 1 January 2022, 06 UTC, the error of the 10 m wind (vector RMSE against ERA5) grew from 0.92 m/s at 6 hours to 6.26 m/s at 10 days. GraphCast_small stayed ahead of persistence at all 40 steps, with a skill of 0.78 on day 1 and 0.27 on day 10. This is a single case, not a benchmark.",
+   "url": "https://v1has.github.io/project-pelagos/findings/graphcast/",
+   "image": "https://v1has.github.io/project-pelagos/assets/card.jpg",
+   "about": {
+    "@id": "https://v1has.github.io/project-pelagos/#app"
+   }
+  },
+  {
+   "@type": "Dataset",
+   "name": "Verification of a 10-day GraphCast_small wind forecast, 1 January 2022",
+   "description": "In one ten-day forecast from 1 January 2022, 06 UTC, the error of the 10 m wind (vector RMSE against ERA5) grew from 0.92 m/s at 6 hours to 6.26 m/s at 10 days. GraphCast_small stayed ahead of persistence at all 40 steps, with a skill of 0.78 on day 1 and 0.27 on day 10. This is a single case, not a benchmark.",
+   "url": "https://v1has.github.io/project-pelagos/findings/graphcast/",
+   "isAccessibleForFree": true,
+   "temporalCoverage": "2022-01-01T06:00Z/2022-01-11T06:00Z",
+   "spatialCoverage": {
+    "@type": "Place",
+    "name": "Global"
+   },
+   "variableMeasured": [
+    "10 m wind vector RMSE (m/s)",
+    "10 m wind speed MAE (m/s)",
+    "skill against persistence"
+   ],
+   "isBasedOn": [
+    "https://doi.org/10.1126/science.adi2336",
+    "https://doi.org/10.1002/qj.3803"
+   ],
+   "distribution": [
+    {
+     "@type": "DataDownload",
+     "encodingFormat": "application/json",
+     "contentUrl": "https://raw.githubusercontent.com/v1has/project-pelagos/main/docs/milestones/m2-scores.json"
+    }
+   ]
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Pelagos",
+     "item": "https://v1has.github.io/project-pelagos/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "How accurate is GraphCast_small over ten days?",
+     "item": "https://v1has.github.io/project-pelagos/findings/graphcast/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<header><a class="home" href="../../">Pelagos</a><nav aria-label="Pages"><a href="../../about/">About</a><a href="../../findings/ocean-drift/">Ocean drift</a><a href="../../findings/graphcast/" aria-current=page>GraphCast</a><a href="../../places/">Places</a></nav></header>
+<main>
+<h1>How accurate is GraphCast_small over ten days?</h1>
+<p class="answer">In one ten-day forecast from 1 January 2022, 06 UTC, the error of the 10 m wind (vector RMSE against ERA5) grew from 0.92 m/s at 6 hours to 6.26 m/s at 10 days. GraphCast_small stayed ahead of persistence at all 40 steps, with a skill of 0.78 on day 1 and 0.27 on day 10. This is a single case, not a benchmark.</p>
+<figure>
+<svg viewBox="0 0 720 380" role="img" aria-label="Error of the 10 m wind by lead time, for GraphCast_small and for persistence">
+<line class="grid" x1="56" x2="706" y1="304.0" y2="304.0"/><text x="48" y="309.0" text-anchor="end">0</text>
+<line class="grid" x1="56" x2="706" y1="252.0" y2="252.0"/><text x="48" y="257.0" text-anchor="end">2</text>
+<line class="grid" x1="56" x2="706" y1="200.0" y2="200.0"/><text x="48" y="205.0" text-anchor="end">4</text>
+<line class="grid" x1="56" x2="706" y1="148.0" y2="148.0"/><text x="48" y="153.0" text-anchor="end">6</text>
+<line class="grid" x1="56" x2="706" y1="96.0" y2="96.0"/><text x="48" y="101.0" text-anchor="end">8</text>
+<line class="grid" x1="56" x2="706" y1="44.0" y2="44.0"/><text x="48" y="49.0" text-anchor="end">10</text>
+<text x="106.0" y="334" text-anchor="middle">1</text>
+<text x="172.7" y="334" text-anchor="middle">2</text>
+<text x="239.3" y="334" text-anchor="middle">3</text>
+<text x="306.0" y="334" text-anchor="middle">4</text>
+<text x="372.7" y="334" text-anchor="middle">5</text>
+<text x="439.3" y="334" text-anchor="middle">6</text>
+<text x="506.0" y="334" text-anchor="middle">7</text>
+<text x="572.7" y="334" text-anchor="middle">8</text>
+<text x="639.3" y="334" text-anchor="middle">9</text>
+<text x="706.0" y="334" text-anchor="middle">10</text>
+<text x="0" y="22">m/s</text><text x="381" y="372" text-anchor="middle">days ahead</text>
+<polyline class="one" points="56.0,280.2 72.7,276.6 89.3,271.3 106.0,270.0 122.7,266.0 139.3,263.8 156.0,260.4 172.7,258.9 189.3,255.2 206.0,251.5 222.7,248.2 239.3,244.9 256.0,241.0 272.7,237.1 289.3,231.8 306.0,228.8 322.7,223.9 339.3,222.3 356.0,220.1 372.7,217.1 389.3,210.8 406.0,206.0 422.7,202.1 439.3,197.2 456.0,190.1 472.7,186.4 489.3,180.8 506.0,176.1 522.7,170.4 539.3,166.8 556.0,165.6 572.7,164.2 589.3,161.0 606.0,157.9 622.7,155.7 639.3,152.9 656.0,149.8 672.7,147.6 689.3,144.9 706.0,141.2"/>
+<circle class="one" cx="56.0" cy="280.2" r="7"><title>GraphCast_small, 6 h: 0.92</title></circle>
+<circle class="one" cx="72.7" cy="276.6" r="7"><title>GraphCast_small, 12 h: 1.06</title></circle>
+<circle class="one" cx="89.3" cy="271.3" r="7"><title>GraphCast_small, 18 h: 1.26</title></circle>
+<circle class="one" cx="106.0" cy="270.0" r="7"><title>GraphCast_small, 24 h: 1.31</title></circle>
+<circle class="one" cx="122.7" cy="266.0" r="7"><title>GraphCast_small, 30 h: 1.46</title></circle>
+<circle class="one" cx="139.3" cy="263.8" r="7"><title>GraphCast_small, 36 h: 1.55</title></circle>
+<circle class="one" cx="156.0" cy="260.4" r="7"><title>GraphCast_small, 42 h: 1.68</title></circle>
+<circle class="one" cx="172.7" cy="258.9" r="7"><title>GraphCast_small, 48 h: 1.74</title></circle>
+<circle class="one" cx="189.3" cy="255.2" r="7"><title>GraphCast_small, 54 h: 1.88</title></circle>
+<circle class="one" cx="206.0" cy="251.5" r="7"><title>GraphCast_small, 60 h: 2.02</title></circle>
+<circle class="one" cx="222.7" cy="248.2" r="7"><title>GraphCast_small, 66 h: 2.15</title></circle>
+<circle class="one" cx="239.3" cy="244.9" r="7"><title>GraphCast_small, 72 h: 2.27</title></circle>
+<circle class="one" cx="256.0" cy="241.0" r="7"><title>GraphCast_small, 78 h: 2.42</title></circle>
+<circle class="one" cx="272.7" cy="237.1" r="7"><title>GraphCast_small, 84 h: 2.57</title></circle>
+<circle class="one" cx="289.3" cy="231.8" r="7"><title>GraphCast_small, 90 h: 2.78</title></circle>
+<circle class="one" cx="306.0" cy="228.8" r="7"><title>GraphCast_small, 96 h: 2.89</title></circle>
+<circle class="one" cx="322.7" cy="223.9" r="7"><title>GraphCast_small, 102 h: 3.08</title></circle>
+<circle class="one" cx="339.3" cy="222.3" r="7"><title>GraphCast_small, 108 h: 3.14</title></circle>
+<circle class="one" cx="356.0" cy="220.1" r="7"><title>GraphCast_small, 114 h: 3.23</title></circle>
+<circle class="one" cx="372.7" cy="217.1" r="7"><title>GraphCast_small, 120 h: 3.34</title></circle>
+<circle class="one" cx="389.3" cy="210.8" r="7"><title>GraphCast_small, 126 h: 3.58</title></circle>
+<circle class="one" cx="406.0" cy="206.0" r="7"><title>GraphCast_small, 132 h: 3.77</title></circle>
+<circle class="one" cx="422.7" cy="202.1" r="7"><title>GraphCast_small, 138 h: 3.92</title></circle>
+<circle class="one" cx="439.3" cy="197.2" r="7"><title>GraphCast_small, 144 h: 4.11</title></circle>
+<circle class="one" cx="456.0" cy="190.1" r="7"><title>GraphCast_small, 150 h: 4.38</title></circle>
+<circle class="one" cx="472.7" cy="186.4" r="7"><title>GraphCast_small, 156 h: 4.52</title></circle>
+<circle class="one" cx="489.3" cy="180.8" r="7"><title>GraphCast_small, 162 h: 4.74</title></circle>
+<circle class="one" cx="506.0" cy="176.1" r="7"><title>GraphCast_small, 168 h: 4.92</title></circle>
+<circle class="one" cx="522.7" cy="170.4" r="7"><title>GraphCast_small, 174 h: 5.14</title></circle>
+<circle class="one" cx="539.3" cy="166.8" r="7"><title>GraphCast_small, 180 h: 5.28</title></circle>
+<circle class="one" cx="556.0" cy="165.6" r="7"><title>GraphCast_small, 186 h: 5.32</title></circle>
+<circle class="one" cx="572.7" cy="164.2" r="7"><title>GraphCast_small, 192 h: 5.38</title></circle>
+<circle class="one" cx="589.3" cy="161.0" r="7"><title>GraphCast_small, 198 h: 5.50</title></circle>
+<circle class="one" cx="606.0" cy="157.9" r="7"><title>GraphCast_small, 204 h: 5.62</title></circle>
+<circle class="one" cx="622.7" cy="155.7" r="7"><title>GraphCast_small, 210 h: 5.70</title></circle>
+<circle class="one" cx="639.3" cy="152.9" r="7"><title>GraphCast_small, 216 h: 5.81</title></circle>
+<circle class="one" cx="656.0" cy="149.8" r="7"><title>GraphCast_small, 222 h: 5.93</title></circle>
+<circle class="one" cx="672.7" cy="147.6" r="7"><title>GraphCast_small, 228 h: 6.01</title></circle>
+<circle class="one" cx="689.3" cy="144.9" r="7"><title>GraphCast_small, 234 h: 6.12</title></circle>
+<circle class="one" cx="706.0" cy="141.2" r="7"><title>GraphCast_small, 240 h: 6.26</title></circle>
+<text class="name" x="706" y="225.2" text-anchor="end">GraphCast_small</text>
+<polyline class="two" points="56.0,217.2 72.7,181.6 89.3,162.9 106.0,151.1 122.7,139.6 139.3,132.1 156.0,126.4 172.7,120.2 189.3,112.3 206.0,108.8 222.7,108.1 239.3,107.8 256.0,104.8 272.7,102.6 289.3,102.4 306.0,103.6 322.7,100.7 339.3,100.1 356.0,101.6 372.7,100.3 389.3,96.6 406.0,94.0 422.7,95.1 439.3,99.0 456.0,103.0 472.7,103.7 489.3,102.1 506.0,100.1 522.7,99.7 539.3,98.9 556.0,99.2 572.7,98.8 589.3,96.8 606.0,95.0 622.7,97.3 639.3,98.1 656.0,93.5 672.7,87.5 689.3,84.9 706.0,80.6"/>
+<circle class="two" cx="56.0" cy="217.2" r="7"><title>persistence, 6 h: 3.34</title></circle>
+<circle class="two" cx="72.7" cy="181.6" r="7"><title>persistence, 12 h: 4.71</title></circle>
+<circle class="two" cx="89.3" cy="162.9" r="7"><title>persistence, 18 h: 5.43</title></circle>
+<circle class="two" cx="106.0" cy="151.1" r="7"><title>persistence, 24 h: 5.88</title></circle>
+<circle class="two" cx="122.7" cy="139.6" r="7"><title>persistence, 30 h: 6.32</title></circle>
+<circle class="two" cx="139.3" cy="132.1" r="7"><title>persistence, 36 h: 6.61</title></circle>
+<circle class="two" cx="156.0" cy="126.4" r="7"><title>persistence, 42 h: 6.83</title></circle>
+<circle class="two" cx="172.7" cy="120.2" r="7"><title>persistence, 48 h: 7.07</title></circle>
+<circle class="two" cx="189.3" cy="112.3" r="7"><title>persistence, 54 h: 7.37</title></circle>
+<circle class="two" cx="206.0" cy="108.8" r="7"><title>persistence, 60 h: 7.51</title></circle>
+<circle class="two" cx="222.7" cy="108.1" r="7"><title>persistence, 66 h: 7.54</title></circle>
+<circle class="two" cx="239.3" cy="107.8" r="7"><title>persistence, 72 h: 7.55</title></circle>
+<circle class="two" cx="256.0" cy="104.8" r="7"><title>persistence, 78 h: 7.66</title></circle>
+<circle class="two" cx="272.7" cy="102.6" r="7"><title>persistence, 84 h: 7.75</title></circle>
+<circle class="two" cx="289.3" cy="102.4" r="7"><title>persistence, 90 h: 7.75</title></circle>
+<circle class="two" cx="306.0" cy="103.6" r="7"><title>persistence, 96 h: 7.71</title></circle>
+<circle class="two" cx="322.7" cy="100.7" r="7"><title>persistence, 102 h: 7.82</title></circle>
+<circle class="two" cx="339.3" cy="100.1" r="7"><title>persistence, 108 h: 7.84</title></circle>
+<circle class="two" cx="356.0" cy="101.6" r="7"><title>persistence, 114 h: 7.78</title></circle>
+<circle class="two" cx="372.7" cy="100.3" r="7"><title>persistence, 120 h: 7.83</title></circle>
+<circle class="two" cx="389.3" cy="96.6" r="7"><title>persistence, 126 h: 7.98</title></circle>
+<circle class="two" cx="406.0" cy="94.0" r="7"><title>persistence, 132 h: 8.08</title></circle>
+<circle class="two" cx="422.7" cy="95.1" r="7"><title>persistence, 138 h: 8.04</title></circle>
+<circle class="two" cx="439.3" cy="99.0" r="7"><title>persistence, 144 h: 7.88</title></circle>
+<circle class="two" cx="456.0" cy="103.0" r="7"><title>persistence, 150 h: 7.73</title></circle>
+<circle class="two" cx="472.7" cy="103.7" r="7"><title>persistence, 156 h: 7.70</title></circle>
+<circle class="two" cx="489.3" cy="102.1" r="7"><title>persistence, 162 h: 7.77</title></circle>
+<circle class="two" cx="506.0" cy="100.1" r="7"><title>persistence, 168 h: 7.84</title></circle>
+<circle class="two" cx="522.7" cy="99.7" r="7"><title>persistence, 174 h: 7.86</title></circle>
+<circle class="two" cx="539.3" cy="98.9" r="7"><title>persistence, 180 h: 7.89</title></circle>
+<circle class="two" cx="556.0" cy="99.2" r="7"><title>persistence, 186 h: 7.88</title></circle>
+<circle class="two" cx="572.7" cy="98.8" r="7"><title>persistence, 192 h: 7.89</title></circle>
+<circle class="two" cx="589.3" cy="96.8" r="7"><title>persistence, 198 h: 7.97</title></circle>
+<circle class="two" cx="606.0" cy="95.0" r="7"><title>persistence, 204 h: 8.04</title></circle>
+<circle class="two" cx="622.7" cy="97.3" r="7"><title>persistence, 210 h: 7.95</title></circle>
+<circle class="two" cx="639.3" cy="98.1" r="7"><title>persistence, 216 h: 7.92</title></circle>
+<circle class="two" cx="656.0" cy="93.5" r="7"><title>persistence, 222 h: 8.10</title></circle>
+<circle class="two" cx="672.7" cy="87.5" r="7"><title>persistence, 228 h: 8.33</title></circle>
+<circle class="two" cx="689.3" cy="84.9" r="7"><title>persistence, 234 h: 8.43</title></circle>
+<circle class="two" cx="706.0" cy="80.6" r="7"><title>persistence, 240 h: 8.59</title></circle>
+<text class="name" x="706" y="62.6" text-anchor="end">persistence</text>
+</svg>
+<figcaption>Vector RMSE of the 10 m wind against ERA5, weighted by area, every 6 hours. Persistence assumes that the wind stays as it was at the start.</figcaption>
+</figure>
+<div class="wide"><table>
+<caption>Error of the 10 m wind in m/s. Skill is 1 − error / persistence error. The last three columns are GraphCast_small by region</caption>
+<thead><tr><th scope="col">Lead</th><th scope="col">GraphCast_small</th><th scope="col">Persistence</th><th scope="col">Skill</th><th scope="col">Speed error (MAE)</th><th scope="col">Tropics</th><th scope="col">North of 20° N</th><th scope="col">South of 20° S</th></tr></thead>
+<tbody>
+<tr><th scope="row">6 h</th><td>0.92</td><td>3.34</td><td>0.73</td><td>0.43</td><td>0.81</td><td>0.99</td><td>0.94</td></tr>
+<tr><th scope="row">24 h</th><td>1.31</td><td>5.88</td><td>0.78</td><td>0.59</td><td>1.09</td><td>1.38</td><td>1.41</td></tr>
+<tr><th scope="row">48 h</th><td>1.74</td><td>7.07</td><td>0.75</td><td>0.76</td><td>1.32</td><td>1.83</td><td>1.98</td></tr>
+<tr><th scope="row">72 h</th><td>2.27</td><td>7.55</td><td>0.70</td><td>0.94</td><td>1.51</td><td>2.71</td><td>2.42</td></tr>
+<tr><th scope="row">96 h</th><td>2.89</td><td>7.71</td><td>0.62</td><td>1.09</td><td>1.61</td><td>3.52</td><td>3.19</td></tr>
+<tr><th scope="row">120 h</th><td>3.34</td><td>7.83</td><td>0.57</td><td>1.29</td><td>1.68</td><td>3.71</td><td>4.13</td></tr>
+<tr><th scope="row">144 h</th><td>4.11</td><td>7.88</td><td>0.48</td><td>1.55</td><td>1.87</td><td>4.56</td><td>5.14</td></tr>
+<tr><th scope="row">168 h</th><td>4.92</td><td>7.84</td><td>0.37</td><td>1.76</td><td>2.27</td><td>5.55</td><td>6.08</td></tr>
+<tr><th scope="row">192 h</th><td>5.38</td><td>7.89</td><td>0.32</td><td>1.91</td><td>2.46</td><td>5.90</td><td>6.80</td></tr>
+<tr><th scope="row">216 h</th><td>5.81</td><td>7.92</td><td>0.27</td><td>2.09</td><td>2.66</td><td>5.70</td><td>7.90</td></tr>
+<tr><th scope="row">240 h</th><td>6.26</td><td>8.59</td><td>0.27</td><td>2.17</td><td>2.77</td><td>6.28</td><td>8.44</td></tr>
+</tbody>
+</table></div>
+<h2>What was run</h2>
+<p>GraphCast_small is the 1° version of GraphCast, a machine-learning weather model by Google DeepMind. Pelagos ran the published weights for 40 steps of 6 hours on an ordinary 4-core CPU of GitHub Actions. That took 22 minutes and 5.9 GB of memory. The scores were computed twice, by the runner and again from the exported fields, and agree to within 0.0001 m/s.</p>
+<h2>What it shows</h2>
+<ul>
+<li><strong>Error grows fastest in the storm tracks.</strong> By day 10 it is 8.4 m/s south of 20° S and 2.8 m/s in the tropics.</li>
+<li><strong>The wind weakens with lead time.</strong> The mean speed is 0.09 m/s too low at 6 hours and 0.44 m/s too low at 10 days. One case does not establish this as a rule.</li>
+</ul>
+<h2>Limits</h2>
+<ul>
+<li>One start date. A score that can be compared with others needs many, over all seasons.</li>
+<li>The reference is ERA5, the reanalysis the model was trained to imitate on other years. It is not a set of independent observations.</li>
+<li>Not an official Google product, and not a replacement for the forecasts and warnings of a weather service.</li>
+</ul>
+<h2>Sources and data</h2>
+<ul>
+<li>Model: Lam and others (2023), Science 382, 1416 to 1421, <a href="https://doi.org/10.1126/science.adi2336">doi:10.1126/science.adi2336</a>.</li>
+<li>Reference: ERA5, Hersbach and others (2020). Contains modified Copernicus Climate Change Service information.</li>
+<li>Full report with error maps: <a href="https://github.com/v1has/project-pelagos/blob/main/docs/milestones/m2-forecast.md">milestone 2</a>. All 40 steps as JSON: <a href="https://raw.githubusercontent.com/v1has/project-pelagos/main/docs/milestones/m2-scores.json">scores</a>.</li>
+<li>Run it yourself: <a href="https://colab.research.google.com/github/v1has/project-pelagos/blob/main/notebooks/graphcast_small_reproduction.ipynb">Colab notebook</a>.</li>
+</ul>
+<p><a class="go" href="../../?place=storms">See the forecast go wrong over the North Atlantic</a></p>
+</main>
+<footer>
+<p><a class="go" href="../../">Open the globe</a></p>
+<p>The main wind and ocean datasets cover 1 to 11 January 2022. Pelagos presents historical research and educational scenarios. Its wind and ocean fields come from separate models.</p>
+<p><a href="https://github.com/v1has/project-pelagos">Source code</a> is available under the MIT licence. See <a href="https://github.com/v1has/project-pelagos/blob/main/ATTRIBUTION.md">data sources and terms</a>.</p>
+</footer>
+</body>
+</html>

@@ -7,7 +7,66 @@
 <!-- follow the phone's text size setting; the layout is in rem (style.css) -->
 <meta name="text-scale" content="scale">
 <title>Pelagos, an observatory of wind and sea</title>
-<meta name="description" content="An Earth you can ask: wind, currents, the hills of the sea, the seafloor and the shape of gravity on one globe, with sources and limits.">
+<meta name="description" content="Explore GraphCast winds, HYCOM ocean currents, sea-surface height and the seafloor on an interactive globe. Read the results and methods behind Pelagos.">
+<!-- pages:head (scripts/build_pages.py) -->
+<link rel="canonical" href="https://v1has.github.io/project-pelagos/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pelagos">
+<meta property="og:title" content="Pelagos, an observatory of wind and sea">
+<meta property="og:description" content="Pelagos is a free, open-source observatory of wind and sea in the browser: a GraphCast wind forecast, HYCOM ocean currents, sea-surface height, the seafloor and the geoid on one interactive globe.">
+<meta property="og:url" content="https://v1has.github.io/project-pelagos/">
+<meta property="og:image" content="https://v1has.github.io/project-pelagos/assets/card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Gulf Stream on the Pelagos globe: the sea surface drawn as hills, with the current running along the slope">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebApplication",
+   "@id": "https://v1has.github.io/project-pelagos/#app",
+   "name": "Pelagos",
+   "url": "https://v1has.github.io/project-pelagos/",
+   "description": "Pelagos is a free, open-source observatory of wind and sea in the browser: a GraphCast wind forecast, HYCOM ocean currents, sea-surface height, the seafloor and the geoid on one interactive globe. The main wind and ocean datasets cover 1 to 11 January 2022. Pelagos presents historical research and educational scenarios. Its wind and ocean fields come from separate models.",
+   "applicationCategory": "EducationalApplication",
+   "operatingSystem": "Any with a WebGL2 browser",
+   "isAccessibleForFree": true,
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+   },
+   "license": "https://github.com/v1has/project-pelagos/blob/main/LICENSE",
+   "image": "https://v1has.github.io/project-pelagos/assets/card.jpg",
+   "sameAs": [
+    "https://github.com/v1has/project-pelagos"
+   ],
+   "about": [
+    "ocean currents",
+    "wind forecasts",
+    "GraphCast",
+    "sea surface height",
+    "bathymetry",
+    "geoid"
+   ]
+  },
+  {
+   "@type": "SoftwareSourceCode",
+   "name": "project-pelagos",
+   "codeRepository": "https://github.com/v1has/project-pelagos",
+   "programmingLanguage": [
+    "Python",
+    "JavaScript",
+    "GLSL"
+   ],
+   "license": "https://github.com/v1has/project-pelagos/blob/main/LICENSE"
+  }
+ ]
+}
+</script>
+<!-- /pages:head -->
 <link rel="icon" href="data:,">
 <link rel="preload" href="fonts/pelagos.woff" as="font" type="font/woff" crossorigin>
 <link rel="preload" href="fonts/geologica-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -61,10 +120,11 @@
 <canvas id="globe" aria-label="Interactive globe. Drag to turn, press a place to ask about it, hold the sea to pour dye."></canvas>
 <nav id="names" aria-label="Places on the globe"></nav>
 <button id="mast" title="back to the quiet sea">Pelagos</button>
+<a id="read-pelagos" href="about/">About Pelagos</a>
 <main id="side">
   <section id="head" aria-label="What is shown">
     <p id="kicker"></p>
-    <h1 id="title"></h1>
+    <h1 id="title">Pelagos, an observatory of wind and sea</h1>
     <p id="text"></p>
     <p id="remark"></p>
   </section>
@@ -87,6 +147,18 @@
 <section id="paper" aria-label="Section" hidden></section>
 <canvas id="ink" aria-hidden="true"></canvas>
 <div id="hint" role="status" hidden></div>
+<!-- pages:body (scripts/build_pages.py) -->
+<article id="about">
+<h2>Pelagos, an observatory of wind and sea</h2>
+<p>Pelagos is a free, open-source observatory of wind and sea in the browser: a GraphCast wind forecast, HYCOM ocean currents, sea-surface height, the seafloor and the geoid on one interactive globe.</p>
+<p>The main wind and ocean datasets cover 1 to 11 January 2022. Pelagos presents historical research and educational scenarios. Its wind and ocean fields come from separate models.</p>
+<h3><a href="findings/ocean-drift/">Can an ocean model tell where a drifting buoy will go?</a></h3>
+<p>Against 171 real NOAA drifters, currents from the HYCOM model that change with time beat currents frozen at release by a median 8.6 km after three days (95% interval 6.7 to 10.6). They are not clearly better than assuming that the buoy stays put.</p>
+<h3><a href="findings/graphcast/">How accurate is GraphCast_small over ten days?</a></h3>
+<p>In one ten-day forecast from 1 January 2022, 06 UTC, the error of the 10 m wind (vector RMSE against ERA5) grew from 0.92 m/s at 6 hours to 6.26 m/s at 10 days. GraphCast_small stayed ahead of persistence at all 40 steps, with a skill of 0.78 on day 1 and 0.27 on day 10. This is a single case, not a benchmark.</p>
+<p><a href="about/">What Pelagos is, its data and its limits</a> · <a href="places/">Places in the sea worth knowing</a> · <a href="https://github.com/v1has/project-pelagos">Code</a></p>
+</article>
+<!-- /pages:body -->
 <div id="status">loading…</div>
 <script type="module" src="src/main.js"></script>
 </body>

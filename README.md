@@ -6,6 +6,8 @@ research instrument with verified data, explicit provenance and reproducible run
 
 **[Open Pelagos](https://v1has.github.io/project-pelagos/)** (needs WebGL2; tested in Chrome)
 
+[Read about Pelagos and its findings](https://v1has.github.io/project-pelagos/about/)
+
 **Status: v0.1, historical data from January 2022.** Nothing here is an official forecast or
 warning, and the wind and ocean fields come from separate models, not a coupled simulation.
 

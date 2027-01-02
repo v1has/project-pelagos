@@ -1,0 +1,36 @@
+# Pelagos
+
+> Pelagos is a free, open-source observatory of wind and sea in the browser: a GraphCast wind forecast, HYCOM ocean currents, sea-surface height, the seafloor and the geoid on one interactive globe.
+
+The main wind and ocean datasets cover 1 to 11 January 2022. Pelagos presents historical research and educational scenarios. Its wind and ocean fields come from separate models. The globe needs WebGL2 and JavaScript; the pages below are plain HTML and say the same in words.
+
+## Findings
+
+- [Can an ocean model tell where a drifting buoy will go?](https://v1has.github.io/project-pelagos/findings/ocean-drift/): Against 171 real NOAA drifters, currents from the HYCOM model that change with time beat currents frozen at release by a median 8.6 km after three days (95% interval 6.7 to 10.6). They are not clearly better than assuming that the buoy stays put.
+- [How accurate is GraphCast_small over ten days?](https://v1has.github.io/project-pelagos/findings/graphcast/): In one ten-day forecast from 1 January 2022, 06 UTC, the error of the 10 m wind (vector RMSE against ERA5) grew from 0.92 m/s at 6 hours to 6.26 m/s at 10 days. GraphCast_small stayed ahead of persistence at all 40 steps, with a skill of 0.78 on day 1 and 0.27 on day 10. This is a single case, not a benchmark.
+
+## Pages
+
+- [What Pelagos is](https://v1has.github.io/project-pelagos/about/): what one can do with it, sources, questions, how to refer to it
+- [Places in the sea worth knowing](https://v1has.github.io/project-pelagos/places/): 19 named places with coordinates and a link to each on the globe
+- [The globe](https://v1has.github.io/project-pelagos/): interactive. `?place=gulf` opens a place, `?shore=travel` starts the guided journey, and `?lab=ocean` opens the release lab.
+
+## Documents
+
+- [What each view shows, and what it cannot](https://raw.githubusercontent.com/v1has/project-pelagos/main/docs/instruments.md)
+- [Drifter experiment, results](https://raw.githubusercontent.com/v1has/project-pelagos/main/docs/experiments/drifters-results.md)
+- [Drifter experiment, plan fixed beforehand](https://raw.githubusercontent.com/v1has/project-pelagos/main/docs/experiments/drifters-plan.md)
+- [Ten-day GraphCast_small forecast, verification](https://raw.githubusercontent.com/v1has/project-pelagos/main/docs/milestones/m2-forecast.md)
+- [Architecture](https://raw.githubusercontent.com/v1has/project-pelagos/main/docs/architecture.md)
+- [Data format](https://raw.githubusercontent.com/v1has/project-pelagos/main/docs/data-format.md)
+
+## Data
+
+- [Drifter results, 15 m, JSON](https://raw.githubusercontent.com/v1has/project-pelagos/main/docs/experiments/drifters-results-15m.json)
+- [Drifter results, surface, JSON](https://raw.githubusercontent.com/v1has/project-pelagos/main/docs/experiments/drifters-results-0m.json)
+- [Forecast scores at all 40 steps, JSON](https://raw.githubusercontent.com/v1has/project-pelagos/main/docs/milestones/m2-scores.json)
+
+## Optional
+
+- [Source code, MIT licence](https://github.com/v1has/project-pelagos)
+- [Attribution and terms of the data](https://raw.githubusercontent.com/v1has/project-pelagos/main/ATTRIBUTION.md)

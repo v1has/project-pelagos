@@ -7,6 +7,40 @@ body:not(.ready) > :not(canvas, #status) { visibility: hidden; }
 canvas#ink { z-index: 4; }
 #names { position: fixed; left: 0; top: 0; z-index: 2; }
 #status { font-size: 1.2rem; }
+#read-pelagos {
+  position: fixed;
+  top: 17px;
+  left: 110px;
+  z-index: 6;
+  padding: 3px 5px;
+  color: var(--bone);
+  text-shadow: 0 0 6px var(--bg);
+  text-underline-offset: 0.2em;
+}
+body:is(.invited, .drawn, [data-panel=lesson]) #read-pelagos,
+body.phone:not(.open-sea) #read-pelagos { display: none; }
+body.phone.open-sea #read-pelagos { top: 13px; left: 95px; }
+
+#about { display: none; }
+body:not(.ready) > #about {
+  display: block;
+  visibility: visible;
+  position: fixed;
+  inset: 0 0 8rem;
+  z-index: 6;
+  overflow: auto;
+  padding: clamp(20px, 5vw, 48px) max(20px, calc(50vw - 340px));
+  background: var(--bg);
+  font-size: 1.2rem;
+}
+#about h2 { font-size: 2.15rem; line-height: 1.15; }
+#about h3 { margin: 1.25em 0 0.3em; font-size: 1.2rem; }
+#about p { margin-top: 0.8em; }
+#about a { color: var(--bone); text-underline-offset: 0.2em; }
+@media (scripting: none) {
+  body:not(.ready) > #about { bottom: 0; }
+  #status { display: none; }
+}
 
 /* ---------------------------------------------------------------- words, upper left */
 #mast { position: fixed; left: 32px; top: 22px; font-size: 1.35rem; line-height: 1; font-weight: 420; font-style: oblique 13deg; color: var(--bone); letter-spacing: 0.01em; z-index: 5; pointer-events: none; }

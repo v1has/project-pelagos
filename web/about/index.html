@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<!-- written by scripts/build_pages.py; change it there -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="text-scale" content="scale">
+<title>About Pelagos · Pelagos</title>
+<meta name="description" content="Pelagos is a free, open-source observatory of wind and sea in the browser: a GraphCast wind forecast, HYCOM ocean currents, sea-surface height, the seafloor and the geoid on one interactive globe.">
+<link rel="canonical" href="https://v1has.github.io/project-pelagos/about/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pelagos">
+<meta property="og:title" content="About Pelagos">
+<meta property="og:description" content="Pelagos is a free, open-source observatory of wind and sea in the browser: a GraphCast wind forecast, HYCOM ocean currents, sea-surface height, the seafloor and the geoid on one interactive globe.">
+<meta property="og:url" content="https://v1has.github.io/project-pelagos/about/">
+<meta property="og:image" content="https://v1has.github.io/project-pelagos/assets/card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Gulf Stream on the Pelagos globe: the sea surface drawn as hills, with the current running along the slope">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="../fonts/geologica-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../src/read.css">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebApplication",
+   "@id": "https://v1has.github.io/project-pelagos/#app",
+   "name": "Pelagos",
+   "url": "https://v1has.github.io/project-pelagos/",
+   "description": "Pelagos is a free, open-source observatory of wind and sea in the browser: a GraphCast wind forecast, HYCOM ocean currents, sea-surface height, the seafloor and the geoid on one interactive globe. The main wind and ocean datasets cover 1 to 11 January 2022. Pelagos presents historical research and educational scenarios. Its wind and ocean fields come from separate models.",
+   "applicationCategory": "EducationalApplication",
+   "operatingSystem": "Any with a WebGL2 browser",
+   "isAccessibleForFree": true,
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+   },
+   "license": "https://github.com/v1has/project-pelagos/blob/main/LICENSE",
+   "image": "https://v1has.github.io/project-pelagos/assets/card.jpg",
+   "sameAs": [
+    "https://github.com/v1has/project-pelagos"
+   ],
+   "about": [
+    "ocean currents",
+    "wind forecasts",
+    "GraphCast",
+    "sea surface height",
+    "bathymetry",
+    "geoid"
+   ]
+  },
+  {
+   "@type": "SoftwareSourceCode",
+   "name": "project-pelagos",
+   "codeRepository": "https://github.com/v1has/project-pelagos",
+   "programmingLanguage": [
+    "Python",
+    "JavaScript",
+    "GLSL"
+   ],
+   "license": "https://github.com/v1has/project-pelagos/blob/main/LICENSE"
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Pelagos",
+     "item": "https://v1has.github.io/project-pelagos/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "About Pelagos",
+     "item": "https://v1has.github.io/project-pelagos/about/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<header><a class="home" href="../">Pelagos</a><nav aria-label="Pages"><a href="../about/" aria-current=page>About</a><a href="../findings/ocean-drift/">Ocean drift</a><a href="../findings/graphcast/">GraphCast</a><a href="../places/">Places</a></nav></header>
+<main>
+<h1>About Pelagos</h1>
+<p class="answer">Pelagos is a free, open-source observatory of wind and sea in the browser: a GraphCast wind forecast, HYCOM ocean currents, sea-surface height, the seafloor and the geoid on one interactive globe.</p>
+<p>The main wind and ocean datasets cover 1 to 11 January 2022. Pelagos presents historical research and educational scenarios. Its wind and ocean fields come from separate models.</p>
+<h2>What one can do with it</h2>
+<ul>
+<li>Combine any colour, shape and movement on the globe, from the wind down to the shape of gravity.</li>
+<li>Pour dye into the sea and watch the currents pull it apart.</li>
+<li>Let particles go and compare them with <a href="../findings/ocean-drift/">real drifting buoys</a>.</li>
+<li>Cut the Earth along any line and see the seafloor beneath it, and copy the profile as CSV.</li>
+<li>Compare <a href="../findings/graphcast/">a ten-day AI wind forecast</a> with what the reference says happened.</li>
+<li>Visit <a href="../places/">named places</a> such as the Gulf Stream or the Mariana Trench, or <a href="../?shore=travel">start the guided journey</a>.</li>
+</ul>
+<h2>What it found</h2>
+<p><strong><a href="../findings/ocean-drift/">Can an ocean model tell where a drifting buoy will go?</a></strong> Against 171 real NOAA drifters, currents from the HYCOM model that change with time beat currents frozen at release by a median 8.6 km after three days (95% interval 6.7 to 10.6). They are not clearly better than assuming that the buoy stays put.</p>
+<p><strong><a href="../findings/graphcast/">How accurate is GraphCast_small over ten days?</a></strong> In one ten-day forecast from 1 January 2022, 06 UTC, the error of the 10 m wind (vector RMSE against ERA5) grew from 0.92 m/s at 6 hours to 6.26 m/s at 10 days. GraphCast_small stayed ahead of persistence at all 40 steps, with a skill of 0.78 on day 1 and 0.27 on day 10. This is a single case, not a benchmark.</p>
+<h2>Where the data come from</h2>
+<div class="wide"><table>
+<caption>Only the drifting buoys and the earthquakes are measured directly</caption>
+<thead><tr><th scope="col">What is shown</th><th scope="col">Source</th><th scope="col">Kind</th><th scope="col">Time</th></tr></thead>
+<tbody>
+<tr><th scope="row">Wind at 10 m</th><td>GraphCast_small, run by Pelagos; ERA5 as reference</td><td>prediction; reanalysis</td><td>1 to 11 January 2022</td></tr>
+<tr><th scope="row">Surface currents</th><td>HYCOM GOFS 3.1</td><td>model analysis and short forecasts</td><td>1 to 11 January 2022</td></tr>
+<tr><th scope="row">Where wind drives the sea</th><td>ERA5 wind with HYCOM currents</td><td>computed by Pelagos</td><td>mean of those ten days</td></tr>
+<tr><th scope="row">Where water parts</th><td>HYCOM currents</td><td>computed by Pelagos (Lyapunov exponent, 72 h)</td><td>3 to 6 January 2022</td></tr>
+<tr><th scope="row">Height of the sea</th><td>HYCOM GOFS 3.1</td><td>model analysis</td><td>5 January 2022, 12 UTC</td></tr>
+<tr><th scope="row">Seafloor</th><td>SRTM15+ v2.7</td><td>soundings and satellite gravity</td><td>no date</td></tr>
+<tr><th scope="row">Shape of level (geoid)</th><td>EGM2008</td><td>gravity model</td><td>no date</td></tr>
+<tr><th scope="row">Drifting buoys</th><td>NOAA Global Drifter Program</td><td>measured</td><td>January 2022</td></tr>
+<tr><th scope="row">Earthquakes</th><td>USGS, magnitude 4.5 and above</td><td>measured</td><td>one month</td></tr>
+</tbody>
+</table></div>
+<p>What each view can and cannot say is written down in <a href="https://github.com/v1has/project-pelagos/blob/main/docs/instruments.md">a document of its own</a>.</p>
+<h2>Questions</h2>
+<h3>What browser do I need?</h3>
+<p>The interactive globe requires JavaScript and WebGL2. The research pages work in a standard browser without either.</p>
+<h3>Can I reproduce the results?</h3>
+<p>The findings link to the experiment plans, results, source code and a Colab notebook.</p>
+
+<h2>How to refer to it</h2>
+<p>Pelagos, an observatory of wind and sea (v0.1, December 2026). https://v1has.github.io/project-pelagos/ · code: https://github.com/v1has/project-pelagos</p>
+</main>
+<footer>
+<p><a class="go" href="../">Open the globe</a></p>
+<p>The main wind and ocean datasets cover 1 to 11 January 2022. Pelagos presents historical research and educational scenarios. Its wind and ocean fields come from separate models.</p>
+<p><a href="https://github.com/v1has/project-pelagos">Source code</a> is available under the MIT licence. See <a href="https://github.com/v1has/project-pelagos/blob/main/ATTRIBUTION.md">data sources and terms</a>.</p>
+</footer>
+</body>
+</html>

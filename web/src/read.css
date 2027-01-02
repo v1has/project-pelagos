@@ -1,0 +1,32 @@
+/* The pages for reading (scripts/build_pages.py): one column, the ground and the lettering of the globe. */
+@font-face { font-family: Pelagos; src: url("../fonts/pelagos.woff") format("woff"); font-weight: 100 700; font-style: oblique 0deg 24deg; font-display: swap; }
+@font-face { font-family: Geologica; src: url("../fonts/geologica-latin.woff2") format("woff2"); font-weight: 100 900; font-style: oblique 0deg 12deg; font-display: swap; }
+:root { --bg: #04060a; --ink: #d9e0e4; --bone: #f3f6f7; --dim: #93a0a8; --rule: rgba(160, 174, 182, 0.72); --hair: rgba(147, 160, 168, 0.26); --yours: #f2559b; --sea: #2f9a92; }
+* { box-sizing: border-box; }
+html { background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; }
+body { margin: 0 auto; max-width: 860px; padding: 0 max(20px, env(safe-area-inset-right)) 72px max(20px, env(safe-area-inset-left)); font: 400 1.0625rem/1.6 Pelagos, system-ui, sans-serif; font-synthesis: none; letter-spacing: 0.012em; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: Geologica, system-ui, sans-serif; font-variation-settings: "SHRP" 100; font-weight: 340; letter-spacing: -0.022em; color: var(--bone); text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.1rem, 6vw, 3.4rem); line-height: 1.06; margin: clamp(40px, 9vh, 96px) 0 0.6em; }
+h2 { font-size: 1.65rem; line-height: 1.2; margin: 2.2em 0 0.5em; } h3 { font-size: 1.2rem; line-height: 1.3; margin: 1.6em 0 0.3em; }
+p, ul { margin: 0 0 1em; max-width: 42em; } ul { padding-left: 1.1em; } li { margin-bottom: 0.45em; } strong { font-weight: 560; color: var(--bone); }
+.answer { font-size: 1.22rem; line-height: 1.55; color: var(--bone); } .note, figcaption, caption, footer { color: var(--dim); font-size: 0.95rem; }
+a { color: var(--bone); text-decoration: underline 1px var(--rule); text-underline-offset: 0.22em; } a:hover { text-decoration: underline 2px var(--yours); }
+:focus-visible { outline: 2px solid var(--yours); outline-offset: 3px; }
+
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 28px; padding-top: 22px; } header a { text-decoration: none; }
+.home { font-size: 1.35rem; font-weight: 420; font-style: oblique 13deg; } header nav { display: flex; flex-wrap: wrap; gap: 0 22px; } header nav a { color: var(--dim); padding: 6px 0; border-bottom: 2px solid transparent; }
+header nav a:is(:hover, [aria-current]) { color: var(--bone); } header nav a[aria-current] { border-color: var(--bone); }
+/* What leads to the globe stands on a piece of scale, as on the globe itself. */
+.go { display: inline-block; text-decoration: none; padding: 6px 0 12px; border: solid var(--bone); border-width: 0; background: linear-gradient(var(--bone), var(--bone)) 0 100% / 100% 5px no-repeat; } .go:hover { text-decoration: none; background-image: linear-gradient(var(--yours), var(--yours)); }
+footer { margin-top: 72px; padding-top: 22px; border-top: 1px solid var(--hair); }
+
+figure { margin: 2em 0; } figure svg { display: block; width: 100%; height: auto; } figcaption { margin-top: 0.7em; max-width: 44em; }
+svg text { fill: var(--dim); font: 400 15px Pelagos, system-ui, sans-serif; } svg .name { fill: var(--ink); font-size: 16px; }
+svg .grid { stroke: var(--hair); stroke-width: 1; } svg .base { stroke: var(--rule); stroke-width: 1; }
+svg polyline { fill: none; stroke-width: 2; stroke-linejoin: round; } svg polyline.one { stroke: var(--sea); stroke-width: 3; } svg polyline.two { stroke: var(--dim); stroke-dasharray: 5 5; }
+svg rect.one { fill: var(--sea); } svg rect.two { fill: #4a555e; } svg circle { fill: transparent; } svg circle:hover { fill: var(--bone); }
+.wide { overflow-x: auto; margin: 1.6em 0; } table { border-collapse: collapse; width: 100%; font-size: 0.97rem; line-height: 1.4; } caption { text-align: left; padding-bottom: 0.7em; }
+th, td { text-align: left; font-weight: 400; padding: 7px 16px 7px 0; border-bottom: 1px solid var(--hair); vertical-align: top; } thead th { color: var(--dim); vertical-align: bottom; border-bottom-color: var(--rule); } tbody th { color: var(--bone); white-space: nowrap; }
+
+@media (max-width: 600px) { svg text, svg .name { font-size: 28px; } table { min-width: 520px; } }
+@media print { :root { --bg: #fff; --ink: #111; --bone: #000; --dim: #444; } header nav, .go { display: none; } }

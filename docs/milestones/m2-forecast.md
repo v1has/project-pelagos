@@ -32,11 +32,11 @@ Persistence holds the initial state constant. Skill = 1 − RMSE_model / RMSE_pe
 | 24 | 0.91 | 0.94 | 1.31 | 0.59 | 5.88 | 0.78 |
 | 48 | 1.20 | 1.25 | 1.74 | 0.76 | 7.07 | 0.75 |
 | 72 | 1.56 | 1.65 | 2.27 | 0.94 | 7.55 | 0.70 |
-| 96 | 1.99 | 2.10 | 2.89 | 1.09 | 7.71 | 0.63 |
+| 96 | 1.99 | 2.10 | 2.89 | 1.09 | 7.71 | 0.62 |
 | 120 | 2.27 | 2.45 | 3.34 | 1.29 | 7.83 | 0.57 |
 | 144 | 2.87 | 2.94 | 4.11 | 1.55 | 7.88 | 0.48 |
 | 168 | 3.38 | 3.57 | 4.92 | 1.76 | 7.84 | 0.37 |
-| 192 | 3.65 | 3.95 | 5.38 | 1.92 | 7.89 | 0.32 |
+| 192 | 3.65 | 3.95 | 5.38 | 1.91 | 7.89 | 0.32 |
 | 216 | 4.09 | 4.13 | 5.81 | 2.09 | 7.92 | 0.27 |
 | 240 | 4.51 | 4.35 | 6.26 | 2.17 | 8.59 | 0.27 |
 
@@ -85,7 +85,7 @@ Day 8–10:
   reach 8.4 m s⁻¹, against 2.8 m s⁻¹ in the tropics. The worst day 8–10 point is near
   59°N 45°W, off southern Greenland.
 * **Winds get weaker with lead time.** The mean speed bias becomes increasingly
-  negative, from −0.09 m s⁻¹ at 6 h to −0.43 m s⁻¹ at 240 h. This is consistent with the
+  negative, from −0.09 m s⁻¹ at 6 h to −0.44 m s⁻¹ at 240 h. This is consistent with the
   smoothing that MSE-trained models show at long leads. One case does not establish it.
 * **Possible mesh imprint.** Fine oblique ripples are visible in the day 1–3 error map
   over the North Atlantic and the Southern Ocean. They may come from the model's mesh.
