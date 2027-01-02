@@ -318,6 +318,7 @@ def about(drift_short: str, gc_short: str) -> tuple[str, str, str, str, list[dic
 <li>Compare <a href="../findings/graphcast/">a ten-day AI wind forecast</a> with what the reference says happened.</li>
 <li>Visit <a href="../places/">named places</a> such as the Gulf Stream or the Mariana Trench, or <a href="../?shore=travel">start the guided journey</a>.</li>
 </ul>
+<p>The guided journey includes the <a href="../?shore=oil">2010 Deepwater Horizon oil spill</a>, ocean plastic, the 2011 Tōhoku tsunami and sea-level scenarios. The oil-spill chapter separates the observations and NOAA forecast from the model reconstructions.</p>
 <h2>What it found</h2>
 <p><strong><a href="../findings/ocean-drift/">Can an ocean model tell where a drifting buoy will go?</a></strong> {drift_short}</p>
 <p><strong><a href="../findings/graphcast/">How accurate is GraphCast_small over ten days?</a></strong> {gc_short}</p>
@@ -353,21 +354,21 @@ def placelist() -> tuple[str, str, str, str, list[dict]]:
 
 # ---------------------------------------------------------------- the front page and the two lists
 def front_head() -> str:
-    return head_tags("Pelagos, an observatory of wind and sea", ONE_LINE, "", "website") + "\n" + ld(app(), code())
+    return head_tags("Pelagos, an observatory of wind and sea", ONE_LINE, "", "website") + "\n" + ld(app())
 
 
 def front_body(ds: str, gs: str) -> str:
     """Stands in index.html. A visitor sees it when the globe cannot start; a crawler without JavaScript always reads it."""
-    return f"""<article id="about">
-<h2>Pelagos, an observatory of wind and sea</h2>
+    return f"""<main id="about">
+<h1>Pelagos, an observatory of wind and sea</h1>
 <p>{ONE_LINE}</p>
 <p>{LIMIT}</p>
-<h3><a href="findings/ocean-drift/">Can an ocean model tell where a drifting buoy will go?</a></h3>
+<h2><a href="findings/ocean-drift/">Can an ocean model tell where a drifting buoy will go?</a></h2>
 <p>{ds}</p>
-<h3><a href="findings/graphcast/">How accurate is GraphCast_small over ten days?</a></h3>
+<h2><a href="findings/graphcast/">How accurate is GraphCast_small over ten days?</a></h2>
 <p>{gs}</p>
 <p><a href="about/">What Pelagos is, its data and its limits</a> · <a href="places/">Places in the sea worth knowing</a> · <a href="{REPO}">Code</a></p>
-</article>"""
+</main>"""
 
 
 def sitemap() -> str:

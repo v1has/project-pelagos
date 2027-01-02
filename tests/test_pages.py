@@ -89,7 +89,7 @@ def test_scores_file_matches_the_published_table():
 @pytest.mark.parametrize("name", ALL)
 def test_tags(name):
     r, path = read(name), name.removesuffix("index.html")
-    assert r.h1 == 1 and 50 <= len(r.meta["description"]) <= 400
+    assert r.h1 == (2 if name == "index.html" else 1) and 50 <= len(r.meta["description"]) <= 400
     assert r.meta["og:url"] == bp.SITE + path and bp.SITE + path in r.links
     assert r.meta["og:image"] == bp.SITE + "assets/card.jpg" and (WEB / "assets/card.jpg").stat().st_size < 300_000
     kinds = {t["@type"] for block in r.ld for t in json.loads(block)["@graph"]}

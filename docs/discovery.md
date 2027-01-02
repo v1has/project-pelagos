@@ -8,7 +8,7 @@ Run `python scripts/build_pages.py` after changing research scores, named places
 
 ## After deploying
 
-1. Check `/project-pelagos/about/` and both findings with JavaScript disabled. Confirm the homepage's About link works in the globe and the fallback.
+1. Check `/project-pelagos/about/` and both findings with JavaScript disabled. Confirm the fallback has working links and that the initial loading view and WebGL globe look the same as before.
 2. Verify the [sitemap](https://v1has.github.io/project-pelagos/sitemap.xml) and submit it for the verified site in [Google Search Console](https://search.google.com/search-console/) and [Bing Webmaster Tools](https://www.bing.com/webmasters/about). Use URL inspection to check whether the pages were indexed.
 3. Check the [host's robots.txt](https://v1has.github.io/robots.txt) if crawl policy changes. This GitHub Pages project lives under `/project-pelagos/`. A robots file in that directory cannot set policy. A host-root robots file can advertise the sitemap and control crawler access. [Robots.txt placement](https://developers.google.com/crawling/docs/robots-txt/create-robots-txt)
 
